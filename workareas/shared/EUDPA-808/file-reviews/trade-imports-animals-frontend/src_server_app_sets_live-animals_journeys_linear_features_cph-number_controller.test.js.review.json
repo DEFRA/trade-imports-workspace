@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/cph-number/controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "981ee031d7282a94dd41edb3f2d7491207393e77",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:46:33Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The unopened-page test uses expectedJourneyLine, but the CPH-skip test this PR changed still hand-writes the journey line's fields beside it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 287,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The CPH-skip test (:287-299) hand-writes the journey line's event and tenant objects, a shape this PR changed (the commodity codes moved from the message to tenant.message), while the unopened-page test in the same file (:259-270) and the other feature tests build journey lines through expectedJourneyLine (engine/test-support.js:482). The journey-line shape now has two homes in one file.",
+      "fix": "Must: every expected journey line in this file is built by the shared journey-line builder. One way: expectOneLogged(result.logger, expectedJourneyLine({ level: 'info', message: 'County parish holding number skipped: no commodity on this consignment needs one', journeyId: result.journeyId, reason: 'cph-number-not-in-scope', commodityCodes: ['0101'] })).",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

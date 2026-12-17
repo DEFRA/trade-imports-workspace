@@ -1,0 +1,22 @@
+{
+  "file": "src/config/nunjucks/context/context.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "bfa4291c74f90f10c08797c353282cfe78d51b1a",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:06:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The manifest failure line is ECS-clean with err and manifestPath in tenant.message, but its message differs from the ins-administration twin for the same event (AC 7).",
+  "todos": [
+    {
+      "id": 1,
+      "line": 33,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "AC 7: one event, two messages. The Vite manifest read failure logs 'Vite manifest could not be read' here (context.js:33), while its twin in trade-imports-ins-administration, which reads the same .public/.vite/manifest.json with the same fields ({ err, ...tenantFields({ manifestPath }) }), logs 'Asset manifest could not be read, falling back to unhashed asset paths' (ins-administration context.js:47). Support searching by message finds only one service's line.",
+      "fix": "Must: the routing proxy and ins-administration log a failed Vite manifest read under one fixed message, with the same fields. One way: pick one of the two messages and use it in both context.js files and their context.test.js assertions.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:14Z"
+}

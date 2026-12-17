@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/logging/EventWithOnlyFlatFieldsTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "25c1c085a47e21aa4bd99074969669bc59373950",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:49Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The delegation tests are true to their titles, but the flat-MDC fixture holds trace.id, a key the encoder always nests.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 18,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The flat-MDC fixture FLAT_MDC = Map.of(\"trace.id\", \"t-1\") (line 18), with an empty nested map (lines 29, 75), sets up a state the encoder never produces: EcsEventEncoder nests every trace.* key (NESTED_PREFIXES, EcsEventEncoder.java:41-42), so trace.id is always in the nested map. A reader learns the wrong split from the fixture.",
+      "fix": "Must: the fixture holds only a key the encoder leaves flat, and any nested key is in the nested map. One way: FLAT_MDC = Map.of(\"some.flat.key\", \"v\") and nestedMdc = Map.of(LogFields.TRACE_ID, \"t-1\").",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

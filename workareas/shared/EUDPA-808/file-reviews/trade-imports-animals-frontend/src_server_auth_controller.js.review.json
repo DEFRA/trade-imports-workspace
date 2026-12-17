@@ -1,0 +1,22 @@
+{
+  "file": "src/server/auth/controller.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "981ee031d7282a94dd41edb3f2d7491207393e77",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:47:34Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "signInIdsFields writes tenant.id from an organisation id its only caller has just found missing, so that part can never write a real id.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 17,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "signInIdsFields adds tenantFields({ organisationId }) but its only call (44) is inside if (!profile.organisationId), so the tenant part writes nothing (null/undefined) or tenant.id '' (an empty-string claim). The two other sign-in refusals (53, 69) do not use it. The helper builds a field no reachable line carries.",
+      "fix": "Must: the missing-organisation line builds only the fields it can carry, user.id from the Defra ID contact id. One way: inline userFields({ userId: profile.crn }) at 44 and delete signInIdsFields.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/configuration/tls/TrustStoreConfigurationTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "d2d8105afad0cb2dbb4bde39da42841e11b9e935",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:07:08Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tests pin the customCertificates and alias lines correctly, but the certificate PEM and loader set-up are copied from CertificateLoaderTest instead of shared.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 31,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "customSslContext_shouldLogCertificateAliasAndOneCustomCertificate_whenCertIsProvided pastes the same certificate PEM (:31-52) that CertificateLoaderTest holds as VALID_CERT_PEM (:25-47), and repeats its base64-encode-then-new-CertificateLoader set-up (:53-55), which CertificateLoaderTest has as validCertificateLoader() (:112-115). Set-up used by two test classes is copied, not shared.",
+      "fix": "Must: one test-support home holds the valid test certificate and builds a CertificateLoader from it, and both tests use it. One way: move VALID_CERT_PEM and validCertificateLoader() to a testsupport class (for example TestCertificates) and call it from both tests.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

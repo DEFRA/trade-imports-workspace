@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/metrics/ExternalCallRecorderTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "aab7f954dffa960982e32d83173fa3067d20eccf",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:55:07Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The failure-line tests are exact, but the no-message test, like MongoCallRecorderTest, writes out by hand the map the shared helper owns.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 119,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "1014d84 made ExternalCallMeters.timedFailureLineFields the one owner of an external-call failure line's expected fields. recordFailure_shouldLeaveOutTheErrorMessage_whenTheCauseHasNone (:119-124) still writes all of them out again by hand: event.category, event.action, event.outcome, event.duration and error.type. So does MongoCallRecorderTest commandSucceeded_shouldRecordAFailure_whenTheReplyReportsAWriteError (MongoCallRecorderTest.java:138-144). A promoted helper whose local copies remain.",
+      "fix": "Must: every test that asserts an external-call failure line builds its expected map through the ExternalCallMeters helper. One way: let the helper leave out error.message when the cause has none, and give it an overload taking the type name and message for the MongoReplyWriteException case.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

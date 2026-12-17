@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationSqsListener.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "aab7f954dffa960982e32d83173fa3067d20eccf",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:53:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Invalid JSON now carries an ExceptionWithoutInput stand-in and the refusal is logged once by the handler, but the eventType literal is held in two locals with one value.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 73,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "124dc34 replaced the EVENT_TYPE constant with two locals holding the same literal, eventTypeProperty and eventTypeLogName (both \"eventType\", :73-74), so one value has two names in one method, and NotificationErrorHandler.java:56 writes the same tenant.message name as a third literal.",
+      "fix": "Must: the eventType name has one home in handle(), and the tenant.message name eventType is written from one source across the listener and the error handler. One way: one local (or the literal inline twice) in handle(), and a shared name beside SQS_MESSAGE_ID if both classes keep logging it.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

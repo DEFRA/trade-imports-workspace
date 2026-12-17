@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/logging/HealthCheckLogFilterTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "b19c1faad76086f544199a18e5d76fa2d67328ef",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:55:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The deny, neutral and warn-passes cases are covered, but two tests run the same INFO /health input.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 53,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "decide_shouldDeny_whenAnInfoLineIsLoggedForTheHealthCheck (:52-55) and decide_shouldDeny_whenTheRequestPathIsTheHealthCheck (:18-21) run the same input: eventForPath(\"/health\") defaults to Level.INFO (:57-59). They make the same assertion, so the second test proves nothing the first does not.",
+      "fix": "Must: each test in the file sets up a case no other test covers. One way: delete one of the two, or make the level test cover a level the other does not, such as Level.DEBUG.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

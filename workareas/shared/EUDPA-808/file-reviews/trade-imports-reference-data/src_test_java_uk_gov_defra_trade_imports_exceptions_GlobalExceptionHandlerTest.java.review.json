@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/exceptions/GlobalExceptionHandlerTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "b9b3604a33864e09270c51e611ef69f48864b652",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:07:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new handler log tests pin each fixed message, cause and stand-in correctly, but typeMismatchException copies createValidationException's MethodParameter reflection set-up.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 402,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "typeMismatchException (:402-410), added on this branch, repeats createValidationException's set-up (:412-424): the same getDeclaredMethod(\"setUp\") reflection, new MethodParameter(..., -1) and the same catch rethrowing RuntimeException(\"Failed to create test MethodParameter\"). Two helpers in one file build one MethodParameter.",
+      "fix": "Must: one helper in the file builds the test MethodParameter, and both exception builders call it. One way: extract a private static methodParameter() that owns the reflection and the catch, and use it in typeMismatchException and createValidationException."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

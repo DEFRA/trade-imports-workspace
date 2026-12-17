@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/src/check-logs.js",
+  "repo": "trade-imports-plants-backend",
+  "commit": "194a704f17f348a4ae354ad1f00484899804ff2d",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:57:17Z",
+  "verdict": "SAFE",
+  "verdict_reason": "The split into named steps, the malformed-key handling and the event/dataset exception are all correct. One new Minor: the @returns says the problem label is the line's message, but it can be the raw line.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 86,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "checkLogs's @returns says each problem entry carries the line's 'message', but reportedProblemsOf labels a line with lineLabelOf (check-logs.js:34-41), which returns the raw line when it has no string message. The test 'Should quote the raw line, not undefined, for a JSON line with no message' (check-logs.test.js) pins that case, so the @returns is untrue for it.",
+      "fix": "Must: the @returns names every label a problem entry can carry: the line's message, or the raw line when it has no message. One way: '... the line's source and number, its message (or the whole line when it has none) and the reason'."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

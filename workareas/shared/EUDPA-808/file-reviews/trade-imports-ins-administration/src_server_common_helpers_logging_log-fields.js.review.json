@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6a6da0676e67284d666053834b32966f45a5b84c",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:52:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "mergeLineFields' rename and the in-function key list are right, but the new empty-string rule in definedOnly gives 'no value' a second home beside isNamed and differs from the animals twin.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 5,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Commit 0888c8c made definedOnly (log-fields.js:3-6) drop '' as well as null, so 'what counts as no value' now has two homes: definedOnly here and isNamed in named-values-text.js:1-2 (null, '' and an empty list). The twins also disagree: animals-frontend log-fields.js:5 still keeps '' (value != null), so the same empty reference or user id is written as event.reference/user.id there and left off here (AC 7).",
+      "fix": "Must: one function decides whether a value is written to a log field, used by both log-fields.js and named-values-text.js, and every Node twin applies the same rule. One way: export isNamed (or a renamed hasValue) from named-values-text.js, filter definedOnly through it, and make the same change in the animals and plants frontends.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

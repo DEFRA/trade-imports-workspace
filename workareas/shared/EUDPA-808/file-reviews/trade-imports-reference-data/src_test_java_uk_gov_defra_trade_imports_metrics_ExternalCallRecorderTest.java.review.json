@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/metrics/ExternalCallRecorderTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "b9b3604a33864e09270c51e611ef69f48864b652",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:07:27Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The thrown-failure tests pin the new error fields exactly, but the no-message case states the field set again by hand, and the success and status tests still use partial and absence assertions.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 102,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "recordFailure_shouldLeaveOutTheErrorMessage_whenTheCauseHasNone writes the five failure-line fields out by hand (:102-107) because ExternalCallMeters.failureLineFields (:38-46) always puts error.message, even null, while ExternalCallRecorder.withErrorFieldsOf (:98-105) leaves it out. Two homes now state the failure-line field set, and the shared one disagrees with the code for a cause with no message.",
+      "fix": "Must: one test helper states the expected failure-line fields for every cause, including one with no message, and both recordFailure tests use it. One way: have failureLineFields put error.message only when cause.getMessage() is not null, and pass new IllegalStateException() to timedFailureLineFields in this test."
+    },
+    {
+      "id": 2,
+      "line": 54,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The success test (:54-71) and the status-code test (:111-128), whose messages this branch changed, still hand-roll hasSize/level/message checks and assert fields with containsEntry, and the status-code test proves the missing error fields with an absence check, doesNotContainKeys(\"error.type\", \"error.message\") (:125). A stray extra key on either line keeps both green, while the failure tests beside them pin the exact map with assertOneLineWithFields.",
+      "fix": "Must: each log-line test in this file pins the line's level, message and exact key-value map, with no absence check. One way: use assertOneLineWithFields with the full map (event.category, event.action, event.outcome, event.duration, and http.response.status_code for the status case)."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/accompanyingdocument/UploadLogContext.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "9bbe3e7c17153b7dcb6520a80535e46b0cfe2905",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:39:35Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "One owner for the upload tenant.message, but three adjacent String parameters filled with positional nulls and a name that predicts a context object rather than the returned line.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 16,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "UploadLogContext.of takes referenceNumber, uploadId and correlationId as three adjacent String parameters, and most callers fill them positionally with nulls: DocumentController.java:97, :134, :168, :231, :259, :316, :357 and DocumentService.java:115 (e.g. of(log.atInfo(), null, uploadId, null)). Swapping uploadId and correlationId compiles and silently mislabels tenant.message. The name 'of' also predicts an UploadLogContext, but the method returns the caller's LoggingEventBuilder with event.reference and tenant.message added.",
+      "fix": "Must: a call site names which upload identifier it passes without positional nulls, and the method's name says it adds the upload fields to the line. One way: withUpload(line, uploadId) / withUploadSession(line, referenceNumber, uploadId, correlationId) style helpers, or a small record with named factory methods, each returning the line."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

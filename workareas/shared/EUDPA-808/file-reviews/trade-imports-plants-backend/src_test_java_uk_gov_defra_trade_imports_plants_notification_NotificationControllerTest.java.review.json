@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/notification/NotificationControllerTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "194a704f17f348a4ae354ad1f00484899804ff2d",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:23Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new user.id test on the seven write routes checks one entry, while every other log test in the file checks the full key map.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 320,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "traderWriteRoutes_shouldLogTheActorsIdAsUserId (added by 1c37d0b) checks only containsEntry(\"user.id\", \"user-1\") (:320). Every other log test in the file was moved to assertOneLineWithFields with the full key map (:284, :302, :382). These lines also carry event.reference, and tenant.message on copy, so a wrong or extra field on any of the seven write routes passes.",
+      "fix": "Must: the test asserts each route's full key-value map, user.id included, as the file's other log tests do. One way: add the expected map to traderWriteRoutesCarryingAnActor's arguments and call assertOneLineWithFields."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

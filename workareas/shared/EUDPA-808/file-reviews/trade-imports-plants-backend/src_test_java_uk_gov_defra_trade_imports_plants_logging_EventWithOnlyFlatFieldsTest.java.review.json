@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/logging/EventWithOnlyFlatFieldsTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "ad245a3f9da7e6041df67a80101b58ecb75bf3a7",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The getThrowableProxy title over-claims now that a stand-in throwable returns null, and that branch is untested here.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 72,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "getThrowableProxy_shouldComeFromTheOriginalEvent claims more than the class does. Since 2af8356, EventWithOnlyFlatFields.getThrowableProxy (EventWithOnlyFlatFields.java:69-71) returns null when the original throwable is an ExceptionWithoutInput stand-in. The test covers only an ordinary IllegalStateException, and no test in this file covers the stand-in branch.",
+      "fix": "Must: the title states the case its assertions prove, and the stand-in branch of getThrowableProxy has a test that fails if the branch is removed. One way: rename it to getThrowableProxy_shouldComeFromTheOriginalEvent_whenTheThrowableIsNotAStandIn, and add getThrowableProxy_shouldBeNull_whenTheThrowableIsAStandIn, built with ExceptionWithoutInput.standingInFor."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

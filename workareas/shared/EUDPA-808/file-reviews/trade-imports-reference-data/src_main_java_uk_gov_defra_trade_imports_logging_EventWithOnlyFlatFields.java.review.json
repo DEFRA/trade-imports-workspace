@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/logging/EventWithOnlyFlatFields.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "d2d8105afad0cb2dbb4bde39da42841e11b9e935",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:02:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The view now carries the nested MDC and the stand-in, which its name says it does not hold; the stand-in logic itself is correct.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 14,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "Since the last review the record gained a nestedMdc component (line 15) and a standIn() accessor (lines 73-79), so a type named EventWithOnlyFlatFields now holds the nested MDC entries and the stand-in exception as well. EcsEventEncoder.addCustomFields reads them back from it (EcsEventEncoder.java:67-75: view.nestedMdc(), view.standIn()). The name predicts what the ILoggingEvent methods return, but not what the record holds and gives back.",
+      "fix": "Must: the type's name predicts everything it holds and returns: the flat view the parent encoder reads, the nested MDC entries and the stand-in. Or the nested entries and the stand-in live outside it, and the name stays. Mirror the change in the Java twins. One way: name it for the split, such as EventSplitForEncoding, or pass MdcEntries and the stand-in to addCustomFields some other way."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

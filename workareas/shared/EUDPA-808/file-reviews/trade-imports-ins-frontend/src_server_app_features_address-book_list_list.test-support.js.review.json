@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/address-book/list/list.test-support.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "3baee97bc15f1d65197638281ed81b21374dda81",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:55:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "addressBookUnavailableError duplicates addressBookRefusalError in address-book-requests.js, both added by this ticket's fix commits.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 175,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Two test builders make the same expected address-book refusal: addressBookUnavailableError here (:175-191, a RefusedCallError for address-book with 503 Service Unavailable and a title equal to the status text, so the same message) and addressBookRefusalError in common/test-helpers/address-book-requests.js:338-350 (the same RefusedCallError, 503 by default, wrapped in ecsError). Both came in with this ticket's fix commits (9def418, ccc756c); the list tests call ecsError(addressBookUnavailableError(...)) where ecsError is already inside addressBookRefusalError.",
+      "fix": "Must: one builder owns the expected ECS error of an address-book refusal, and the list, delete, edit and add tests all call it. One way: drop addressBookUnavailableError and have the list tests call addressBookRefusalError('list-addresses') / addressBookRefusalError('list-transporters'), keeping the tab-to-operation choice in one small helper if it is needed twice.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/engine/test-support.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "981ee031d7282a94dd41edb3f2d7491207393e77",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:44:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new expectedJourneyLine builder is the one owner of the journey-line shape, but its name says a whole line while it returns a { level, message, fields } description, beside three other names for that shape.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 482,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "expectedJourneyLine (:482) returns a { level, message, fields } description, not a line: callers must wrap it as ecsLine(expectedJourneyLine(...)) (journey.test.js:457) or pass it to expectOneLogged. Its namesake expectedExternalCallLine (ecs-log-lines.js:188) returns the whole ECS line, so one name form means two shapes. The same description is also named journeyActionRefusedLogged (:513), refusalLogLine and saveFallbackLogLine in this file.",
+      "fix": "Must: one name form for the { level, message, fields } description and a different one for a whole ECS line, used by every builder in test-support.js and ecs-log-lines.js. One way: rename expectedJourneyLine to journeyLineLogged (matching journeyActionRefusedLogged) and refusalLogLine/saveFallbackLogLine to refusalLogged/saveFallbackLogged, the names docs/best-practices/node/testing/frontend.md already lists.",
+      "best_practice": "node/code-style.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/start-server.test.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "bfa4291c74f90f10c08797c353282cfe78d51b1a",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:06:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new start and stop tests pin whole ECS lines, but the start-failure test's title claims a log line it never asserts.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 92,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title 'Should log failed startup message' (start-server.test.js:92) claims a log line, but the test only asserts that startServer rejects with 'Server failed to start' (:95-97); no line is recorded or checked, and start-server.js logs nothing on that path. This ticket rewrote the file's log assertions, so the title now misleads beside the tests that do pin lines. The ins-administration twin replaced it with 'Should reject with the address-in-use error' (ins-administration start-server.test.js:89).",
+      "fix": "Must: the title states only what the test proves, that a failing server build makes startServer reject with its error. One way: retitle it 'Should reject with the error the server build failed with', or take the ins-administration twin's port-held test."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:14Z"
+}

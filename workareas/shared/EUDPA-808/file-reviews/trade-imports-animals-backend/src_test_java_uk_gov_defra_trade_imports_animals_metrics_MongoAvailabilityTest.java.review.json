@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/metrics/MongoAvailabilityTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "6091cdfd7f083a28eb60455a7c3249a1dc450226",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:40:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The availability lines are now pinned with exact fields and cause, but the new all-secondaries test hand-writes the check CapturedLogs.assertOneLineWithFields already owns.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 172,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "clusterDescriptionChanged_shouldWarnOnceNamingTheConnectedServersWithNoFailure_whenEveryServerIsASecondary (:159-177, added in 0aade63) hand-writes assertOneLine + keyValues(...).containsOnly(...) + getThrowableProxy().isNull() (:172-176), which is exactly CapturedLogs.assertOneLineWithFields (CapturedLogs.java:75-81). Every other line test in this file now calls the helper.",
+      "fix": "Must: this test checks its one line through CapturedLogs.assertOneLineWithFields, with no hand-written level, key-value and throwable checks. One way: assertOneLineWithFields(lines, Level.WARN, \"MongoDB is unavailable, no server accepts writes\", Map.of(\"tenant.message\", \"connectedServers mongo-1:27017,mongo-2:27017\")), then drop the now-unused assertOneLine and keyValues imports if nothing else uses them.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

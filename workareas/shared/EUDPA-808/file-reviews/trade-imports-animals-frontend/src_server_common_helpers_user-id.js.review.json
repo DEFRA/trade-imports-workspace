@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/user-id.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "f66bd0c5a1dcb4eab696b43a3b5b842379a97cc9",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:02Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "A second AsyncLocalStorage store copies organisation-id.js's shape for one more request id instead of one store holding both.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 5,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "user-id.js adds a second AsyncLocalStorage store that mirrors organisation-id.js line for line (organisation-id.js:3 const storage = new AsyncLocalStorage(); :12 currentOrganisationId = () => storage.getStore(); :14 withOrganisationId = (organisationId, fn) => storage.run(organisationId, fn)). runInRequestContext (set-context.js:81-84) now nests two request-scoped stores for one request's ids. Plants user-id.js copies the same shape.",
+      "fix": "Must: one request-scoped store owns the signed-in request's ids (organisation and user), with one way to run in it and one way to read each id, mirrored in the plants twin. One way: a request-ids store holding { organisationId, userId }, with currentOrganisationId and currentUserId reading from it and runInRequestContext entering it once."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

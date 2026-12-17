@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/metrics/ExternalCallRecorderTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "194a704f17f348a4ae354ad1f00484899804ff2d",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The failure tests assert the exact map, but the success-line test still checks only four entries, so an extra key passes.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 57,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "recordSuccess_shouldLogOneInfoLineWithTheEventFieldsAndANanosecondDuration still checks four containsEntry calls after assertOneLine (:57-62), while both failure tests now use assertOneLineWithFields (:74, :88). An extra key on the success line, such as an error.type, or an attached throwable, passes. The message on this line was changed by 4c6f44b, so the test is in this branch's lines.",
+      "fix": "Must: the success-line test asserts the exact key-value map and no throwable, like the failure tests. One way: assertOneLineWithFields(lines, Level.INFO, \"External call succeeded\", Map.of(event.category, event.action, event.outcome, event.duration))."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

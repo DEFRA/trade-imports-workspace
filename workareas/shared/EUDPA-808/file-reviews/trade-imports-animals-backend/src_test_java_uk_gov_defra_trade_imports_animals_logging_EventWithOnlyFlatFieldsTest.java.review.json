@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/logging/EventWithOnlyFlatFieldsTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "9bbe3e7c17153b7dcb6520a80535e46b0cfe2905",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:38:55Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The delegation tests are sound, but the throwable test's title hides the stand-in branch no test here covers, and the flat-MDC fixture holds a key the encoder nests.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 76,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "getThrowableProxy_shouldComeFromTheOriginalEvent (:76-83) states a rule with no condition, but EventWithOnlyFlatFields.getThrowableProxy (:69-71) returns null when the original throwable is an ExceptionWithoutInput stand-in, and no test in this file covers that branch; the title claims the proxy always comes from the original.",
+      "fix": "Must: the title names the case it proves, and the stand-in branch (proxy null, standIn() present) is proven in this file. One way: rename to getThrowableProxy_shouldComeFromTheOriginalEvent_whenTheThrowableIsNotAStandIn and add getThrowableProxy_shouldBeNull_whenTheThrowableIsAStandIn using ExceptionWithoutInput.standingInFor(...).",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 18,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "FLAT_MDC (:18) holds LogFields.TRACE_ID, a key EcsEventEncoder's MdcEntries.splitting (EcsEventEncoder.java:224-228) always puts in the nested map, never the flat one. The fixture's name tells the reader trace.id is a flat MDC entry, the opposite of the encoder's contract (EcsEventEncoder.java:20-22).",
+      "fix": "Must: the flat-MDC fixture holds a key the encoder writes flat, so its name and its contents agree with the encoder. One way: use a key with no nested prefix, such as Map.of(\"correlation.id\", \"c-1\"), as EcsEventEncoderTest.encode_shouldKeepAnMdcEntryWithAnotherPrefixFlat does.",
+      "best_practice": "java/modern-java.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

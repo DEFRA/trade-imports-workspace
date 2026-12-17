@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/addresslookup/FederatedTokenConfig.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "aab7f954dffa960982e32d83173fa3067d20eccf",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:53:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The Entra and STS call lines gained event.duration without the event.category, event.action and event.outcome logging.md maps with it for a call to another system.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 101,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "The Entra token call line ('Entra token endpoint answered', :101-104) and the STS mint line ('Minted an STS web identity assertion', :144-149) now carry event.duration (57fd2dd) but no event.category external-call, event.action or event.outcome; logging.md maps those four together for a call to another system, so support cannot filter or count these calls as external calls or by outcome. Same gap as ledger #5 on AddressLookupClient, in a different file.",
+      "fix": "Must: each line about a call to Entra or STS carries event.category external-call, event.action <dependency>/<operation> and event.outcome alongside event.duration, and FederatedTokenConfigTest asserts them. One way: add LogFields.EVENT_CATEGORY, EVENT_ACTION (e.g. entra/token, sts/get-web-identity-token) and EVENT_OUTCOME key-value pairs on both builders.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

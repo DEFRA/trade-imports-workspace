@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/metrics/ExternalCallRecorder.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "6091cdfd7f083a28eb60455a7c3249a1dc450226",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:40:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Succeeded/failed messages and null-safe error.message are right, but level, outcome and message are passed as three unrelated arguments with no single owner.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 124,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "logCall (:124-135) now takes level, outcome and message as three separate positional arguments, all fixed by one decision (success or failure): recordSuccess passes INFO, \"success\", \"External call succeeded\" (:77) and recordFailure WARN, \"failure\", \"External call failed\" (:91). Nothing ties them, so a caller can log 'External call succeeded' with outcome failure; the rule that maps an outcome to its level and message has no owner.",
+      "fix": "Must: one place maps a call's outcome to its level, event.outcome and message, and callers pass only the outcome (or the cause). One way: logCall(call, elapsed, cause) deriving all three from cause == null, or a private enum CallOutcome { SUCCEEDED(INFO, \"success\", \"External call succeeded\"), FAILED(...) }."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

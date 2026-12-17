@@ -1,0 +1,22 @@
+{
+  "file": "AGENTS.md",
+  "repo": "trade-imports-ins-backend",
+  "commit": "b19c1faad76086f544199a18e5d76fa2d67328ef",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:53:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten logging bullet omits the house rule's rethrown-failure exception, so it contradicts ExternalCallRecorder's error.type/error.message lines.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 13,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The logging bullet b19c1fa rewrote says 'Log the throwable, never only getMessage()' with no exception, but the house rule it restates (code-quality.md Logging and errors, third bullet) allows a rethrown failure's line to carry only error.type and error.message, and this repo's ExternalCallRecorder.eventLine (ExternalCallRecorder.java:145-149) does exactly that; an agent following AGENTS.md would flag or undo it.",
+      "fix": "Must: the AGENTS.md logging bullet says what the house rule says, including that a line whose failure is rethrown and logged in full where it is handled carries only error.type and error.message. One way: append 'unless the failure is rethrown and logged in full where it is handled: then the line carries only error.type and error.message' after 'never only getMessage()', as code-quality.md words it, identically in every backend's AGENTS.md.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

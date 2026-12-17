@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/metrics/EmfMeterRegistryTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "b9b3604a33864e09270c51e611ef69f48864b652",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:07:25Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Splitting the publish-failure test is right and the cause is pinned exactly, but the expected tenant.message is computed with NamedValuesText instead of the literal it used to assert.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 202,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "publish_shouldLogTheMeterNameAndTheCause_whenItCannotBePublished builds the expected tenant.message with the production formatter, NamedValuesText.of(\"meter\", counter.getId().getName()) (:202), where the test it replaced asserted the literal \"meter bad.dimension\". A change to the text NamedValuesText writes, the text support searches by, now leaves this test green.",
+      "fix": "Must: the expected tenant.message is the literal text the line carries. One way: Map.of(\"tenant.message\", \"meter bad.dimension\"), as CommoditySearchServiceTest and NamedValuesTextTest already do."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

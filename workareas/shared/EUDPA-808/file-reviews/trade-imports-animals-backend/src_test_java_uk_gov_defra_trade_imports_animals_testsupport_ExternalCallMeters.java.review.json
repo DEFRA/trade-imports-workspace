@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/testsupport/ExternalCallMeters.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "9bbe3e7c17153b7dcb6520a80535e46b0cfe2905",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:39:40Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new failure-line field builders give the recorder tests one exact expectation, but they sit in a class named and otherwise used for reading meters.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 49,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "failureLineFields and timedFailureLineFields (:49-64) build the expected key-values of an external-call failure log line, but sit in ExternalCallMeters, whose name and every other member (durationSampleCount, failureTotal, availability, the ExternalCall constants) read meters from a MeterRegistry. A reader looking for the shared log-line expectation would not look in a meters helper, and the class name no longer predicts what it holds.",
+      "fix": "Must: the expected failure-line fields live in a test-support class whose name says it describes external-call log lines, and ExternalCallMeters holds only meter readers. One way: move both methods to a testsupport ExternalCallLogLines class and update the imports in AwsCallRecorderTest, ExternalCallRecorderTest and MongoCallRecorderTest.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

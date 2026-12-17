@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/logging/HealthCheckLogFilterTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "9bbe3e7c17153b7dcb6520a80535e46b0cfe2905",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:39:14Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The tests cover each branch of HealthCheckLogFilter.decide, but two DENY tests build the identical INFO /health event under different titles.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 54,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "decide_shouldDeny_whenAnInfoLineIsLoggedForTheHealthCheck (:54-56) is the same test as decide_shouldDeny_whenTheRequestPathIsTheHealthCheck (:19-21): eventForPath(\"/health\") already builds an INFO line (:59-61), so both build the identical event and assert DENY. Two titles for one case.",
+      "fix": "Must: each case HealthCheckLogFilter.decide distinguishes is tested once. One way: delete one of the two DENY tests and keep the title that names both the path and the INFO level.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

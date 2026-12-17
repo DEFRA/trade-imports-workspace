@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/logging/EventWithOnlyFlatFields.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "9bbe3e7c17153b7dcb6520a80535e46b0cfe2905",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:39:51Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The view works, but its name says only flat fields while it carries the nested MDC and hides a stand-in throwable.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 14,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The name says the view holds only flat fields, but the record also carries nestedMdc (:15), which EcsEventEncoder.addCustomFields reads back (:71), and getThrowableProxy (:69-71) hides the throwable when it is an ExceptionWithoutInput so the encoder can write the stand-in's error fields itself. Neither the carried nested MDC nor the hidden throwable is predicted by the name.",
+      "fix": "Must: the type's name predicts everything it carries and hides, or it carries only what its name says. One way: keep the nested MDC and stand-in lookup in EcsEventEncoder (passing them alongside), leaving EventWithOnlyFlatFields a pure flat view; or rename to what it is, the event as the base EcsEncoder writes it."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

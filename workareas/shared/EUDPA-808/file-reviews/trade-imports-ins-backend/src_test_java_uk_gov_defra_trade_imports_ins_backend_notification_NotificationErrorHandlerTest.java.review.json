@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationErrorHandlerTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "aab7f954dffa960982e32d83173fa3067d20eccf",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:55:12Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The retryable, non-retryable and unrecognised-type lines are pinned, but the three added tests copy the message set-up. The literals stay ledger item 11.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 50,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The three tests this branch added (:49, :71, :92) each copy the four-line set-up of the first test (:30-32): new GenericMessage<>(\"body\", Map.of(SQS_MESSAGE_GROUP_ID_HEADER, PREFIXED_AGGREGATE_ID)). That is four copies of one set-up in one file. This is separate from #87 (ledger 11), which covers the expected-map literals.",
+      "fix": "Must: the message carrying the group id is built in one helper, and every test calls it. One way: a private static Message<Object> messageForTheAggregate() used at :30, :50, :72 and :93.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

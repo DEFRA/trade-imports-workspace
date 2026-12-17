@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/log-fields.js",
+  "repo": "trade-imports-routing-proxy",
+  "commit": "bfa4291c74f90f10c08797c353282cfe78d51b1a",
+  "pr": 18,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:06:25Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "tenantFields, responseStatusFields and mergeLineFields match the ins-administration twin, but the empty-value rule now lives in two places and differs from the animals and plants copies.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 5,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The 'no value' rule now has two homes, and the twins disagree on it. 641db21 copied the empty-string check into definedOnly (log-fields.js:5, value != null && value !== '') beside isNamed (named-values-text.js:2, value != null && value !== '' && not an empty list), so one folder holds two versions of the same rule. Across twins, animals-frontend and plants-frontend log-fields.js:5 still keep '' (value != null), so tenantFields({ organisationId: '' }) writes no tenant here (log-fields.test.js:37 pins it) but tenant.id '' there: the same call gives different fields (AC 7).",
+      "fix": "Must: one function decides which values are no value for both tenant fields and tenant.message, and every twin copy of log-fields.js applies the same rule. One way: export isNamed from named-values-text.js (or a shared no-value helper), have definedOnly filter with it, and mirror that in the animals, plants, ins-frontend and ins-administration copies.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:14Z"
+}

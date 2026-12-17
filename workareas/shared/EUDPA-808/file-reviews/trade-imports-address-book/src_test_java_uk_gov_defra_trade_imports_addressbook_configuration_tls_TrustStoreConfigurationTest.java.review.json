@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/configuration/tls/TrustStoreConfigurationTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "f6508f14fa7c888e9d4484c718372fcb1d0819a6",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:46Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Tests the two TrustStoreConfiguration lines the ticket changed, but copies the test certificate set-up from CertificateLoaderTest.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 32,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "customSslContext_shouldLogCertificateAliasAndOneCustomCertificate_whenCertIsProvided pastes the same 20-line test certificate PEM and base64-encodes it (lines 32-53) that CertificateLoaderTest already holds as VALID_CERT_PEM and encodes in validCertificateLoader(), both added or touched by this branch; the test set-up now has two homes.",
+      "fix": "Must: the test certificate and its encoding live in one shared test helper, and both tests use it. One way: move VALID_CERT_PEM and validCertificateLoader() into a TLS test-support class (e.g. testsupport/TestCertificates) and call it from both tests.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

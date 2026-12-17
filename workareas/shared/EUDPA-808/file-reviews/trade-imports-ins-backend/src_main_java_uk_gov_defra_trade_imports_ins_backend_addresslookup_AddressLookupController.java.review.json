@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/addresslookup/AddressLookupController.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "aab7f954dffa960982e32d83173fa3067d20eccf",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:53:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new searchedBy context is hand-written here with a defaultPostcode value the client's lines for the same search write as postcode.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 57,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The searchedBy name now has two homes with two value sets: the controller hand-writes 'searchedBy' with 'find', 'postcode' or 'defaultPostcode' (:57, :63-65, writing the 'Searching address lookup' line twice), while AddressLookupClient.searchedByMessage writes 'searchedBy' from Mode.parameterName() (AddressLookupClient.java:98). A default-postcode search logs 'searchedBy defaultPostcode' on the controller line and 'searchedBy postcode' on every client line for the same search, so support filtering tenant.message by searchedBy sees one search under two values.",
+      "fix": "Must: one owner writes the searchedBy name and its values, and every line about one search carries the same value. One way: log the 'Searching address lookup' line once, after the mode and term are chosen, through the same helper the client uses (or give Mode a DEFAULT_POSTCODE value the client also uses).",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

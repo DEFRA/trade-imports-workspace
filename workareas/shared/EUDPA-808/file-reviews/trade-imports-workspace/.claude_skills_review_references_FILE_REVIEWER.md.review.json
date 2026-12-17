@@ -1,0 +1,22 @@
+{
+  "file": ".claude/skills/review/references/FILE_REVIEWER.md",
+  "repo": "trade-imports-workspace",
+  "commit": "a2e789b9a681557a2b28ee3c585044b5f18efb16",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:06:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The Personal or sensitive data bullet is right, but the Lost cause bullet lacks the rethrow exception 4b85a84f added to code-quality.md (also IMPLEMENTOR.md:115 and refactorer-cheat-sheet.md:74), so reviewers would flag the W-2 ExternalCallRecorder line.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 299,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "4b85a84f gave code-quality.md's throwable rule an exception: a rethrown failure's line may carry only error.type and error.message (the W-2 ExternalCallRecorder line). The restatements were not updated: FILE_REVIEWER.md:299-300 'Lost cause. getMessage() or err.message logged in place of the throwable', IMPLEMENTOR.md:115-116 'Log the throwable or { err }, never only getMessage()', refactorer-cheat-sheet.md:74 'getMessage() logged instead of the throwable'. A reviewer or implementor following them raises or 'fixes' a lost cause on every Java ExternalCallRecorder failure line, which the house rule now allows.",
+      "fix": "Must: every skill line that restates the lost-cause rule carries the same rethrow exception as code-quality.md, or points to code-quality.md instead of restating it. One way: append 'unless the failure is rethrown and logged in full where it is handled (code-quality.md, Logging and errors)' to FILE_REVIEWER.md:299, IMPLEMENTOR.md:115 and refactorer-cheat-sheet.md:74.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:33Z"
+}

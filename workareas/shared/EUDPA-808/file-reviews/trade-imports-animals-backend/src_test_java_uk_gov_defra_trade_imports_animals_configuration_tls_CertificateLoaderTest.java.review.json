@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/configuration/tls/CertificateLoaderTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "9bbe3e7c17153b7dcb6520a80535e46b0cfe2905",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:36:34Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new success-line test pins the exact fields, but the parse-failure and no-certificate tests check only level and message, so a lost cause or stray key-value passes.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 94,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "loadCustomCertificate_shouldLogAFixedMessage_whenTheCertificateCannotBeParsed (:94-101) checks the ERROR line with assertOneLine only, so it stays green if CertificateLoader.java:60 drops the CertificateException cause (the house rule says a failure line logs the throwable) or gains a stray key-value; the no-certificate test (:104-111) likewise never checks the line has no key-values. The success test in the same file (:77) already uses assertOneLineWithFields.",
+      "fix": "Must: the parse-failure test fails if the line loses its CertificateException cause or carries any key-value, and the no-certificate test fails if its line carries any key-value. One way: assertOneLineWithFieldsAndCause(lines, Level.ERROR, \"Failed to parse the custom certificate; continuing without it\", Map.of(), CertificateException.class, <message>) and assertOneLineWithFields(lines, Level.INFO, \"No custom certificates to load\", Map.of()).",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new dataset, stand-in, collision and every-LogFields-key tests are strong, but the warning assertion is copied six times and reads the shared status list, so an earlier test can satisfy it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 208,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The status-warning check is copied six times (lines 173, 208, 232, 254, 276, 354). Each copy reads the JVM-wide LoggerContext's status list (startEncoder binds the encoder to LoggerFactory.getILoggerFactory(), and CapturedLogs.asWrittenByEcsEncoder writes to the same context) with anyMatch. So a matching status left by any earlier test in the Surefire JVM satisfies the assertion, even if this test's encode stopped warning. The five copies at 208-354 were added since review (e63b55f, bf5606e).",
+      "fix": "Must: one helper asserts that this test's encode, and nothing before it, reported a warning naming the key; every warning test calls it. One way: record getStatusManager().getCount() before encode, and assertWarned(fromIndex, text) checks only the statuses added after it.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

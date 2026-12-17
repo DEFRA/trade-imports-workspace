@@ -1,0 +1,22 @@
+{
+  "file": "test-helpers/ecs-log-lines.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "6a6da0676e67284d666053834b32966f45a5b84c",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:52:16Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new tokenizer and repeated-key tests are sound, but the two test.fails recorder tests pass on any error in their body, not only the CDP check's failure.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 121,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The two test.fails tests (lines 121 and 133), titled 'Should fail the running test on a line CDP would not keep whole', pass whenever anything in their body fails: a thrown TypeError, a broken import or a renamed export turns them green just as the CDP check's soft assertion does. Nothing asserts that the failure is the 'what CDP would not keep' one for dropped cdp-fields.",
+      "fix": "Must: each test passes only when the recorder fails the test for the dropped cdp-fields path, and fails for any other error. One way: drop test.fails and read the soft failure the recorder raised (for example through an onTestFailed handler or by having the recorder report into a supplied expect), then assert it names 'dropped cdp-fields'.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

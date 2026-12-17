@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/testsupport/CapturedLogs.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "b9b3604a33864e09270c51e611ef69f48864b652",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:07:31Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new one-line, cause and stand-in assertions are sound (the 'line' parameter is already ledger 15), but asWrittenByEcsEncoder's encoder set-up is still repeated in EcsEventEncoderTest.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 153,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "asWrittenByEcsEncoder (CapturedLogs:153-165) builds an EcsEventEncoder with setContext, setServiceName(\"trade-imports-reference-data\") and start, then parses its output with its own ObjectMapper. EcsEventEncoderTest still does the same set-up on its own in startEncoder (:33-39) and encode (:414-416), with a third ObjectMapper (:29). The helper was promoted and the local copy stayed.",
+      "fix": "Must: one test-support helper owns starting an EcsEventEncoder for this service and parsing what it writes, and EcsEventEncoderTest uses it. One way: give CapturedLogs a started-encoder factory that asWrittenByEcsEncoder and EcsEventEncoderTest both call, and drop EcsEventEncoderTest's own JSON mapper and service-name literal.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

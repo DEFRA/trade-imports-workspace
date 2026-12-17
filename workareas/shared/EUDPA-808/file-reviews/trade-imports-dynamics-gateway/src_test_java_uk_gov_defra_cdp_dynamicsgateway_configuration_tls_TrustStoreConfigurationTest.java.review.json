@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/configuration/tls/TrustStoreConfigurationTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The added alias and customCertificates 1 test selects its log lines by position rather than by message, level and count.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 81,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The new log tests pick lines by position, not by message: lines.get(lines.size() - 2) for 'Added certificate to custom trust store' (line 81) and lines.getLast() for 'Custom SSL context initialized' (lines 60, 84). They never check the level, that the line is logged once, or that no throwable is attached, and a line added between them makes the test compare the wrong lines.",
+      "fix": "Must: each log assertion selects its line by message and checks level, count and fields exactly. One way: assertOneLineWithFields(linesSaying(lines, \"Added certificate to custom trust store\"), Level.DEBUG, ..., Map.of(\"tenant.message\", \"alias TRUSTSTORE_CDP_ROOT_CA\")) and the same for the initialised line.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

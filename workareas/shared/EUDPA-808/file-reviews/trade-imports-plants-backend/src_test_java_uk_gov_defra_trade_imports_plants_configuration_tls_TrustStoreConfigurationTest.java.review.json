@@ -1,0 +1,30 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/configuration/tls/TrustStoreConfigurationTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "ad245a3f9da7e6041df67a80101b58ecb75bf3a7",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:00:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new file copies the test certificate from CertificateLoaderTest, and neither log test checks the level.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 32,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The 21-line certificate PEM at TrustStoreConfigurationTest.java:32-53 is a copy of VALID_CERT_PEM in CertificateLoaderTest.java:26-47. Set-up used by two tests belongs in the shared test helper.",
+      "fix": "Must: one test-support constant holds the test certificate, and CertificateLoaderTest and TrustStoreConfigurationTest both read it. One way: move VALID_CERT_PEM (and its base64 form) into a testsupport class such as TestCertificates and delete both local copies.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 25,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "Neither log test checks the level. :25 takes lines.getLast() with no count or level check, and :61-63 compares through LoggedLine, which drops the level (the CapturedLogs.LoggedLine problem of ledger #19, now in a file added after that review by 8b07a6e). Lowering 'Custom SSL context initialized' to DEBUG, or 'Added certificate to custom trust store' to INFO, leaves both tests green.",
+      "fix": "Must: each test asserts every line TrustStoreConfiguration logs, with its level, message and full key-value map, and no test here uses LoggedLine. One way: assertOneLineWithFields on the line filtered by message, as MetricsConfigTest does, or containsExactly over (level, message, keyValues) tuples."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

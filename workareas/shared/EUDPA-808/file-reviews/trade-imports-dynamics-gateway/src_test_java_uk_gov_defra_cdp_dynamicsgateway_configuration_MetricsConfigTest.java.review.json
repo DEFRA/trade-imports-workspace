@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/configuration/MetricsConfigTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:47:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new MetricsConfig log-line tests are true to their titles, but one narrows captured lines by message inline, duplicating NotificationSqsListenerTest.linesSaying.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 174,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The 'lines with this message' filter is written inline here (MetricsConfigTest.java:174-178, event.getFormattedMessage().equals(...)) and again as a private helper NotificationSqsListenerTest.linesSaying (NotificationSqsListenerTest.java:397-399), while TrustStoreConfigurationTest picks lines by position instead. CapturedLogs.assertOneLine needs the list narrowed first, so every caller re-writes the narrowing.",
+      "fix": "Must: one CapturedLogs helper selects the captured events with a given message, and every test that narrows by message calls it; no local copies remain. One way: promote NotificationSqsListenerTest.linesSaying to CapturedLogs.linesSaying(events, message) and call it here and in NotificationSqsListenerTest.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

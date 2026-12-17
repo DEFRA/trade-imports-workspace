@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/address-return/controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "981ee031d7282a94dd41edb3f2d7491207393e77",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:45:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The landing and refusal lines are built through expectedJourneyLine with named fulfilment ids, but the expected tenant.id on both returned-address lines is a hand-copied literal of the fixture's organisation.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 297,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected tenant.id on both address-return lines is the literal '5900001' (:297, :343), a hand copy of authenticatedCredentials.organisationId in engine/test-support.js:51, while the amend, confirmation and dashboard tests read the organisation from authenticatedCredentials/authenticatedActor. A change to the signed-in fixture breaks these two asserts for a reason that is not the behaviour under test.",
+      "fix": "Must: the expected organisation on these lines comes from the signed-in fixture, not a copied literal. One way: import authenticatedCredentials and pass organisationId: authenticatedCredentials.organisationId at :297 and tenant.id at :343."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

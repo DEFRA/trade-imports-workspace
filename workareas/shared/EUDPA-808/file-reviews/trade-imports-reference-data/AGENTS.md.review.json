@@ -1,0 +1,22 @@
+{
+  "file": "AGENTS.md",
+  "repo": "trade-imports-reference-data",
+  "commit": "d2d8105afad0cb2dbb4bde39da42841e11b9e935",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:02:56Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten logging rule still forbids logging only getMessage(), which this repo's ExternalCallRecorder does by the house rule's rethrow exception.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The rule line this branch rewrote still says 'Log the throwable, never only getMessage()', with no exception. That is untrue of this repo's own ExternalCallRecorder.withErrorFieldsOf (ExternalCallRecorder.java:98-104), which logs cause.getMessage() as error.message with no throwable on 'External call failed'. It also drops the exception the house rule now gives (code-quality.md Logging and errors: a rethrown failure carries only error.type and error.message) and spring-boot.md section 15 describes. An agent following AGENTS.md would 'fix' ExternalCallRecorder back to setCause and log the stack trace twice. The same line is in the Java twins' AGENTS.md (animals-backend:18, plants-backend:13, ins-backend:13, address-book:10, dynamics-gateway:10).",
+      "fix": "Must: the AGENTS.md logging rule says what the house rule says, including that a line for a failure that is rethrown and logged in full where it is handled carries only error.type and error.message, and is the same in every Java twin. One way: replace 'Log the throwable, never only getMessage().' with 'Log the throwable, never only getMessage(), unless the failure is rethrown and logged in full where it is handled: then the line carries only error.type and error.message.'",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

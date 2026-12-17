@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/logging/HealthCheckLogFilterTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "25c1c085a47e21aa4bd99074969669bc59373950",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:55Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The filter's deny, neutral, null-MDC and WARN pass-through cases are covered, but one test repeats another with identical input.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 53,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "decide_shouldDeny_whenAnInfoLineIsLoggedForTheHealthCheck (line 53) repeats decide_shouldDeny_whenTheRequestPathIsTheHealthCheck (line 19) exactly: eventForPath(\"/health\") already defaults to Level.INFO (line 58), so both tests build the same event and assert DENY.",
+      "fix": "Must: each case is tested once. One way: delete the line-53 test, or make the line-19 test name its INFO level and drop the duplicate.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

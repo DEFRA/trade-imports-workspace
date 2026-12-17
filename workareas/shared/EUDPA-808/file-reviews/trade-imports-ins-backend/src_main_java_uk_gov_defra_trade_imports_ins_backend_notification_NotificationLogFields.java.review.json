@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/ins/backend/notification/NotificationLogFields.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "aab7f954dffa960982e32d83173fa3067d20eccf",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:53:43Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "withNotification now adds only event.reference, but the new public SQS_MESSAGE_ID constant serves one method in another class and no test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 9,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "public static final SQS_MESSAGE_ID = \"sqsMessageId\" (b4334b8) is read only by NotificationErrorHandler.retryOrDiscard (NotificationErrorHandler.java:46, :56); no test imports it (NotificationErrorHandlerTest writes 'sqsMessageId ' as a literal). The house rule puts a literal used by one function in that function, and this class's Javadoc says it holds the log fields a notification line carries, which a tenant.message name is not.",
+      "fix": "Must: the sqsMessageId name lives where it is used, or in a shared home that every reader of it, the tests included, uses. One way: make it a local in retryOrDiscard and delete the constant, or keep it and have NotificationErrorHandlerTest build its expected text from it."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

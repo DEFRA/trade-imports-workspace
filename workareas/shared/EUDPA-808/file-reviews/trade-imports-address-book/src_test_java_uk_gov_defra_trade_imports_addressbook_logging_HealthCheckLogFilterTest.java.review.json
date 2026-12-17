@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/logging/HealthCheckLogFilterTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "f6508f14fa7c888e9d4484c718372fcb1d0819a6",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:38Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Covers deny, neutral and warn-level cases, but one DENY test duplicates another exactly.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 53,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "decide_shouldDeny_whenAnInfoLineIsLoggedForTheHealthCheck (lines 53-55) is the same test as decide_shouldDeny_whenTheRequestPathIsTheHealthCheck (lines 19-21): eventForPath(path) (line 57-59) already builds an INFO event, so both build an INFO /health event and assert DENY, and no production line turns one red without the other.",
+      "fix": "Must: each test sets up a case no other test in the class covers. One way: delete decide_shouldDeny_whenAnInfoLineIsLoggedForTheHealthCheck, or make it the only DENY test and give it a title naming the INFO level.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

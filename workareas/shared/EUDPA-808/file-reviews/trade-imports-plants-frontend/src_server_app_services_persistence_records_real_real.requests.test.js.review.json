@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/services/persistence/records/real/real.requests.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "f8cf1ad1019ddcf7fdfaaeace7a1c2b70bc4d3a3",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:00:10Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Refusal lines now pin tenant.id from TEST_ORGANISATION_ID, user.id and the status, but the new user.id test duplicates the refused-write test's set-up and line; the hand-built BackendRequestError blocks are comment row #61 (declined).",
+  "todos": [
+    {
+      "id": 1,
+      "line": 214,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new user.id test (:214-246) copies the next test's set-up (503 'Unavailable' mock, the same replaceFulfilment call, :248-260) and asserts the same whole 'Backend refused request' line (:262-276) apart from user.id. Nothing says why both exist: the second test's title ('Should log a refused write with its error, ... and the status') does not say it is the case with no signed-in user, so the pair reads as one test written twice.",
+      "fix": "Must: the 503 refused-write case has one test with the signed-in user's user.id, or two tests whose titles name the case each sets up (signed in, not signed in) and share the set-up. One way: fold the user.id assertion into the refused-write test by running it under withUserId, and delete :214-246."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

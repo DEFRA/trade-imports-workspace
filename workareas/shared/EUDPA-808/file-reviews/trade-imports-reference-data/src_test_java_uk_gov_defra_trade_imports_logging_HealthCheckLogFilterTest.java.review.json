@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/logging/HealthCheckLogFilterTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "d2d8105afad0cb2dbb4bde39da42841e11b9e935",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:07:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The filter's deny, neutral, no-MDC and WARN pass-through cases are covered, but two tests prove the same INFO-on-/health case.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 52,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "decide_shouldDeny_whenAnInfoLineIsLoggedForTheHealthCheck (:52-55) calls eventForPath(\"/health\", Level.INFO), which is exactly what eventForPath(\"/health\") gives decide_shouldDeny_whenTheRequestPathIsTheHealthCheck (:19-21, defaulted at :57-59). Two tests prove one case, and no test covers a level below INFO, such as DEBUG, being denied.",
+      "fix": "Must: each test in the file proves a distinct case. One way: delete one of the two, or turn the second into a DEBUG line on /health that is denied."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "194a704f17f348a4ae354ad1f00484899804ff2d",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:11Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new encoder tests cover the behaviour they claim, but the warning checks read a shared status list that is never cleared, so they can pass on an earlier test's warning.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 209,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The warning checks added for B-3 and PR comment #51 (:209, :233, :255, :277, :355, and the older :174) read encoder.getContext().getStatusManager().getCopyOfStatusList(), the status list of the shared LoggerContext from LoggerFactory.getILoggerFactory(). Nothing clears it between tests, and the ECS_FILE appender in logback-test.xml runs the same encoder over every line the unit tests log. So a matching warning from any earlier encode passes the anyMatch; if the encoder stopped warning on the line under test, the test could still stay green, depending on test order.",
+      "fix": "Must: each warning check sees only the statuses the encode in that test produced. One way: clear the status manager in @BeforeEach (context.getStatusManager().clear()), or start the encoder on its own new LoggerContext and assert on that context's list."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

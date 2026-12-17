@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/testsupport/ExternalCallMeters.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "ad245a3f9da7e6041df67a80101b58ecb75bf3a7",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:30Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "failureLineFields writes error.message even when the cause has none, unlike the recorder, so two tests still write the failure-line map by hand.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 61,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "failureLineFields always puts error.message, even when cause.getMessage() is null, but ExternalCallRecorder.java:82-84 leaves it off then. The helper does not match the line for every cause, so two tests write the failure-line map out by hand: ExternalCallRecorderTest.java:93-99 (a cause with no message) and MongoCallRecorderTest.java:162-169 (MongoReplyWriteException). failureLineFields is also public with no caller outside the class, and the recorder always writes event.duration.",
+      "fix": "Must: one helper builds the expected external-call failure-line fields for every failure line the recorder writes, leaving out error.message when there is none, and every failure-line test uses it. One way: a single failureLineFields(action, elapsed, errorType, errorMessage) that puts error.message only when it is not null, used by ExternalCallRecorderTest, MongoCallRecorderTest and the existing callers, with the duration-less overload deleted."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

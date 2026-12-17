@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/logging/LogFields.java",
+  "repo": "trade-imports-address-book",
+  "commit": "b70cb7c4497ea6425450ff7712a3ba6f08ff9f82",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:45Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "withExceptionClass is gone and ERROR_TYPE/ERROR_MESSAGE are used, but withReference and EVENT_REFERENCE are left with no production caller.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 29,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "withReference (and EVENT_REFERENCE, :10) has no production caller since 797d7a5 moved every address and transporter id to tenant.message; grep finds only LogFieldsTest:20-26. Breaks 'Build only what this change makes reachable' (noted, not raised, in the PR comment check).",
+      "fix": "Must: LogFields holds only keys and helpers production code in this service calls, or the docs say why a twin-parity helper stays. One way: delete withReference, EVENT_REFERENCE and their LogFieldsTest cases."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

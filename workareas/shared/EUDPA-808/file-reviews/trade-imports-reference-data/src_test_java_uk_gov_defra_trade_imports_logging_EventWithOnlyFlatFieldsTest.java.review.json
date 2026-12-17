@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/logging/EventWithOnlyFlatFieldsTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "d2d8105afad0cb2dbb4bde39da42841e11b9e935",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:07:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The delegation tests are sound, but the throwable-proxy test's title claims more than it proves and the null-for-a-stand-in branch has no test here.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 73,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "getThrowableProxy_shouldComeFromTheOriginalEvent (:73-80) says the throwable always comes from the original, but EventWithOnlyFlatFields.getThrowableProxy (:69-71) returns null when the original's throwable is an ExceptionWithoutInput. The test covers only a plain IllegalStateException, so the title claims more than the assertion proves, and the null-for-a-stand-in branch has no test of its own in this file.",
+      "fix": "Must: the title names the case it proves, and a test in this file pins null for a stand-in throwable. One way: rename to getThrowableProxy_shouldComeFromTheOriginalEvent_whenItIsNotAStandIn and add getThrowableProxy_shouldBeNull_whenTheThrowableIsAStandIn using ExceptionWithoutInput.standingInFor."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

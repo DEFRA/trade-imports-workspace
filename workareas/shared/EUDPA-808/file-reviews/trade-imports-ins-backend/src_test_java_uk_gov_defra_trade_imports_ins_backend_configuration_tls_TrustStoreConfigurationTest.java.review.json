@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/configuration/tls/TrustStoreConfigurationTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "b19c1faad76086f544199a18e5d76fa2d67328ef",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:54:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "It pins the SSL-context lines, but pastes the test certificate PEM a third time instead of sharing it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 33,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "This new test class pastes the same certificate PEM (MIIDXTCCAkWgAwIBAgIJAKL0UG...) a third time. It is already VALID_CERT_PEM in CertificateLoaderTest.java:28 and in TrustStoreConfigurationIT.java:36. Set-up used by two tests belongs in the shared test helper.",
+      "fix": "Must: the test certificate has one home that every test reads. One way: move it to a testsupport class, for example TestCertificates.VALID_PEM with a base64 helper, and use it in CertificateLoaderTest, TrustStoreConfigurationTest and TrustStoreConfigurationIT.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

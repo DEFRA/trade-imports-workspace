@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/interceptor/TraceIdPropagationInterceptorTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "194a704f17f348a4ae354ad1f00484899804ff2d",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new private TRACE_ID_HEADER holds a different header from the shared TraceHeaderTestSupport.TRACE_ID_HEADER of the same name; ledger #17 is still open.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 31,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "The private constant TRACE_ID_HEADER = \"x-configured-trace-header\" (:31) has the same name as the shared test constant TraceHeaderTestSupport.TRACE_ID_HEADER = \"x-cdp-request-id\", which this branch added and AdminNotificationControllerTest and AdminSecretFilterUnconfiguredTest use. The same name holds two different header values. Here it stands for a header name that is not the default, to prove the interceptor uses the one it was given.",
+      "fix": "Must: each name stands for one value across the test sources, and this constant's name says it is a configured, non-default header. One way: rename it CONFIGURED_TRACE_HEADER."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

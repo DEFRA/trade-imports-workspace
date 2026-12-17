@@ -1,0 +1,31 @@
+{
+  "file": "src/server/auth/controller.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "f8cf1ad1019ddcf7fdfaaeace7a1c2b70bc4d3a3",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:02:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The sign-in refusal now carries user.id, but its helper builds a tenant.id its branch cannot reach and derives the user id outside the userIdOf rule.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 15,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "signInIdsFields spreads tenantFields({ organisationId }) (controller.js:15-18), but its only call (:43-45) sits inside if (!profile.organisationId), so tenant.id is written only for an empty-string organisationId and never for a real one. The animals twin (auth/controller.js:17-20, :42-44) has the same dead half.",
+      "fix": "Must: the missing-organisationId sign-in line builds only the fields its branch can carry, in both twins. One way: log userFields({ userId }) directly on that line and delete signInIdsFields.",
+      "best_practice": "../../.claude/rules/code-quality.md"
+    },
+    {
+      "id": 2,
+      "line": 16,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The sign-in refusal derives user.id from profile.crn (controller.js:16), while every other line derives it from userIdOf -> buildActor(credentials).id, String(contactId) (user-id.js:7, actor-helpers.js:10). One rule, the signed-in user's id, has two homes and two names (crn, contactId); profile.crn is payload.contactId unconverted (plugins/auth.js:42), so the two can differ in type.",
+      "fix": "Must: one function owns how the signed-in user's id is derived, and the sign-in line calls it. One way: userFields({ userId: buildActor(profile)?.id }) or a userIdOf variant that takes credentials.",
+      "best_practice": "../../.claude/rules/code-quality.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

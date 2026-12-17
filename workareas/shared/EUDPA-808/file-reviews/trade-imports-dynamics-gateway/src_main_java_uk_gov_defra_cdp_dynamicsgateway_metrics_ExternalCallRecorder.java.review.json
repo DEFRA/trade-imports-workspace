@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/metrics/ExternalCallRecorder.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:13Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Keys come from LogFields and a failure carries error.type/error.message without a second stack trace, but logCall now takes three positional parameters that encode one success-or-failure fact.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 122,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "logCall(level, call, outcome, elapsed, cause, message) (:122-143) now takes six positional parameters, three of which (Level.INFO/'success'/'External call succeeded' at :95 and Level.WARN/'failure'/'External call failed' at :108) encode one fact, whether the call succeeded, so the two callers repeat the pairing and nothing stops a WARN 'success' line with the success message. Same shape in the animals, plants and ins-backend twins.",
+      "fix": "Must: whether a call succeeded is stated once per call, and the level, outcome and message follow from it in one place. One way: an enum CallOutcome { SUCCESS(Level.INFO, \"success\", \"External call succeeded\"), FAILURE(Level.WARN, \"failure\", \"External call failed\") } passed to logCall(outcome, call, elapsed, cause), mirrored in each twin."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

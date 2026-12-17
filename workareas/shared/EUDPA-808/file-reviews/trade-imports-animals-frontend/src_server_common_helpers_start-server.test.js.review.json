@@ -1,0 +1,30 @@
+{
+  "file": "src/server/common/helpers/start-server.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "f66bd0c5a1dcb4eab696b43a3b5b842379a97cc9",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:01Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The start-line title claims the port the server listens on while the mocked start never listens, and three expected lines are still hand-written beside ecsLine.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 113,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title says the start line carries 'the port it listens on', but the mocked createServer replaces start with initialize (29-30), so the server never listens: the expected 'port ${server.info.port}' is the configured port 0 the test set at 114. Removing server.info.port in favour of config.get('port') would leave the test green.",
+      "fix": "Must: the title states what the assertion proves, or the test proves the port the server is listening on. One way: retitle to 'Should log one start line with the server's port in tenant.message'."
+    },
+    {
+      "id": 2,
+      "line": 100,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The start test builds its expected line through ecsLine (120-124), but the agent, stop and proxy tests in the same file still hand-write theirs with ...ECS_PLATFORM_FIELDS and 'log.level' (100-104, 146-150, 169-173), lines this branch touched when it named their messages.",
+      "fix": "Must: every expected line in this file is built through ecsLine. One way: ecsLine({ level: 'info', message: WRECK_AGENT_MESSAGE }) and the same for the stop and proxy lines.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

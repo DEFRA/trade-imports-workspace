@@ -1,0 +1,29 @@
+{
+  "file": "src/server/common/helpers/start-server.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "610cead480e559fe0a715444d719937ace7b811c",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:58:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The start and stop lines are pinned whole, but the start-and-stop set-up is copied into four describes and one title names only part of what its test asserts",
+  "todos": [
+    {
+      "id": 1,
+      "line": 90,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Four describes repeat the same start-and-stop set-up: config.set('port', 0), serveOidcDiscovery(), await startServer(), await server.stop({ timeout: 0 }) at 69-74, 90-94, 123-128 and 149-153. N-2/N-3 (7b90631) added two of the copies",
+      "fix": "Must: the start-then-stop set-up is written once and every test that needs it calls it. One way: a local startedThenStopped() helper (or a beforeEach in one describe holding the ECS recorder) that sets port 0, serves discovery, starts and stops the server and returns it"
+    },
+    {
+      "id": 2,
+      "line": 89,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The title 'Should log one start line with the port it listens on in tenant.message' claims only the start line, but the test also pins every line a start and stop write, in order (levelledMessages at 103-114, including the Server stopped line). The N-3 claim 'the start test asserts every line it writes' lives in an assertion the title does not name. Animals start-server.test.js:113 is the same",
+      "fix": "Must: each test's title states what its assertions prove. One way: split it into 'Should log one start line with the port it listens on in tenant.message' and 'Should write these lines, in order, when it starts and stops', or retitle the one test to name both"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

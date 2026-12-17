@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/address-book/address-type/address-type.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "610cead480e559fe0a715444d719937ace7b811c",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:54:14Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Both lines are asserted whole, but the hand-over line is still built by hand beside the promoted organisationInfoLine builder.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 161,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The hand-over test spells out the organisation info line by hand (ecsLine with url.path, ecsRequestFields('POST'), tenant.id and tenant.message, :161-173), though organisationInfoLine in organisation-info-line.test-support.js builds exactly that shape from method and tenantMessage, and this file already uses it for the start line at :199. N-9 (00f4655) promoted the builder and left this local copy.",
+      "fix": "Must: every address-book test that expects an organisation info line builds it through organisationInfoLine; no hand-built copy of that shape remains in this file. One way: organisationInfoLine({ method: 'POST', path: addressTypePath(), message, organisationId: ORGANISATION_ID, tenantMessage: `addressType ${ADDRESS_TYPES.TRANSPORTER}` }), and drop the ecsLine and ecsRequestFields imports if unused.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

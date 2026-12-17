@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/test/run-check.test.js",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:47:43Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New end-to-end tests are real, but they copy check-log-directory.test.js's temp-directory set-up and never remove the four directories they create.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 20,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "run-check.test.js builds its temp log directories by hand (writeKeptLineTo :20-23, mkdtempSync+writeFileSync at :44-45 and :54-58, mkdtempSync at :71 and :85) while check-log-directory.test.js:18-25 directoryHolding(t, files) does the same set-up and removes the directory in t.after; the four run-check directories are never removed, so every test run leaves run-check-* folders in the OS temp dir. Same in every backend twin of this file.",
+      "fix": "Must: one shared test-support helper makes a temp log directory holding the given files and removes it after the test, and both check-log-directory.test.js and run-check.test.js use it; no test leaves a directory behind. One way: move directoryHolding(t, files) into test/support (e.g. log-directory.js), call it from both files and drop writeKeptLineTo."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

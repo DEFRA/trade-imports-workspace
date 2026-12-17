@@ -1,0 +1,29 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "b70cb7c4497ea6425450ff7712a3ba6f08ff9f82",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New warning and dataset tests are honest, but the status-warning check is copied six times and the every-key test restates the encoder's flat-field rule.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 174,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The check that the encoder reported a status warning is hand-written six times, encoder.getContext().getStatusManager().getCopyOfStatusList()).anyMatch(status -> status.getMessage().contains(...)), at lines 174, 209, 233, 255, 277 and 355; four of the six were added by the fix commits since the last review.",
+      "fix": "Must: one helper in EcsEventEncoderTest asserts that the encoder warned with a given text, and every warning test calls it. One way: add assertWarned(String text) and replace the six copies."
+    },
+    {
+      "id": 2,
+      "line": 397,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "encode_shouldWriteEveryLogFieldsKey restates the encoder's flat-or-nested rule as key.startsWith(\"error.\") (line 397), a second home for that rule which already disagrees with the encoder: error.code is written nested (encode_shouldNestTheErrorCode, line 162), so adding an ERROR_CODE key to LogFields would fail this test against a correct encoder.",
+      "fix": "Must: the test reads where a key is written from the one rule the encoder owns, or names the flat keys exactly. One way: compare against the exact flat set (LogFields.ERROR_TYPE, LogFields.ERROR_MESSAGE) instead of the error. prefix, or expose the encoder's flat-key set to the test."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

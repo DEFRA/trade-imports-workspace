@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/address-book/record-id-params.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "3baee97bc15f1d65197638281ed81b21374dda81",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:55:52Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new test pins the whole redirect line with tenant.id and user.id, but copies the redirect test's set-up instead of sharing it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 56,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new log test (:56-89, added by 65aad7f) copies the redirect test's set-up line for line: the redirectingRecordIdRouteOptions call, the toolkit stub and the malformed-id request with the same credentials (:39-49 and :58-68), differing only in the fallback path.",
+      "fix": "Must: the failAction set-up both tests use is written once in this file. One way: a local failActionCall(fallbackPath, err) that builds the options, toolkit and request and returns the response, called by both tests.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

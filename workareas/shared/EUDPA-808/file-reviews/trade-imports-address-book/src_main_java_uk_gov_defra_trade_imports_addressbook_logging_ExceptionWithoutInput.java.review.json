@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/logging/ExceptionWithoutInput.java",
+  "repo": "trade-imports-address-book",
+  "commit": "f6508f14fa7c888e9d4484c718372fcb1d0819a6",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The stand-in correctly drops the original message and keeps its type and frames, but standingInFor's Javadoc describes callers and an as-a-cause use the encoder does not handle.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 21,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "standingInFor's @return says the stand-in is 'to log or to carry as another exception's cause'. That describes callers rather than the contract, and the second use is not supported: no caller does it (ProxyConfig:78, GlobalExceptionHandler:75,93 all log it), and EcsEventEncoder only finds a stand-in that is the line's own throwable (EventWithOnlyFlatFields.standIn), so a stand-in carried as a cause would not get its original type as error.type.",
+      "fix": "Must: the Javadoc states only what standingInFor returns. One way: '@return a stand-in naming the original's class, with its stack frames and none of its message'."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

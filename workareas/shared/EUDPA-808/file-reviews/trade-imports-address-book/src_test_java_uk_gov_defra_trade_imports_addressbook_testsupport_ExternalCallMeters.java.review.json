@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/testsupport/ExternalCallMeters.java",
+  "repo": "trade-imports-address-book",
+  "commit": "f6508f14fa7c888e9d4484c718372fcb1d0819a6",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:40Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new failure-line field helper cannot express a messageless or production-built cause, so three tests hand-build the same map.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 37,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The expected external-call failure-line fields have several homes: failureLineFields/timedFailureLineFields here (public failureLineFields has no caller but timedFailureLineFields, and puts error.message even when the cause has none, where ExternalCallRecorder.logCall:91 leaves it out), and hand-built copies of the same six-field map at ExternalCallRecorderTest:94-99, MongoCommandMetricsTest:111-118 and MongoCommandMetricsTest:140-147, which exist because the helper takes a Throwable and cannot express a messageless or production-built cause. The helper also sits in a class named for reading the external-call meters.",
+      "fix": "Must: one test-support helper builds the expected external-call failure-line fields, covers a cause with no message and a cause known only by type and message, and every test that asserts that line calls it. One way: replace failureLineFields/timedFailureLineFields with one helper taking action, elapsed, errorType and a nullable errorMessage that leaves error.message out when null, move it beside CapturedLogs or into an ExternalCallLines class, and call it from the three hand-built maps.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/testsupport/ExternalCallMeters.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "b19c1faad76086f544199a18e5d76fa2d67328ef",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:55:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The expected failure-line helpers work, but they sit in a class for reading meters rather than with the log helpers.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 50,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "failureLineFields and timedFailureLineFields (:50-65) build the expected log-line fields of an external-call failure. They sit in ExternalCallMeters, whose name and every other member (SQS_RECEIVE_MESSAGE, durationSampleCount, failureTotal, availability) read meters from a MeterRegistry. A reader looking for the expected log fields would look in the log helpers (CapturedLogs), not in a meters class.",
+      "fix": "Must: the expected external-call failure log fields live in a test-support class whose name says it holds log-line expectations. One way: move both methods to an ExternalCallLogLines class in testsupport, beside CapturedLogs, and update AwsCallRecorderTest, ExternalCallRecorderTest and MongoCallRecorderTest."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

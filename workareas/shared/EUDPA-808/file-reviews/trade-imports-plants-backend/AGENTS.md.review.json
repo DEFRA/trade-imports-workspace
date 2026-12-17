@@ -1,0 +1,22 @@
+{
+  "file": "AGENTS.md",
+  "repo": "trade-imports-plants-backend",
+  "commit": "ad245a3f9da7e6041df67a80101b58ecb75bf3a7",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:57:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The rewritten logging line drops the house rule's exception for rethrown failures, so it contradicts this repo's ExternalCallRecorder.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 13,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The line W-1 rewrote still says 'Log the throwable, never only getMessage()', with no exception for a rethrown failure. This repo's ExternalCallRecorder.java:80-84 writes a failure as the error.type and error.message pairs with no throwable, as the house rule (code-quality.md 'Log the throwable ... unless the failure is rethrown and logged in full where it is handled') and spring-boot.md §15 allow. An agent that follows AGENTS.md would put setCause back on that line.",
+      "fix": "Must: AGENTS.md's throwable rule says what the house rule says, including that a line for a failure that is rethrown and logged in full where it is handled carries only error.type and error.message. One way: add 'unless the failure is rethrown and logged in full where it is handled: then the line carries only error.type and error.message' after 'never only getMessage()'.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

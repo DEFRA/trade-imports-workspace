@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/features/address-book/transporter/private-transporter.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "610cead480e559fe0a715444d719937ace7b811c",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:58:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The created, refused and failed lines are asserted whole, but the refusal helper is renamed to a second name that mispredicts the 503 failure line",
+  "todos": [
+    {
+      "id": 1,
+      "line": 37,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "expectRefusedCallErrorLine is renamed on import to expectOrganisationRefusalLine (37-38), a second name for one helper. The name also mispredicts: it asserts 'Failed to create transporter' on a 503 (262-266), which is the address book failing, not an organisation refusing, and the organisation is only the tenant.id the line carries. Added in c3d65c2 (item 41)",
+      "fix": "Must: the helper is called by the one name address-book-requests.js gives it, and that name predicts every line it is used for. One way: const { expectRefusedCallErrorLine } = expectationsForRecordLines({}) and call it by that name at 241 and 262"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

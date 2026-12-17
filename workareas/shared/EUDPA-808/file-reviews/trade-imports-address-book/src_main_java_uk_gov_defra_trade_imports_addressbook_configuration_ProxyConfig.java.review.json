@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/configuration/ProxyConfig.java",
+  "repo": "trade-imports-address-book",
+  "commit": "b70cb7c4497ea6425450ff7712a3ba6f08ff9f82",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The stand-in keeps the userinfo-quoting parse message out of the line, but the new parse reason sits in tenant.message instead of event.reason; ledger #4 and #5 stay open.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 77,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "33f901a puts the parse failure's reason (URISyntaxException.getReason(), a fixed JDK phrase such as 'Illegal character in authority') in tenant.message as 'reason ...'. logging.md maps why something was refused or failed to event.reason (a fixed phrase, never a value), and keeps tenant.message for values no field holds, so the reason sits outside its mapped field and cannot be grouped.",
+      "fix": "Must: the parse failure's reason is carried in the field logging.md maps for why a failure happened, and tenant.message holds only the redacted proxy URL. One way: LogFields.withTenantMessage(log.atError().addKeyValue(LogFields.EVENT_REASON, parseReasonOf(e)), NamedValuesText.of(PROXY, redactCredentials(proxyUrl))) with a null guard, and update ProxyConfigTest's expected key values."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

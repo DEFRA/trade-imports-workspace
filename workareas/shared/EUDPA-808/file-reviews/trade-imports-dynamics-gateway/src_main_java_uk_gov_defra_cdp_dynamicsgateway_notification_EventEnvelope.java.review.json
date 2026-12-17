@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/EventEnvelope.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The parse-failure line has a fixed message, the stand-in cause and the message's ids, but the parser takes the caller's ids only to log them instead of DlqService logging where the ids are.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 19,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "eventId(objectMapper, body, aggregateId, deduplicationId) (:19-34) now takes aggregateId and deduplicationId only to put them on its parse-failure warn line (:27-31); a body parser carries the caller's log ids. spring-boot.md 15 'Log where the ids are': when the place that spots the problem does not hold the id, return the result and log in the caller that does. Its one caller, DlqService.idOf (:132-141), holds both ids and decides the fallback to the deduplication id.",
+      "fix": "Must: the parser takes only what it parses and returns whether the body could be read; the line saying the body could not be parsed, with event.reference and deduplicationId, is written by DlqService.idOf, which holds the ids and makes the fallback. One way: return a small result (eventId present / absent / unparseable with the stand-in exception) from EventEnvelope and log in idOf.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

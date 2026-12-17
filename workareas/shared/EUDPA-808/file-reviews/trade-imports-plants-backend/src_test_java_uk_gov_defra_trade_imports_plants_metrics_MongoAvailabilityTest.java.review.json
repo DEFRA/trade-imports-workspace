@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/metrics/MongoAvailabilityTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "194a704f17f348a4ae354ad1f00484899804ff2d",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "One test still writes out by hand what assertOneLineWithFields does, after the rest of the file moved to the helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 171,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "clusterDescriptionChanged_shouldWarnOnceNamingTheConnectedServersWithNoFailure_whenEveryServerIsASecondary (:171-176) writes out by hand what CapturedLogs.assertOneLineWithFields does: assertOneLine, then keyValues containsOnly, then getThrowableProxy isNull. 417ca8f moved every other one-line check in this file to the helper, and 6141ffa edited this test after that without moving it.",
+      "fix": "Must: every one-line log check in the file goes through the shared CapturedLogs helper, with no local copy of its steps. One way: assertOneLineWithFields(lines, Level.WARN, \"MongoDB is unavailable, no server accepts writes\", Map.of(\"tenant.message\", \"connectedServers mongo-1:27017,mongo-2:27017\"))."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/configuration/tls/TrustStoreConfiguration.java",
+  "repo": "trade-imports-address-book",
+  "commit": "b70cb7c4497ea6425450ff7712a3ba6f08ff9f82",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:33Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "One home for the alias now, but the value is named certificateAlias in code and 'alias' in tenant.message.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 90,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "4b02b9b names the value certificateAlias (:87) but the log line still writes it as 'alias certificateAlias' in tenant.message (:90). logging.md says the tenant.message name is the value's name in the code, so the log name and the code name now differ.",
+      "fix": "Must: the tenant.message name for the trust store alias is the name the code gives it. One way: NamedValuesText.of(\"certificateAlias\", certificateAlias), and update the test that asserts 'alias TRUSTSTORE_CDP_ROOT_CA'."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

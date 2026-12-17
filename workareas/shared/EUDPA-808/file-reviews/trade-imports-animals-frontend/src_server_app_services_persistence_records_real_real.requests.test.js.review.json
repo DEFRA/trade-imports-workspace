@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/services/persistence/records/real/real.requests.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "981ee031d7282a94dd41edb3f2d7491207393e77",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:44:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The refusal lines are now compared whole with tenant.id, user.id and status, but the new user.id test copies the 422 PUT test's set-up and the signed-in session is built inline three times.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 558,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new test 'Should log the signed-in user as user.id and the organisation as tenant.id on a backend refusal' (:558-583) copies the arrange and act of the 422 PUT test above it (:531-556) and differs only by wrapping the call in withUserId; the submit test (:616-650) already proves user.id and tenant.id on both refusal lines. The signed-in session is also built inline three times (asDefaultOrganisation(() => withUserId(SIGNED_IN_USER_ID, ...)) at :200, :564, :619) where document-uploads/real.test.js has asSession.",
+      "fix": "Must: each refusal case is driven once, and the organisation-plus-user session is built by one helper the tests call. One way: delete the copied test, run the 422 PUT test inside the signed-in session and assert user.id there, and add an asSignedInUser(run) helper beside asDefaultOrganisation.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

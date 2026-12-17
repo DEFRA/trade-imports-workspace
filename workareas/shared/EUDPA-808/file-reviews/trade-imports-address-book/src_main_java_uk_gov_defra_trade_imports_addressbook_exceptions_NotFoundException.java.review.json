@@ -1,0 +1,29 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/addressbook/exceptions/NotFoundException.java",
+  "repo": "trade-imports-address-book",
+  "commit": "b70cb7c4497ea6425450ff7712a3ba6f08ff9f82",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:36Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "logRefusal gives the not-found line one owner, but it names the address/transporter id 'resourceId' where every other line uses addressId/transporterId, and three new accessors have only test callers; ledger #6-#8 stay open.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 154,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "logRefusal writes the address or transporter id into tenant.message as 'resourceId <id>', while every other line about the same id now writes it as 'addressId <id>' / 'transporterId <id>' (AddressService.ADDRESS_ID, TransporterService.TRANSPORTER_ID, set by 797d7a5). Support searching tenant.message for 'addressId abc' finds the create/fetch/update/delete lines but not the 'Resource not found' refusal for that address, so one id has two log names.",
+      "fix": "Must: an address id and a transporter id carry the same tenant.message name on the not-found line as on every other line that logs them. One way: have addressNotFound/transporterNotFound store the name (addressId/transporterId) with the id, and logRefusal write that name instead of the fixed 'resourceId'."
+    },
+    {
+      "id": 2,
+      "line": 116,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The accessors resource() (:116), resourceId() (:126) and pathOrganisationId() (:136), all added by this ticket for the handler's log line, have no production caller since 31b6e05 moved that line into logRefusal; grep finds only OrganisationScopeTest:30-32 reading them. Code built only for a test breaks 'Build only what this change makes reachable', and the test checks fields instead of the logged line.",
+      "fix": "Must: NotFoundException exposes only what production code reads, and OrganisationScopeTest proves the refusal through its logged line or detail(). One way: delete the three accessors and have OrganisationScopeTest assert the 'Resource not found' line logRefusal writes."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

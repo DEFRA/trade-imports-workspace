@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/trade/imports/animals/accompanyingdocument/DocumentController.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "6091cdfd7f083a28eb60455a7c3249a1dc450226",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:39:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Upload lines moved to UploadLogContext, but the scan-result line still builds the upload context by hand and mixes a constant name with literals.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 284,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The 'Scan result received' line (:284-289) still builds its upload context by hand with LogFields.withTenantMessage and NamedValuesText.of, beside UploadLogContext.of, which this PR made the owner of the upload tenant.message, and in one call writes correlationId through UploadLogContext.CORRELATION_ID while 'pathSegment' and 'uploadStatus' stay literals.",
+      "fix": "Must: every upload log line in the package builds its upload identifiers through UploadLogContext, and the names in one NamedValuesText call are written one way. One way: UploadLogContext.of(log.atInfo(), null, null, payload.correlationId(), \"pathSegment\", pathSegment, \"uploadStatus\", payload.uploadStatus()) (or its renamed successor), updating DocumentControllerTest's expected tenant.message order."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

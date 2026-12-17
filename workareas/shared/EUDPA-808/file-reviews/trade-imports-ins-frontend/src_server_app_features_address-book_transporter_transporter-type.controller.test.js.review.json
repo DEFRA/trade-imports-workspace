@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/features/address-book/transporter/transporter-type.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "3baee97bc15f1d65197638281ed81b21374dda81",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:58:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new start-line test is right, but it spells out the organisation info line by hand instead of using the shared organisationInfoLine builder",
+  "todos": [
+    {
+      "id": 1,
+      "line": 57,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The start-line test (57-67) spells the organisation info line out by hand (url.path, ecsRequestFields(), tenant.id) though organisationInfoLine in organisation-info-line.test-support.js:6 builds exactly that line and N-9 (00f4655) made it the one builder the address-book tests share; d03972a added this copy and 00f4655 did not move it over",
+      "fix": "Must: every address-book test that expects an organisation info line builds it through organisationInfoLine. One way: expect(linesWithMessage(message)).toEqual([organisationInfoLine({ path: transporterTypePath(), message, organisationId: ORGANISATION_ID })]) and drop the ecsLine/ecsRequestFields imports"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

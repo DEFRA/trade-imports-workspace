@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/ExpiryIndexesTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "f6508f14fa7c888e9d4484c718372fcb1d0819a6",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:47Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The TTL index log test is exact, but copies another test's set-up and adds Given/When/Then comments.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 130,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new createIndexes_outsideProdLogsEachTtlIndexAndItsDocumentType copies the mocked MongoTemplate, IndexOperations stubs and ExpiryIndexes construction of createIndexes_outsideProdCreatesTtlIndexesOnBothDocumentsThatExpireAtExpireAt (lines 103-108) into lines 132-136, and adds new // Given, // When, // Then comments (131, 138, 142) the unit-test guide forbids.",
+      "fix": "Must: set-up used by both outside-prod tests lives in one named helper, and the new test has no Given/When/Then comments. One way: add expiryIndexesOutsideProd(MongoTemplate) or a helper returning the stubbed template, call it from both tests, and separate set-up, action and assertion with blank lines.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

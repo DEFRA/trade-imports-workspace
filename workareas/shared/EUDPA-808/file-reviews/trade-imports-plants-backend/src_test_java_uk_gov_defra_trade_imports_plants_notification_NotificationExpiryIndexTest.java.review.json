@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/notification/NotificationExpiryIndexTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "ad245a3f9da7e6041df67a80101b58ecb75bf3a7",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:24Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new expiry-index log test checks through LoggedLine, which drops the level and the other keys.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 82,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The new expiry-index log test (8e10375) checks the line through CapturedLogs.loggedLinesOf/LoggedLine (:82-87), which drops the level and every key except event.reference and tenant.message. The 'Expiry TTL index is in place' line could move to DEBUG or WARN, or gain an extra field, and the test stays green. Ledger #19 names only NotificationServiceTest and NotificationExpiryStampingLogTest, and this file was added after that review.",
+      "fix": "Must: the test asserts the line's level, message and full key-value map. One way: assertOneLineWithFields(events, Level.INFO, \"Expiry TTL index is in place\", Map.of(\"tenant.message\", \"indexName notification_expire_at_ttl\"))."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

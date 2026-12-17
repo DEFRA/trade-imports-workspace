@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/testsupport/ExternalCallMeters.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "d2d8105afad0cb2dbb4bde39da42841e11b9e935",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:07:32Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The meter readers are fine, but the external-call log-line field helpers sit in a meters class.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 38,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "failureLineFields and timedFailureLineFields (:38-53) build the expected log-line key-value pairs of an external-call failure, but they live in ExternalCallMeters, whose name and other methods (recordedCalls, totalDurationMillis, failedCalls) read meters from a MeterRegistry. A reader looking for the expected log fields would not look in a meters helper.",
+      "fix": "Must: the expected external-call log-line fields live in a test-support class whose name says it holds log-line expectations, and ExternalCallMeters holds only meter readings. One way: move the two methods to a new ExternalCallLogLines helper (or beside CapturedLogs) and update the imports in ExternalCallRecorderTest and ExternalCallFeignCapabilityTest."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

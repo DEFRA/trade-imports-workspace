@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/test-helpers/address-book-requests.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "3baee97bc15f1d65197638281ed81b21374dda81",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:58:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The shared record-line expectations remove per-test copies, but addressBookRefusalError is named as an error when it returns the expected ECS error fields",
+  "todos": [
+    {
+      "id": 1,
+      "line": 338,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "addressBookRefusalError(operation, ...) returns the expected ECS error fields (ecsError(new RefusedCallError(...)): type, message, stack_trace matcher), not an error. The name predicts a RefusedCallError a test could throw or serve; the sibling builders of expected ECS shapes are named for that (ecsError, ecsParseFailure, ecsLine in ecs-log-lines.js). add.controller.test.js:125 and :1347 pass it as a line's error field",
+      "fix": "Must: the builder's name says it returns the expected ECS error of an address book refusal. One way: rename it ecsAddressBookRefusal (or expectedAddressBookRefusalError) and update its two add.controller.test.js callers and expectRefusedCallErrorLine"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

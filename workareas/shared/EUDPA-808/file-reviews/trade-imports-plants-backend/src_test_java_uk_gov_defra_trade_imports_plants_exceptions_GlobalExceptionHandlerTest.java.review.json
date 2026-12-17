@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/exceptions/GlobalExceptionHandlerTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "194a704f17f348a4ae354ad1f00484899804ff2d",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:00Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new per-handler log tests are sound, but the handleException log test puts trace.id in the MDC and no assertion reads it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 271,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "handleException_shouldLogOneErrorWithAFixedMessageAndTheThrowable puts trace.id in the MDC (MDC.put(TRACE_ID, \"trace-9\"), :271), but no assertion reads it: assertOneLineWithFieldsAndCause checks key-value pairs, and the MDC is not among them. It is the same dead set-up PR comment #45 had removed from the Forbidden log test.",
+      "fix": "Must: every line of set-up in the log test is read by an assertion. One way: delete the MDC.put line, or assert the line's MDC carries trace.id if that is what the test means to prove."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/features/address-book/add/add.controller.test.js",
+  "repo": "trade-imports-ins-frontend",
+  "commit": "610cead480e559fe0a715444d719937ace7b811c",
+  "pr": 135,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:54:24Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The four add-page lines are now asserted whole, but the new top-level recorder names its reader linesWithMessage while the rest of the file calls it loggedWith.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 221,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "One reader has two names in this file: the top-level describe added by 453da94 takes recordEcsLogLines().linesWithMessage as linesWithMessage (:221, and the expectAddressAddedLine/expectCreateFailedLine parameters at :105, :119), while the five nested describes alias the same reader as loggedWith (:440, :527, :932, :1189, :1390).",
+      "fix": "Must: the reader of lines written with a message has one name throughout add.controller.test.js. One way: destructure linesWithMessage: loggedWith at :221 and name the two expect helpers' parameter loggedWith, or drop the loggedWith alias in every describe.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

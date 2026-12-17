@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/configuration/MetricsConfigTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "b19c1faad76086f544199a18e5d76fa2d67328ef",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:54:47Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "All three MetricsConfig lines are pinned, but the new namespace-and-step test duplicates the existing created-with-no-environment test.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 88,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new emfMeterRegistry_shouldBeCreatedAndLogItsNamespaceAndStep_whenEmfIsEnabledWithNoEnvironment (:88-104) repeats the set-up and the hasSingleBean assertion of the existing emfMeterRegistry_shouldBeCreated_whenEmfIsEnabledWithNoEnvironment (:81-85), then adds the log check. The older test now proves nothing the new one does not.",
+      "fix": "Must: one test owns the created-with-no-environment case. One way: delete the test at :81-85, or fold the log assertion into it and keep one test.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

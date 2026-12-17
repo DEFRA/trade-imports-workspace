@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/testsupport/ExternalCallMeters.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "25c1c085a47e21aa4bd99074969669bc59373950",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:49:39Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The two new failure-line field helpers serve one test, while a sibling test writes the same map literally.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 49,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "failureLineFields (line 49) has no caller but timedFailureLineFields (line 59), which has one caller (ExternalCallRecorderTest.java:87). The sibling test recordFailure_shouldLeaveOutTheErrorMessage_whenTheCauseHasNone (ExternalCallRecorderTest.java:91-108) writes the same field map literally. So the failure-line expectation has two homes, one of which computes error.message from cause.getMessage() as the recorder does.",
+      "fix": "Must: the failure-line expectation is written one way across ExternalCallRecorderTest, and the shared test support holds only helpers that more than one test uses. One way: inline a literal map in ExternalCallRecorderTest:87 and delete failureLineFields and timedFailureLineFields.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

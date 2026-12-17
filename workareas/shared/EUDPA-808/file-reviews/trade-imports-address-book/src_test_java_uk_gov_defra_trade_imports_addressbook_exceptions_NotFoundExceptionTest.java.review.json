@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/exceptions/NotFoundExceptionTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "f6508f14fa7c888e9d4484c718372fcb1d0819a6",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:44Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Asserts the refusal fields exactly, but its title and level assertion claim a WARN level the test itself chose.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 17,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "logRefusal_logsTheReasonAndTheResourceAtWarn_whenTheOrganisationMismatches claims logRefusal logs at WARN, but logRefusal takes the level from its caller's builder (NotFoundException.java:146) and the test itself passes LOG.atWarn() (line 24), so the Level.WARN assertion checks a value the set-up wrote and cannot fail on any logRefusal change.",
+      "fix": "Must: the title states only what logRefusal decides, and no assertion checks a value the set-up chose. One way: rename to logRefusal_logsTheReasonAndTheResource_whenTheOrganisationMismatches, keeping the level only as the helper's argument.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/exceptions/GlobalExceptionHandlerTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The grouped handler test now asserts each throwable, but its title claims the handled throwable where the invalid-body line logs a stand-in.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 314,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "handlers_shouldLogOneLineEachWithAFixedMessageAndTheThrowableAsItsCause claims each line carries the handled throwable, but the invalid-body tuple added since review (lines 338-341) asserts the stand-in ExceptionWithoutInput, not the MethodArgumentNotValidException handled. The stand-in case also has its own test, handleInvalidBody_shouldLogTheStandInAndNoRejectedValue (line 358).",
+      "fix": "Must: the title states what its assertions prove for every handler it covers, and the invalid-body stand-in is asserted in one test. One way: drop handleInvalidBody from the grouped test so its title holds, leaving the stand-in to the line-358 test.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/logging/logged-error.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "4f196690c7e3e385430400780cbcec8896b30f7b",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:02:21Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Removing errFieldUnlessLogged left the err-unless-already-logged rule written in both index.js and journeyLogArguments.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 8,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Deleting errFieldUnlessLogged left its rule written twice: index.js:18 inlines isErrorLogged(error) ? {} : { err: error } (added in cbb792e after the helper was removed), and journey-log-arguments.js:9 writes the same decision in errorFieldsOf. The 'err only when not already logged' rule now has two homes.",
+      "fix": "Must: one function owns whether err goes on a line for a possibly already-logged error, and both index.js and journeyLogArguments call it. One way: keep an exported errFieldUnlessLogged in logged-error.js and have errorFieldsOf and index.js use it.",
+      "best_practice": "../../.claude/rules/code-quality.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

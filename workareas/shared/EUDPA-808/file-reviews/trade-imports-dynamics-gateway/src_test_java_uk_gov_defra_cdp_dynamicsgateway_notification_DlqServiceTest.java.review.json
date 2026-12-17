@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/notification/DlqServiceTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:49:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The shared DLQ stubs are used throughout, but the parse-failure log assertions were added to the id-fallback test without a title or test of their own.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 116,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "list_fallsBackToDeduplicationId_whenBodyIsNotParseableJson (line 116) now also asserts the WARN 'Could not parse body to read eventId' line, its event.reference, tenant.message and stand-in cause (lines 135-143, added by d27d2ab). The title names only the id fallback, and the test now checks two behaviours.",
+      "fix": "Must: each behaviour has its own test whose title states what it asserts. One way: keep the fallback assertions here, and move the log-line assertions to list_shouldLogTheParseFailureWithTheReferenceAndDeduplicationId_whenBodyIsNotParseableJson.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/plants/logging/HealthCheckLogFilterTest.java",
+  "repo": "trade-imports-plants-backend",
+  "commit": "ad245a3f9da7e6041df67a80101b58ecb75bf3a7",
+  "pr": 34,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:01:14Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Two DENY tests build the same INFO /health event and prove the same thing.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 53,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "decide_shouldDeny_whenAnInfoLineIsLoggedForTheHealthCheck (:53) proves the same thing as decide_shouldDeny_whenTheRequestPathIsTheHealthCheck (:19). eventForPath(path) defaults to Level.INFO (:59-61), so both build an INFO event for /health and assert DENY. No production line turns one red without the other.",
+      "fix": "Must: every test in the file proves something no other test in it proves. One way: delete one of the two DENY tests, keeping the one whose title names the INFO level beside the WARN neutral test."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

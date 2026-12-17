@@ -1,0 +1,21 @@
+{
+  "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/declaration/controller.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "f8cf1ad1019ddcf7fdfaaeace7a1c2b70bc4d3a3",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:00:57Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The review-refused line is asserted whole with tenant.id through expectedJourneyLine, but the expected organisation is a bare '5900001' literal instead of the named authenticatedCredentials fixture.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 153,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "The Declaration refused expectation writes tenant.id as the bare literal organisationId: '5900001' (:153). The value is the organisation journeyRequest signs in with, which test-support.js:43 names authenticatedCredentials.organisationId; the sibling tests assert it by that name (amend/controller.test.js:86, confirmation/controller.test.js:167). A reader cannot tell where '5900001' comes from, the gap comment row #16 closed in real.requests.test.js.",
+      "fix": "Must: the expected tenant.id names the fixture it comes from. One way: import authenticatedCredentials from engine/test-support.js and write organisationId: authenticatedCredentials.organisationId."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

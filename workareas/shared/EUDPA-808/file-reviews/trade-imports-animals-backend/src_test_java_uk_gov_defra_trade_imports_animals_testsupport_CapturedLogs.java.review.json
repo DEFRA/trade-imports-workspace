@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/testsupport/CapturedLogs.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "6091cdfd7f083a28eb60455a7c3249a1dc450226",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:40:54Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The one-line helpers now pin level, exact key-values and cause, but the LoggedLine sequence helper drops level and every key but two, and two new tests rely on it.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 121,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "LoggedLine (:121) and loggedLinesOf (:123-133) keep only the message, event.reference and tenant.message of each line, dropping the level, every other key-value (user.id, tenant.id, event.reason) and the cause. Five test files compare whole log sequences through it (NotificationServiceTest, GbnAgMapperTest, NotificationExpiryStampingLogTest, and, new since the last review, NotificationExpiryIndexTest:84-93 and TrustStoreConfigurationTest:61-63), so none of them fails if a line moves to another level or gains a stray or personal key-value. Ledger #25 asks one of those files to stop using it; the helper itself still invites the gap.",
+      "fix": "Must: a multi-line log comparison in test support covers each line's level and its exact key-values, so tests built on it fail on a wrong level or an extra field. One way: add level and the full keyValues map to LoggedLine (or replace it with a record of level, message and Map<String,Object> fields) and update its callers' expectations.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

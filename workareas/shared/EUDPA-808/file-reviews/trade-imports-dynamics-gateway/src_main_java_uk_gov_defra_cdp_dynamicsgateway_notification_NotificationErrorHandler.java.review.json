@@ -1,0 +1,21 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/notification/NotificationErrorHandler.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:19Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The retry and discard lines carry event.reference and sqsMessageId, and the discard line now logs findClassifiedCause's result, but that name and the local 'classified' also cover the unclassified original failure; the missing receipt link is open ledger #26.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 56,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "findClassifiedCause (:56-65) returns t itself when no SqsRetryableException or SqsNonRetryableException is in the chain, and the local classified (:37) holds that unclassified throwable. The discard line now logs setCause(classified) (:52, changed by this branch from setCause(t)), so a reader takes the discard line's cause to be a classified exception when for any unclassified failure it is the raw throwable the listener container passed in.",
+      "fix": "Must: the method and local names cover both values they hold, the classified exception in the chain and the original failure when there is none, with no comment needed. One way: findClassifiedCause -> causeToLog (or classifiedCauseElseFailure is banned, so e.g. loggedCauseOf) and classified -> loggedCause, or return Optional<Throwable> and pick t in handle()."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

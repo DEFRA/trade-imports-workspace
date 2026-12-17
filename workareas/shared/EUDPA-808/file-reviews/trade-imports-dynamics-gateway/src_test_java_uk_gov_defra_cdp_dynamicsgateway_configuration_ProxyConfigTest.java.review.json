@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/configuration/ProxyConfigTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:47:56Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new ProxyConfig line tests pin every line exactly, but a pass-through capture helper now sits beside direct loggedBy calls.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 149,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "Two ways to capture configureProxy's lines in one file: the private pass-through logEventsWhileConfiguringProxy() (line 149, used only at line 76) and direct loggedBy(ProxyConfig.class, proxyConfig::configureProxy) calls at lines 92, 107 and 123, which this branch switched away from the helper.",
+      "fix": "Must: every ProxyConfigTest test captures configureProxy's lines the same way, and no pass-through helper is left. One way: call loggedBy(ProxyConfig.class, proxyConfig::configureProxy) at line 76 and delete logEventsWhileConfiguringProxy.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

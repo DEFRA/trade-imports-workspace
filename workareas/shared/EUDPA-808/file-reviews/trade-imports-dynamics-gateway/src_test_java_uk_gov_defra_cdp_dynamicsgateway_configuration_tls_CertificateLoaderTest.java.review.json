@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/configuration/tls/CertificateLoaderTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "25c1c085a47e21aa4bd99074969669bc59373950",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:48:05Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The three new log-line tests are sound, but the valid-certificate set-up is copied with TrustStoreConfigurationTest and two titles keep the testXxx form.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 96,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Building a loader that holds the valid test certificate is written twice: validCertificateLoader() here (CertificateLoaderTest.java:96-99, Base64 of VALID_CERT_PEM) and configurationHoldingTheCertificate() in TrustStoreConfigurationTest.java:152-155, each with its own identical VALID_CERT_PEM block (CertificateLoaderTest.java:23-45, TrustStoreConfigurationTest.java:27-49). This branch added both helpers.",
+      "fix": "Must: the test certificate and the loader that holds it have one home in test support, and both TLS tests use it. One way: a testsupport TestCertificates.validCertificateLoader() holding the PEM, called from both tests, with the two local PEM constants deleted.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 55,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "testHandlesInvalidCertificate (line 50) and testHandlesValidCertificate (line 55, body changed by this branch) use the JUnit 3 testXxx form and do not say what they prove: that loadCustomCertificate returns null for a null, empty or unparseable certificate and a certificate for a valid one. The new tests in the same file use subject_shouldDoWhat.",
+      "fix": "Must: each title states what its assertions prove in the subject_shouldDoWhat form. One way: loadCustomCertificate_shouldReturnNull_whenTheCertificateIsAbsentOrUnparseable and loadCustomCertificate_shouldReturnTheCertificate_whenItIsValid.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

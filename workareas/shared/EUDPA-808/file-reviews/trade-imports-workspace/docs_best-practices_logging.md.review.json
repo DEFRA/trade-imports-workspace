@@ -1,0 +1,22 @@
+{
+  "file": "docs/best-practices/logging.md",
+  "repo": "trade-imports-workspace",
+  "commit": "a2e789b9a681557a2b28ee3c585044b5f18efb16",
+  "pr": 406,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:06:41Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "New 'What the Java check cannot see' section states the encoder rule as 'the prefixes this guide maps', which passes server.address that every Java EcsEventEncoder drops; the other changes (user.id contactId, http.request.id, Rule 6 excerpt, Log check job) match the services.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 123,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The new 'What the Java check cannot see' list says the encoder leaves off a key 'that has none of the prefixes this guide maps' (:123), and :135 tells authors a key is safe once 'this guide maps it'. That is not the encoder's rule: every EcsEventEncoder (e.g. animals EcsEventEncoder.java:42, :103-110, :124) nests only event./tenant./user./http./url./trace. and error.code, so server.address, which this guide maps at :33, is dropped from a Java line with only a status-manager warning while passing the doc's own check. Bullet 2 (:124) also misses that error.code is kept on a line with a throwable (isNested runs first).",
+      "fix": "Must: the list and the advice at :135 state the prefixes the Java encoder actually writes, so a mapped field the Java encoder drops (server.address) is named as lost, and error.code is excepted from the throwable bullet. One way: name the six nested prefixes plus error.* (flat) and error.code (nested, kept beside a throwable) instead of 'the prefixes this guide maps', and say server.address is Node-only until an encoder nests server.",
+      "best_practice": "logging.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:33Z"
+}

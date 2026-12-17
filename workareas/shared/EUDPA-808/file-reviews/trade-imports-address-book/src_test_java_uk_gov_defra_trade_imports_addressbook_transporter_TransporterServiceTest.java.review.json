@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/transporter/TransporterServiceTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "f6508f14fa7c888e9d4484c718372fcb1d0819a6",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:50Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The three transporter log tests are exact, but copy stub set-up from the existing tests instead of sharing a helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 139,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new log tests copy set-up from existing tests: create_logsTheNewTransporterId repeats the save-assigns-STORED_TRANSPORTER_ID answer of create_setsTheGivenOrganisationIdAndActiveStatus (lines 57-64 into 139-145), and update_logsTheTransporterId and delete_ofAnActiveTransporterLogsTheTransporterId repeat the stored-ACTIVE-transporter and save-returns-argument stubs of delete_flipsAnActiveTransporterToADeletedTombstone.",
+      "fix": "Must: each stub set-up used by two or more tests lives in one named helper in TransporterServiceTest that those tests call. One way: add givenSaveAssignsTheStoredId() and givenAStoredActiveTransporter() and use them in the old and new tests.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

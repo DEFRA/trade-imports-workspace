@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/notification/NotificationSqsListenerTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:49:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The failure tests now check what was sent and lines are selected by message, but the capture-then-throw set-up is copied, and linesSaying is local (raised on MetricsConfigTest). The hard-coded stand-in prefix is already ledger #28.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 258,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "Capturing the sent ServiceBusMessage into sentToServiceBus and then acting is set up by hand four times: in setUp (line 91), and in the transient and permanent failure tests added by 4f9b433 (lines 258-261, 274-277), with a variant at line 335. The two new copies differ only in the exception thrown.",
+      "fix": "Must: one helper captures the sent message and then throws (or returns), and every test that needs it calls that helper. One way: a private givenSendFailsAfterCapturing(Supplier<RuntimeException>) used at 258 and 274, with setUp's capture built on the same helper.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

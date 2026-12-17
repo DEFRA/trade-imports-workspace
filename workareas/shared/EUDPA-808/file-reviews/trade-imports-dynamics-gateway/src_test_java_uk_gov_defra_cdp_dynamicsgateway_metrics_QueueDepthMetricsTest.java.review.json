@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/metrics/QueueDepthMetricsTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "25c1c085a47e21aa4bd99074969669bc59373950",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:49:09Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The failed-depth warning is pinned exactly with its cause, but the SQS config and stub are written inline beside the shared DlqSqsStubs.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 37,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The test builds its own NotificationSqsConfig inline (lines 37-43) and stubs getQueueAttributes by hand (lines 35-36), while this branch's shared DLQ test support already owns both: DlqSqsStubs.sqsConfig(dlqUrl) (DlqSqsStubs.java:46-48) and the getQueueAttributes stub (DlqSqsStubs.stubGetCount, :75-80).",
+      "fix": "Must: the SQS config fixture and the getQueueAttributes stub come from the shared test support, and this test calls them. One way: use DlqSqsStubs.sqsConfig(DLQ_URL), and add a stubGetCountFails(Throwable) next to stubGetCount for the failed read.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

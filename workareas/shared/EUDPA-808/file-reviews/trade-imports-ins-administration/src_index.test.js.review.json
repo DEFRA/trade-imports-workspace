@@ -1,0 +1,31 @@
+{
+  "file": "src/index.test.js",
+  "repo": "trade-imports-ins-administration",
+  "commit": "be84287701bc39a8c9293a9aaf5e7a9c3854cf89",
+  "pr": 10,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:52:18Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The start-failure lines are asserted whole, but the rewritten Unhandled rejection line has no test and the file mocks the service's own startServer module.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 90,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "This branch rewrote the unhandled-rejection line in index.js:10 to one 'Unhandled rejection' error line carrying { err }, but no test reads it: 'marks the process as failed on an unhandled rejection' (index.test.js:90-97) asserts only process.exitCode. Delete the err, change the level or change the message and every test stays green, and the line is never run through the CDP pipeline check (AC 6).",
+      "fix": "Must: a test records the line an unhandled rejection writes and asserts it whole: level error, the fixed message and error as ecsError of the rejection. One way: in the unhandled-rejection test, boot with recordLoggedLines(lines) and assert lines with message 'Unhandled rejection' equal one ecsLine with that error.",
+      "best_practice": "logging.md"
+    },
+    {
+      "id": 2,
+      "line": 11,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "The new entry-point test mocks the service's own module: vi.mock('#/server/common/helpers/start-server.js') at lines 9-13 replaces startServer, so the two start-failure logging tests (lines 53 and 71) prove index.js against a hand-built error, not against what startServer really throws. The house rule says never mock your own modules; mock only at the boundary.",
+      "fix": "Must: the entry-point tests drive a start failure through a boundary the service does not own (the network, a held port or the OIDC provider), with no vi.mock of a src module. One way: hold the configured port, as start-server.test.js holdPort does, for the not-yet-logged failure, and answer OIDC discovery with a refusal through the @hapi/wreck boundary for the already-logged one.",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

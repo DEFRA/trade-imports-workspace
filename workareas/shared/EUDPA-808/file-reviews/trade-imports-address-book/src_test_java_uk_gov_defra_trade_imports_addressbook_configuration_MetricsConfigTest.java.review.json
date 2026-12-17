@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/configuration/MetricsConfigTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "f6508f14fa7c888e9d4484c718372fcb1d0819a6",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:56Z",
+  "verdict": "SAFE",
+  "verdict_reason": "The EMF start-up line tests assert exact fields and restore the EMF environment override; one Minor: the TimedAspect test pins a diagnostic DEBUG line.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 126,
+      "severity": "Minor",
+      "category": "test-readability",
+      "issue": "timedAspect_shouldLogTheClassOfTheMeterRegistryItIsGiven pins the DEBUG start-up line 'Creating TimedAspect' (MetricsConfig.java:63), its level and its tenant.message. That line changes no outcome, and java/testing/unit.md 'No tests that pin diagnostic log lines' says a log line is pinned only when support depends on it. Added in answer to PR comment #18/#83, so the guide and that request disagree.",
+      "fix": "Must: MetricsConfigTest pins only log lines for an outcome-changing branch, or the guide is changed to say start-up DEBUG lines are pinned. One way: delete this test, keeping the two EMF tests whose lines report a switched-on publisher.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

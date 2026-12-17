@@ -1,0 +1,22 @@
+{
+  "file": "src/server/common/helpers/user-id.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "4f196690c7e3e385430400780cbcec8896b30f7b",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:02:22Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new user-id store mirrors the organisation-id store, so two parallel mechanisms hold one request's identity.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 5,
+      "severity": "Major",
+      "category": "structure",
+      "issue": "user-id.js adds a second AsyncLocalStorage (storage, currentUserId, withUserId at :5-11) that mirrors organisation-id.js's (storage, currentOrganisationId, withOrganisationId at organisation-id.js:3, :24-27). runInRequestContext (set-context.js:81-84) always enters both together, so one request's identity is held by two parallel mechanisms. The animals twin does the same.",
+      "fix": "Must: the request's organisation and user ids are bound by one mechanism, mirrored in both journey frontends. One way: one request-identity store holding { organisationId, userId }, with currentOrganisationId and currentUserId reading from it.",
+      "best_practice": "../../.claude/rules/code-quality.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

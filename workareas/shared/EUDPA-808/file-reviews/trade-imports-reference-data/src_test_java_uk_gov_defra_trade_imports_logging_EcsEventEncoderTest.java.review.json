@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-reference-data",
+  "commit": "b9b3604a33864e09270c51e611ef69f48864b652",
+  "pr": 57,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:07:16Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new collision, dataset, stand-in and every-LogFields-key tests are sound, but the error-pair test cannot tell a written pair from an unwritten one because Jackson keeps the last duplicate key.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 195,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "encode_shouldNotWriteAnErrorKeyValuePair_andWarnNamingTheKey_whenTheLineCarriesAThrowable proves 'not written' only with line.path(\"error.type\") (:207). EcsEncoder writes addCustomFields before the throwable's error fields, and Jackson's readTree keeps the last of two duplicate keys, so an encoder that wrote the pair and still warned would keep this test green. The sibling test at :178-192 counts the key in the raw text for exactly this reason.",
+      "fix": "Must: the test fails if the error.type pair is written on a line that carries a throwable. One way: encode to text and assert text.split(\"\\\"error.type\\\"\", -1) has size 2 and the text does not contain \"from the pair\", as :190 does."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:07:56Z"
+}

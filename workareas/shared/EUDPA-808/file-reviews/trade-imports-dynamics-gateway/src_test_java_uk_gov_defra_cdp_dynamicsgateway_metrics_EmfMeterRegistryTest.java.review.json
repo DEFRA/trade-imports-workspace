@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/cdp/dynamicsgateway/metrics/EmfMeterRegistryTest.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:49:03Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Splitting the publish-failure log test out is right, but its expected tenant.message is now computed with the production NamedValuesText helper instead of a literal.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 188,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "publish_shouldLogTheMeterNameAndTheCause_whenItCannotBePublished builds its expected tenant.message with the production helper, NamedValuesText.of(\"meter\", counter.getId().getName()) (line 188). A change to NamedValuesText's format passes the test unseen. The version it replaced asserted the literal \"meter bad.dimension\".",
+      "fix": "Must: the expected tenant.message is a literal. One way: Map.of(\"tenant.message\", \"meter bad.dimension\") and drop the NamedValuesText import.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

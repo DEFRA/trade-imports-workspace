@@ -1,0 +1,31 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/configuration/tls/TrustStoreConfigurationTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "9bbe3e7c17153b7dcb6520a80535e46b0cfe2905",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:36:42Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new test file copies the certificate PEM a third time, pins a diagnostic DEBUG line and never asserts the level of the line it tests.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 32,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "This new file pastes the same PEM certificate text block (:32-52) that CertificateLoaderTest.VALID_CERT_PEM (:25) and TrustStoreConfigurationIT.VALID_CERT_PEM (:34) already hold, a third copy of one test fixture. House rule: set-up used by two tests goes in the shared test helper.",
+      "fix": "Must: the test certificate PEM is declared once in test support and every test that needs it reads it from there. One way: move VALID_CERT_PEM (and the Base64 encoding) to a testsupport TestCertificates holder used by CertificateLoaderTest, TrustStoreConfigurationTest and TrustStoreConfigurationIT.",
+      "best_practice": "java/testing/unit.md"
+    },
+    {
+      "id": 2,
+      "line": 59,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "customSslContext_shouldLogCertificateAliasAndOneCustomCertificate_whenCertIsProvided raises the logger to DEBUG (:59) to pin the diagnostic DEBUG line 'Added certificate to custom trust store' (TrustStoreConfiguration.java:110-112), which changes no outcome (java/testing/unit.md 'No tests that pin diagnostic log lines'). Its LoggedLine comparison (:61-63) and the first test's lines.getLast() (:25-27) never assert the level, so the INFO 'Custom SSL context initialized' line could move to DEBUG or ERROR with both tests green.",
+      "fix": "Must: no test pins the DEBUG alias line, and each test of the 'Custom SSL context initialized' line asserts its level, exact message and exact key-values. One way: drop the DEBUG capture and the alias LoggedLine, and select the initialised line by message then assertOneLineWithFields(..., Level.INFO, \"Custom SSL context initialized\", Map.of(\"tenant.message\", \"customCertificates 1\")).",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

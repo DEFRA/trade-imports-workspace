@@ -1,0 +1,21 @@
+{
+  "file": "AGENTS.md",
+  "repo": "trade-imports-address-book",
+  "commit": "f6508f14fa7c888e9d4484c718372fcb1d0819a6",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:26Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new fixed-message and mapped-field wording matches the house rules, but the bullet's 'never only getMessage()' contradicts ExternalCallRecorder's error.type/error.message failure line and omits the house rule's rethrown-failure case.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 10,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "The rewritten logging bullet still says 'Log the throwable, never only getMessage()', but ExternalCallRecorder.logCall (this ticket, ExternalCallRecorder.java:89-94) logs a failure as error.type and cause.getMessage() with no throwable, which the house rule (code-quality.md Logging and errors) allows only for a failure rethrown and logged in full where it is handled. An agent reading AGENTS.md would 'fix' the recorder back to setCause, re-introducing a second stack trace.",
+      "fix": "Must: the AGENTS.md logging bullet states the same throwable rule as .claude/rules/code-quality.md, including the rethrown-failure case that carries only error.type and error.message. One way: append 'unless the failure is rethrown and logged in full where it is handled: then the line carries only error.type and error.message' to that sentence."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

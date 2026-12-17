@@ -1,0 +1,21 @@
+{
+  "file": "docs/architecture.md",
+  "repo": "trade-imports-ins-backend",
+  "commit": "aab7f954dffa960982e32d83173fa3067d20eccf",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:53:14Z",
+  "verdict": "SAFE",
+  "verdict_reason": "Changed lines match the code (refusal status field, external-call lines, tenant.id MDC, Log check job); one Minor finding on three older lines the ticket's logging changes made untrue.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 84,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "Doc lines this ticket's logging changes made untrue: :84 says a malformed proxy URL is logged 'without the parse exception', but ProxyConfig.java:63-67 now attaches ExceptionWithoutInput.standingInFor(e), so the line carries error.type, the stack frames and a reason; :59 ('Skipped stale event' 'with the aggregate id') and :100 ('A log line records aggregate id and version') describe lines that now carry the notification reference in event.reference (NotificationLogFields.withNotification -> NotificationReference.fromAggregateId), not the aggregate id.",
+      "fix": "Must: every sentence in architecture.md about these log lines states what the line carries now. One way: :84 says the line carries a stand-in naming the parse exception's class and the parse reason, never its message; :59 and :100 say the notification reference in event.reference, with the versions in tenant.message."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

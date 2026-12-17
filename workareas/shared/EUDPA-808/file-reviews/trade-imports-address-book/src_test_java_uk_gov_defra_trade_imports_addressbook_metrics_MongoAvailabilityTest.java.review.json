@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/metrics/MongoAvailabilityTest.java",
+  "repo": "trade-imports-address-book",
+  "commit": "b70cb7c4497ea6425450ff7712a3ba6f08ff9f82",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Assertions follow the connected/failed split, but the new secondaries test hand-writes the shared one-line helper.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 157,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "The new clusterDescriptionChanged_logsOnceAtWarnNamingTheConnectedServersWithNoFailure_whenEveryServerIsASecondary hand-writes what CapturedLogs.assertOneLineWithFields does (assertOneLine, then keyValues containsOnly the fields, then getThrowableProxy isNull, lines 157-162), while every other log test in this file calls the shared helper.",
+      "fix": "Must: the test asserts its one line, level, message, fields and absent cause through the shared CapturedLogs helper, with no local copy. One way: replace lines 157-162 with assertOneLineWithFields(lines, Level.WARN, \"MongoDB is unavailable, no server accepts writes\", Map.of(\"tenant.message\", \"connectedServers mongo-1:27017,mongo-2:27017\")).",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

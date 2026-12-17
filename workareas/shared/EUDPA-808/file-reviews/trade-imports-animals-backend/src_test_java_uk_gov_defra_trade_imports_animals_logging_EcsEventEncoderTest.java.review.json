@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "6091cdfd7f083a28eb60455a7c3249a1dc450226",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:38:35Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new collision, dataset, stand-in and every-LogFields-key tests are sound, but the throwable-plus-error-pair test cannot see a duplicate error.type because Jackson keeps the last duplicate key.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 196,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "encode_shouldNotWriteAnErrorKeyValuePair_andWarnNamingTheKey_whenTheLineCarriesAThrowable (:196-215) claims the error.type pair is not written, but only reads error.type back through Jackson. EcsEncoder.encode calls addCustomFields before it serializes the throwable, and readTree keeps the last of two duplicate keys, so if EcsEventEncoder.java:104-108 wrote the pair as well as warning, the line would hold \"error.type\" twice and the test would still read the throwable's class and pass. The sibling test at :179 counts the occurrences in the raw text for exactly this reason.",
+      "fix": "Must: the test fails if the error.type pair is written on a line that carries a throwable. One way: encode to text and assert text.split(\"\\\"error.type\\\"\", -1) has size 2 and the text does not contain \"from the pair\", as the :179 test does for error.message.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": "src/server/common/helpers/start-server.test.js",
+  "repo": "trade-imports-plants-frontend",
+  "commit": "4f196690c7e3e385430400780cbcec8896b30f7b",
+  "pr": 191,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T16:02:23Z",
+  "verdict": "SAFE",
+  "verdict_reason": "The start and stop line tests are sound; only the out-of-ticket httpProxy isolation from 4738739 is left, raised as Minor.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 53,
+      "severity": "Minor",
+      "category": "structure",
+      "issue": "The httpProxy isolation of the 'When server starts' block (restoreConfigAfterEach(['httpProxy']) at :53 and config.set('httpProxy', null) at :56), from commit 4738739 'fix(tests): clear httpProxy in start-server.test.js', is still in the net diff. It is a test-isolation fix to main's block, not EUDPA-808 logging work.",
+      "fix": "Must: the httpProxy isolation change ships in its own PR, and this PR's diff of start-server.test.js holds only logging work. One way: revert those two lines here and raise them on their own branch."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:29Z"
+}

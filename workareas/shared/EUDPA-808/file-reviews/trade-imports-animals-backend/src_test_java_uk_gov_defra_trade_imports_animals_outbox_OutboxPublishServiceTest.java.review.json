@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/OutboxPublishServiceTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "6091cdfd7f083a28eb60455a7c3249a1dc450226",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:48Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The four publish log tests now pin exact fields and cause through shared stub helpers, but the prefix change pasted OutboxAggregateIds.aggregateIdOf(\"agg-a\") 17 times beside the file's AGGREGATE_ID constant.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 71,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "ede44d7 rewrote the fixtures to call OutboxAggregateIds.aggregateIdOf(\"agg-a\") inline 17 times (:71, :88, :103, :124, :140, :173-174, :195-196, :236, :322, :351, :376, :389, :455, :475, :524), beside the file's own AGGREGATE_ID constant (:45) that already names 'the test aggregate id'. Two names for one fixture value, and every copy must change together if the id form changes.",
+      "fix": "Must: each aggregate id the tests use is declared once in this file and every fixture and assertion reads it from there. One way: add a constant such as OTHER_AGGREGATE_ID = OutboxAggregateIds.aggregateIdOf(\"agg-a\") (and one for \"agg-z\"), or use AGGREGATE_ID where the tests do not need a second aggregate.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

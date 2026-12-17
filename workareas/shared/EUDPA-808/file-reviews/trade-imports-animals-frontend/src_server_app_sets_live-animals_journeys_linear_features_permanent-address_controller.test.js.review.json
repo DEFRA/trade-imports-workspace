@@ -1,0 +1,22 @@
+{
+  "file": "src/server/app/sets/live-animals/journeys/linear/features/permanent-address/controller.test.js",
+  "repo": "trade-imports-animals-frontend",
+  "commit": "981ee031d7282a94dd41edb3f2d7491207393e77",
+  "pr": 539,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:47:20Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "One EUDPA-808 expected journey line (144-155) is still hand-written beside the expectedJourneyLine builder the fix adopted in the same file.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 144,
+      "severity": "Major",
+      "category": "duplication",
+      "issue": "expectSkippedToAddressesWithOneLog (144-155) still hand-writes the journey line (event.reference, event.reason, tenant.message 'commodityCodes ...') beside expectNoAddressableAnimalLogged (94-104), which builds the same shape through expectedJourneyLine. The line is EUDPA-808's (message and tenant.message changed against main), not a main-era literal.",
+      "fix": "Must: every expected journey line in this file is built through expectedJourneyLine. One way: expectOneLogged(result.logger, expectedJourneyLine({ level: 'info', message: 'Permanent address skipped: ...', journeyId: result.journeyId, reason: 'no-animal-needs-permanent-address', commodityCodes: BOS_TAURUS_ROW.commodityCode })).",
+      "best_practice": "node/testing/frontend.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

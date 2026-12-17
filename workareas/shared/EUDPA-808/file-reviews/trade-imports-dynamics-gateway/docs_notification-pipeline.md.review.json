@@ -1,0 +1,21 @@
+{
+  "file": "docs/notification-pipeline.md",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:47:48Z",
+  "verdict": "SAFE",
+  "verdict_reason": "One rewritten line; only a Minor inaccuracy, it implies the S3 client gets the call recorder.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 37,
+      "severity": "Minor",
+      "category": "comments",
+      "issue": "The rewritten line says AwsConfig builds the SQS and S3 clients itself 'so it can add the call recorder, retry mode and timeouts', but AwsConfig.s3Client (:73-82) adds no call recorder: only sqsAsyncClient adds SqsCallRecorder (:49), and observability.md's external-call table lists no S3 dependency. A reader takes S3 calls to be recorded.",
+      "fix": "Must: the line says which client gets the call recorder (SQS only) and stays true of both clients. One way: '...builds the SQS and S3 clients itself, so it can set their retry mode and timeouts, add the call recorder to the SQS client, and, when an override is set, ...'."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

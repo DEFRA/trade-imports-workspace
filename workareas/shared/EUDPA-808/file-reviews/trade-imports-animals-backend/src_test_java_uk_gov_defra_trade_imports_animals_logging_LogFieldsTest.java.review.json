@@ -1,0 +1,22 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/animals/logging/LogFieldsTest.java",
+  "repo": "trade-imports-animals-backend",
+  "commit": "9bbe3e7c17153b7dcb6520a80535e46b0cfe2905",
+  "pr": 161,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:39:27Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Both branches of withReference and withTenantMessage are proven, but withUserId, added later and used by five call sites, has no test here.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 19,
+      "severity": "Major",
+      "category": "coverage-gap",
+      "issue": "LogFieldsTest proves the null and non-null branches of withReference and withTenantMessage, but not of withUserId (LogFields.java:30-32), which this branch added later and which five call sites now use (NotificationController.java:260, AdminNotificationController.java:89, :108, :127, OutboxReplayService.java:63). Inverting its null check, so a line with no user gets user.id null or loses a real id, turns no test in this file red.",
+      "fix": "Must: LogFieldsTest proves withUserId adds nothing when the id is null and adds user.id when it is not, like its two siblings. One way: withUserId_shouldAddNoKey_whenTheUserIdIsNull and withUserId_shouldAddTheIdAsUserId, using keyValuesOfALine.",
+      "best_practice": "java/testing/unit.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:26Z"
+}

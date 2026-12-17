@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/logging/EcsEventEncoderTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "aab7f954dffa960982e32d83173fa3067d20eccf",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:54:57Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The new warning, dataset and LogFields-key tests are sound, but two tests claim an error.* pair is not written and cannot fail, because Jackson keeps the last duplicate key.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 208,
+      "severity": "Major",
+      "category": "test-readability",
+      "issue": "encode_shouldNotWriteAnErrorKeyValuePair_andWarnNamingTheKey_whenTheLineCarriesAThrowable (:197-215) checks 'not written' only through line.path(\"error.type\"). EcsEncoder.encode calls addCustomFields before it serializes the exception, so if the pair were written the JSON would hold error.type twice. Jackson's readTree keeps the last value, which is the throwable's, so :208 still passes. encode_shouldWriteTheThrowablesErrorMessageOnce_whenAnErrorMessageKeyValuePairIsAlsoGiven (:192) has the same gap for error.message. Neither test proves its 'not written'/'Once' claim, while the stand-in test at :373 counts occurrences in the raw text.",
+      "fix": "Must: each test fails when the error.* pair is written beside the throwable's field. One way: encode to text and assert text.split(\"\\\"error.type\\\"\", -1) has size 2 (and the same for error.message), as the stand-in test does."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

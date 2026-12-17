@@ -1,0 +1,22 @@
+{
+  "file": "src/main/java/uk/gov/defra/cdp/dynamicsgateway/events/QueueMessageSender.java",
+  "repo": "trade-imports-dynamics-gateway",
+  "commit": "6de952f2935a7666c6376f1bb443073917e6e839",
+  "pr": 48,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:47:59Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Fields and levels are right, but the four catch lines (setCause at :83, :90, :102, :110) log the stack trace that the handler logs again after the rethrow.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 84,
+      "severity": "Major",
+      "category": "logging",
+      "issue": "Every send failure's stack trace is logged twice: each catch here logs the throwable with setCause(e) (:84, :91, :104, :111) and then rethrows it wrapped in SqsRetryableException/SqsNonRetryableException, and the place that handles it logs that wrapper in full again: NotificationErrorHandler.java:43/:52 setCause(classified), NotificationSqsListener.java:162 setCause(e) on the best-effort path, GlobalExceptionHandler.java handleSqsRetryableException/handleSqsNonRetryableException log.error(..., ex) for POST /events. code-quality.md: a failure rethrown and logged in full where it is handled is logged on the rethrowing line with only error.type and error.message.",
+      "fix": "Must: one send failure writes its stack trace once; the lines in QueueMessageSender that rethrow carry the cause only as error.type and error.message key-value pairs, with event.reference, asbMessageId and event.reason kept. One way: replace .setCause(e) with addKeyValue(LogFields.ERROR_TYPE, e.getClass().getName()) and addKeyValue(LogFields.ERROR_MESSAGE, e.getMessage()) on the four lines, as ExternalCallRecorder.logCall does, and update QueueMessageSenderTest.",
+      "best_practice": "java/spring-boot.md"
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:27Z"
+}

@@ -1,0 +1,21 @@
+{
+  "file": ".github/scripts/src/check-logs.js",
+  "repo": "trade-imports-address-book",
+  "commit": "b70cb7c4497ea6425450ff7712a3ba6f08ff9f82",
+  "pr": 42,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:41:17Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "Refactor into checkedLinesOf/reportedProblemsOf and the malformed-key guard are correct, but checkLogs' @returns still says each problem carries the line's message when lineLabelOf can return the raw line.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 88,
+      "severity": "Major",
+      "category": "comments",
+      "issue": "checkLogs' @returns says each problem carries the line's 'message', but lineLabelOf (line 34-41, changed by b08ffda) returns the raw line text when the line has no string message or is not valid JSON, as the tests 'Should quote the raw line, not undefined...' and 'Should report a line that is not valid JSON' assert. The JSDoc is now untrue for those lines.",
+      "fix": "Must: the @returns describes the label every problem carries: the line's message, else the raw line. One way: 'the line's source and number, its message (or the raw line when it has none) and the reason'."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:25Z"
+}

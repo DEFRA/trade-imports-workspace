@@ -1,0 +1,21 @@
+{
+  "file": "src/test/java/uk/gov/defra/trade/imports/ins/backend/logging/EventWithOnlyFlatFieldsTest.java",
+  "repo": "trade-imports-ins-backend",
+  "commit": "b19c1faad76086f544199a18e5d76fa2d67328ef",
+  "pr": 49,
+  "mode": "FRESH",
+  "reviewed_at": "2026-12-17T15:54:58Z",
+  "verdict": "NEEDS_ATTENTION",
+  "verdict_reason": "The view's delegation is tested well, but the FLAT_MDC fixture holds trace.id, which the encoder nests.",
+  "todos": [
+    {
+      "id": 1,
+      "line": 18,
+      "severity": "Major",
+      "category": "naming",
+      "issue": "FLAT_MDC = Map.of(LogFields.TRACE_ID, \"t-1\") names as flat the one MDC key the encoder always nests. EcsEventEncoder's NESTED_PREFIXES includes \"trace.\" (EcsEventEncoder.java:41-42), and MdcEntries.splitting puts trace.id in nestedMdc. So the fixture's name tells the reader the opposite of how the encoder treats trace.id.",
+      "fix": "Must: the flat-MDC fixture holds a key the encoder writes flat. One way: use a key with no nested prefix, such as Map.of(\"correlation.id\", \"c-1\"), and keep TRACE_ID for a nestedMdc fixture if one is needed."
+    }
+  ],
+  "reconciled_at": "2026-12-17T16:03:28Z"
+}

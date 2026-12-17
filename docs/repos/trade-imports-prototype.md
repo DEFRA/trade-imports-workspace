@@ -13,7 +13,7 @@ Owns:
 - The `content/` folder: the designers' words, markdown page files and `journey.yaml`.
 - A journey's own custom templates, hooks and plain Kit pages.
 - The engine, tools, tests, CI and dependencies that run the prototype.
-- The lifted Heroku journey (`/heroku`): `npm run lift:heroku` copies it from `defra-design/GB-notification-service`, and `heroku.json` and `docs/heroku-lift.md` in the prototype record its commit and every difference from Heroku.
+- The lifted Heroku journey (`/heroku`): `npm run lift:heroku` copied it from `defra-design/GB-notification-service`, and `heroku.json` and `docs/heroku-lift.md` in the prototype record its commit and every difference from Heroku. Heroku is frozen at that commit and the lift is not run again to follow it. `npm run walkthrough -- --compare` checks each converted journey against its lifted version, and a person settles the pages that fail on the wall at `/tools/conversion-check`.
 - Two converted journeys, Sign-in to dashboard (`/entry`) and Cross-journey dashboard (`/cross-journey`): the pages around the notification journey as content journeys, with their words in `content/`, templates in `app/views/<id>/` and hooks in `app/lib/<id>/` that call Heroku's own handlers. Sign-in to dashboard signs in through the shared mock One Login, Government Gateway and Defra ID registration pages (`content/shared/defra-id/`, from `DEFRA/nrf-prototypes`).
 
 Does NOT own:

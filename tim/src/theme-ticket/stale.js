@@ -40,6 +40,8 @@ const recordedKeyIn = (folder) => {
 export const citedSpecFiles = (description) =>
   [...new Set(description.match(CITED_SPEC) ?? [])].sort(byCodePoint)
 
+const withUtcAsZ = (timestamp) => timestamp.replace(/\+00:00$/, 'Z')
+
 const specLastChanged = async (workspaceRoot, branch, specs) => {
   const result = await run('git', [
     '-C',
@@ -51,7 +53,7 @@ const specLastChanged = async (workspaceRoot, branch, specs) => {
     '--',
     ...specs
   ])
-  return result.exitCode === 0 ? result.stdout.trim() : ''
+  return result.exitCode === 0 ? withUtcAsZ(result.stdout.trim()) : ''
 }
 
 const createTicketUpdatedReader = () => {

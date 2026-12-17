@@ -60,6 +60,20 @@ const runTim = (args) =>
 
 const envelopeOf = (run) => JSON.parse(run.stdout.trim())
 
+const ticketBacklog = (...rows) => ({
+  programme: 'demo',
+  ticket: 'EUDPA-100',
+  repos: ticketBacklogRepos,
+  increments: rows
+})
+
+const citedRow = () =>
+  row({
+    acceptanceCriteria: [
+      'The list shows only notifications the signed-in user created. (ticket:EUDPA-100 AC1)'
+    ]
+  })
+
 beforeEach(() => {
   openWorkspace()
 })
@@ -129,20 +143,6 @@ describe('tim backlog check', () => {
   })
 
   describe('a backlog that names a ticket', () => {
-    const ticketBacklog = (...rows) => ({
-      programme: 'demo',
-      ticket: 'EUDPA-100',
-      repos: ticketBacklogRepos,
-      increments: rows
-    })
-
-    const citedRow = () =>
-      row({
-        acceptanceCriteria: [
-          'The list shows only notifications the signed-in user created. (ticket:EUDPA-100 AC1)'
-        ]
-      })
-
     test('passes with the summary of its intake record when every criterion is covered', async () => {
       openWorkspace({
         backlogs: { [WORKAREA]: ticketBacklog(citedRow()) },
@@ -569,7 +569,7 @@ describe('tim backlog set', () => {
     writeBacklog([row()])
     const run = await runTim(['set', WORKAREA, 'inc-001'])
     expect(envelopeOf(run).errors[0].message).toBe(
-      'Give at least one of --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --external-depends-on, --attempt or --rigour.'
+      'Give at least one of --title, --detail, --criterion, --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --external-depends-on, --attempt or --rigour.'
     )
   })
 
@@ -882,5 +882,185 @@ describe('tim backlog combine-candidates', () => {
         'No touches, so paired only by what they wait on: inc-001, inc-002.'
       ].join('\n')
     )
+  })
+})
+
+describe('tim backlog set, rewording a row still to build', () => {
+  const FIRST = 'The list shows only notifications the signed-in user created.'
+  const SECOND = 'The list is sorted by date, newest first.'
+  const THIRD = 'The list shows 20 notifications a page.'
+
+  const twoCriteriaRow = (overrides = {}) =>
+    row({ acceptanceCriteria: [FIRST, SECOND], ...overrides })
+
+  const setOn = (...options) => runTim(['set', WORKAREA, 'inc-001', ...options])
+
+  const refusal = (run) => [run.exitCode, envelopeOf(run).errors[0].message]
+
+  test('replaces the title and reports the change', async () => {
+    writeBacklog([row()])
+
+    const run = await setOn('--title', 'Show the draft notifications')
+
+    expect(envelopeOf(run).result.changed).toEqual({
+      title: {
+        before: 'Show the notification list',
+        after: 'Show the draft notifications'
+      }
+    })
+    expect(readRows()).toEqual([row({ title: 'Show the draft notifications' })])
+  })
+
+  test('replaces the detail', async () => {
+    writeBacklog([row()])
+
+    await setOn(
+      '--detail',
+      'An importer sees their drafts, so they can finish one.'
+    )
+
+    expect(readRows()).toEqual([
+      row({ detail: 'An importer sees their drafts, so they can finish one.' })
+    ])
+  })
+
+  test('replaces each criterion given by number and keeps the others in their places', async () => {
+    writeBacklog([
+      twoCriteriaRow({ acceptanceCriteria: [FIRST, SECOND, THIRD] })
+    ])
+
+    const run = await setOn(
+      '--criterion',
+      '1=The list shows only drafts the signed-in user created.',
+      '--criterion',
+      '3=The list shows 10 drafts a page.'
+    )
+
+    expect(run.exitCode).toBe(0)
+    expect(readRows()[0].acceptanceCriteria).toEqual([
+      'The list shows only drafts the signed-in user created.',
+      SECOND,
+      'The list shows 10 drafts a page.'
+    ])
+  })
+
+  test('rewords a blocked row', async () => {
+    writeBacklog([twoCriteriaRow({ status: 'blocked' })])
+
+    await setOn('--criterion', '2=The list is sorted by date.')
+
+    expect(readRows()[0].acceptanceCriteria).toEqual([
+      FIRST,
+      'The list is sorted by date.'
+    ])
+  })
+
+  test.each(['--title', '--detail'])(
+    'refuses %s on a row that has landed, writing nothing',
+    async (option) => {
+      writeBacklog([row({ status: 'done' })])
+      const before = readFileSync(backlogPath(), 'utf8')
+
+      const run = await setOn(option, 'New words')
+
+      expect(refusal(run)).toEqual([
+        2,
+        'inc-001 is done. Only a row still to build (todo or blocked) can have its title, detail or criteria reworded.'
+      ])
+      expect(readFileSync(backlogPath(), 'utf8')).toBe(before)
+    }
+  )
+
+  test('refuses a criterion on a dropped row', async () => {
+    writeBacklog([twoCriteriaRow({ status: 'dropped' })])
+
+    const run = await setOn('--criterion', '1=New words')
+
+    expect(refusal(run)).toEqual([
+      2,
+      'inc-001 is dropped. Only a row still to build (todo or blocked) can have its title, detail or criteria reworded.'
+    ])
+  })
+
+  test('refuses a criterion number past the last, writing nothing', async () => {
+    writeBacklog([twoCriteriaRow()])
+    const before = readFileSync(backlogPath(), 'utf8')
+
+    const run = await setOn('--criterion', '3=New words')
+
+    expect(refusal(run)).toEqual([
+      2,
+      'inc-001 has 2 criteria, so it has no criterion 3. Criteria count from 1.'
+    ])
+    expect(readFileSync(backlogPath(), 'utf8')).toBe(before)
+  })
+
+  test.each(['0=New words', '1=', '1=   ', 'New words', 'one=New words'])(
+    'refuses the criterion "%s", which is not a number from 1 and text',
+    async (entry) => {
+      writeBacklog([twoCriteriaRow()])
+
+      const run = await setOn('--criterion', entry)
+
+      expect(refusal(run)).toEqual([
+        2,
+        `--criterion "${entry}" must be <number>=<text>, counting from 1, such as 2="The page shows the plant's name."`
+      ])
+    }
+  )
+
+  test('refuses one criterion number given twice', async () => {
+    writeBacklog([twoCriteriaRow()])
+
+    const run = await setOn('--criterion', '2=One', '--criterion', '2=Two')
+
+    expect(refusal(run)).toEqual([
+      2,
+      '--criterion gives criterion 2 more than once. Give each number once.'
+    ])
+  })
+
+  test.each([
+    ['--title', "--title needs text: the row's new title."],
+    ['--detail', "--detail needs text: the row's new detail."]
+  ])('refuses an empty %s', async (option, message) => {
+    writeBacklog([row()])
+
+    const run = await setOn(option, '  ')
+
+    expect(refusal(run)).toEqual([2, message])
+  })
+
+  test('refuses, writing nothing, a criterion of a ticket backlog that loses its provenance bracket', async () => {
+    openWorkspace({
+      backlogs: { [WORKAREA]: ticketBacklog(citedRow()) },
+      intakeRecords: { [WORKAREA]: intakeRecord() }
+    })
+    const before = readFileSync(backlogPath(), 'utf8')
+
+    const run = await setOn('--criterion', '1=The list shows drafts.')
+
+    expect(refusal(run)).toEqual([
+      1,
+      'That change would put the backlog out of shape:\ninc-001 criterion has no ticket, repo or ruling provenance bracket at its end: "The list shows drafts."'
+    ])
+    expect(readFileSync(backlogPath(), 'utf8')).toBe(before)
+  })
+
+  test('rewords a criterion of a ticket backlog that keeps its provenance bracket', async () => {
+    openWorkspace({
+      backlogs: { [WORKAREA]: ticketBacklog(citedRow()) },
+      intakeRecords: { [WORKAREA]: intakeRecord() }
+    })
+
+    const run = await setOn(
+      '--criterion',
+      '1=The list shows only drafts the signed-in user created. (ticket:EUDPA-100 AC1)'
+    )
+
+    expect(run.exitCode).toBe(0)
+    expect(readRows()[0].acceptanceCriteria).toEqual([
+      'The list shows only drafts the signed-in user created. (ticket:EUDPA-100 AC1)'
+    ])
   })
 })

@@ -1157,11 +1157,22 @@ tim backlog unmerge shared/my-programme inc-009 --title "<host's title>" --note 
 tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --criteria 2,3 --note "<why>" --write --json   # split a row: criteria 2 and 3 move to a new row straight after it, which waits on it; every row that waited on inc-004 waits on the new row too
 tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 5 --note "<why>" --unbuilt --write --json   # move a criterion to another row still to build; --unbuilt lets a landed row give what its build left unbuilt
 tim backlog set shared/my-programme/themes/one inc-009 --external-depends-on shared/my-programme/themes/two:inc-304 --json   # replace the rows an increment waits for in other backlogs
+tim backlog set shared/my-programme inc-004 --title "<new title>" --detail "<new detail>" --criterion 2="<new wording>" --json   # narrow a row still to build (todo or blocked): replace its title, its detail, and any criterion by number from 1; refused if the backlog would go out of shape
 tim backlog notes shared/my-programme inc-004 --json                            # list a row's notes, numbered from 1
 tim backlog notes shared/my-programme inc-004 --replace 3=note.txt --remove 6 --write --json
 ```
 
 `move`, `add`, `move-criteria` and a `notes` edit are dry runs unless given `--write`.
+`set` writes straight away.
+
+`set --title`, `--detail` and `--criterion <number>=<text>` reword a row
+still to build, for example when the build loop splits a row by page set
+and each part needs narrower words. Repeat `--criterion` for more than one
+criterion. `set` refuses them on a row that is not todo or blocked, a
+criterion number past the row's last, a number given twice, and any change
+that puts the backlog out of the shape `tim backlog check` holds it to. In a
+ticket backlog, that includes a reworded criterion that no longer ends with
+its provenance bracket.
 
 `move-criteria` refuses a number out of range, a move that leaves the giving
 row no criteria, a row that is not todo or blocked (except a landed giving

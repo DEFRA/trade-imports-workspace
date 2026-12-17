@@ -359,16 +359,20 @@ const pickUpProblems = (backlog, readWorkareaBacklog) => {
  * @param {object} args.after - The backlog after the edit
  * @param {object} args.schema - The parsed backlog.schema.json
  * @param {(workarea: string) => object|null} [args.readWorkareaBacklog]
+ * @param {{record: object|null, schema: object}} [args.intakeRecord] - A
+ *   ticket backlog's intake.json and its schema, as `checkBacklog` takes them
  * @returns {string[]}
  */
 export const problemsIntroduced = ({
   before,
   after,
   schema,
-  readWorkareaBacklog
+  readWorkareaBacklog,
+  intakeRecord
 }) => {
   const problemsOf = (candidate) =>
-    checkBacklog(candidate, schema, { readWorkareaBacklog }).problems
+    checkBacklog(candidate, schema, { readWorkareaBacklog, intakeRecord })
+      .problems
   const existing = new Set(problemsOf(before))
   return problemsOf(after).filter((problem) => !existing.has(problem))
 }
@@ -478,9 +482,40 @@ const dependenciesFor = (row, ids, backlog) => {
   return [...new Set(ids)]
 }
 
+const WORDING_FIELDS = ['title', 'detail', 'criteria']
+const STILL_TO_BUILD = ['todo', 'blocked']
+
+const refuseRewordingRowNotStillToBuild = (row, changes) => {
+  const reworded = WORDING_FIELDS.some((field) => changes[field] !== undefined)
+  if (!reworded || STILL_TO_BUILD.includes(row.status)) return
+  throw new TimError(
+    'USAGE',
+    `${row.id} is ${row.status}. Only a row still to build (todo or blocked) can have its title, detail or criteria reworded.`
+  )
+}
+
+const criteriaReworded = (row, replacements) => {
+  const criteria = Array.isArray(row.acceptanceCriteria)
+    ? row.acceptanceCriteria
+    : []
+  const outside = Object.keys(replacements)
+    .map(Number)
+    .filter((number) => number > criteria.length)
+  if (outside.length) {
+    throw new TimError(
+      'USAGE',
+      `${row.id} has ${criteria.length} criteria, so it has no criterion ${outside.join(', ')}. Criteria count from 1.`
+    )
+  }
+  return criteria.map((criterion, at) => replacements[at + 1] ?? criterion)
+}
+
 /**
  * Apply one set of build-state changes to one row, returning the new backlog
- * and what changed. Scalar fields are replaced; `note` and `openQuestion`
+ * and what changed. `title` and `detail` replace the row's own; `criteria`
+ * replaces acceptance criteria by number, counting from 1, and only a row
+ * still to build (todo or blocked) can take any of these three. Scalar
+ * fields are replaced; `note` and `openQuestion`
  * append; `removeOpenQuestion` removes the open question at that position,
  * counting from 1, before any `openQuestion` is added; `pr` adds a pull request or merges into the one with the same url;
  * `merge` sets a ref per repo key, keeping the row's other merge refs;
@@ -493,9 +528,9 @@ const dependenciesFor = (row, ids, backlog) => {
  * @param {object} args
  * @param {{increments: object[]}} args.backlog
  * @param {string} args.id
- * @param {{status?: string, commit?: string, ticket?: string, branch?: string, note?: string, openQuestion?: string, removeOpenQuestion?: number, pr?: {url: string}, merge?: Record<string, string>, dependsOn?: string[], attempt?: object|'none', rigour?: string|'none'}} args.changes
+ * @param {{title?: string, detail?: string, criteria?: Record<number, string>, status?: string, commit?: string, ticket?: string, branch?: string, note?: string, openQuestion?: string, removeOpenQuestion?: number, pr?: {url: string}, merge?: Record<string, string>, dependsOn?: string[], attempt?: object|'none', rigour?: string|'none'}} args.changes
  * @returns {{backlog: object, changed: Record<string, {before: unknown, after: unknown}>}}
- * @throws {TimError} NOT_FOUND when the id is not in the backlog; USAGE when a merge names a repo the row does not build, a dependency is the row itself or not in the backlog, or the row has no open question at `removeOpenQuestion`
+ * @throws {TimError} NOT_FOUND when the id is not in the backlog; USAGE when the title, detail or criteria change on a row not still to build, a criterion number is past the row's last, a merge names a repo the row does not build, a dependency is the row itself or not in the backlog, or the row has no open question at `removeOpenQuestion`
  */
 export const setRowFields = ({ backlog, id, changes }) => {
   const index = backlog.increments.findIndex((row) => row.id === id)
@@ -503,8 +538,19 @@ export const setRowFields = ({ backlog, id, changes }) => {
     throw new TimError('NOT_FOUND', `Can't find ${id} in the backlog.`)
   }
   const before = backlog.increments[index]
+  refuseRewordingRowNotStillToBuild(before, changes)
   const after = { ...before }
-  for (const field of ['status', 'commit', 'ticket', 'branch']) {
+  if (changes.criteria !== undefined) {
+    after.acceptanceCriteria = criteriaReworded(before, changes.criteria)
+  }
+  for (const field of [
+    'title',
+    'detail',
+    'status',
+    'commit',
+    'ticket',
+    'branch'
+  ]) {
     if (changes[field] !== undefined) after[field] = changes[field]
   }
   if (changes.note !== undefined) {

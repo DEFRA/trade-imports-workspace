@@ -62,7 +62,7 @@ export const registerNotBuiltYet = (prototype, { timVersion }) => {
       'A journey in the design prototype that has a record, such as high-risk-plants'
     )
     .description(
-      "Work out what the real service does not have yet for a journey, and write it to snapshots/<journey>/not-built-yet.json beside the journey's record. It compares the journey's pages and views with the files tim wrote when it took the journey, read by blob id from the prototype's git, and with the real frontend's copy at the recorded commit, fetched with git. Lists every new page, field and option, every changed string, every page or field removed, and every view whose words changed, each with the requirement ids of its real page. A removed field is marked for a person to check."
+      "Work out what the real service does not have yet for a journey, and write it to snapshots/<journey>/not-built-yet.json beside the journey's record. It compares the journey's pages and views with the files tim wrote when it took or last moved the journey, read by blob id from the prototype's git, and with the real frontend's copy at the recorded commit, fetched with git. Lists every new page, field and option, every changed string, every page or field removed, and every view whose words changed, each with the requirement ids of its real page. A removed field is marked for a person to check."
     )
     .addHelpText(
       'after',

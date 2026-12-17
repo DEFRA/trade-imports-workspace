@@ -9,6 +9,7 @@ import {
 import { exportPage } from '../export/index.js'
 import { requirementsOf } from '../requirements.js'
 import { traceOf } from '../../capture/trace-loads.js'
+import { blobIdOf } from './blob-id.js'
 import {
   captureOf,
   refuseMissingCaptureSettings,
@@ -266,50 +267,42 @@ const summaryOf = ({
 })
 
 /**
+ * Works out the snapshot of a set at a commit, as the journey `journey`, and
+ * writes nothing. The capture is keyed by the set, so journeys of one set share
+ * it.
+ *
  * @param {object} args
  * @param {string} args.workspaceRoot
- * @param {string} args.journey
- * @param {string} [args.at]
- * @param {Function} [args.log]
- * @param {Function} [args.run]
- * @param {Function} [args.runFit] - The FIT-suite seam of the capture
- * @param {Function} [args.readTrace] - The trace-reading seam of the capture
+ * @param {string} args.prototypeDir
+ * @param {object} args.set - The set's registry entry
+ * @param {string} args.journey - The journey id the files and record are for
+ * @param {string} args.commit
+ * @param {string} args.branch
+ * @param {Function} args.log
+ * @param {object} [args.seams] - `run`, `runFit` and `readTrace`
  * @param {() => Date} [args.now]
- * @returns {Promise<object>}
+ * @returns {Promise<{ files: Array<[string, string | Buffer]>, record: object, summary: object }>}
  * @throws {TimError} USAGE, NOT_FOUND or PARSE
  */
-export const takeSnapshot = async ({
+export const snapshotAt = async ({
   workspaceRoot,
+  prototypeDir,
+  set,
   journey,
-  at,
-  log = () => {},
-  run,
-  runFit,
-  readTrace,
+  commit,
+  branch,
+  log,
+  seams = {},
   now = () => new Date()
 }) => {
-  const frontends = realFrontendsOf(workspaceRoot)
-  refuseUnknownJourney({ frontends, workspaceRoot, journey })
-  const prototypeDir = prototypeRoot(workspaceRoot)
-  refuseHeldJourneyFolders({ prototypeDir, journey })
-  const set = realSetOf(workspaceRoot, journey, frontends)
-  refuseUnnamedSet({ set, journey, log })
-  refuseMissingCaptureSettings({ journey, set })
-  const { commit, branch } = await resolveCommit({
-    repoDir: set.repoFolder,
-    set,
-    journey,
-    at,
-    run
-  })
-  log('Resolved commit', { journey, commit, branch })
+  const { run } = seams
   const capture = await captureOf({
     workspaceRoot,
-    journey,
+    journey: set.setId,
     set,
     commit,
     log,
-    seams: { runFit, readTrace, run }
+    seams
   })
   const captureFolder = relative(workspaceRoot, capture.captureDir)
   const traces = traceFilesOf(capture).map((file) => ({
@@ -396,7 +389,7 @@ export const takeSnapshot = async ({
     branch,
     takenAt: now().toISOString()
   }
-  const writtenFiles = snapshotFilesOf({
+  const files = snapshotFilesOf({
     journey,
     set,
     source,
@@ -406,42 +399,33 @@ export const takeSnapshot = async ({
     referenceFiles: referenceData.files,
     plan: statusPlan
   })
-  const blobIdByPath = writeSnapshotFiles(prototypeDir, writtenFiles)
-  writeSnapshotRecord({
-    prototypeDir,
-    journey,
-    record: snapshotRecordOf({
-      source,
-      capture: {
-        commit: capture.sha,
-        folder: captureFolder,
-        suitePassed: capture.suite.passed,
-        gaps: gapsOf(capture),
-        reachedPageIds: [
-          ...new Set([
-            ...capture.pages
-              .filter(({ reached }) => reached)
-              .map(({ id }) => id),
-            ...pageIdsRendered
-          ])
-        ]
-      },
-      exportedPages,
-      requirementsByPage: requirementsOf({
-        workspaceRoot,
-        specPrefix: set.specPrefix,
-        pages: exportedPages.map(({ page }) => page)
-      }),
-      referenceData,
-      blobIdByPath
-    })
+  const blobIdByPath = Object.fromEntries(
+    files.map(([path, content]) => [path, blobIdOf(content)])
+  )
+  const record = snapshotRecordOf({
+    source,
+    capture: {
+      commit: capture.sha,
+      folder: captureFolder,
+      suitePassed: capture.suite.passed,
+      gaps: gapsOf(capture),
+      reachedPageIds: [
+        ...new Set([
+          ...capture.pages.filter(({ reached }) => reached).map(({ id }) => id),
+          ...pageIdsRendered
+        ])
+      ]
+    },
+    exportedPages,
+    requirementsByPage: requirementsOf({
+      workspaceRoot,
+      specPrefix: set.specPrefix,
+      pages: exportedPages.map(({ page }) => page)
+    }),
+    referenceData,
+    blobIdByPath
   })
-  log('Wrote journey', {
-    journey,
-    commit,
-    files: Object.keys(blobIdByPath).length
-  })
-  return summaryOf({
+  const summary = summaryOf({
     journey,
     source,
     capture,
@@ -452,4 +436,63 @@ export const takeSnapshot = async ({
     listsKeptAsSample,
     recordPath: recordPathOf(journey)
   })
+  return { files, record, summary }
+}
+
+/**
+ * Takes a snapshot of a real journey's set and writes what `snapshotAt` works
+ * out: the journey's files and its record.
+ *
+ * @param {object} args
+ * @param {string} args.workspaceRoot
+ * @param {string} args.journey
+ * @param {string} [args.at]
+ * @param {Function} [args.log]
+ * @param {Function} [args.run]
+ * @param {Function} [args.runFit] - The FIT-suite seam of the capture
+ * @param {Function} [args.readTrace] - The trace-reading seam of the capture
+ * @param {() => Date} [args.now]
+ * @returns {Promise<object>}
+ * @throws {TimError} USAGE, NOT_FOUND or PARSE
+ */
+export const takeSnapshot = async ({
+  workspaceRoot,
+  journey,
+  at,
+  log = () => {},
+  run,
+  runFit,
+  readTrace,
+  now = () => new Date()
+}) => {
+  const frontends = realFrontendsOf(workspaceRoot)
+  refuseUnknownJourney({ frontends, workspaceRoot, journey })
+  const prototypeDir = prototypeRoot(workspaceRoot)
+  refuseHeldJourneyFolders({ prototypeDir, journey })
+  const set = realSetOf(workspaceRoot, journey, frontends)
+  refuseUnnamedSet({ set, journey, log })
+  refuseMissingCaptureSettings({ journey, set })
+  const { commit, branch } = await resolveCommit({
+    repoDir: set.repoFolder,
+    set,
+    journey,
+    at,
+    run
+  })
+  log('Resolved commit', { journey, commit, branch })
+  const { files, record, summary } = await snapshotAt({
+    workspaceRoot,
+    prototypeDir,
+    set,
+    journey,
+    commit,
+    branch,
+    log,
+    seams: { runFit, readTrace, run },
+    now
+  })
+  writeSnapshotFiles(prototypeDir, files)
+  writeSnapshotRecord({ prototypeDir, journey, record })
+  log('Wrote journey', { journey, commit, files: files.length })
+  return summary
 }

@@ -311,9 +311,13 @@ describe('#wordsListOf', () => {
 
   test('Should list a string on a Welsh leaf that is not a plain literal for an engineer', async () => {
     await fixture.commitToMain({
-      path: ORIGIN_WELSH_COPY,
-      content:
-        "export const copy = {\n  title: () => 'O ble daeth y llwyth?'\n}\n",
+      changes: [
+        {
+          path: ORIGIN_WELSH_COPY,
+          content:
+            "export const copy = {\n  title: () => 'O ble daeth y llwyth?'\n}\n"
+        }
+      ],
       message: 'a function Welsh title'
     })
     await recordHeldAtNewCommit()
@@ -354,14 +358,22 @@ describe('#wordsListOf', () => {
 
   test('Should write a patch for a leaf on the last line of a copy file that has no missing-newline marker and applies to the real file', async () => {
     await fixture.commitToMain({
-      path: ORIGIN_COPY,
-      content:
-        "export const copy = {\n  title: 'Where did the consignment come from?' }\n",
+      changes: [
+        {
+          path: ORIGIN_COPY,
+          content:
+            "export const copy = {\n  title: 'Where did the consignment come from?' }\n"
+        }
+      ],
       message: 'a title on the last line'
     })
     await fixture.commitToMain({
-      path: ORIGIN_WELSH_COPY,
-      content: "export const copy = {\n  title: 'O ble daeth y llwyth?' }\n",
+      changes: [
+        {
+          path: ORIGIN_WELSH_COPY,
+          content: "export const copy = {\n  title: 'O ble daeth y llwyth?' }\n"
+        }
+      ],
       message: 'a Welsh title on the last line'
     })
     await recordHeldAtNewCommit()

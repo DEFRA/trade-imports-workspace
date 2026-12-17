@@ -8,9 +8,8 @@ import {
 } from '../page-files.js'
 import { blobIdOf } from './blob-id.js'
 import { picturePathOf } from './record.js'
+import { shortCommitOf } from './source.js'
 import { rulesSkippingPartsOf } from './status-plan.js'
-
-const SHORT_SHA_LENGTH = 7
 
 const previewOf = (sampleAnswers) =>
   Object.keys(sampleAnswers).length > 0
@@ -41,7 +40,7 @@ const journeyDocumentOf = ({
       version: 1,
       status: 'in-design',
       title: set.name,
-      description: `Taken from ${set.frontend} at ${source.commit.slice(0, SHORT_SHA_LENGTH)}.`
+      description: `Taken from ${set.frontend} at ${shortCommitOf(source.commit)}.`
     },
     ...previewOf({
       ...walkAnswers.sampleAnswers,

@@ -155,9 +155,9 @@ const readJourneyPages = async ({ prototypeDir, record, journey }) => {
 }
 
 /**
- * What differs between a journey and what tim wrote when it took the journey,
- * with the real frontend's copy at the recorded commit as the base of each
- * string.
+ * What differs between a journey and what tim wrote when it took or last
+ * moved the journey, with the real frontend's copy at the recorded commit as
+ * the base of each string.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot

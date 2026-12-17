@@ -9,6 +9,7 @@ import {
   whereOf,
   recordPathOf,
   snapshotRecordOf,
+  snapshotRecordText,
   writeSnapshotRecord
 } from './record.js'
 
@@ -273,6 +274,18 @@ describe('#writeSnapshotRecord', () => {
         'utf8'
       )
     ).toBe(`${JSON.stringify({ source, pages: {}, files: {} }, null, 2)}\n`)
+  })
+
+  test('Should write the text snapshotRecordText gives for the record', () => {
+    const prototypeDir = mkdtempSync(join(tmpdir(), 'tim-record-'))
+    folders.push(prototypeDir)
+    const record = { source, pages: {}, files: {} }
+
+    writeSnapshotRecord({ prototypeDir, journey: 'demo-set', record })
+
+    expect(
+      readFileSync(join(prototypeDir, recordPathOf('demo-set')), 'utf8')
+    ).toBe(snapshotRecordText(record))
   })
 })
 

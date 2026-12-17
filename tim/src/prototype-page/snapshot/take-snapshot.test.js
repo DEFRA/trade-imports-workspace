@@ -277,9 +277,13 @@ describe('refusing a snapshot', () => {
 
   test('refuses a page that cannot be imported without installing the frontend, and removes the scratch checkout', async () => {
     await fixture.commitToMain({
-      path: 'src/server/app/sets/demo-set/journeys/linear/features/origin/page.js',
-      content:
-        "import 'a-package-that-is-not-installed'\nexport const originPage = { id: 'origin', slug: 'origin' }\n",
+      changes: [
+        {
+          path: 'src/server/app/sets/demo-set/journeys/linear/features/origin/page.js',
+          content:
+            "import 'a-package-that-is-not-installed'\nexport const originPage = { id: 'origin', slug: 'origin' }\n"
+        }
+      ],
       message: 'a page that needs a package'
     })
 
@@ -291,8 +295,12 @@ describe('refusing a snapshot', () => {
 
   test('names the page and the error of a page that fails to import for another reason, without asking for an install', async () => {
     await fixture.commitToMain({
-      path: 'src/server/app/sets/demo-set/journeys/linear/features/origin/page.js',
-      content: "throw new Error('the page file is broken')\n",
+      changes: [
+        {
+          path: 'src/server/app/sets/demo-set/journeys/linear/features/origin/page.js',
+          content: "throw new Error('the page file is broken')\n"
+        }
+      ],
       message: 'a page that throws'
     })
     const commit = await fixture.shaOfBranch('HEAD')
@@ -1206,8 +1214,12 @@ describe('writing the pages the flow does not list', () => {
 
   test('refuses the take with one read-failure line when the feature folder of a page outside the flow cannot be read', async () => {
     await fixture.commitToMain({
-      path: 'src/server/app/sets/demo-set/journeys/linear/features/dashboard/copy/copy.en.js',
-      content: "throw new Error('the copy file is broken')\n",
+      changes: [
+        {
+          path: 'src/server/app/sets/demo-set/journeys/linear/features/dashboard/copy/copy.en.js',
+          content: "throw new Error('the copy file is broken')\n"
+        }
+      ],
       message: 'a copy file that throws'
     })
     const commit = await fixture.shaOfBranch('HEAD')

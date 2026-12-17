@@ -367,9 +367,13 @@ describe('tim prototype snapshot refusals', () => {
 
   test('refuses a page that cannot be imported without installing the frontend, naming the page, and writes nothing', async () => {
     await fixture.commitToMain({
-      path: 'src/server/app/sets/demo-set/journeys/linear/features/origin/page.js',
-      content:
-        "import 'a-package-that-is-not-installed'\nexport const originPage = { id: 'origin', slug: 'origin' }\n",
+      changes: [
+        {
+          path: 'src/server/app/sets/demo-set/journeys/linear/features/origin/page.js',
+          content:
+            "import 'a-package-that-is-not-installed'\nexport const originPage = { id: 'origin', slug: 'origin' }\n"
+        }
+      ],
       message: 'a page that needs a package'
     })
 

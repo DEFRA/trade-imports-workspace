@@ -86,31 +86,52 @@ const writeReferenceReader = (prototypeDir) => {
   )
 }
 
+const INSTALLABLE_FILE_BUILDERS = [
+  ['recorded-traces/walk-one/trace.zip', (walk) => zipOfWalk(walk)],
+  ['run-recorded-suite.js', () => SUITE_RUNNER],
+  [
+    'package.json',
+    () =>
+      JSON.stringify({
+        name: FRONTEND_NAME,
+        version: '0.0.0',
+        type: 'module',
+        scripts: { 'test:fit:ci': 'node run-recorded-suite.js' }
+      })
+  ],
+  [
+    'package-lock.json',
+    () =>
+      JSON.stringify({
+        name: FRONTEND_NAME,
+        version: '0.0.0',
+        lockfileVersion: 3,
+        requires: true,
+        packages: { '': { name: FRONTEND_NAME, version: '0.0.0' } }
+      })
+  ]
+]
+
+const INSTALLABLE_FILES = INSTALLABLE_FILE_BUILDERS.map(([path]) => path)
+
 const writeInstallableFiles = ({ repoDir, walk }) => {
-  mkdirSync(join(repoDir, 'recorded-traces', 'walk-one'), { recursive: true })
+  INSTALLABLE_FILE_BUILDERS.forEach(([path, contentOf]) => {
+    const file = join(repoDir, path)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, contentOf(walk))
+  })
+}
+
+const applyChange = (repoDir, { path, content, transform, remove }) => {
+  if (INSTALLABLE_FILES.includes(path)) {
+    throw new Error(`${path} must stay in every commit, so the capture runs`)
+  }
+  const file = join(repoDir, path)
+  if (remove) return rmSync(file)
+  mkdirSync(dirname(file), { recursive: true })
   writeFileSync(
-    join(repoDir, 'recorded-traces', 'walk-one', 'trace.zip'),
-    zipOfWalk(walk)
-  )
-  writeFileSync(join(repoDir, 'run-recorded-suite.js'), SUITE_RUNNER)
-  writeFileSync(
-    join(repoDir, 'package.json'),
-    JSON.stringify({
-      name: FRONTEND_NAME,
-      version: '0.0.0',
-      type: 'module',
-      scripts: { 'test:fit:ci': 'node run-recorded-suite.js' }
-    })
-  )
-  writeFileSync(
-    join(repoDir, 'package-lock.json'),
-    JSON.stringify({
-      name: FRONTEND_NAME,
-      version: '0.0.0',
-      lockfileVersion: 3,
-      requires: true,
-      packages: { '': { name: FRONTEND_NAME, version: '0.0.0' } }
-    })
+    file,
+    transform ? transform(readFileSync(file, 'utf8')) : content
   )
 }
 
@@ -248,12 +269,21 @@ export const makeSnapshotFixture = async ({
       await git(repoDir, 'checkout', '--quiet', 'main')
       return sha
     },
-    commitToMain: async ({ path, content, message }) => {
-      writeFileSync(join(repoDir, path), content)
+    commitToMain: async ({ message, changes }) => {
+      changes.forEach((change) => applyChange(repoDir, change))
       await git(repoDir, 'add', '-A')
       await git(repoDir, 'commit', '--quiet', '-m', message)
       await git(repoDir, 'push', '--quiet', 'origin', 'main')
+      return shaOf('HEAD')
     },
+    prototypeGit: async (...args) => (await git(prototypeDir, ...args)).stdout,
+    prototypeTextAt: async (ref, path) =>
+      (
+        await execa('git', ['show', `${ref}:${path}`], {
+          cwd: prototypeDir,
+          stripFinalNewline: false
+        })
+      ).stdout,
     workarea: 'shared/demo',
     workareaDir: distil.workareaDir,
     sourcesFile: distil.layout.sources,

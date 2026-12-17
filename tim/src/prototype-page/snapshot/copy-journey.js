@@ -8,7 +8,7 @@ import {
 import { dirname, join } from 'node:path'
 import * as yaml from 'js-yaml'
 import { TimError } from '../../errors.js'
-import { run } from '../../exec/exec.js'
+import { holdBlobInGit, isGitCheckout } from '../../git/plumbing-commit.js'
 import {
   JOURNEY_NAME_PATTERN,
   prototypeRoot
@@ -90,7 +90,18 @@ const movedPathOf = ({ journey, name }) => {
   }
 }
 
-const copiedJourneyYamlOf = ({ text, journey, name }) => {
+/**
+ * A journey's `journey.yaml` as its copy holds it: the copy's own `id`, the
+ * copy's id as the homepage variant, and each custom page's template under the
+ * copy's folder.
+ *
+ * @param {object} args
+ * @param {string} args.text - The journey's `journey.yaml`
+ * @param {string} args.journey - The journey copied
+ * @param {string} args.name - The copy's id
+ * @returns {string}
+ */
+export const copiedJourneyYamlOf = ({ text, journey, name }) => {
   const document = yaml.load(text)
   return yaml.dump({
     ...document,
@@ -129,23 +140,6 @@ const copiedRecordOf = ({
     ])
   )
 })
-
-const holdBlobInGit = async ({ prototypeDir, text }) => {
-  const insideRepo = await run('git', ['rev-parse', '--git-dir'], {
-    cwd: prototypeDir
-  })
-  if (insideRepo.exitCode !== 0) return
-  const stored = await run('git', ['hash-object', '-w', '--stdin'], {
-    cwd: prototypeDir,
-    input: text
-  })
-  if (stored.exitCode !== 0) {
-    throw new TimError(
-      'UNKNOWN',
-      `Cannot store the copy's journey file in git: ${stored.stderr}`
-    )
-  }
-}
 
 const copiedListOf = ({ prototypeDir, journey, name }) => {
   const file = join(prototypeDir, notBuiltYetPathOf(journey))
@@ -227,7 +221,9 @@ export const copyJourney = async ({
         : readFileSync(join(prototypeDir, path))
     )
   }
-  await holdBlobInGit({ prototypeDir, text: copiedJourneyYaml })
+  if (await isGitCheckout(prototypeDir)) {
+    await holdBlobInGit({ repoDir: prototypeDir, content: copiedJourneyYaml })
+  }
   writeSnapshotRecord({
     prototypeDir,
     journey: name,

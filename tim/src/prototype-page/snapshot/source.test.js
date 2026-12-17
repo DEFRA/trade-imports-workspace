@@ -11,7 +11,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { configureIdentity } from '../../test-support/git-fixtures.js'
-import { resolveCommit, withScratchCheckout } from './source.js'
+import { resolveCommit, shortCommitOf, withScratchCheckout } from './source.js'
+
+describe('#shortCommitOf', () => {
+  test('Should give the first 7 characters of a 40 character commit id', () => {
+    expect(shortCommitOf('0123456789abcdef0123456789abcdef01234567')).toBe(
+      '0123456'
+    )
+  })
+})
 
 let root
 let repo

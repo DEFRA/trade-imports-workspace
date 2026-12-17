@@ -33,6 +33,15 @@ const namedCommitOf = async ({ git, commit, refusal }) => {
 }
 
 /**
+ * @param {string} commit - A full commit id
+ * @returns {string} The first 7 characters of the id
+ */
+export const shortCommitOf = (commit) => {
+  const shortLength = 7
+  return commit.slice(0, shortLength)
+}
+
+/**
  * Makes sure the clone holds a commit, fetching it from origin when it does not.
  *
  * @param {object} args

@@ -177,10 +177,17 @@ export const snapshotRecordOf = ({
   files: blobIdByPath
 })
 
+/**
+ * @param {object} record - A journey's record
+ * @returns {string} The text the record file holds
+ */
+export const snapshotRecordText = (record) =>
+  `${JSON.stringify(record, null, 2)}\n`
+
 export const writeSnapshotRecord = ({ prototypeDir, journey, record }) => {
   const file = join(prototypeDir, recordPathOf(journey))
   mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`)
+  writeFileSync(file, snapshotRecordText(record))
 }
 
 /**

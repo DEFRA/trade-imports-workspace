@@ -2486,6 +2486,60 @@ It refuses a journey with no record, a name the design prototype already uses
 and a name whose folders exist, and writes nothing when it refuses. The
 prototype's tools page for a journey runs this command.
 
+### `tim prototype move` — a journey moved onto a newer commit
+
+```bash
+tim prototype move <journey> [--to <commit>]
+```
+
+Moves a journey that has a record onto a newer commit of its real frontend,
+keeping the designer's own words. `--to` defaults to the tip of the set's
+branch.
+
+It takes a fresh snapshot of the journey's set at the new commit, in memory,
+and merges it page by page and string by string. The base is what tim wrote at
+the recorded commit (read by blob id from the prototype's git), theirs is the
+fresh snapshot, and mine is the journey as the designer left it:
+
+- A page the designer did not change takes the new one.
+- A page only the designer changed stays as they left it.
+- Where both changed different strings of a page, engineering's strings are
+  taken and the designer's kept. Where both changed one string, the
+  designer's is kept and the move counts a clash.
+- A page engineering removed that the designer changed is kept whole: its page
+  file, its custom view and its `journey.yaml` entry.
+- Every other file the record lists (pictures, `app/data/<journey>/`,
+  `app/assets/<journey>/` and `hooks.js`) is written from the new snapshot,
+  and deleted when the new snapshot no longer has it. A file the record does
+  not list is left alone.
+- A copy's `journey.yaml` goes through the same rewrite the copy applied, so it
+  keeps its own `id` and homepage variant. The copy reuses the capture of its
+  set.
+
+The record afterwards is the new snapshot's, so the next comparison reads it
+as its base.
+
+The journey and its record are written in one commit on the branch the
+design prototype has checked out. The commit has two parents: the commit the
+prototype was on, and a commit on no branch that holds the new snapshot, so git
+keeps the text the next comparison needs. Undo it with
+`git revert -m 1 HEAD`, or with a reset to `HEAD~1`. tim pushes nothing.
+
+It refuses, before it writes anything, a journey with no record, a design
+prototype that is not a git checkout or has staged changes, a journey whose
+folders have changes that are not committed (it names the paths), a set that
+the design prototype's real frontends file gives no `fitScript`, `projects` or
+`pagePath`, which the capture of its test suite needs, a commit it cannot
+find, and the commit the journey is already at.
+
+A clash is any place where your version was kept over engineering's: both
+changed one string, one side removed a string the other changed, both changed
+a custom view or `journey.yaml`, or a page engineering removed that you
+changed. The move counts each one as `Clashes, your version kept`.
+
+The move does not rewrite the Not built yet list. It still names the old
+commit until `tim prototype not-built-yet` runs.
+
 ### `tim prototype not-built-yet` — what the real service does not have yet
 
 ```bash
@@ -2494,7 +2548,7 @@ tim prototype not-built-yet <journey>
 
 Writes `snapshots/<journey>/not-built-yet.json` beside the journey's record. It
 compares the journey's pages and views with the files tim wrote when it took
-the journey (read by blob id from the prototype's git) and with the real
+or last moved the journey (read by blob id from the prototype's git) and with the real
 frontend's copy at the recorded commit (fetched with git). The list holds:
 
 - every new page, field and option

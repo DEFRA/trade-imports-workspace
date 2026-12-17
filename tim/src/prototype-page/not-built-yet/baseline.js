@@ -5,9 +5,10 @@ import { blobTextWithFinalNewline } from '../../spec/diff.js'
 import { blobIdOf } from '../snapshot/blob-id.js'
 
 /**
- * The text tim wrote at a path when it took the journey. It is read from the
- * file on disk while the file still has the recorded blob id, and from the
- * prototype's git by that blob id otherwise.
+ * The text the record's blob id names at a path, written when tim took the
+ * journey or last moved it. It is read from the file on disk while the file
+ * still has the recorded blob id, and from the prototype's git by that blob
+ * id otherwise.
  *
  * @param {object} args
  * @param {string} args.prototypeDir

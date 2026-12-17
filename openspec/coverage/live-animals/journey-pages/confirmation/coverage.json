@@ -111,7 +111,7 @@
           "coverage": "full",
           "tests": [
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/confirmation.fit.spec.js", "test": "renders the notification reference and all feature copy, with only the reference in the panel body and no back link", "strength": "full", "notes": "expectOutstandingCopy asserts the heading, intro and documents bullet; the journey these tests submit uploads no documents, which is why the section appears" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/confirmation.spec.ts", "test": "lists the ITAHC as still to upload when no document was uploaded", "strength": "partial", "notes": "not probed against the stack" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/confirmation.spec.ts", "test": "lists only the ITAHC as still to upload when no document was uploaded and every identification field is filled", "strength": "partial", "notes": "not probed against the stack" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.test.js", "test": "Should list what the trader still owes when something is outstanding", "strength": "partial", "notes": "not probed" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list the outstanding documents when nothing has been uploaded", "strength": "full", "notes": "" }
           ]
@@ -132,7 +132,7 @@
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list nothing outstanding when an ITAHC has been uploaded and no commodity line is recorded","strength": "full", "notes": "an exact empty list; red when the reminder is always listed" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/template.test.js", "test": "Should show only the transport, view-or-amend and help sections when nothing is outstanding", "strength": "full", "notes": "the exact heading list; fails without the template's outstanding guard" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/confirmation.spec.ts", "test": "shows only the transporting, view or amend and help sections once an ITAHC is uploaded", "strength": "partial", "notes": "not probed red" }
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/confirmation.spec.ts", "test": "shows only the transporting, view or amend and help sections once an ITAHC is uploaded and every identification field is filled", "strength": "partial", "notes": "not probed red" }
           ]
         }
       ]
@@ -162,7 +162,9 @@
           "name": "A notification whose identification records have every asked field filled lists no identifier item",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list only the certificate item when every field asked of every record is filled, on a per-animal line and a chicken line", "strength": "full", "notes": "exact one-item list; red when the check lists the item for any record with asked fields, restored green" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list only the certificate item when every field asked of every record is filled, on a per-animal line and a chicken line", "strength": "full", "notes": "exact one-item list; red when the check lists the item for any record with asked fields, restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/confirmation.spec.ts", "test": "lists only the ITAHC when a chicken has every identification field filled, classification and hatching date included", "strength": "partial", "notes": "exact one-item list for one chicken with every asked field filled; the GIVEN's cattle line and chicken line of 500 are not set up; not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/confirmation.spec.ts", "test": "lists only the ITAHC when a chicken flock of many animals has one record with every identification field filled", "strength": "partial", "notes": "exact one-item list for a chicken line of 500 whose one record has every asked field filled; the GIVEN's cattle line is not set up; probed against the stack: red with the frontend on main, which lists the identifier item for a line short of records, green on this branch" }
           ]
         },
         {
@@ -170,7 +172,8 @@
           "name": "An identifier filled and another identifier blank lists the identifier item",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list the certificate item then the identifier item when %s", "strength": "full", "notes": "the horse microchip-and-blank-passport and cattle ear-tag-and-blank-passport cases; exact two-item list; red when the check lists the item only for a record with every asked field blank, restored green" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list the certificate item then the identifier item when %s", "strength": "full", "notes": "the horse microchip-and-blank-passport and cattle ear-tag-and-blank-passport cases; exact two-item list; red when the check lists the item only for a record with every asked field blank, restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/confirmation.spec.ts", "test": "lists the identifier item after the ITAHC when a horse has a microchip and no passport", "strength": "full", "notes": "submits a horse record with a microchip and no passport; exact two-item list; not probed red" }
           ]
         },
         {
@@ -178,7 +181,8 @@
           "name": "A commodity identified once per species whose record leaves an asked field blank lists the identifier item",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list the certificate item then the identifier item when %s", "strength": "full", "notes": "the chicken line of 500 with a flock ID and a blank description, and the hatching-egg line of 1000 with an egg mark and a blank batch number; exact two-item list; red when the check lists the item only for a record with every asked field blank, restored green" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list the certificate item then the identifier item when %s", "strength": "full", "notes": "the chicken line of 500 with a flock ID and a blank description, and the hatching-egg line of 1000 with an egg mark and a blank batch number; exact two-item list; red when the check lists the item only for a record with every asked field blank, restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/confirmation.spec.ts", "test": "lists the identifier item after the ITAHC when a chicken flock of many animals has a flock ID and no description", "strength": "partial", "notes": "a chicken line of 500 whose one record has every asked field filled but the description; exact two-item list; green with the frontend on main too, which lists the item for a line short of records, so it does not fail without the change on its own; the filled-flock case beside it, red on main, shows the blank description is what lists the item" }
           ]
         },
         {
@@ -194,7 +198,8 @@
           "name": "A blank date the record is asked for lists the identifier item",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list the certificate item then the identifier item when %s", "strength": "full", "notes": "the chicken record with a blank hatching date and the hatching-egg record with a blank collection date, each stored as empty parts; exact two-item list; red when the check leaves out classification and date fields, restored green" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/confirmation/controller.test.js", "test": "Should list the certificate item then the identifier item when %s", "strength": "full", "notes": "the chicken record with a blank hatching date and the hatching-egg record with a blank collection date, each stored as empty parts; exact two-item list; red when the check leaves out classification and date fields, restored green" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/confirmation.spec.ts", "test": "lists the identifier item after the ITAHC when a chicken has every identifier and free-text field filled and no hatching date", "strength": "full", "notes": "the chicken branch of the GIVEN, submitted with its classification filled and no hatching date; exact two-item list; not probed red" }
           ]
         },
         {

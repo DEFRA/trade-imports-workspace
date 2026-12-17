@@ -16,6 +16,7 @@ import {
   refuseHeldJourneyFolders
 } from './journey-folders.js'
 import {
+  movesFolderPathOf,
   notBuiltYetPathOf,
   readSnapshotRecord,
   recordPathOf,
@@ -173,7 +174,8 @@ const readRecordRefusingUnusableCopy = ({
 
 /**
  * Copies a journey that has a record to its own address with its own record,
- * which names the same source commit. The copy's journey file is rewritten, so
+ * which names the same source commit. A copy starts with no move reports: the
+ * original's stay with the original. The copy's journey file is rewritten, so
  * its blob is stored in the prototype's git for a later comparison to read.
  *
  * @param {object} args
@@ -204,7 +206,12 @@ export const copyJourney = async ({
   const listPath = notBuiltYetPathOf(journey)
   const copiedPaths = journeyFoldersOf(journey)
     .flatMap((folder) => filesUnder(prototypeDir, folder))
-    .filter((path) => path !== recordPath && path !== listPath)
+    .filter(
+      (path) =>
+        path !== recordPath &&
+        path !== listPath &&
+        !path.startsWith(`${movesFolderPathOf(journey)}/`)
+    )
   const copiedJourneyYaml = copiedJourneyYamlOf({
     text: readFileSync(join(prototypeDir, journeyYamlPathOf(journey)), 'utf8'),
     journey,

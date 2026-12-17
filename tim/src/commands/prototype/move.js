@@ -9,7 +9,7 @@ import {
   runAction,
   verboseLogOf
 } from './design-prototype.js'
-import { takeTheirsCommandOf } from './take-theirs.js'
+import { takeTheirsCommandOf } from '../../prototype-page/take-theirs-command.js'
 
 const optionsSchema = z.object({
   journey: journeyNameSchema(
@@ -62,7 +62,8 @@ const renderMove = ({
   pages,
   clashes,
   joinedPages,
-  list
+  list,
+  report
 }) =>
   [
     `Moved ${journey} from ${shortCommitOf(from)} to ${shortCommitOf(to)} in one commit, ${shortCommitOf(commit)}.`,
@@ -70,6 +71,7 @@ const renderMove = ({
     ...clashListing({ journey, clashes }),
     ...joinListing(joinedPages),
     '',
+    `Report kept in ${report.folder}. The prototype shows it at /tools/journeys/${journey}/move/${report.id}.`,
     'To undo it, run git revert -m 1 HEAD in the design prototype.',
     `Not built yet: ${list.items.length} not built yet, ${list.built.length} built, ${list.builtDifferently.length} built differently. Written to ${list.file}.`
   ].join('\n')
@@ -86,7 +88,7 @@ export const registerMove = (prototype, { timVersion }) => {
       "The real frontend's commit to move onto. The set's branch tip when left out"
     )
     .description(
-      "Move a journey onto a newer commit of its real frontend. Takes a fresh snapshot at that commit and merges it with the journey page by page and string by string: a page you did not change takes the new one, a page only you changed stays as you left it, and where both changed different strings the new ones are taken and yours kept. Where both changed the same string, lists both versions with keep mine and take theirs, and lists what engineering removed that you changed as gone from the real journey. A page you added joins the new flow after the page it followed. Works the Not built yet list out again: an item the new snapshot now has is Built and leaves Not built yet, and each clash is listed as Built differently. Writes the journey, its record and the list in one commit, which git can undo. Before it writes anything it refuses a journey with no record, a design prototype that is not a git checkout, changes not committed in the journey's folders, staged changes, a set with no capture settings, a commit it cannot find, a recorded commit that neither the clone nor origin has, and the commit the journey is already at."
+      "Move a journey onto a newer commit of its real frontend. Takes a fresh snapshot at that commit and merges it with the journey page by page and string by string: a page you did not change takes the new one, a page only you changed stays as you left it, and where both changed different strings the new ones are taken and yours kept. Where both changed the same string, lists both versions with keep mine and take theirs, and lists what engineering removed that you changed as gone from the real journey. A page you added joins the new flow after the page it followed. Works the Not built yet list out again: an item the new snapshot now has is Built and leaves Not built yet, and each clash is listed as Built differently. Keeps a report of the move with the old and the new picture of each page it changed, which the journey's move page on the prototype shows beside your page. Writes the journey, its record, the list and the report in one commit, which git can undo. Before it writes anything it refuses a journey with no record, a design prototype that is not a git checkout, changes not committed in the journey's folders, staged changes, a set with no capture settings, a commit it cannot find, a recorded commit that neither the clone nor origin has, and the commit the journey is already at."
     )
     .addHelpText(
       'after',

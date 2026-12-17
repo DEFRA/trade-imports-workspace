@@ -60,6 +60,22 @@ describe('#copyJourney', () => {
     expect(copied.source).toEqual(original.source)
   })
 
+  test('starts a copy with no move reports and copies every other file of the journey', async () => {
+    fixture.writePrototypeFile(
+      `snapshots/${fixture.journey}/moves/2026-12-16-aaaaaaa-bbbbbbb/report.json`,
+      '{}'
+    )
+    fixture.writePrototypeFile(`content/${fixture.journey}/notes.txt`, 'mine')
+
+    const copied = await copy('demo-trial')
+
+    expect(copied.files.filter((path) => path.includes('/moves/'))).toEqual([])
+    expect(
+      existsSync(join(fixture.prototypeDir, 'snapshots/demo-trial/moves'))
+    ).toBe(false)
+    expect(readPrototypeFile('content/demo-trial/notes.txt')).toBe('mine')
+  })
+
   test('copies the original list of what is not built yet under the copy name', async () => {
     const listPath = `snapshots/${fixture.journey}/not-built-yet.json`
     const list = { journey: fixture.journey, commit: 'abc', items: [] }

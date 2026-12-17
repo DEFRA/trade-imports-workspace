@@ -2480,7 +2480,9 @@ Copies a journey as it stands now to its own address, with its own record that
 names the same source commit and the journey it was copied from. The copy's
 pages, views, data and assets are the journey's, byte for byte, under the new
 name. Use it to try a different version of a whole journey. A copy is never the
-newest snapshot of its frontend.
+newest snapshot of its frontend. A copy starts with no move reports: the
+original's `moves/` folder stays with the original, and the copy's move page
+lists only the copy's own moves.
 
 It refuses a journey with no record, a name the design prototype already uses
 and a name whose folders exist, and writes nothing when it refuses. The
@@ -2574,6 +2576,27 @@ have your words there. `--json` gives the list as `list`, with `file`, `items`,
 recorded at, in the clone or on origin, and refuses before it writes anything
 when neither has it. A copy moves on its own: moving a copy, or the journey it
 was copied from, leaves the other as it was.
+
+The move keeps a report in the same commit, in
+`snapshots/<journey>/moves/<id>/`. The id is the UTC day of the move, then the
+short from and to commits, such as `2026-12-16-1a2b3c4-5d6e7f8`. The folder
+holds `report.json` (what the prototype's move page reads), `report.md` (the
+same report to read in git or on GitHub) and a copy of the old and the new
+picture of each page the report holds, named `old-<picture>` and
+`new-<picture>`. The report holds the journey, both commits, when it moved, the
+page counts, the Not built yet counts, the clashes on `journey.yaml` and one
+entry for each page whose outcome is not unchanged and each page you added that
+the move joined. Each entry has its outcome, its clashes (each worded as the
+move words it, with its take theirs command), the page it now follows and its
+old and new picture. A page the tests did not render at a commit has no
+picture on that side. The pictures are kept inside the report because the next
+move overwrites the journey's own pictures. Undoing the move with `git revert
+-m 1 HEAD` removes the report. Where a second move on one day has the same from
+and to commits as an earlier one (A to B, B to A, A to B), the new report
+replaces the folder at that id, and git keeps the earlier one. `--json` gives
+the report as `report`, with its `id` and `folder`. The prototype shows each
+report at `/tools/journeys/<journey>/move`, with the old, the new and your page
+side by side. Your page there is drawn live, as it is now.
 
 ### `tim prototype take-theirs` — engineering's version of one clash
 

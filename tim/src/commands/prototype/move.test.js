@@ -99,8 +99,28 @@ describe('tim prototype move', () => {
         built: [],
         builtDifferently: []
       },
+      report: {
+        id: expect.stringMatching(
+          new RegExp(
+            `^\\d{4}-\\d{2}-\\d{2}-${fixture.firstSha.slice(0, 7)}-${commit.slice(0, 7)}$`
+          )
+        ),
+        folder: expect.stringMatching(
+          new RegExp(`^snapshots/${fixture.journey}/moves/\\d{4}-`)
+        )
+      },
       files: expect.any(Number)
     })
+  })
+
+  test('names the report folder and the address of the move page in the text', async () => {
+    const { run } = await takeAndMoveOnto({ json: false })
+
+    expect(run.stdout).toMatch(
+      new RegExp(
+        `Report kept in snapshots/${fixture.journey}/moves/\\S+\\. The prototype shows it at /tools/journeys/${fixture.journey}/move/\\S+\\.`
+      )
+    )
   })
 
   test('says in plain text what moved, that there are no clashes, how to undo it and the counts of the Not built yet list', async () => {

@@ -6,6 +6,12 @@ import {
   copyLeafPathOf,
   errorLocation,
   fieldPartLocation,
+  moveReportDataPathOf,
+  moveReportFolderOf,
+  moveReportIdOf,
+  moveReportPicturePathOf,
+  moveReportTextPathOf,
+  pictureFileNameOf,
   whereOf,
   recordPathOf,
   snapshotRecordOf,
@@ -286,6 +292,56 @@ describe('#writeSnapshotRecord', () => {
     expect(
       readFileSync(join(prototypeDir, recordPathOf('demo-set')), 'utf8')
     ).toBe(snapshotRecordText(record))
+  })
+})
+
+describe('#pictureFileNameOf', () => {
+  const record = {
+    pages: { start: { picture: 'start.png' }, end: { picture: null } }
+  }
+
+  test('Should give the file name of a page with a picture', () => {
+    expect(pictureFileNameOf(record, 'start')).toBe('start.png')
+  })
+
+  test('Should give undefined for a page with no picture', () => {
+    expect(pictureFileNameOf(record, 'end')).toBeUndefined()
+  })
+
+  test('Should give undefined for a page the record does not hold', () => {
+    expect(pictureFileNameOf(record, 'missing')).toBeUndefined()
+  })
+})
+
+describe('#moveReportIdOf', () => {
+  test('Should name the UTC day of the move and the short from and to commits', () => {
+    const id = moveReportIdOf({
+      movedAt: new Date('2026-12-16T23:30:00-02:00'),
+      fromCommit: '1234567890abcdef',
+      toCommit: 'fedcba0987654321'
+    })
+
+    expect(id).toBe('2026-12-17-1234567-fedcba0')
+  })
+
+  test('Should keep a report and its files under the journey moves folder', () => {
+    const reportId = '2026-12-17-1234567-fedcba0'
+
+    expect({
+      folder: moveReportFolderOf({ journey: 'demo', reportId }),
+      data: moveReportDataPathOf({ journey: 'demo', reportId }),
+      text: moveReportTextPathOf({ journey: 'demo', reportId }),
+      picture: moveReportPicturePathOf({
+        journey: 'demo',
+        reportId,
+        fileName: 'old-origin-page.jpeg'
+      })
+    }).toEqual({
+      folder: `snapshots/demo/moves/${reportId}`,
+      data: `snapshots/demo/moves/${reportId}/report.json`,
+      text: `snapshots/demo/moves/${reportId}/report.md`,
+      picture: `snapshots/demo/moves/${reportId}/old-origin-page.jpeg`
+    })
   })
 })
 

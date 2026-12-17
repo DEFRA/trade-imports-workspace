@@ -36,8 +36,11 @@ import {
   mergedPathsOf,
   moveOutcomesOf
 } from './move-outcomes.js'
+import { moveReportOf, pageCountsOf } from './move-report.js'
 import {
   notBuiltYetPathOf,
+  picturePathOf,
+  pictureFileNameOf,
   readSnapshotRecord,
   recordPathOf,
   snapshotRecordText,
@@ -195,18 +198,36 @@ const writeFiles = ({ prototypeDir, writes, deletes }) => {
   })
 }
 
-const countsOf = (pages) =>
-  pages.reduce(
-    (counts, { outcome }) => ({ ...counts, [outcome]: counts[outcome] + 1 }),
-    {
-      unchanged: 0,
-      takenNew: 0,
-      keptDesigner: 0,
-      merged: 0,
-      added: 0,
-      removed: 0
-    }
+const picturesNamedBy = ({ journey, record, bytesAt }) =>
+  Object.fromEntries(
+    Object.keys(record.pages)
+      .map((pageId) => pictureFileNameOf(record, pageId))
+      .filter((fileName) => fileName !== undefined)
+      .map((fileName) => [
+        fileName,
+        bytesAt(picturePathOf({ journey, fileName }))
+      ])
+      .filter(([, bytes]) => bytes !== undefined)
   )
+
+const oldPicturesOf = ({ prototypeDir, journey, record }) =>
+  picturesNamedBy({
+    journey,
+    record,
+    bytesAt: (path) =>
+      existsSync(join(prototypeDir, path))
+        ? readFileSync(join(prototypeDir, path))
+        : undefined
+  })
+
+const newPicturesOf = ({ journey, theirs }) => {
+  const filesByPath = Object.fromEntries(theirs.files)
+  return picturesNamedBy({
+    journey,
+    record: theirs.record,
+    bytesAt: (path) => filesByPath[path]
+  })
+}
 
 const logJoinedPage = ({
   journey,
@@ -347,7 +368,14 @@ const planMove = async ({
       toCommit: commit,
       frontend: set.frontend
     })
-    return { theirs, outcomes, head, theirsCommit, itemsBeforeMove }
+    return {
+      theirs,
+      outcomes,
+      head,
+      theirsCommit,
+      itemsBeforeMove,
+      oldPictures: oldPicturesOf({ prototypeDir, journey, record })
+    }
   } catch (error) {
     log('Move stopped before writing', { journey, to: commit, err: error })
     throw error
@@ -404,6 +432,37 @@ const writeListAfterMove = async ({
   return { file, items, built, builtDifferently }
 }
 
+const writeMoveReport = ({
+  prototypeDir,
+  journey,
+  record,
+  commit,
+  plan: { theirs, outcomes, oldPictures },
+  list,
+  log,
+  now
+}) => {
+  const report = moveReportOf({
+    journey,
+    fromCommit: record.source.commit,
+    toCommit: commit,
+    movedAt: now(),
+    outcomes,
+    list,
+    oldRecord: record,
+    newRecord: theirs.record,
+    oldPictures,
+    newPictures: newPicturesOf({ journey, theirs })
+  })
+  const reportFolder = join(prototypeDir, report.folder)
+  if (existsSync(reportFolder)) {
+    log('Replaced an earlier move report', { journey, reportId: report.id })
+  }
+  rmSync(reportFolder, { recursive: true, force: true })
+  writeFiles({ prototypeDir, writes: report.files, deletes: [] })
+  return report
+}
+
 const writeAndCommitMove = async ({
   workspaceRoot,
   prototypeDir,
@@ -434,6 +493,16 @@ const writeAndCommitMove = async ({
       log,
       now
     })
+    const report = writeMoveReport({
+      prototypeDir,
+      journey,
+      record,
+      commit,
+      plan,
+      list,
+      log,
+      now
+    })
     const moveCommit = await commitMove({
       prototypeDir,
       journey,
@@ -443,7 +512,7 @@ const writeAndCommitMove = async ({
       toCommit: commit,
       frontend: set.frontend
     })
-    return { moveCommit, list }
+    return { moveCommit, list, report }
   } catch (error) {
     log('Move stopped after it began writing', {
       journey,
@@ -472,6 +541,10 @@ const writeAndCommitMove = async ({
  * `git revert -m 1 HEAD` undoes the move. The move works the journey's Not
  * built yet list out again in that commit: Built holds the items the new
  * snapshot now has, and Built differently one entry for each clash.
+ * The move keeps its report in the same commit, in the journey's moves folder
+ * under an id of the day, the from commit and the to commit: the report's data
+ * and text, and the old and new picture of each page it reports. A move with
+ * the id of an earlier report replaces that report's folder.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -482,10 +555,11 @@ const writeAndCommitMove = async ({
  * @param {Function} [args.runFit] - The FIT-suite seam of the capture
  * @param {Function} [args.readTrace] - The trace-reading seam of the capture
  * @param {() => Date} [args.now]
- * @returns {Promise<{ journey: string, from: string, to: string, commit: string, pages: Record<string, number>, clashes: Array<{ pageId?: string, where: string, path: string[], kind: 'bothChanged' | 'gone' | 'designerRemoved', mine: any, engineering: any }>, joinedPages: Array<{ pageId: string, followedPageId: string | undefined }>, list: { file: string, items: object[], built: object[], builtDifferently: object[] }, files: number }>}
+ * @returns {Promise<{ journey: string, from: string, to: string, commit: string, pages: Record<string, number>, clashes: Array<{ pageId?: string, where: string, path: string[], kind: 'bothChanged' | 'gone' | 'designerRemoved', mine: any, engineering: any }>, joinedPages: Array<{ pageId: string, followedPageId: string | undefined }>, list: { file: string, items: object[], built: object[], builtDifferently: object[] }, report: { id: string, folder: string }, files: number }>}
  *   `clashes` lists each place the designer's version was kept, with both
  *   versions; `joinedPages` lists each page the designer added and the page it
- *   now follows; `list` is the Not built yet list the move wrote
+ *   now follows; `list` is the Not built yet list the move wrote; `report` is
+ *   the id and folder of the report the move kept
  * @throws {TimError} NOT_FOUND when the journey has no record, the commit cannot be found or the commit the journey is recorded at is in neither the clone nor origin; USAGE when the prototype has staged changes, the journey has uncommitted changes, the prototype is not a git checkout or the journey is already at the commit; UNKNOWN when a step after the first write fails
  */
 export const moveJourney = async ({
@@ -519,7 +593,7 @@ export const moveJourney = async ({
     seams: { run, runFit, readTrace },
     now
   })
-  const { moveCommit, list } = await writeAndCommitMove({
+  const { moveCommit, list, report } = await writeAndCommitMove({
     workspaceRoot,
     prototypeDir,
     journey,
@@ -530,13 +604,14 @@ export const moveJourney = async ({
     log,
     now
   })
-  const pageCounts = countsOf(plan.outcomes.pages)
+  const pageCounts = pageCountsOf(plan.outcomes.pages)
   const { clashes, joinedPages } = plan.outcomes
   log('Moved journey', {
     journey,
     from: record.source.commit,
     to: commit,
     commit: moveCommit,
+    report: report.id,
     pages: pageCounts,
     clashes: clashes.length,
     joinedPages: joinedPages.length,
@@ -553,9 +628,11 @@ export const moveJourney = async ({
     clashes,
     joinedPages,
     list,
+    report: { id: report.id, folder: report.folder },
     files: filesChangedBy(plan.outcomes, [
       recordPathOf(journey),
-      notBuiltYetPathOf(journey)
+      notBuiltYetPathOf(journey),
+      ...report.files.map(([path]) => path)
     ]).length
   }
 }

@@ -127,31 +127,47 @@ const walkWithFrames = (frames) => ({
   actions: [{ time: 19, method: 'click' }]
 })
 
-const moveTwiceDroppingAPicture = async () => {
-  const withBothPictures = recordedSuite({
+const picturedSuite = (images) =>
+  recordedSuite({
     walks: [
       walkWithFrames([
-        { time: 2, image: 'old-arrival' },
-        { time: 21, image: 'old-origin' }
+        { time: 2, image: `${images}-arrival` },
+        { time: 21, image: `${images}-origin` }
       ])
     ]
   })
+
+const moveToWith = (walkSuite, commit, extra = {}) =>
+  move({
+    to: commit,
+    runFit: walkSuite.runFit,
+    readTrace: walkSuite.readTrace,
+    ...extra
+  })
+
+const moveOntoWith = async (walkSuite, change) =>
+  moveToWith(
+    walkSuite,
+    await fixture.commitToMain({
+      changes: [change],
+      message: 'engineering changes'
+    })
+  )
+
+const moveTwiceDroppingAPicture = async () => {
   const withOnePicture = recordedSuite({
     walks: [walkWithFrames([{ time: 2, image: 'new-arrival' }])]
   })
-  const moveOntoWith = async (walkSuite, content) =>
-    move({
-      to: await fixture.commitToMain({
-        changes: [{ path: 'CHANGE.md', content }],
-        message: 'engineering changes'
-      }),
-      runFit: walkSuite.runFit,
-      readTrace: walkSuite.readTrace
-    })
-  await moveOntoWith(withBothPictures, 'first newer frontend\n')
+  await moveOntoWith(picturedSuite('old'), {
+    path: 'CHANGE.md',
+    content: 'first newer frontend\n'
+  })
   fixture.writePrototypeFile(designerNotesPath(), 'mine')
   await fixture.commitPrototype()
-  await moveOntoWith(withOnePicture, 'second newer frontend\n')
+  await moveOntoWith(withOnePicture, {
+    path: 'CHANGE.md',
+    content: 'second newer frontend\n'
+  })
 }
 
 describe('#moveJourney', () => {
@@ -794,6 +810,7 @@ describe('#moveJourney Not built yet list', () => {
       from: fixture.firstSha,
       to: recordOf().source.commit,
       commit: await fixture.prototypeGit('rev-parse', 'HEAD'),
+      report: `2026-12-16-${fixture.firstSha.slice(0, 7)}-${recordOf().source.commit.slice(0, 7)}`,
       pages: {
         unchanged: 5,
         takenNew: 0,
@@ -812,5 +829,190 @@ describe('#moveJourney Not built yet list', () => {
     expect(logged).not.toContain(DESIGNER_CROSSING_HEADING)
     expect(logged).not.toContain(ENGINEERING_CROSSING_HEADING)
     expect(logged).not.toContain('How did the consignment cross the border?')
+  })
+})
+
+describe('#moveJourney report', () => {
+  const retitlesOrigin = (title) => retitleChange('origin', title)
+
+  const firstAndSecondMoveWithPictures = async () => {
+    const first = await moveOntoWith(
+      picturedSuite('first'),
+      retitlesOrigin('Where was it sent from?')
+    )
+    const second = await moveOntoWith(
+      picturedSuite('second'),
+      retitlesOrigin('Where did it come from?')
+    )
+    return { first, second }
+  }
+
+  test('keeps a report of the page the move changed, with its old and new picture, in the move commit', async () => {
+    const { second } = await firstAndSecondMoveWithPictures()
+
+    const report = fixture.moveReportDataOf(second.report.id)
+    expect(report.pageEntries).toEqual([
+      {
+        pageId: 'origin',
+        outcome: 'takenNew',
+        outcomeWords: 'Took the new page',
+        followedPageId: null,
+        clashes: [],
+        oldPicture: 'old-origin-page.jpeg',
+        newPicture: 'new-origin-page.jpeg'
+      }
+    ])
+    expect(report.movedAt).toBe('2026-12-16T12:00:00.000Z')
+    expect(read(`${second.report.folder}/old-origin-page.jpeg`)).toBe(
+      'first-origin'
+    )
+    expect(read(`${second.report.folder}/new-origin-page.jpeg`)).toBe(
+      'second-origin'
+    )
+    expect(await fixture.prototypeGit('status', '--porcelain')).toBe('')
+  })
+
+  test('words a clash as the move words it, in the data and in the text', async () => {
+    await fixture.commitDesignerChanges([designerRetitlesCrossing])
+
+    const { moved } = await moveOnto(engineeringRetitlesCrossing)
+
+    const words = `You and engineering both changed heading. Yours is kept: "${DESIGNER_CROSSING_HEADING}". Engineering's is "${ENGINEERING_CROSSING_HEADING}".`
+    const takeTheirsCommand = `tim prototype take-theirs ${fixture.journey} heading --page crossing`
+    const report = fixture.moveReportDataOf(moved.report.id)
+    expect(
+      report.pageEntries.find(({ pageId }) => pageId === 'crossing').clashes
+    ).toEqual([
+      { where: 'heading', kind: 'bothChanged', words, takeTheirsCommand }
+    ])
+    const text = read(`${moved.report.folder}/report.md`)
+    expect(text).toContain(`- ${words}`)
+    expect(text).toContain(`Take theirs: \`${takeTheirsCommand}\``)
+  })
+
+  test('reports a page the designer added, following the page it joined and with no pictures', async () => {
+    await fixture.commitDesignerChanges(designerAddsPageAfterOrigin)
+
+    const { moved } = await moveOnto(engineeringDropsArrivalDate)
+
+    const report = fixture.moveReportDataOf(moved.report.id)
+    expect(
+      report.pageEntries.find(({ pageId }) => pageId === 'extra-checks')
+    ).toEqual({
+      pageId: 'extra-checks',
+      outcome: 'designerAdded',
+      outcomeWords: 'Added by you',
+      followedPageId: 'origin',
+      clashes: [],
+      oldPicture: null,
+      newPicture: null
+    })
+  })
+
+  test('leaves a page the move did not change out of the report', async () => {
+    const { moved } = await moveOnto(
+      retitleChange('origin', 'Where was the consignment sent from?')
+    )
+
+    const report = fixture.moveReportDataOf(moved.report.id)
+    expect(report.pageEntries.map(({ pageId }) => pageId)).toEqual(['origin'])
+    expect(report.pages.unchanged).toBe(5)
+  })
+
+  test('keeps each move its own report, with the pictures it was written with', async () => {
+    const { first, second } = await firstAndSecondMoveWithPictures()
+
+    expect(fixture.moveReportIdsOf()).toEqual(
+      [first.report.id, second.report.id].sort()
+    )
+    expect(
+      fixture.moveReportDataOf(first.report.id).pageEntries[0].newPicture
+    ).toBe('new-origin-page.jpeg')
+    expect(read(`${first.report.folder}/new-origin-page.jpeg`)).toBe(
+      'first-origin'
+    )
+    expect(read(picturePathOf('origin'))).toBe('second-origin')
+  })
+
+  test('replaces the folder of an earlier move with the same id the same day', async () => {
+    const commitB = await fixture.commitToMain({
+      changes: [retitlesOrigin('Where was it sent from?')],
+      message: 'engineering changes'
+    })
+    const first = await moveToWith(picturedSuite('first'), commitB)
+    await moveToWith(picturedSuite('second'), fixture.firstSha)
+    fixture.writePrototypeFile(`${first.report.folder}/stale.txt`, 'stale')
+    await fixture.commitPrototype()
+
+    const third = await moveToWith(picturedSuite('third'), commitB, {
+      now: () => new Date('2026-12-16T18:00:00Z')
+    })
+
+    expect(third.report.id).toBe(first.report.id)
+    expect(fixture.moveReportIdsOf()).toHaveLength(2)
+    expect(fixture.moveReportDataOf(third.report.id).movedAt).toBe(
+      '2026-12-16T18:00:00.000Z'
+    )
+    expect(
+      readdirSync(join(fixture.prototypeDir, third.report.folder))
+    ).toEqual(['new-origin-page.jpeg', 'report.json', 'report.md'])
+    expect(await fixture.prototypeGit('status', '--porcelain')).toBe('')
+  })
+
+  test('logs when a move replaces the report folder of an earlier move', async () => {
+    const lines = []
+    const commitB = await fixture.commitToMain({
+      changes: [retitlesOrigin('Where was it sent from?')],
+      message: 'engineering changes'
+    })
+    const first = await moveToWith(picturedSuite('first'), commitB)
+    await moveToWith(picturedSuite('second'), fixture.firstSha)
+
+    await moveToWith(picturedSuite('third'), commitB, {
+      log: (message, fields) => lines.push({ message, fields })
+    })
+
+    expect(
+      lines.filter(
+        ({ message }) => message === 'Replaced an earlier move report'
+      )
+    ).toEqual([
+      {
+        message: 'Replaced an earlier move report',
+        fields: { journey: fixture.journey, reportId: first.report.id }
+      }
+    ])
+  })
+
+  test('commits the move report with the move, and a git revert takes it out again', async () => {
+    const {
+      moved: { report }
+    } = await moveOnto(
+      retitleChange('origin', 'Where was the consignment sent from?')
+    )
+    const reportFolder = join(fixture.prototypeDir, report.folder)
+    expect(existsSync(join(reportFolder, 'report.json'))).toBe(true)
+    expect(existsSync(join(reportFolder, 'report.md'))).toBe(true)
+    expect(
+      await fixture.prototypeGit('show', '--name-only', '--format=', 'HEAD')
+    ).toContain(`${report.folder}/report.json`)
+
+    await fixture.prototypeGit(
+      '-c',
+      'user.name=tim-test',
+      '-c',
+      'user.email=tim-test@example.invalid',
+      'revert',
+      '-m',
+      '1',
+      'HEAD',
+      '--no-edit'
+    )
+
+    expect(
+      existsSync(
+        join(fixture.prototypeDir, `snapshots/${fixture.journey}/moves`)
+      )
+    ).toBe(false)
   })
 })

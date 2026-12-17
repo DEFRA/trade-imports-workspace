@@ -1,11 +1,41 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { TimError } from '../../errors.js'
+import { shortCommitOf } from './source.js'
 
 export const recordPathOf = (journey) => `snapshots/${journey}/snapshot.json`
 
 export const notBuiltYetPathOf = (journey) =>
   `snapshots/${journey}/not-built-yet.json`
+
+export const movesFolderPathOf = (journey) => `snapshots/${journey}/moves`
+
+export const moveReportIdOf = ({ movedAt, fromCommit, toCommit }) =>
+  [
+    movedAt.toISOString().slice(0, 'yyyy-mm-dd'.length),
+    shortCommitOf(fromCommit),
+    shortCommitOf(toCommit)
+  ].join('-')
+
+/**
+ * @param {{ pages: Record<string, { picture?: string | null }> }} record - A journey's record
+ * @param {string} pageId
+ * @returns {string | undefined} The file name of the page's picture, or undefined when the page has none or the record has no such page
+ */
+export const pictureFileNameOf = (record, pageId) =>
+  record.pages[pageId]?.picture ?? undefined
+
+export const moveReportFolderOf = ({ journey, reportId }) =>
+  `${movesFolderPathOf(journey)}/${reportId}`
+
+export const moveReportDataPathOf = ({ journey, reportId }) =>
+  `${moveReportFolderOf({ journey, reportId })}/report.json`
+
+export const moveReportTextPathOf = ({ journey, reportId }) =>
+  `${moveReportFolderOf({ journey, reportId })}/report.md`
+
+export const moveReportPicturePathOf = ({ journey, reportId, fileName }) =>
+  `${moveReportFolderOf({ journey, reportId })}/${fileName}`
 
 export const headingLocation = Object.freeze({ kind: 'heading' })
 

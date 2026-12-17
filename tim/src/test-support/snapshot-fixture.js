@@ -443,6 +443,22 @@ export const makeSnapshotFixture = async ({
           'utf8'
         )
       ),
+    moveReportIdsOf: (journey = FIXTURE_SET) =>
+      readdirSync(join(prototypeDir, 'snapshots', journey, 'moves')).sort(),
+    moveReportDataOf: (reportId, journey = FIXTURE_SET) =>
+      JSON.parse(
+        readFileSync(
+          join(
+            prototypeDir,
+            'snapshots',
+            journey,
+            'moves',
+            reportId,
+            'report.json'
+          ),
+          'utf8'
+        )
+      ),
     prototypeGit: async (...args) => (await git(prototypeDir, ...args)).stdout,
     prototypeTextAt: async (ref, path) =>
       (

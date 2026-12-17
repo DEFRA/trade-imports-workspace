@@ -71,7 +71,7 @@ Swap `pre` for `post` when re-running after a change.
 ### Logging Smells
 - [ ] A branch that changes an outcome with no log line
 - [ ] A log line without the ids support searches by
-- [ ] `getMessage()` logged instead of the throwable or `{ err }`
+- [ ] A line that breaks the "Log the throwable" bullet in [`.claude/rules/code-quality.md`](../../../rules/code-quality.md), its rethrow exception included
 - [ ] Personal or sensitive data in a log line, beyond the excerpt [`docs/best-practices/logging.md`](../../../../docs/best-practices/logging.md) Rule 6 allows
 - [ ] Context in the message text or in a field [`docs/best-practices/logging.md`](../../../../docs/best-practices/logging.md) does not map
 

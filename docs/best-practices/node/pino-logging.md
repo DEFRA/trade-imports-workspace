@@ -179,7 +179,7 @@ If the branch does not have the id in scope, pass it in. Do not log without it.
 
 **Never a field of its own.** CDP drops every field outside its schema, such as `journeyId`, `organisationId` or `route`, without an error. A `trade-imports-animals-frontend`, `trade-imports-plants-frontend` or `trade-imports-ins-frontend` test that records a line with such a field fails: `recordingLogger` and `recordEcsLogLines` (`src/server/common/test-helpers/ecs-log-lines.js`) run every line through CDP's own pipeline (`@defra/cdp-log-pipeline`) and reject a dropped path (other than `event.dataset`) or a repeated top-level key. `trade-imports-ins-administration` and `trade-imports-routing-proxy` keep that helper at `test-helpers/ecs-log-lines.js`. Where each value goes is in [`../logging.md`](../logging.md).
 
-**Log the error as `{ err }`.** Never `err.message` alone, and never a template string. The `err` serialiser keeps the type, the stack and the `cause` chain.
+**Log the error as `{ err }`.** Never a template string. The `err` serialiser keeps the type, the stack and the `cause` chain. `err.message` alone drops them. The rule, and its one exception for a failure that is rethrown and logged in full where it is handled, is the "Log the throwable" bullet in [`code-quality.md`](../../../.claude/rules/code-quality.md) "Logging and errors".
 
 **No bodies.** Never log a request or response body, at any level, apart from the excerpt below. Log the status, the size or the field names instead. A body may hold personal data, and it buries the line support needs. If a body is the only way to tell two failures apart, log a bounded excerpt that holds no personal data, at `warn`, on the failure path only ([`../logging.md`](../logging.md) Rule 6).
 

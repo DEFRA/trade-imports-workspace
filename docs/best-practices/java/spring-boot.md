@@ -834,7 +834,6 @@ public class NotificationService {
                     .log("Notification saved");
             return result;
         } catch (Exception ex) {
-            // Always log with the exception object — not ex.getMessage()
             LogFields.withReference(log.atError(), request.referenceNumber())
                     .setCause(ex)
                     .log("Failed to save notification");
@@ -877,7 +876,7 @@ if (type == null) {
 }
 ```
 
-**Pass the throwable, never only its message.** Give the exception with `setCause`, or as the last argument of a plain call. SLF4J then prints the type, the message, the stack trace and the cause chain. `e.getMessage()` alone drops the type and the cause, and is often null.
+**Pass the throwable.** Give the exception with `setCause`, or as the last argument of a plain call. SLF4J then prints the type, the message, the stack trace and the cause chain. `e.getMessage()` alone drops the type and the cause, and is often null. The rule, and its one exception for a failure that is rethrown and logged in full where it is handled, is the "Log the throwable" bullet in [`code-quality.md`](../../../.claude/rules/code-quality.md) "Logging and errors". "A failure line says why it failed" below shows the exception.
 
 Bad, from `ExternalCallMetrics` in `trade-imports-reference-data` and `trade-imports-dynamics-gateway`:
 

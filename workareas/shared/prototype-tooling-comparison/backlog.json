@@ -1848,10 +1848,10 @@
         }
       ],
       "id": "inc-052",
-      "title": "Heroku's shared pages, outside a version, as content journeys",
-      "detail": "Split from inc-035, which ran out of room after converting the intro and checker journey. The pages outside a version that are not intro or checker pages (about 33 root views and the notification flow they hold) each become a content or custom page in a content journey on the prototype's own layout, includes, data and hooks, checked against the lifted page. Follows the pattern inc-035 sets.",
+      "title": "Heroku's root notification flow, outside a version, as a content journey",
+      "detail": "Split from inc-035, which ran out of room after converting the intro and checker journey. The root version's notification flow, from starting a notification through its steps, review and declaration to the submitted page, with its overview and dashboard, becomes content or custom pages in a content journey on the prototype's own layout, includes, data and hooks, checked against the lifted page. The pages the flow reaches from its steps (address book, address picker, transporter add, CPH number and permanent address) are inc-053's. Follows the pattern inc-035 sets.",
       "acceptanceCriteria": [
-        "Every Heroku shared page outside a version that is not an intro or checker page, the root notification flow included, is a content page or a custom page in a content journey, at its own address, built on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Intro and shared pages').",
+        "Every page of the root notification flow, from starting a notification to the submitted page, with its overview and dashboard, is a content page or a custom page in a content journey, at its own address, built on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Intro and shared pages').",
         "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants; document:snapshot-design §7 'Which pages need custom templates or hooks').",
         "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
         "A test fails when any page of these journeys renders through the lift's layout, partials, routes or adapters (document:snapshot-design §7 'Deleting app/lib/heroku/ and app/views/heroku/ would break').",
@@ -1862,7 +1862,42 @@
       ],
       "status": "todo",
       "notes": [
-        "Split from inc-035 by page set, since every criterion covers every page: inc-035 keeps the intro and checker journey and the index of versions."
+        "Split from inc-035 by page set, since every criterion covers every page: inc-035 keeps the intro and checker journey and the index of versions.",
+        "ATTEMPT FAILED: the implementor could not finish inc-052, the row is too large and needs splitting as the plan Risks section anticipates; no merge to abort in any repo; local commits none, all three repos clean on their branches; patches and unresolved paths none; stash none; workspace stash none",
+        "Narrowed after attempt 1 found it too large to build in one go: the pages the flow reaches from its steps moved to inc-053. Plan again for the narrowed row."
+      ]
+    },
+    {
+      "kind": "chore",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§7, §10 'Intro and shared pages'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'Lifted views and assets'; Calls I made (sizing)"
+        }
+      ],
+      "id": "inc-053",
+      "title": "The pages around Heroku's root notification flow, as content journey pages",
+      "detail": "Split from inc-052, which was too large to build in one go. The pages the root notification flow reaches from its steps each become a content or custom page in the root version's content journey, on the prototype's own layout, includes, data and hooks, checked against the lifted page: the address book (list, add, find by postcode, view, change and delete), the address picker for each role, the transporter add pages, and the CPH number and permanent address pages. Follows the pattern inc-052 sets.",
+      "acceptanceCriteria": [
+        "Every page the root notification flow reaches from its steps (the address book, the address picker, the transporter add pages, and the CPH number and permanent address pages) is a content page or a custom page in the root version's content journey, at its own address, built on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Intro and shared pages').",
+        "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants; document:snapshot-design §7 'Which pages need custom templates or hooks').",
+        "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
+        "A test fails when any page of these journeys renders through the lift's layout, partials, routes or adapters (document:snapshot-design §7 'Deleting app/lib/heroku/ and app/views/heroku/ would break').",
+        "The walkthroughs walk these journeys as content journeys (document:cut-map 'Heroku walkthroughs')."
+      ],
+      "dependsOn": [
+        "inc-052"
+      ],
+      "status": "todo",
+      "notes": [
+        "Split from inc-052 by page set, since every criterion covers every page, as its plan's Risks suggested: inc-052 keeps the notification flow itself, from starting a notification to the submitted page, with its overview and dashboard."
       ]
     },
     {
@@ -2115,7 +2150,8 @@
         "inc-040",
         "inc-041",
         "inc-042",
-        "inc-052"
+        "inc-052",
+        "inc-053"
       ],
       "status": "todo",
       "kind": "chore",

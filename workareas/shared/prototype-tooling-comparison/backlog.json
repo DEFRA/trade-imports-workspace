@@ -1937,6 +1937,37 @@
           "ref": "'Lifted views and assets'; Calls I made (sizing)"
         }
       ],
+      "status": "todo",
+      "id": "inc-057",
+      "title": "The walkthroughs choose an answer in a type-ahead search",
+      "detail": "The walkthrough's answer walker cannot choose a value in a type-ahead search a page fills in the browser (the commodity, country, airport and transit-country searches of the converted Heroku root notification), so a story stops at What are you importing? with Select a commodity, and neither the journey's standard walk nor the side-by-side check reaches the pages after it. The walker learns to choose a story's answer in such a search, on the converted and the lifted side alike.",
+      "acceptanceCriteria": [
+        "A walkthrough story with an answer for a type-ahead search field chooses that answer and moves on, on the converted journey and on the lifted page (document:cut-map 'Heroku walkthroughs').",
+        "The converted Heroku root notification's standard walk reaches the furthest page the journey has built, past What are you importing? (document:cut-map 'Heroku walkthroughs').",
+        "A test fails when the walker stops choosing a type-ahead answer (invariants)."
+      ],
+      "dependsOn": [
+        "inc-056"
+      ],
+      "notes": [
+        "Added after inc-054's ladder: its walkthrough check stopped at What are you importing? because the walker cannot drive the commodity search. inc-052 and inc-056 both named this as a follow-up."
+      ]
+    },
+    {
+      "kind": "chore",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§7, §10 'Intro and shared pages'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'Lifted views and assets'; Calls I made (sizing)"
+        }
+      ],
       "id": "inc-054",
       "title": "Heroku's root notification flow from documents to the submitted page, as content journey pages",
       "detail": "Split from inc-052, which was too large to build in one go. In the root version's content journey that inc-052 starts, the flow from upload documents through roles and addresses, contact address, review and declaration to the submitted page, with submit and its reference, become content or custom pages on the prototype's own layout, includes, data and hooks, checked against the lifted page, with the side-by-side walk extended to reach them.",
@@ -1948,13 +1979,28 @@
         "The walkthroughs walk these journeys as content journeys (document:cut-map 'Heroku walkthroughs')."
       ],
       "dependsOn": [
-        "inc-056"
+        "inc-057"
       ],
       "status": "todo",
       "notes": [
         "Split from inc-052 by page set after its builder judged it too large for one run: inc-052 keeps the journey and the flow to the transporter.",
-        "If the row does not fit one run, build the journey's pages in flow order as far as they go and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it, as inc-035 did."
-      ]
+        "If the row does not fit one run, build the journey's pages in flow order as far as they go and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it, as inc-035 did.",
+        "ATTEMPT FAILED: verification ladder red at plan check 6.3 (walkthrough --journey heroku-first-notification --fast): 0 of 1 stories walked, Standard walk through failed at What are you importing? refusing its answer Select a commodity; no merge was in progress, so none aborted; local commits none (0 ahead of origin in all three repos), so none moved back; patches and unresolved paths at workareas/shared/prototype-tooling-comparison/logs/inc-054-preserve-designproto.staged.patch (unstaged patch empty, unresolved list empty) and inc-054-preserve-designproto.status.txt; stash stash@{0} (failed-inc-054 on feat/NO_JIRA-design-prototype in trade-imports-prototype); workspace stash none (openspec/ clean, no workspace code changes)",
+        "Waits for inc-057, so its walkthrough check (6.3) can walk past the commodity search; its saved attempt resumes at the ladder."
+      ],
+      "attempt": {
+        "stage": "ladder",
+        "reason": "ladder-red",
+        "at": "2026-12-17T23:54:13Z",
+        "planReviewed": true,
+        "work": {
+          "kind": "patches",
+          "stashBranch": "feat/NO_JIRA-design-prototype",
+          "files": [
+            "logs/inc-054-preserve-designproto.staged.patch"
+          ]
+        }
+      }
     },
     {
       "kind": "chore",

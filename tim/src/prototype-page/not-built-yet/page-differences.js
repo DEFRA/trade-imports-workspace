@@ -15,8 +15,7 @@ const fieldItemsOf = ({ baseFields, nowFields }) => [
   })),
   ...withoutNames(baseFields, nowFields).map(({ name }) => ({
     kind: 'removed-field',
-    field: name,
-    needsCheck: true
+    field: name
   }))
 ]
 
@@ -77,16 +76,15 @@ const templateItemsOf = ({ baseline, now, hasStructuralItems }) =>
     : []
 
 /**
- * What a designer changed on one page against what tim wrote: new, removed
- * and changed fields and options, changed strings with the real copy's text as
- * their base, and a view whose words changed while its fields did not.
- * A removed field needs a person to check it, since the real flow may read it.
+ * What changed on one page between a baseline and another version of its
+ * files: new and removed fields and options, changed strings, and a view whose
+ * words changed while its fields did not.
  *
  * @param {object} args
  * @param {{ pageFile: string, template?: string }} args.baseline - The files as tim wrote them
- * @param {{ pageFile: string, template?: string }} args.now
+ * @param {{ pageFile: string, template?: string }} args.now - The other version of the files
  * @param {{ location: object, copyKey: string }[]} args.strings - The page's strings from the record
- * @param {(copyKey: string) => string | undefined} args.realTextOf - The real copy's literal text at a key
+ * @param {(copyKey: string) => string | undefined} args.realTextOf - The text at a copy key that a changed string takes as its base; the baseline's own text where this gives none
  * @returns {object[]}
  */
 export const pageDifferencesOf = ({ baseline, now, strings, realTextOf }) => {

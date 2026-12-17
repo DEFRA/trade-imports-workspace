@@ -95,6 +95,7 @@ const pageItemsOf = async ({
     realTextOf: realTextReaderOf(copySource)
   }).map((item) => ({
     ...item,
+    ...(item.kind === 'removed-field' && { needsCheck: true }),
     page: pageId,
     requirements: requirementsOf(record, pageId)
   }))

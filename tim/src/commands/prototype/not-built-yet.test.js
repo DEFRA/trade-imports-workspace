@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { FIXTURE_SET } from '../../test-support/export-fixtures.js'
-import { itemLineOf } from './not-built-yet.js'
 import {
   designerRetitlesOriginToSharedHeading,
   retitleChange,
@@ -297,23 +296,5 @@ describe('tim prototype not-built-yet after a move', () => {
     const { lastMove } = fixture.notBuiltYetListOf()
     expect(lastMove.to).toBe(commit)
     expect(lastMove.built).toEqual([])
-  })
-})
-
-describe('#itemLineOf', () => {
-  test('Should describe a known kind with its requirement ids', () => {
-    expect(
-      itemLineOf({
-        kind: 'new-page',
-        page: 'extra-check',
-        requirements: [{ id: 'REQ-1', title: 'T' }]
-      })
-    ).toBe('  new page extra-check (REQ-1)')
-  })
-
-  test('Should throw naming a kind it cannot describe', () => {
-    expect(() =>
-      itemLineOf({ kind: 'moved-page', page: 'origin', requirements: [] })
-    ).toThrow('Cannot describe the item kind moved-page.')
   })
 })

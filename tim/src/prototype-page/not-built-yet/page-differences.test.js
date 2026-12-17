@@ -77,14 +77,14 @@ describe('#pageDifferencesOf', () => {
     ])
   })
 
-  test('Should list a field the page no longer asks for as removed, for a person to check', async () => {
+  test('Should list a field the page no longer asks for as removed, with no check flag', async () => {
     const baseline = await formFiles()
     const now = withPageFile(baseline, (text) =>
       text.replace(/ {2}- name: contactEmail\n( {4}.*\n)*/, '')
     )
 
     expect(differences({ baseline, now })).toEqual([
-      { kind: 'removed-field', field: 'contactEmail', needsCheck: true }
+      { kind: 'removed-field', field: 'contactEmail' }
     ])
   })
 

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
-import { TimError } from '../../errors.js'
 import { compareJourney } from '../../prototype-page/not-built-yet/compare-journey.js'
+import { itemLineOf } from '../../prototype-page/not-built-yet/item-line.js'
 import { shortCommitOf } from '../../prototype-page/snapshot/source.js'
 import {
   journeyNameSchema,
@@ -15,35 +15,6 @@ const optionsSchema = z.object({
     'Name the journey to list, such as high-risk-plants.'
   )
 })
-
-const requirementIdsOf = ({ requirements }) =>
-  requirements.length > 0
-    ? ` (${requirements.map(({ id }) => id).join(', ')})`
-    : ''
-
-const describeItemOfKind = {
-  'new-page': (item) => `new page ${item.page}`,
-  'removed-page': (item) => `removed page ${item.page}`,
-  'new-field': (item) => `new field ${item.field} on ${item.page}`,
-  'removed-field': (item) =>
-    `removed field ${item.field} on ${item.page}: a person checks, since the real flow may read it`,
-  'new-option': (item) =>
-    `new option ${item.option} of ${item.field} on ${item.page}`,
-  'removed-option': (item) =>
-    `removed option ${item.option} of ${item.field} on ${item.page}`,
-  'changed-string': (item) =>
-    `changed string "${item.where}" on ${item.page}${item.copyKey ? ` (${item.copyKey})` : ''}: ${item.from === undefined ? '' : `"${item.from}" to `}"${item.to}"`,
-  'template-changed': (item) =>
-    `view of ${item.page} changed, for a person to read`
-}
-
-export const itemLineOf = (item) => {
-  const describe = describeItemOfKind[item.kind]
-  if (!describe) {
-    throw new TimError('UNKNOWN', `Cannot describe the item kind ${item.kind}.`)
-  }
-  return `  ${describe(item)}${requirementIdsOf(item)}`
-}
 
 const lastMoveLine = ({ from, to, built, builtDifferently }) =>
   `The last move, ${shortCommitOf(from)} to ${shortCommitOf(to)}, found ${built.length} built and ${builtDifferently.length} built differently.`

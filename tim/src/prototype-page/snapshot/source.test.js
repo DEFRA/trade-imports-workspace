@@ -11,7 +11,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { configureIdentity } from '../../test-support/git-fixtures.js'
-import { resolveCommit, shortCommitOf, withScratchCheckout } from './source.js'
+import {
+  commitsBehindOf,
+  resolveCommit,
+  shortCommitOf,
+  withScratchCheckout
+} from './source.js'
 
 describe('#shortCommitOf', () => {
   test('Should give the first 7 characters of a 40 character commit id', () => {
@@ -92,6 +97,50 @@ describe('#resolveCommit', () => {
     ).rejects.toMatchObject({
       code: 'NOT_FOUND',
       message: `Can't take demo-set at ${missing} from plants: the clone has no such commit, and origin has none.`
+    })
+  })
+})
+
+describe('#commitsBehindOf', () => {
+  test('Should count the commits the tip has that the recorded commit does not', async () => {
+    const secondLocalSha = await commitFile('second local')
+
+    const behind = await commitsBehindOf({
+      repoDir: repo,
+      recordedCommit: pushedSha,
+      tipCommit: secondLocalSha,
+      journey: 'demo-set'
+    })
+
+    expect(behind).toBe(2)
+  })
+
+  test('Should count 0 when the tip is the recorded commit', async () => {
+    const behind = await commitsBehindOf({
+      repoDir: repo,
+      recordedCommit: localSha,
+      tipCommit: localSha,
+      journey: 'demo-set'
+    })
+
+    expect(behind).toBe(0)
+  })
+
+  test('Should refuse a commit the clone lacks, naming the journey and both commits', async () => {
+    const missing = 'f'.repeat(40)
+
+    await expect(
+      commitsBehindOf({
+        repoDir: repo,
+        recordedCommit: missing,
+        tipCommit: localSha,
+        journey: 'demo-set'
+      })
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: expect.stringContaining(
+        `Can't count how far demo-set is behind: git could not list the commits from ${missing} to ${localSha}.`
+      )
     })
   })
 })

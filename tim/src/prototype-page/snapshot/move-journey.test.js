@@ -1,11 +1,12 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import * as yaml from 'js-yaml'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import {
-  pageUrlOf,
+  picturedSuite,
   recordedSuite,
-  walkReaching
+  walkReaching,
+  walkWithFrames
 } from '../../test-support/recorded-suite.js'
 import {
   ADDED_PAGE_TEXT,
@@ -16,7 +17,7 @@ import {
   engineeringDropsArrivalDate,
   engineeringRemovesCrossingFromFlow,
   engineeringRetitlesCrossing,
-  makeSnapshotFixture,
+  useTakenSnapshotFixture,
   designerRetitlesOriginToSharedHeading,
   retitleChange,
   retitlesOriginToSharedHeading,
@@ -28,29 +29,12 @@ import { blobIdOf } from './blob-id.js'
 import { copyJourney } from './copy-journey.js'
 import { journeyFoldersOf } from './journey-folders.js'
 import { moveJourney } from './move-journey.js'
-import { takeSnapshot } from './take-snapshot.js'
 
 const suite = recordedSuite({
   walks: [walkReaching('arrival-status', 'origin')]
 })
 
-let fixture
-
-beforeEach(async () => {
-  fixture = await makeSnapshotFixture()
-  vi.stubEnv('TMPDIR', fixture.scratchRoot)
-  await takeSnapshot({
-    workspaceRoot: fixture.root,
-    journey: fixture.journey,
-    runFit: suite.runFit,
-    readTrace: suite.readTrace
-  })
-  await fixture.commitPrototype()
-})
-afterEach(() => {
-  vi.unstubAllEnvs()
-  fixture.remove()
-})
+const fixture = useTakenSnapshotFixture(suite)
 
 const move = (extra = {}) =>
   moveJourney({
@@ -112,30 +96,6 @@ const picturePathOf = (page) =>
   `snapshots/${fixture.journey}/pictures/${page}-page.jpeg`
 
 const designerNotesPath = () => `content/${fixture.journey}/notes.txt`
-
-const walkWithFrames = (frames) => ({
-  test: 'walk-pictures',
-  loads: [
-    {
-      path: pageUrlOf('arrival-status'),
-      html: '<main><h1>a</h1></main>',
-      time: 1
-    },
-    { path: pageUrlOf('origin'), html: '<main><h1>o</h1></main>', time: 20 }
-  ],
-  frames,
-  actions: [{ time: 19, method: 'click' }]
-})
-
-const picturedSuite = (images) =>
-  recordedSuite({
-    walks: [
-      walkWithFrames([
-        { time: 2, image: `${images}-arrival` },
-        { time: 21, image: `${images}-origin` }
-      ])
-    ]
-  })
 
 const moveToWith = (walkSuite, commit, extra = {}) =>
   move({
@@ -982,6 +942,35 @@ describe('#moveJourney report', () => {
         fields: { journey: fixture.journey, reportId: first.report.id }
       }
     ])
+  })
+
+  test('removes a committed real-changes report in the move commit, and a git revert puts it back', async () => {
+    const reportPath = `snapshots/${fixture.journey}/real-changes/report.json`
+    fixture.writePrototypeFile(reportPath, '{}\n')
+    await fixture.commitPrototype()
+
+    await moveOnto(
+      retitleChange('origin', 'Where was the consignment sent from?')
+    )
+
+    expect(existsSync(join(fixture.prototypeDir, reportPath))).toBe(false)
+    expect(
+      await fixture.prototypeGit('diff', '--name-only', 'HEAD^1', 'HEAD')
+    ).toContain(reportPath)
+
+    await fixture.prototypeGit(
+      '-c',
+      'user.name=tim-test',
+      '-c',
+      'user.email=tim-test@example.invalid',
+      'revert',
+      '-m',
+      '1',
+      'HEAD',
+      '--no-edit'
+    )
+
+    expect(read(reportPath)).toBe('{}\n')
   })
 
   test('commits the move report with the move, and a git revert takes it out again', async () => {

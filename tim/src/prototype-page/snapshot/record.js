@@ -25,6 +25,33 @@ export const moveReportIdOf = ({ movedAt, fromCommit, toCommit }) =>
 export const pictureFileNameOf = (record, pageId) =>
   record.pages[pageId]?.picture ?? undefined
 
+/**
+ * @param {object} args
+ * @param {string} args.side - The prefix of the kept file name, such as old or new
+ * @param {{ pages: Record<string, { picture?: string | null }> }} args.record
+ * @param {string} args.pageId
+ * @param {Record<string, string | Buffer>} args.bytesByName - The bytes of each picture, by the file name the record gives
+ * @returns {{ fileName: string, bytes: string | Buffer } | null} The page's picture under its side-prefixed file name, or null when the record names no picture for the page or no bytes were read for it
+ */
+export const keptPictureOf = ({ side, record, pageId, bytesByName }) => {
+  const fileName = pictureFileNameOf(record, pageId)
+  return fileName !== undefined && bytesByName[fileName] !== undefined
+    ? { fileName: `${side}-${fileName}`, bytes: bytesByName[fileName] }
+    : null
+}
+
+export const realChangesFolderPathOf = (journey) =>
+  `snapshots/${journey}/real-changes`
+
+export const realChangesDataPathOf = (journey) =>
+  `${realChangesFolderPathOf(journey)}/report.json`
+
+export const realChangesTextPathOf = (journey) =>
+  `${realChangesFolderPathOf(journey)}/report.md`
+
+export const realChangesPicturePathOf = ({ journey, fileName }) =>
+  `${realChangesFolderPathOf(journey)}/${fileName}`
+
 export const moveReportFolderOf = ({ journey, reportId }) =>
   `${movesFolderPathOf(journey)}/${reportId}`
 

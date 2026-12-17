@@ -12,7 +12,8 @@ import { tmpdir } from 'node:os'
 import * as yaml from 'js-yaml'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
+import { takeSnapshot } from '../prototype-page/snapshot/take-snapshot.js'
 import { makeDistilWorkspace } from './distil-workspace.js'
 import { FIXTURE_CHECKOUT, FIXTURE_SET } from './export-fixtures.js'
 import { configureIdentity } from './git-fixtures.js'
@@ -459,6 +460,23 @@ export const makeSnapshotFixture = async ({
           'utf8'
         )
       ),
+    realChangesDataOf: (journey = FIXTURE_SET) =>
+      JSON.parse(
+        readFileSync(
+          join(
+            prototypeDir,
+            'snapshots',
+            journey,
+            'real-changes',
+            'report.json'
+          ),
+          'utf8'
+        )
+      ),
+    realChangesFilesOf: (journey = FIXTURE_SET) =>
+      readdirSync(
+        join(prototypeDir, 'snapshots', journey, 'real-changes')
+      ).sort(),
     prototypeGit: async (...args) => (await git(prototypeDir, ...args)).stdout,
     prototypeTextAt: async (ref, path) =>
       (
@@ -506,5 +524,31 @@ export const useSnapshotFixture = () => {
     Object.assign(fixture, await makeSnapshotFixture())
   })
   afterEach(() => fixture.remove())
+  return fixture
+}
+
+/**
+ * Makes a snapshot fixture before each test, takes the snapshot of its journey
+ * with `suite` and commits it to the prototype, then removes the fixture and
+ * the scratch folder setting after each test. Answers the object the fixture
+ * is filled into.
+ */
+export const useTakenSnapshotFixture = (suite) => {
+  const fixture = {}
+  beforeEach(async () => {
+    Object.assign(fixture, await makeSnapshotFixture())
+    vi.stubEnv('TMPDIR', fixture.scratchRoot)
+    await takeSnapshot({
+      workspaceRoot: fixture.root,
+      journey: fixture.journey,
+      runFit: suite.runFit,
+      readTrace: suite.readTrace
+    })
+    await fixture.commitPrototype()
+  })
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    fixture.remove()
+  })
   return fixture
 }

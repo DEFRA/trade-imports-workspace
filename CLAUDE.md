@@ -167,6 +167,7 @@ tim prototype copy <journey> <name>  # copy a snapshot journey to its own addres
 tim prototype move <journey> [--to <commit>]  # move a snapshot journey onto a newer commit of its real frontend, keeping the designer's words, in one commit git can undo, listing each clash, joining the designer's added pages, working the Not built yet list out again and keeping a report of the move
 tim prototype take-theirs <journey> <place...> [--page <page>]  # take engineering's version of one place a move listed as a clash, committing nothing
 tim prototype not-built-yet <journey>  # write the journey's list of what the real service does not have yet, each item with its requirement ids
+tim prototype real-changes <journey>  # work out what engineering changed on the real frontend since the journey's recorded commit, with pictures, and how far behind it is, moving nothing
 ```
 
 `tim/` is a sub-project of this repo rather than one of the cloned

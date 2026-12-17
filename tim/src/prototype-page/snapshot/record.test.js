@@ -6,12 +6,17 @@ import {
   copyLeafPathOf,
   errorLocation,
   fieldPartLocation,
+  keptPictureOf,
   moveReportDataPathOf,
   moveReportFolderOf,
   moveReportIdOf,
   moveReportPicturePathOf,
   moveReportTextPathOf,
   pictureFileNameOf,
+  realChangesDataPathOf,
+  realChangesFolderPathOf,
+  realChangesPicturePathOf,
+  realChangesTextPathOf,
   whereOf,
   recordPathOf,
   snapshotRecordOf,
@@ -310,6 +315,68 @@ describe('#pictureFileNameOf', () => {
 
   test('Should give undefined for a page the record does not hold', () => {
     expect(pictureFileNameOf(record, 'missing')).toBeUndefined()
+  })
+})
+
+describe('#keptPictureOf', () => {
+  const record = {
+    pages: { start: { picture: 'start.png' }, end: { picture: null } }
+  }
+  const bytesByName = { 'start.png': 'bytes' }
+
+  test('Should give the side-prefixed file name and the bytes of a page with a picture', () => {
+    expect(
+      keptPictureOf({ side: 'old', record, pageId: 'start', bytesByName })
+    ).toEqual({ fileName: 'old-start.png', bytes: 'bytes' })
+  })
+
+  test('Should give null for a page the record gives no picture', () => {
+    expect(
+      keptPictureOf({ side: 'old', record, pageId: 'end', bytesByName })
+    ).toBeNull()
+  })
+
+  test('Should give null for a picture with no bytes read', () => {
+    expect(
+      keptPictureOf({
+        side: 'new',
+        record,
+        pageId: 'start',
+        bytesByName: {}
+      })
+    ).toBeNull()
+  })
+})
+
+describe('#realChangesFolderPathOf', () => {
+  test('Should keep the real-changes folder in the journey folder', () => {
+    expect(realChangesFolderPathOf('plants')).toBe(
+      'snapshots/plants/real-changes'
+    )
+  })
+})
+
+describe('#realChangesDataPathOf', () => {
+  test('Should keep the report data in the real-changes folder', () => {
+    expect(realChangesDataPathOf('plants')).toBe(
+      'snapshots/plants/real-changes/report.json'
+    )
+  })
+})
+
+describe('#realChangesTextPathOf', () => {
+  test('Should keep the report text in the real-changes folder', () => {
+    expect(realChangesTextPathOf('plants')).toBe(
+      'snapshots/plants/real-changes/report.md'
+    )
+  })
+})
+
+describe('#realChangesPicturePathOf', () => {
+  test('Should keep a picture in the real-changes folder', () => {
+    expect(
+      realChangesPicturePathOf({ journey: 'plants', fileName: 'new-start.png' })
+    ).toBe('snapshots/plants/real-changes/new-start.png')
   })
 })
 

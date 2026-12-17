@@ -2480,9 +2480,9 @@ Copies a journey as it stands now to its own address, with its own record that
 names the same source commit and the journey it was copied from. The copy's
 pages, views, data and assets are the journey's, byte for byte, under the new
 name. Use it to try a different version of a whole journey. A copy is never the
-newest snapshot of its frontend. A copy starts with no move reports: the
-original's `moves/` folder stays with the original, and the copy's move page
-lists only the copy's own moves.
+newest snapshot of its frontend. A copy starts with no move reports and no
+real-changes report: the original's `moves/` and `real-changes/` folders stay
+with the original, and the copy's move page lists only the copy's own moves.
 
 It refuses a journey with no record, a name the design prototype already uses
 and a name whose folders exist, and writes nothing when it refuses. The
@@ -2530,6 +2530,12 @@ design prototype has checked out. The commit has two parents: the commit the
 prototype was on, and a commit on no branch that holds the new snapshot, so git
 keeps the text the next comparison needs. Undo it with
 `git revert -m 1 HEAD`, or with a reset to `HEAD~1`. tim pushes nothing.
+
+A move removes the journey's real-changes report
+(`snapshots/<journey>/real-changes/`) in the move commit, and
+`git revert -m 1 HEAD` puts it back. A move refuses changes that are not
+committed in `snapshots/<journey>/`, so a real-changes report must be
+committed before a move.
 
 It refuses, before it writes anything, a journey with no record, a design
 prototype that is not a git checkout or has staged changes, a journey whose
@@ -2646,6 +2652,34 @@ otherwise. A copy of a journey has its own list against the same commit, and
 its own moves. The prototype's tools page for a journey
 shows the list and runs this command. `tim prototype handoff` carries the
 differences and requirement ids of a recorded journey into each page's state in real-pages.json and the prototype's handoff state.
+
+### `tim prototype real-changes` — what engineering changed since a snapshot
+
+```bash
+tim prototype real-changes <journey>
+```
+
+Works out what the real frontend changed between the journey's recorded
+commit and the tip of its branch, and how far behind the journey is. It moves
+nothing: the journey, its record and its list stay as they are.
+
+It writes `snapshots/<journey>/real-changes/report.json`, a `report.md` that
+says the same in words, and a picture of each changed page as it was at the
+recorded commit and as it is at the tip. The report holds:
+
+- when it was worked out, the branch, the recorded commit and the tip commit
+- how many commits behind the tip the recorded commit is
+- whether the order of the pages or their branching changed
+- each page that was added, removed or changed, with its items and requirement ids
+- how many pages did not change
+
+A journey that is up to date has a report with no pages. Working it out again
+replaces the earlier report. A move removes the report in its own commit, and
+a copy starts with none. It refuses a journey with no record, a record with no
+capture settings, a tip it cannot fetch and a recorded commit it cannot find,
+and writes nothing when it refuses. The prototype shows the report at
+`/tools/journeys/<journey>/real-changes`, and the journey's tools page says how
+many commits behind it is.
 
 ### `tim deps dependabot` — Dependabot config from the coupled package sets
 

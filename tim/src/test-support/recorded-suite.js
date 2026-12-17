@@ -202,3 +202,41 @@ export const recordedSuite = ({ walks = [], exitCode = 0 } = {}) => {
     }
   }
 }
+
+/**
+ * A walk that reaches the arrival status page and then the origin page, with
+ * the screencast `frames` given.
+ *
+ * @param {Array<{ time: number, image: string | Buffer }>} frames
+ * @returns {{ test: string, loads: object[], frames: object[], actions: object[] }}
+ */
+export const walkWithFrames = (frames) => ({
+  test: 'walk-pictures',
+  loads: [
+    {
+      path: pageUrlOf('arrival-status'),
+      html: '<main><h1>a</h1></main>',
+      time: 1
+    },
+    { path: pageUrlOf('origin'), html: '<main><h1>o</h1></main>', time: 20 }
+  ],
+  frames,
+  actions: [{ time: 19, method: 'click' }]
+})
+
+/**
+ * A stand-in suite whose walk pictures the arrival status page and the origin
+ * page, each as the image name starting with `images`.
+ *
+ * @param {string} images - The start of each picture's image name
+ * @returns {{ runFit: Function, readTrace: Function, runs: () => number }}
+ */
+export const picturedSuite = (images) =>
+  recordedSuite({
+    walks: [
+      walkWithFrames([
+        { time: 2, image: `${images}-arrival` },
+        { time: 21, image: `${images}-origin` }
+      ])
+    ]
+  })

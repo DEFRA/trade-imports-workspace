@@ -90,6 +90,36 @@ export const resolveCommit = async ({
   return { commit: await branchTipOf({ git, branch, refusal }), branch }
 }
 
+/**
+ * @param {object} args
+ * @param {string} args.repoDir
+ * @param {string} args.recordedCommit - A full commit id the clone holds
+ * @param {string} args.tipCommit - A full commit id the clone holds
+ * @param {string} args.journey
+ * @param {Function} [args.run]
+ * @returns {Promise<number>} How many commits the tip has that the recorded commit does not
+ * @throws {TimError} NOT_FOUND when git cannot count the commits between the two
+ */
+export const commitsBehindOf = async ({
+  repoDir,
+  recordedCommit,
+  tipCommit,
+  journey,
+  run = execRun
+}) => {
+  const { exitCode, stdout, stderr } = await gitIn(
+    repoDir,
+    run
+  )(['rev-list', '--count', `${recordedCommit}..${tipCommit}`])
+  if (exitCode !== 0) {
+    throw new TimError(
+      'NOT_FOUND',
+      `Can't count how far ${journey} is behind: git could not list the commits from ${recordedCommit} to ${tipCommit}. ${stderr.trim()}`
+    )
+  }
+  return Number(stdout.trim())
+}
+
 const linkInstalledPackages = ({ repoDir, checkoutDir }) => {
   const installed = join(repoDir, 'node_modules')
   if (existsSync(installed)) {

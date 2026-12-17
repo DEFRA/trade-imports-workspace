@@ -1,12 +1,12 @@
 import { takeTheirsCommandOf } from '../take-theirs-command.js'
 import { clashWords } from '../pin-bump-report.js'
 import {
+  keptPictureOf,
   moveReportDataPathOf,
   moveReportFolderOf,
   moveReportIdOf,
   moveReportPicturePathOf,
-  moveReportTextPathOf,
-  pictureFileNameOf
+  moveReportTextPathOf
 } from './record.js'
 import { shortCommitOf } from './source.js'
 
@@ -44,13 +44,6 @@ const reportedPagesOf = ({ pages, joinedPages }) => [
     followedPageId
   }))
 ]
-
-const keptPictureOf = ({ side, record, pageId, bytesByName }) => {
-  const fileName = pictureFileNameOf(record, pageId)
-  return fileName !== undefined && bytesByName[fileName] !== undefined
-    ? { fileName: `${side}-${fileName}`, bytes: bytesByName[fileName] }
-    : null
-}
 
 const clashEntryOf = ({ journey, clash }) => ({
   where: clash.where,

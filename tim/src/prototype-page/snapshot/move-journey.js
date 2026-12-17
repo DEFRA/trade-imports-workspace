@@ -1,11 +1,5 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { TimError } from '../../errors.js'
 import { run as execRun } from '../../exec/exec.js'
 import { prototypeRoot } from '../prototype-root.js'
@@ -22,32 +16,30 @@ import {
   builtDifferentlyOf,
   builtItemsOf
 } from '../not-built-yet/after-move.js'
-import { baselineTextOf } from '../not-built-yet/baseline.js'
 import {
   journeyDifferencesOf,
   writeNotBuiltYetList
 } from '../not-built-yet/compare-journey.js'
-import { blobIdOf } from './blob-id.js'
 import { refuseMissingCaptureSettings } from './capture-of.js'
-import { copiedJourneyYamlOf } from './copy-journey.js'
 import { journeyFoldersOf } from './journey-folders.js'
 import {
-  journeyYamlPathOf,
-  mergedPathsOf,
-  moveOutcomesOf
-} from './move-outcomes.js'
+  newPicturesOf,
+  newSnapshotOf,
+  oldPicturesOf,
+  recordedTexts
+} from './journey-sides.js'
+import { mergedPathsOf, moveOutcomesOf } from './move-outcomes.js'
 import { moveReportOf, pageCountsOf } from './move-report.js'
 import {
   notBuiltYetPathOf,
-  picturePathOf,
-  pictureFileNameOf,
   readSnapshotRecord,
+  realChangesFolderPathOf,
   recordPathOf,
   snapshotRecordText,
   writeSnapshotRecord
 } from './record.js'
 import { resolveCommit, shortCommitOf } from './source.js'
-import { snapshotAt } from './take-snapshot.js'
+import { writeFiles } from './write-files.js'
 
 const uncheckedGitIn = (prototypeDir, run) => (args) =>
   run('git', ['-C', prototypeDir, ...args])
@@ -130,104 +122,6 @@ const textsOnDisk = ({ prototypeDir, journey, paths }) =>
       .filter((path) => existsSync(join(prototypeDir, path)))
       .map((path) => [path, readFileSync(join(prototypeDir, path), 'utf8')])
   )
-
-const recordedTexts = async ({ prototypeDir, journey, record }) =>
-  Object.fromEntries(
-    await Promise.all(
-      mergedPathsOf({ journey, paths: Object.keys(record.files) }).map(
-        async (path) => [
-          path,
-          await baselineTextOf({ prototypeDir, record, path })
-        ]
-      )
-    )
-  )
-
-const newSnapshotOf = async ({
-  workspaceRoot,
-  prototypeDir,
-  journey,
-  oldRecord,
-  set,
-  commit,
-  branch,
-  log,
-  seams,
-  now
-}) => {
-  const { files, record } = await snapshotAt({
-    workspaceRoot,
-    prototypeDir,
-    set,
-    journey,
-    commit,
-    branch,
-    log,
-    seams,
-    now
-  })
-  if (!oldRecord.copiedFrom) return { files, record }
-  const yamlPath = journeyYamlPathOf(journey)
-  const copiedFiles = files.map(([path, content]) => [
-    path,
-    path === yamlPath
-      ? copiedJourneyYamlOf({
-          text: content,
-          journey: oldRecord.copiedFrom.journey,
-          name: journey
-        })
-      : content
-  ])
-  const copiedYaml = Object.fromEntries(copiedFiles)[yamlPath]
-  return {
-    files: copiedFiles,
-    record: {
-      ...record,
-      copiedFrom: oldRecord.copiedFrom,
-      files: { ...record.files, [yamlPath]: blobIdOf(copiedYaml) }
-    }
-  }
-}
-
-const writeFiles = ({ prototypeDir, writes, deletes }) => {
-  deletes.forEach((path) => rmSync(join(prototypeDir, path), { force: true }))
-  writes.forEach(([path, content]) => {
-    const file = join(prototypeDir, path)
-    mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, content)
-  })
-}
-
-const picturesNamedBy = ({ journey, record, bytesAt }) =>
-  Object.fromEntries(
-    Object.keys(record.pages)
-      .map((pageId) => pictureFileNameOf(record, pageId))
-      .filter((fileName) => fileName !== undefined)
-      .map((fileName) => [
-        fileName,
-        bytesAt(picturePathOf({ journey, fileName }))
-      ])
-      .filter(([, bytes]) => bytes !== undefined)
-  )
-
-const oldPicturesOf = ({ prototypeDir, journey, record }) =>
-  picturesNamedBy({
-    journey,
-    record,
-    bytesAt: (path) =>
-      existsSync(join(prototypeDir, path))
-        ? readFileSync(join(prototypeDir, path))
-        : undefined
-  })
-
-const newPicturesOf = ({ journey, theirs }) => {
-  const filesByPath = Object.fromEntries(theirs.files)
-  return picturesNamedBy({
-    journey,
-    record: theirs.record,
-    bytesAt: (path) => filesByPath[path]
-  })
-}
 
 const logJoinedPage = ({
   journey,
@@ -452,7 +346,7 @@ const writeMoveReport = ({
     oldRecord: record,
     newRecord: theirs.record,
     oldPictures,
-    newPictures: newPicturesOf({ journey, theirs })
+    newPictures: newPicturesOf({ journey, newSnapshot: theirs })
   })
   const reportFolder = join(prototypeDir, report.folder)
   if (existsSync(reportFolder)) {
@@ -503,6 +397,10 @@ const writeAndCommitMove = async ({
       log,
       now
     })
+    rmSync(join(prototypeDir, realChangesFolderPathOf(journey)), {
+      recursive: true,
+      force: true
+    })
     const moveCommit = await commitMove({
       prototypeDir,
       journey,
@@ -544,7 +442,8 @@ const writeAndCommitMove = async ({
  * The move keeps its report in the same commit, in the journey's moves folder
  * under an id of the day, the from commit and the to commit: the report's data
  * and text, and the old and new picture of each page it reports. A move with
- * the id of an earlier report replaces that report's folder.
+ * the id of an earlier report replaces that report's folder. The move removes
+ * the journey's real-changes report in the same commit.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot

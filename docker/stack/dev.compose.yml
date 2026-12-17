@@ -132,6 +132,16 @@ services:
       start_period: 30s
       retries: 10
 
+  trade-imports-idm-stub:
+    profiles: [idm]
+    build:
+      context: ../../repos/trade-imports-idm-stub
+      target: development
+    platform: ${DEV_BUILD_PLATFORM:-linux/amd64}
+    image: ''
+    volumes:
+      - ../../repos/trade-imports-idm-stub/src:/home/node/src
+
   trade-imports-ins-backend:
     build:
       context: ../../repos/trade-imports-ins-backend

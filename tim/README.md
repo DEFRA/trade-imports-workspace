@@ -130,6 +130,7 @@ exits 1. `--json` gives the result as one envelope instead.
 
 ```bash
 REPOSITORY=DEFRA/trade-imports-ins-backend tim ci scope >> "$GITHUB_OUTPUT"
+REPOSITORY=DEFRA/trade-imports-ins-frontend tim ci idm >> "$GITHUB_OUTPUT"
 SUITES="tests/ins tests/animals" tim ci suites
 TAGS="@ins-backend @gateway" tim ci tags
 ```
@@ -139,6 +140,11 @@ TAGS="@ins-backend @gateway" tim ci tags
   no entry uses `default`). With `MANUAL=true` it takes `SUITES` and `TAGS`
   instead. `all` runs every suite and stands alone. It notes where the
   scope came from on stderr.
+- `idm` prints `idm=true` or `idm=false`: whether the run also takes the
+  `@idm` specs, from the `idm` value of the repo's entry (or of `default`).
+  An entry without one runs none. With `MANUAL=true` it takes `IDM`, which
+  must be `true` or `false`. It refuses an entry whose `idm` is not true or
+  false, and notes where the choice came from on stderr.
 - `suites` prints one Playwright path per line, giving a folder a trailing
   slash so `tests/admin-animals` cannot also select `tests/admin-animals-dlq/`. It
   refuses a path outside `tests/`, with `..`, or with characters other than
@@ -1327,6 +1333,7 @@ tim docker up                        # start the stack from published Dockerhub 
 tim docker up -b feat/EUDPA-123-x    # run each service's branch-tagged image where one exists
 tim docker dev                       # build the repo-backed services from local source
 tim docker up -e backend             # leave the backend out, to run it with tim start backend
+tim docker up --with idm --with auth # the default profiles, and the IDM stub and auth service too
 tim docker restart -d                # stop the stack, wipe its volumes, start it from source
 tim docker bounce-backend            # rebuild and recreate the backend container only
 tim docker service rebuild <svc...>  # dev stack: rebuild and recreate these services, wait until healthy
@@ -1337,7 +1344,7 @@ tim docker down                      # stop the stack and wipe its volumes
 ```
 
 `up`, `dev` and `restart` take the stack's start flags: `-b`,
-`-e`, `--profile`, `-d` and `--perf`. Run `tim docker up --help` for the full
+`-e`, `--profile`, `--with`, `-d` and `--perf`. Run `tim docker up --help` for the full
 list.
 
 `tim start <service>` runs one service from source in the foreground:
@@ -2355,6 +2362,7 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | Field                              | What it holds                                                                                                                                                                |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defaults.cooldownDays`            | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
+| `defaults.flagAfterDays`           | Days a release may stay installable, and not taken, before `tim deps drift` lists it as worth flagging. 3 when left out                                                      |
 | `defaults.majorPolicy`             | The policy every major follows, whatever its set says                                                                                                                        |
 | `defaults.repos`                   | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
 | `defaults.dependabot`              | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
@@ -2479,14 +2487,46 @@ it for npm drift and for the cross-repo sets that are waiting.
 
 - Without `--repo`, it reads every repo in scope for the dependency sets.
   A repo out of scope exits 2.
-- Each package carries its declared range, the proposed range, the jump
-  (`major`, `minor` or `patch`, or none for a range such as a git URL), its
-  set and whether a hold covers it in that repo.
+- Each package carries its declared range (`current`), the proposed
+  range, the jump (`major`, `minor` or `patch`, or none for a range such as
+  a git URL), its set, whether a hold covers it in that repo, its `source`
+  and `locked`. `source` is `dependency`, or `packageManager` for the npm
+  version the `packageManager` field names (its `current` is that
+  version). `locked` is the version `package-lock.json` at the ref
+  installs, or null when the lockfile does not list it.
+- Newer means newer than `locked`, or than the lowest version the range
+  allows when there is no `locked`. A package whose locked version is
+  already its newest release is left out, so a caret range the lockfile
+  has moved on is not drift.
+- Each package also says why it has not been taken yet, or that it is
+  worth flagging: `target` (the newest release the reason is about),
+  `section` (`notTakenYet` or `worthFlagging`), `cause`, `reason` (plain
+  English, dates in GOV.UK style) and `installableOn` (the ISO date the
+  first newer release clears, or cleared, the npm cooldown). It asks the
+  npm registry when each release was published, once a package, and
+  judges the cooldown as `tim deps versions --installable` does.
+
+  | `cause`                                                | Section                                                                                             | When                                                                                                                                                                                                                                                                                                                                                     |
+  | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `held`                                                 | `notTakenYet`                                                                                       | A hold covering the repo covers every newer release. The reason gives the range and what it clashes with                                                                                                                                                                                                                                                 |
+  | `cooldown`                                             | `notTakenYet`                                                                                       | Every newer release that is not held is inside the `defaults.cooldownDays` cooldown. The reason gives the date the first becomes installable and the job that then takes it                                                                                                                                                                              |
+  | `parked`                                               | `notTakenYet`                                                                                       | The changelog-driven job (`workareas/nightly/changelog-driven/state.json`, for its repos) or the cross-repo-sets job (`workareas/nightly/cross-repo-sets/state.json`, for every member of the set in every repo) has parked the release line (the major, or the minor of a 0.x) of an installable release. The reason gives the job, its date and reason |
+  | `needs-a-person`                                       | `notTakenYet`                                                                                       | A new major, or 0.x minor, of a cross-repo set other than govuk-frontend. The cross-repo-sets job does not take one                                                                                                                                                                                                                                      |
+  | `node-set`                                             | `notTakenYet`                                                                                       | The npm version `packageManager` names. It moves with Node, which a person moves                                                                                                                                                                                                                                                                         |
+  | `ci-is-enough`, `changelog-driven` or `cross-repo-set` | `notTakenYet` until it has been installable for `defaults.flagAfterDays` days, then `worthFlagging` | The newest installable release, by the merge policy `tim deps policy` gives it, or its cross-repo set. The reason names the job that takes it                                                                                                                                                                                                            |
+  | `unread`                                               | `worthFlagging`                                                                                     | The range names no version, or the npm registry cannot answer for the package                                                                                                                                                                                                                                                                            |
+
+- `notTakenYet` and `worthFlagging` at the top level give one entry per
+  package, release and reason, with `repos: [{repo, current}]`. tim has no
+  GitHub commands, so it does not know about open pull requests: the
+  nightly digest moves a release with one open to "Available, not taken
+  yet". The nightly changelog-driven job skips rows with
+  `source: packageManager`.
 - `setsBehind` lists each cross-repo set with members that some repo has
   not moved to the latest release, with the repos behind.
 - A repo with no checkout, or no `package.json` at the ref, is listed with
   `read: false`.
-- `--json` gives `{ref, repos: [{repo, read, packages, counts}], setsBehind}`,
+- `--json` gives `{ref, repos: [{repo, read, packages, counts}], setsBehind, notTakenYet, worthFlagging}`,
   with `fetched` on each repo under `--fetch`.
 
 With `--maven`, it reads each Java service's `pom.xml` at the ref instead,
@@ -2645,7 +2685,7 @@ packages add-evidence`. A row with the same item and pattern is
   is not.
 - A file that is missing or not a valid list of rows exits 2.
 
-### `tim nightly check|stopped|window` — the nightly jobs' deterministic checks
+### `tim nightly check|stopped|window|set-aside-run` — the nightly jobs' deterministic checks
 
 The `/nightly-start` skill and every nightly job use these. What the jobs may
 do is in `.claude/rules/nightly.md`.
@@ -2700,6 +2740,24 @@ this command rather than reading a clock.
 `2026-12-11T21:00`. It exits 0 whether the window is open or closed, 2 for an
 `--at` or `--margin` it cannot read or a missing `config/nightly-jobs.json`,
 and 1 when that file is not valid.
+
+`set-aside-run` moves the state of the repos the changelog-driven job takes
+out of a parked upgrade out of the way before they start again on the same
+run id, so the parked run's evidence rows cannot keep the new evidence red:
+
+```bash
+tim nightly set-aside-run --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --parked-on 2026-12-15 --repo trade-imports-animals-frontend --repo trade-imports-ins-frontend --json
+```
+
+For each `--repo`, each of `workareas/npm-upgrades/<run-id>/<repo>`,
+`workareas/govuk-upgrades/<run-id>/<repo>` and
+`workareas/nightly/changelog-driven/<run-id>/<repo>` that exists becomes
+`<run-id>.parked-<date>/<repo>` beside it. The run's other repos, which may
+still have open pull requests, and the run's own files stay where they are.
+`result.moved` lists each move as `{from, to}`, relative to the workspace
+root, and is empty when there is nothing to move. It exits 0 then too, 2 for
+a run id, date or repo it cannot read or no `--repo`, and 1, moving nothing,
+when a folder of the parked name already exists.
 
 ### Bypassing the interactive menu
 

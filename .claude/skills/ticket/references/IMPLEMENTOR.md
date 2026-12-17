@@ -95,7 +95,8 @@ Optional `--base <branch>` if branching from anything other than `main`.
    plan names
 5. Comment pass (below)
 
-The repo's full suite and lint come once at the end, before the commit.
+The repo's full suite and lint come once — from the pre-push gate where
+the repo has one, and from you where it does not. See Verification.
 
 ### Code Standards
 
@@ -162,15 +163,34 @@ just E2E.** A suite you have already run, against code you have not
 touched since, tells you nothing the first run didn't. Running it again
 is time the user pays for.
 
-The cadence per repo is **baseline once, scoped while you work, full
-once at the end**:
+The cadence per repo is **baseline once, scoped while you work, and the
+full suite once — run by the pre-push gate where the repo has one**:
 
 | When | Run |
 |---|---|
 | Before the first edit | The repo's full suite, once. This is the `CLAUDE.md` rule 6 baseline — you need to know what was already red |
 | After each edit | Only the test files covering what you touched |
 | Red probes | Only the test the probe targets |
-| Once, before committing | The repo's full suite and lint |
+| Once, before committing | The repo's full suite and lint — **only when the repo has no pre-push gate** (see below) |
+
+**Don't run the full suite yourself in a repo whose pre-push hook runs
+it.** `CLAUDE.md`'s SonarCloud section wires a `PreToolUse(Bash)` hook to
+`git push`: it runs `mvn clean verify sonar:sonar` for a Java repo, and
+`npm ci` then `format:check`, `lint`, `npm test` and the scanner for a
+Node one, and blocks the push when the gate fails. So a full run before
+the push and the gate's own run are the same work twice, finding the
+same failure at the same point — the push is blocked either way. Push
+and let the gate be the full run.
+
+Two cases where you still run it yourself: a repo SonarCloud has no
+project for, where the gate skips (it reads `sonar-project.properties`
+as its only signal), and a machine with no `SONAR_TOKEN`, where the hook
+skips gracefully. `tim spec lint` and a tests-repo `typecheck` are not
+in any gate, so they stay yours.
+
+The baseline stays either way. Rule 6 makes a pre-existing red yours to
+fix, and you cannot tell what was already red from a gate that runs
+after your edits.
 
 Scoping, per stack:
 
@@ -278,7 +298,8 @@ PR runs leave out `@a11y`, `@active` and `@dynamics`.
 - [ ] Nothing written to Jira (no comment, transition, assignment or
       link) unless the user asked for it in this conversation
 - [ ] No suite run twice over code that did not change between the runs,
-      and none re-run after a formatter-only pass
+      none re-run after a formatter-only pass, and no full suite run by
+      hand in a repo whose pre-push gate runs it
 
 ## Where finishing stops
 

@@ -197,7 +197,8 @@ describe('tim ci idm', () => {
 
     expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
       exitCode: ERROR,
-      stderr: '::error::Set the IDM environment variable. It can be empty.\n'
+      stderr:
+        '::error::Set the IDM environment variable. It must be true or false.\n'
     })
   })
 

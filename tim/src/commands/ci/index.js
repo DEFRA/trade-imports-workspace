@@ -17,12 +17,12 @@ import {
 import { errorPayloadFor, exitCodeFor, jsonEnvelope } from '../envelope.js'
 import { writeLine } from '../_write-line.js'
 
-const requiredVariable = (env, name) => {
+const requiredVariable = (env, name, valuesHint) => {
   const value = env[name]
   if (value === undefined) {
     throw new TimError(
       'PARSE',
-      `Set the ${name} environment variable. It can be empty.`
+      `Set the ${name} environment variable. ${valuesHint}`
     )
   }
   return value
@@ -47,11 +47,14 @@ const runOriginOf = (env) => ({
 })
 
 const scopeOf = (env, { workspace }) => {
+  const mayBeEmpty = 'It can be empty.'
   const origin = runOriginOf(env)
   return resolveScope({
     ...origin,
-    suites: origin.manual ? requiredVariable(env, 'SUITES') : undefined,
-    tags: origin.manual ? requiredVariable(env, 'TAGS') : undefined,
+    suites: origin.manual
+      ? requiredVariable(env, 'SUITES', mayBeEmpty)
+      : undefined,
+    tags: origin.manual ? requiredVariable(env, 'TAGS', mayBeEmpty) : undefined,
     readScopeConfig: readScopeConfig(workspace)
   })
 }
@@ -60,7 +63,9 @@ const idmOf = (env, { workspace }) => {
   const origin = runOriginOf(env)
   return resolveIdm({
     ...origin,
-    idm: origin.manual ? requiredVariable(env, 'IDM') : undefined,
+    idm: origin.manual
+      ? requiredVariable(env, 'IDM', 'It must be true or false.')
+      : undefined,
     readScopeConfig: readScopeConfig(workspace)
   })
 }

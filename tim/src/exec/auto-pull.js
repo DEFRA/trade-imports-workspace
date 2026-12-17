@@ -1,7 +1,18 @@
-import { closeSync, openSync, rmSync, statSync } from 'node:fs'
+import {
+  closeSync,
+  existsSync,
+  linkSync,
+  openSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeSync
+} from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { run } from './exec.js'
-import { readNightlyRegistry } from '../nightly/jobs.js'
+import { NIGHTLY_JOBS_FILE, readNightlyRegistry } from '../nightly/jobs.js'
 import { machineTimeZone, nightlyWindowAt } from '../nightly/window.js'
 
 const SYNC_BRANCH = 'main'
@@ -42,44 +53,100 @@ const upstreamOf = async (workspaceRoot, branch) => {
   return { remote, mergeRef: mergeRefs[0] }
 }
 
-const hasTrackedChanges = async (workspaceRoot) => {
-  const status = await gitOutput(workspaceRoot, [
-    'status',
-    '--porcelain',
-    '--untracked-files=no'
-  ])
-  return status !== ''
-}
+const trackedChangesOf = (workspaceRoot) =>
+  gitOutput(workspaceRoot, ['status', '--porcelain', '--untracked-files=no'])
 
 const isNightlyRunTime = ({ workspaceRoot, now, timeZone }) => {
+  if (!existsSync(join(workspaceRoot, NIGHTLY_JOBS_FILE))) return false
+  const { window } = readNightlyRegistry(workspaceRoot)
+  const overrunStart = new Date(now.getTime() - NIGHTLY_RUN_OVERRUN_MS)
+  return [now, overrunStart].some(
+    (instant) => nightlyWindowAt({ window, now: instant, timeZone }).open
+  )
+}
+
+const nightlySkip = ({ workspaceRoot, now, timeZone, warn }) => {
   try {
-    const { window } = readNightlyRegistry(workspaceRoot)
-    const overrunStart = new Date(now.getTime() - NIGHTLY_RUN_OVERRUN_MS)
-    return [now, overrunStart].some(
-      (instant) => nightlyWindowAt({ window, now: instant, timeZone }).open
+    return isNightlyRunTime({ workspaceRoot, now, timeZone })
+      ? { action: 'skipped-nightly' }
+      : null
+  } catch (error) {
+    const reason = firstLine(error.message ?? String(error))
+    warn(
+      `Not updating the workspace: cannot read the nightly window. ${reason}`
     )
-  } catch {
-    return false
+    return { action: 'skipped-nightly', reason }
   }
 }
 
-const isFresh = (lockPath, now) => {
+const lockTokenAt = (path) => {
   try {
-    return now.getTime() - statSync(lockPath).mtimeMs < STALE_LOCK_MS
-  } catch {
+    return readFileSync(path, 'utf8')
+  } catch (error) {
+    if (error.code === 'ENOENT') return null
+    throw error
+  }
+}
+
+const lockAgeMs = (lockPath, now) => {
+  try {
+    return now.getTime() - statSync(lockPath).mtimeMs
+  } catch (error) {
+    if (error.code === 'ENOENT') return null
+    throw error
+  }
+}
+
+const createLock = (lockPath, token) => {
+  try {
+    const descriptor = openSync(lockPath, 'wx')
+    writeSync(descriptor, token)
+    closeSync(descriptor)
+    return true
+  } catch (error) {
+    if (error.code === 'EEXIST') return false
+    throw error
+  }
+}
+
+const putBackLock = (movedPath, lockPath) => {
+  try {
+    linkSync(movedPath, lockPath)
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error
+  } finally {
+    rmSync(movedPath, { force: true })
+  }
+}
+
+const removeStaleLock = (lockPath, token) => {
+  const staleToken = lockTokenAt(lockPath)
+  const movedPath = `${lockPath}.${token}`
+  try {
+    renameSync(lockPath, movedPath)
+  } catch (error) {
+    if (error.code === 'ENOENT') return true
+    throw error
+  }
+  if (lockTokenAt(movedPath) !== staleToken) {
+    putBackLock(movedPath, lockPath)
     return false
   }
+  rmSync(movedPath, { force: true })
+  return true
 }
 
 const takeLock = (lockPath, now) => {
-  if (isFresh(lockPath, now)) return false
-  rmSync(lockPath, { force: true })
-  try {
-    closeSync(openSync(lockPath, 'wx'))
-    return true
-  } catch {
-    return false
-  }
+  const token = `${process.pid}-${randomUUID()}`
+  if (createLock(lockPath, token)) return token
+  const age = lockAgeMs(lockPath, now)
+  if (age !== null && age < STALE_LOCK_MS) return null
+  if (!removeStaleLock(lockPath, token)) return null
+  return createLock(lockPath, token) ? token : null
+}
+
+const releaseLock = (lockPath, token) => {
+  if (lockTokenAt(lockPath) === token) rmSync(lockPath, { force: true })
 }
 
 const fastForward = async ({ workspaceRoot, branch, upstream, warn }) => {
@@ -132,6 +199,12 @@ const fastForward = async ({ workspaceRoot, branch, upstream, warn }) => {
   return { action: 'updated', before, after }
 }
 
+const unreadableCheckout = (warn) => {
+  const reason = 'git could not read the checkout.'
+  warn(`Could not update the workspace: ${reason}`)
+  return { action: 'failed', reason }
+}
+
 const pullWhenSafe = async ({ workspaceRoot, now, warn }) => {
   const branch = await gitOutput(workspaceRoot, ['branch', '--show-current'])
   if (branch !== SYNC_BRANCH) return { action: 'skipped-branch', branch }
@@ -139,7 +212,9 @@ const pullWhenSafe = async ({ workspaceRoot, now, warn }) => {
   const upstream = await upstreamOf(workspaceRoot, branch)
   if (!upstream) return { action: 'skipped-upstream', branch }
 
-  if (await hasTrackedChanges(workspaceRoot)) {
+  const trackedChanges = await trackedChangesOf(workspaceRoot)
+  if (trackedChanges === null) return unreadableCheckout(warn)
+  if (trackedChanges !== '') {
     warn(`Not updating the workspace: ${branch} has uncommitted changes.`)
     return { action: 'skipped-dirty', branch }
   }
@@ -148,12 +223,15 @@ const pullWhenSafe = async ({ workspaceRoot, now, warn }) => {
     'rev-parse',
     '--absolute-git-dir'
   ])
+  if (gitDir === null) return unreadableCheckout(warn)
+
   const lockPath = join(gitDir, LOCK_FILE)
-  if (!takeLock(lockPath, now)) return { action: 'skipped-busy', branch }
+  const token = takeLock(lockPath, now)
+  if (!token) return { action: 'skipped-busy', branch }
   try {
     return await fastForward({ workspaceRoot, branch, upstream, warn })
   } finally {
-    rmSync(lockPath, { force: true })
+    releaseLock(lockPath, token)
   }
 }
 
@@ -166,7 +244,8 @@ const pullWhenSafe = async ({ workspaceRoot, now, warn }) => {
  * It acts only on `main` with one upstream and no uncommitted tracked
  * changes, only fast-forwards, takes no part while another tim is updating
  * the same checkout, and does nothing while the nightly window in
- * `config/nightly-jobs.json` is open or for two hours after it closes.
+ * `config/nightly-jobs.json` is open, for two hours after it closes, or
+ * when that file exists but cannot be read.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -184,9 +263,8 @@ export const autoPullWorkspace = async ({
   timeZone = machineTimeZone()
 }) => {
   if (env.TIM_NO_AUTO_PULL) return { action: 'disabled' }
-  if (isNightlyRunTime({ workspaceRoot, now, timeZone })) {
-    return { action: 'skipped-nightly' }
-  }
+  const skippedForNightly = nightlySkip({ workspaceRoot, now, timeZone, warn })
+  if (skippedForNightly) return skippedForNightly
 
   try {
     return await pullWhenSafe({ workspaceRoot, now, warn })

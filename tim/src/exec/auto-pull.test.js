@@ -226,6 +226,51 @@ describe('autoPullWorkspace', () => {
     expect(existsSync(lockPath)).toBe(false)
   }, 30_000)
 
+  test('lets one of several tim runs that all find a stale lock update the workspace, and none fails', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    const lockPath = updateLockPath()
+    writeFileSync(lockPath, 'killed-run')
+    const threeMinutesAgo = new Date(Date.now() - 3 * 60_000)
+    utimesSync(lockPath, threeMinutesAgo, threeMinutesAgo)
+    const { notes, warn } = collectNotes()
+
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        autoPullWorkspace({ workspaceRoot: workspace, warn })
+      )
+    )
+
+    const actions = results.map(({ action }) => action)
+    expect(actions.filter((action) => action === 'updated')).toHaveLength(1)
+    expect(
+      actions
+        .filter((action) => action !== 'updated')
+        .every((action) => ['skipped-busy', 'up-to-date'].includes(action))
+    ).toBe(true)
+    expect(notes).toEqual([
+      expect.stringMatching(/^Workspace updated: \w+ → \w+$/)
+    ])
+    expect(existsSync(lockPath)).toBe(false)
+  }, 30_000)
+
+  test('says git could not read the checkout when git status fails', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    writeFileSync(join(workspace, '.git', 'index'), 'not an index')
+    const before = await headSha(workspace)
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
+
+    expect(result).toEqual({
+      action: 'failed',
+      reason: 'git could not read the checkout.'
+    })
+    expect(notes).toEqual([
+      'Could not update the workspace: git could not read the checkout.'
+    ])
+    expect(await headSha(workspace)).toBe(before)
+  }, 30_000)
+
   test('leaves main alone when it has uncommitted changes and says so in one line', async () => {
     await pushUpstreamCommit('new-file.txt')
     writeFileSync(join(workspace, 'repos', '.gitkeep'), 'edited\n')
@@ -334,6 +379,29 @@ describe('autoPullWorkspace around the nightly window', () => {
 
     expect(result.action).toBe('updated')
     expect(await headSha(workspace)).toBe(await headSha(upstream))
+  }, 30_000)
+
+  test('leaves the workspace alone and says so in one line when the nightly jobs file cannot be read', async () => {
+    mkdirSync(join(workspace, 'config'))
+    writeFileSync(join(workspace, 'config', 'nightly-jobs.json'), '{ not json')
+    await pushUpstreamCommit('new-file.txt')
+    const before = await headSha(workspace)
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({
+      workspaceRoot: workspace,
+      warn,
+      now: new Date('2026-12-16T23:39:00Z'),
+      timeZone: 'UTC'
+    })
+
+    expect(result.action).toBe('skipped-nightly')
+    expect(notes).toEqual([
+      expect.stringMatching(
+        /^Not updating the workspace: cannot read the nightly window\. config\/nightly-jobs\.json is not valid JSON/
+      )
+    ])
+    expect(await headSha(workspace)).toBe(before)
   }, 30_000)
 })
 

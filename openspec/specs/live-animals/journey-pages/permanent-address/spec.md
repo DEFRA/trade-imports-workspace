@@ -152,9 +152,9 @@ The system MUST show the permanent address page with no serious or critical acce
 - **WHEN** the refused page is checked
 - **THEN** it has no serious or critical accessibility violation
 
-### Requirement: Choosing a new address requires its own fields, with no format check and the shared over-long message
+### Requirement: Choosing a new address requires its own fields, checks the phone number's characters and shows the shared over-long message
 **ID**: REQ-PERM-ADDR-012
-When a card chooses "Enter a new address", the system MUST require its name or organisation name, address line 1, town or city, postcode or Zip code, email address and phone number, refusing each with its own message when blank. Address line 2 and county MAY be blank. No format is checked for email, phone or postcode. A value past a field's character limit MUST be refused with the same over-long message the service's other address form shows for that field.
+When a card chooses "Enter a new address", the system MUST require its name or organisation name, address line 1, town or city, postcode or Zip code, email address and phone number, refusing each with its own message when blank. Address line 2 and county MAY be blank. No format is checked for email or postcode. A phone number holding any character other than the digits 0 to 9, the space, '+', '(', ')' and '-' MUST be refused with "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192", the same format message the edit address details page shows, saving nothing. A value past a field's character limit MUST be refused with the same over-long message the service's other address form shows for that field.
 
 #### Scenario: A blank new address shows the six required messages on their own fields
 **ID**: SCN-PERM-ADDR-012-A
@@ -175,9 +175,9 @@ When a card chooses "Enter a new address", the system MUST require its name or o
 - **WHEN** the user saves
 - **THEN** the field shows "County must be 100 characters or fewer"
 
-#### Scenario: A malformed email, phone or postcode is saved as typed
+#### Scenario: A malformed email or postcode is saved as typed
 **ID**: SCN-PERM-ADDR-012-D
-- **GIVEN** a card with "Enter a new address" chosen and a present but malformed email, phone and postcode
+- **GIVEN** a card with "Enter a new address" chosen and a present but malformed email and postcode
 - **WHEN** the user saves
 - **THEN** the address is saved as typed
 
@@ -186,6 +186,20 @@ When a card chooses "Enter a new address", the system MUST require its name or o
 - **GIVEN** a card's county field holding exactly its limit of characters
 - **WHEN** the user saves
 - **THEN** the value is saved and no message shows on the field
+
+#### Scenario: A phone number holding a letter is refused with the format message
+**ID**: SCN-PERM-ADDR-012-F
+- **GIVEN** the card titled "Felis catus 1" with "Enter a new address" chosen, every required field filled in and a phone number holding letters
+- **WHEN** the user saves
+- **THEN** the phone number field shows "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192"
+- **AND** the error summary shows "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192 for Felis catus 1", and its link moves focus to the phone number field
+- **AND** the page answers with status 400 and no permanent address is saved
+
+#### Scenario: A phone number of digits, spaces and + ( ) - is saved
+**ID**: SCN-PERM-ADDR-012-G
+- **GIVEN** a card with "Enter a new address" chosen, every required field filled in and a phone number using digits, spaces, "+", "(", ")" and "-"
+- **WHEN** the user saves
+- **THEN** the permanent address is saved with that phone number
 
 ### Requirement: The error summary names the card's animal for an address field's refusal; the field itself does not
 **ID**: REQ-PERM-ADDR-013

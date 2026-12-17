@@ -2780,9 +2780,12 @@ Every `tim` command fast-forwards the workspace repo before it runs, so using ti
 
 It is deliberately narrow:
 
-- **Only on `main`.** On any other branch it does nothing. Merging or rebasing your feature branch is your call, not the CLI's.
-- **`--ff-only`.** It either fast-forwards cleanly or does nothing. It cannot leave a half-finished merge or a rebase stopped on a conflict, and it will not touch a branch that has diverged from its upstream.
-- **Never blocks the command.** No network, no remote, a diverged branch — it says so on stderr and carries on.
+- **Only on `main`.** On any other branch, or a detached HEAD, it does nothing. Merging or rebasing your feature branch is your call, not the CLI's.
+- **Only a clean, single-upstream `main`.** With uncommitted changes to tracked files it says so in one line and does nothing. Untracked files, such as `workareas/`, do not stop it. With no upstream, or more than one `branch.main.merge`, it does nothing.
+- **Fetch, then fast-forward.** It runs `git fetch --no-write-fetch-head <remote> <branch>`, then `git merge --ff-only main@{upstream}`. It never runs `git pull`, so it never reads `FETCH_HEAD`, which another fetch in the same checkout can be writing at the same time. A `main` that has diverged from its upstream is left alone, with one line saying so.
+- **One at a time.** It holds `.git/tim-auto-pull.lock` while it updates. Another tim run that starts meanwhile, such as one of several agents run side by side, skips the update. A lock more than 2 minutes old is taken over.
+- **Not around the nightly jobs.** While the window in `config/nightly-jobs.json` is open, and for 2 hours after it closes, it does nothing, so the checkout cannot change under a nightly run or its morning digest. `tim nightly window` shows the window.
+- **Never blocks the command.** No network or a git error — it says so on stderr and carries on.
 - **stdout stays clean.** Notes go to stderr, so `--json` output remains one parseable line.
 
 This updates the workspace repo only. Use `tim workspace update` for the repos under `repos/`.

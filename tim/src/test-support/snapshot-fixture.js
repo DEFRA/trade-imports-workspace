@@ -9,6 +9,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
+import * as yaml from 'js-yaml'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach } from 'vitest'
@@ -32,6 +33,114 @@ export const SNAPSHOT_FLOW =
   'src/server/app/sets/demo-set/journeys/linear/flow/flow.js'
 
 const git = (cwd, ...args) => execa('git', args, { cwd })
+
+export const engineeringDropsArrivalDate = {
+  path: SNAPSHOT_FLOW,
+  transform: (text) =>
+    text.replace("      { id: 'arrival-date', slug: 'arrival-date' },\n", '')
+}
+
+export const engineeringRemovesCrossingFromFlow = {
+  path: SNAPSHOT_FLOW,
+  transform: (text) =>
+    text
+      .replace("      { id: 'transport-mode', slug: 'transport-mode' },\n", '')
+      .replace("      { id: 'crossing', slug: 'crossing' }\n", '')
+      .replace(
+        "{ id: 'contact-details', slug: 'contact-details' },",
+        "{ id: 'contact-details', slug: 'contact-details' }"
+      )
+}
+
+const EXTRA_CHECKS_FEATURE =
+  'src/server/app/sets/demo-set/journeys/linear/features/extra-checks'
+
+export const engineeringAddsExtraChecksPage = [
+  {
+    path: `${EXTRA_CHECKS_FEATURE}/page.js`,
+    content:
+      "export const extraChecksPage = { id: 'extra-checks', slug: 'extra-checks' }\n"
+  },
+  {
+    path: `${EXTRA_CHECKS_FEATURE}/copy/copy.en.js`,
+    content: `export const copy = {
+  title: 'Which extra checks apply?',
+  legend: 'Which extra checks apply?',
+  extraChecks: {
+    road: 'Road checks',
+    rail: 'Rail checks'
+  },
+  errors: {}
+}
+`
+  },
+  {
+    path: `${EXTRA_CHECKS_FEATURE}/template.njk`,
+    content: `{{ govukRadios({
+  name: "extraChecks",
+  idPrefix: "extraChecks",
+  fieldset: { legend: { text: copy.legend, isPageHeading: true } },
+  items: extraChecksOptions
+}) }}
+`
+  },
+  {
+    path: SNAPSHOT_FLOW,
+    transform: (text) =>
+      text.replace(
+        "      { id: 'crossing', slug: 'crossing' }\n",
+        "      { id: 'crossing', slug: 'crossing' },\n      { id: 'extra-checks', slug: 'extra-checks' }\n"
+      )
+  }
+]
+
+export const DESIGNER_CROSSING_HEADING = 'Your words'
+
+export const designerRetitlesCrossing = {
+  path: `content/${FIXTURE_SET}/pages/crossing.md`,
+  transform: (text) =>
+    text.replace(
+      '# How did the consignment cross the border?',
+      `# ${DESIGNER_CROSSING_HEADING}`
+    )
+}
+
+export const ADDED_PAGE_TEXT =
+  '---\ntype: text\n---\n\n# Extra checks\n\nTheir own words.\n'
+
+const withPageAddedAfterOrigin = (text) => {
+  const document = yaml.load(text)
+  const origin = document.pages.find(({ id }) => id === 'origin')
+  document.pages.splice(document.pages.indexOf(origin) + 1, 0, {
+    id: 'extra-checks',
+    next: origin.next
+  })
+  origin.next = 'extra-checks'
+  return yaml.dump(document)
+}
+
+export const designerAddsPageAfterOrigin = [
+  {
+    path: `content/${FIXTURE_SET}/pages/extra-checks.md`,
+    content: ADDED_PAGE_TEXT
+  },
+  {
+    path: `content/${FIXTURE_SET}/journey.yaml`,
+    transform: withPageAddedAfterOrigin
+  }
+]
+
+export const retitleChange = (pageId, title) => ({
+  path: `src/server/app/sets/demo-set/journeys/linear/features/${pageId}/copy/copy.en.js`,
+  transform: (text) => text.replace(/title: '[^']*'/, `title: '${title}'`)
+})
+
+export const ENGINEERING_CROSSING_HEADING = 'How did the load cross the border?'
+
+export const engineeringRetitlesCrossing = retitleChange(
+  'crossing',
+  ENGINEERING_CROSSING_HEADING
+)
 
 const FRONTEND_NAME = 'fixture-frontend'
 
@@ -122,11 +231,8 @@ const writeInstallableFiles = ({ repoDir, walk }) => {
   })
 }
 
-const applyChange = (repoDir, { path, content, transform, remove }) => {
-  if (INSTALLABLE_FILES.includes(path)) {
-    throw new Error(`${path} must stay in every commit, so the capture runs`)
-  }
-  const file = join(repoDir, path)
+const applyChange = (dir, { path, content, transform, remove }) => {
+  const file = join(dir, path)
   if (remove) return rmSync(file)
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(
@@ -236,6 +342,47 @@ export const makeSnapshotFixture = async ({
     await git(prototypeDir, 'commit', '--quiet', '-m', 'the taken journey')
   }
 
+  const commitToMain = async ({ message, changes }) => {
+    changes.forEach((change) => {
+      if (INSTALLABLE_FILES.includes(change.path)) {
+        throw new Error(
+          `${change.path} must stay in every commit, so the capture runs`
+        )
+      }
+      applyChange(repoDir, change)
+    })
+    await git(repoDir, 'add', '-A')
+    await git(repoDir, 'commit', '--quiet', '-m', message)
+    await git(repoDir, 'push', '--quiet', 'origin', 'main')
+    return shaOf('HEAD')
+  }
+
+  const commitDesignerChanges = async (changes) => {
+    changes.forEach((change) => applyChange(prototypeDir, change))
+    await commitPrototype()
+  }
+
+  const takeAndCommitJourney = async () => {
+    await runTim(['snapshot', FIXTURE_SET])
+    await commitPrototype()
+  }
+
+  const moveAfterChanges = async ({
+    designerChanges = [],
+    engineeringChanges,
+    json = true,
+    moveTo = (commit) => runTim(['move', FIXTURE_SET, '--to', commit], { json })
+  }) => {
+    if (designerChanges.length > 0) {
+      await commitDesignerChanges(designerChanges)
+    }
+    const commit = await commitToMain({
+      changes: engineeringChanges,
+      message: 'engineering changes'
+    })
+    return { commit, moved: await moveTo(commit) }
+  }
+
   return {
     root,
     prototypeDir,
@@ -252,10 +399,7 @@ export const makeSnapshotFixture = async ({
       ),
     journey: FIXTURE_SET,
     runTim,
-    takeAndCommitJourney: async () => {
-      await runTim(['snapshot', FIXTURE_SET])
-      await commitPrototype()
-    },
+    takeAndCommitJourney,
     firstSha,
     writeRegistry,
     shaOfBranch: shaOf,
@@ -269,13 +413,13 @@ export const makeSnapshotFixture = async ({
       await git(repoDir, 'checkout', '--quiet', 'main')
       return sha
     },
-    commitToMain: async ({ message, changes }) => {
-      changes.forEach((change) => applyChange(repoDir, change))
-      await git(repoDir, 'add', '-A')
-      await git(repoDir, 'commit', '--quiet', '-m', message)
-      await git(repoDir, 'push', '--quiet', 'origin', 'main')
-      return shaOf('HEAD')
+    commitToMain,
+    commitDesignerChanges,
+    takeCommitAndMove: async (options) => {
+      await takeAndCommitJourney()
+      return moveAfterChanges(options)
     },
+    moveAfterChanges,
     prototypeGit: async (...args) => (await git(prototypeDir, ...args)).stdout,
     prototypeTextAt: async (ref, path) =>
       (

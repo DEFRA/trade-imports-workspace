@@ -1,13 +1,14 @@
 import {
+  clashOf,
   mergeCustomTemplate,
   mergeJourneyYaml,
   mergePageFile
 } from '../page-merge.js'
 
-const pageFilePathOf = ({ journey, pageId }) =>
+export const pageFilePathOf = ({ journey, pageId }) =>
   `content/${journey}/pages/${pageId}.md`
 
-const viewPathOf = ({ journey, pageId }) =>
+export const viewPathOf = ({ journey, pageId }) =>
   `app/views/${journey}/${pageId}.html`
 
 export const journeyYamlPathOf = (journey) => `content/${journey}/journey.yaml`
@@ -59,12 +60,7 @@ const settledPageOf = ({ journey, pageId, base, theirs, mine }) => {
       isKeptWhole,
       texts: [],
       clashes: [
-        {
-          where: 'page',
-          path: ['page'],
-          mine: sides.mine.file,
-          engineering: undefined
-        }
+        clashOf({ path: ['page'], mine: sides.mine.file, next: undefined })
       ]
     }
   }
@@ -113,7 +109,8 @@ export const mergedPathsOf = ({ journey, paths }) => {
  * Works out what a move does to each file of a journey. A page file, a custom
  * view and `journey.yaml` are merged three ways. A page engineering removed
  * that the designer changed is kept whole: its page file, its view and its
- * `journey.yaml` entry. Every other file the record lists is the new
+ * `journey.yaml` entry. A page only the designer has joins the new flow after
+ * the page it followed. Every other file the record lists is the new
  * snapshot's, and is deleted when the new snapshot no longer has it. A file
  * the record does not list is not touched.
  *
@@ -127,7 +124,8 @@ export const mergedPathsOf = ({ journey, paths }) => {
  *   writes: Array<[string, string | Buffer]>,
  *   deletes: string[],
  *   pages: Array<{ pageId: string, outcome: string }>,
- *   clashes: Array<{ pageId?: string, where: string, path: string[], mine: any, engineering: any }>
+ *   joinedPages: Array<{ pageId: string, followedPageId: string | undefined }>,
+ *   clashes: Array<{ pageId?: string, where: string, path: string[], kind: 'bothChanged' | 'gone' | 'designerRemoved', mine: any, engineering: any }>
  * }}
  */
 export const moveOutcomesOf = ({
@@ -180,6 +178,7 @@ export const moveOutcomesOf = ({
       ...recordedPaths.filter((path) => !isMerged(path) && !(path in theirs))
     ],
     pages: pages.map(({ pageId, outcome }) => ({ pageId, outcome })),
+    joinedPages: journeyYaml.joins,
     clashes: [
       ...journeyYaml.clashes,
       ...pages.flatMap(({ pageId, clashes }) =>

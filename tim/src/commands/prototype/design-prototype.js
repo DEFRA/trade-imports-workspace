@@ -1,22 +1,15 @@
 import { z } from 'zod'
-import { repoPath } from '../../constants/repos.js'
 import { OK } from '../../constants/exitCodes.js'
 import { TimError } from '../../errors.js'
+import { JOURNEY_NAME_PATTERN } from '../../prototype-page/journey-name.js'
 import { jsonEnvelope } from '../envelope.js'
 import { emit, reportFailure } from './output.js'
-
-export const DESIGN_PROTOTYPE_REPO = 'trade-imports-prototype'
-
-export const prototypeRoot = (workspaceRoot) =>
-  repoPath(workspaceRoot, DESIGN_PROTOTYPE_REPO)
 
 export const verboseLogOf = ({ verbose }) =>
   verbose
     ? (message, fields) =>
         process.stderr.write(`${JSON.stringify({ message, ...fields })}\n`)
     : () => {}
-
-export const JOURNEY_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/
 
 export const journeyNameSchema = (message) =>
   z.string().trim().regex(JOURNEY_NAME_PATTERN, message)

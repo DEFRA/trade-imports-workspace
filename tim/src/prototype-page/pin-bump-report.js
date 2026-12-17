@@ -3,7 +3,9 @@ const SHORT_PIN_LENGTH = 7
 const shortOf = (pin) => pin.slice(0, SHORT_PIN_LENGTH)
 
 const quoted = (value) =>
-  typeof value === 'string' ? `"${value}"` : JSON.stringify(value)
+  typeof value === 'string' && !value.includes('\n')
+    ? `"${value}"`
+    : JSON.stringify(value)
 
 const SHAPE_WORDS = {
   'kind-changed': ({ was, now }) =>
@@ -35,8 +37,22 @@ const wordChangeWords = ({ key, change, was, now }) => {
   return `The real words at ${key} changed from ${quoted(was)} to ${quoted(now)}.`
 }
 
-const clashWords = ({ where, mine, engineering }) =>
-  `You and engineering both changed ${where}. Yours is kept: ${quoted(mine)}. Engineering's is ${quoted(engineering)}.`
+const CLASH_WORDS = {
+  bothChanged: ({ where, mine, engineering }) =>
+    `You and engineering both changed ${where}. Yours is kept: ${quoted(mine)}. Engineering's is ${quoted(engineering)}.`,
+  gone: ({ where, mine }) =>
+    `Engineering removed ${where}, which you changed. It is gone from the real journey. Yours is kept: ${quoted(mine)}.`,
+  designerRemoved: ({ where, engineering }) =>
+    `You removed ${where}, which engineering changed. Your removal is kept. Engineering's is ${quoted(engineering)}.`
+}
+
+/**
+ * The sentence that says what a clash is and which version is kept.
+ *
+ * @param {{ kind: 'bothChanged' | 'gone' | 'designerRemoved', where: string, mine: any, engineering: any }} clash
+ * @returns {string}
+ */
+export const clashWords = (clash) => CLASH_WORDS[clash.kind](clash)
 
 const pageWords = (page) => [
   `${page.page} changed since you took it:`,

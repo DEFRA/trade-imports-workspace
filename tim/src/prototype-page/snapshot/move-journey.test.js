@@ -7,15 +7,24 @@ import {
   recordedSuite,
   walkReaching
 } from '../../test-support/recorded-suite.js'
-import { makeSnapshotFixture } from '../../test-support/snapshot-fixture.js'
+import {
+  ADDED_PAGE_TEXT,
+  DESIGNER_CROSSING_HEADING,
+  designerAddsPageAfterOrigin,
+  designerRetitlesCrossing,
+  ENGINEERING_CROSSING_HEADING,
+  engineeringDropsArrivalDate,
+  engineeringRemovesCrossingFromFlow,
+  engineeringRetitlesCrossing,
+  makeSnapshotFixture,
+  retitleChange
+} from '../../test-support/snapshot-fixture.js'
+import { journeyYamlPathOf, pageFilePathOf } from './move-outcomes.js'
 import { blobIdOf } from './blob-id.js'
 import { copyJourney } from './copy-journey.js'
 import { journeyFoldersOf } from './journey-folders.js'
 import { moveJourney } from './move-journey.js'
 import { takeSnapshot } from './take-snapshot.js'
-
-const FEATURES = 'src/server/app/sets/demo-set/journeys/linear/features'
-const FLOW = 'src/server/app/sets/demo-set/journeys/linear/flow/flow.js'
 
 const suite = recordedSuite({
   walks: [walkReaching('arrival-status', 'origin')]
@@ -49,30 +58,19 @@ const move = (extra = {}) =>
     ...extra
   })
 
-const pagePathOf = (pageId) => `content/${fixture.journey}/pages/${pageId}.md`
-
 const read = (path) => readFileSync(join(fixture.prototypeDir, path), 'utf8')
 
 const recordOf = (journey = fixture.journey) =>
   JSON.parse(read(`snapshots/${journey}/snapshot.json`))
 
-const retitle = (pageId, title) => ({
-  path: `${FEATURES}/${pageId}/copy/copy.en.js`,
-  transform: (text) => text.replace(/title: '[^']*'/, `title: '${title}'`)
-})
+const designerEdits = (path, transform) =>
+  fixture.commitDesignerChanges([{ path, transform }])
 
-const designerEdits = async (path, transform) => {
-  fixture.editPrototypeFile(path, transform)
-  await fixture.commitPrototype()
-}
-
-const moveOnto = async (...changes) => {
-  const commit = await fixture.commitToMain({
-    changes,
-    message: 'engineering changes'
+const moveOnto = (...engineeringChanges) =>
+  fixture.moveAfterChanges({
+    engineeringChanges,
+    moveTo: (commit) => move({ to: commit })
   })
-  return { commit, moved: await move({ to: commit }) }
-}
 
 const journeyFiles = () =>
   Object.fromEntries(
@@ -140,87 +138,168 @@ const moveTwiceDroppingAPicture = async () => {
 
 describe('#moveJourney', () => {
   test('takes the new page for a page only engineering changed, byte for byte what the new snapshot writes', async () => {
-    await moveOnto(retitle('origin', 'Where was the consignment sent from?'))
+    await moveOnto(
+      retitleChange('origin', 'Where was the consignment sent from?')
+    )
 
-    const page = read(pagePathOf('origin'))
+    const page = read(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'origin' })
+    )
     expect(page).toContain('# Where was the consignment sent from?')
     expect(page).toBe(
-      await fixture.prototypeTextAt('HEAD^2', pagePathOf('origin'))
+      await fixture.prototypeTextAt(
+        'HEAD^2',
+        pageFilePathOf({ journey: fixture.journey, pageId: 'origin' })
+      )
     )
   })
 
   test('keeps a page only the designer changed exactly as they left it', async () => {
-    await designerEdits(pagePathOf('crossing'), (text) =>
-      text.replace('By road', 'By lorry')
+    await designerEdits(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
+      (text) => text.replace('By road', 'By lorry')
     )
-    const designerPage = read(pagePathOf('crossing'))
+    const designerPage = read(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
+    )
 
-    await moveOnto(retitle('origin', 'Where was the consignment sent from?'))
+    await moveOnto(
+      retitleChange('origin', 'Where was the consignment sent from?')
+    )
 
-    expect(read(pagePathOf('crossing'))).toBe(designerPage)
+    expect(
+      read(pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }))
+    ).toBe(designerPage)
   })
 
   test('takes engineering string and keeps the designer string when both changed different strings of one page', async () => {
-    await designerEdits(pagePathOf('crossing'), (text) =>
-      text.replace('By road', 'By lorry')
+    await designerEdits(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
+      (text) => text.replace('By road', 'By lorry')
     )
 
-    const { moved } = await moveOnto(
-      retitle('crossing', 'How did the load cross the border?')
-    )
+    const { moved } = await moveOnto(engineeringRetitlesCrossing)
 
-    const page = read(pagePathOf('crossing'))
-    expect(page).toContain('# How did the load cross the border?')
+    const page = read(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
+    )
+    expect(page).toContain(`# ${ENGINEERING_CROSSING_HEADING}`)
     expect(page).toContain('By lorry')
     expect(page).not.toContain('By road')
-    expect(moved.clashes).toBe(0)
+    expect(moved.clashes).toEqual([])
   })
 
-  test('keeps the designer words and counts one clash when both changed the same string', async () => {
-    await designerEdits(pagePathOf('crossing'), (text) =>
-      text.replace(
-        '# How did the consignment cross the border?',
-        '# Your words'
+  test('keeps the designer words and lists the one clash with both versions when both changed the same string', async () => {
+    await fixture.commitDesignerChanges([designerRetitlesCrossing])
+
+    const { moved } = await moveOnto(engineeringRetitlesCrossing)
+
+    expect(
+      read(pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }))
+    ).toContain(`# ${DESIGNER_CROSSING_HEADING}`)
+    expect(moved.clashes).toEqual([
+      {
+        pageId: 'crossing',
+        where: 'heading',
+        path: ['heading'],
+        kind: 'bothChanged',
+        mine: DESIGNER_CROSSING_HEADING,
+        engineering: ENGINEERING_CROSSING_HEADING
+      }
+    ])
+  })
+
+  test('lists a page the designer deleted that engineering changed, keeping the deletion', async () => {
+    await fixture.commitDesignerChanges([
+      {
+        path: pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
+        remove: true
+      }
+    ])
+
+    const { moved } = await moveOnto(engineeringRetitlesCrossing)
+
+    expect(moved.clashes).toEqual([
+      {
+        pageId: 'crossing',
+        where: 'page',
+        path: ['page'],
+        kind: 'designerRemoved',
+        engineering: await fixture.prototypeTextAt(
+          'HEAD^2',
+          pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
+        )
+      }
+    ])
+    expect(
+      existsSync(
+        join(
+          fixture.prototypeDir,
+          pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
+        )
       )
-    )
+    ).toBe(false)
+  })
 
-    const { moved } = await moveOnto(
-      retitle('crossing', 'How did the load cross the border?')
-    )
+  test('joins a page the designer added after the page it followed, leading on to the page the new flow gives it', async () => {
+    await fixture.commitDesignerChanges(designerAddsPageAfterOrigin)
 
-    expect(read(pagePathOf('crossing'))).toContain('# Your words')
-    expect(moved.clashes).toBe(1)
+    const { moved } = await moveOnto(engineeringDropsArrivalDate)
+
+    const pages = yaml.load(read(journeyYamlPathOf(fixture.journey))).pages
+    expect(pages.map(({ id }) => id).slice(0, 4)).toEqual([
+      'arrival-status',
+      'origin',
+      'extra-checks',
+      'contact-details'
+    ])
+    expect(pages.find(({ id }) => id === 'origin').next).toBe('extra-checks')
+    expect(pages.find(({ id }) => id === 'extra-checks').next).toBe(
+      'contact-details'
+    )
+    expect(
+      read(pageFilePathOf({ journey: fixture.journey, pageId: 'extra-checks' }))
+    ).toBe(ADDED_PAGE_TEXT)
+    expect(moved.clashes).toEqual([])
+    expect(moved.joinedPages).toEqual([
+      { pageId: 'extra-checks', followedPageId: 'origin' }
+    ])
   })
 
   test('makes one commit with the commit before it and a commit holding the new snapshot as parents, and records the new commit', async () => {
     const before = (await fixture.prototypeGit('rev-parse', 'HEAD')).trim()
-    await designerEdits(pagePathOf('crossing'), (text) =>
-      text.replace('By road', 'By lorry')
+    await designerEdits(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
+      (text) => text.replace('By road', 'By lorry')
     )
     const beforeMove = (await fixture.prototypeGit('rev-parse', 'HEAD')).trim()
-    const { commit } = await moveOnto(
-      retitle('crossing', 'How did the load cross the border?')
-    )
+    const { commit } = await moveOnto(engineeringRetitlesCrossing)
 
     const parents = (
       await fixture.prototypeGit('rev-list', '--parents', '-n1', 'HEAD')
     ).split(' ')
     const theirsPage = await fixture.prototypeTextAt(
       'HEAD^2',
-      pagePathOf('crossing')
+      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
     )
     expect(parents[1]).toBe(beforeMove)
     expect(beforeMove).not.toBe(before)
     expect(theirsPage).toContain('By road')
-    expect(theirsPage).toContain('# How did the load cross the border?')
+    expect(theirsPage).toContain(`# ${ENGINEERING_CROSSING_HEADING}`)
     expect(recordOf().source.commit).toBe(commit)
-    expect(recordOf().files[pagePathOf('crossing')]).toBe(blobIdOf(theirsPage))
+    expect(
+      recordOf().files[
+        pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
+      ]
+    ).toBe(blobIdOf(theirsPage))
     expect(await fixture.prototypeGit('status', '--porcelain')).toBe('')
   })
 
   test('puts every file of the journey back byte for byte when git reverts the move', async () => {
     const original = journeyFiles()
-    await moveOnto(retitle('origin', 'Where was the consignment sent from?'))
+    await moveOnto(
+      retitleChange('origin', 'Where was the consignment sent from?')
+    )
 
     await fixture.prototypeGit(
       '-c',
@@ -264,7 +343,9 @@ describe('#moveJourney', () => {
   test('logs the page counts of the move in the Moved journey line', async () => {
     const lines = []
     const commit = await fixture.commitToMain({
-      changes: [retitle('origin', 'Where was the consignment sent from?')],
+      changes: [
+        retitleChange('origin', 'Where was the consignment sent from?')
+      ],
       message: 'engineering changes'
     })
 
@@ -287,13 +368,56 @@ describe('#moveJourney', () => {
     })
   })
 
+  test('logs each clash once with its journey, page, place and kind, and the summary with counts, and no value of either side', async () => {
+    const lines = []
+    await fixture.commitDesignerChanges([designerRetitlesCrossing])
+    const commit = await fixture.commitToMain({
+      changes: [engineeringRetitlesCrossing],
+      message: 'engineering changes'
+    })
+
+    await move({
+      to: commit,
+      log: (message, fields) => lines.push({ message, fields })
+    })
+
+    expect(
+      lines.filter(
+        ({ message }) => message === 'Kept the designer words over a clash'
+      )
+    ).toEqual([
+      {
+        message: 'Kept the designer words over a clash',
+        fields: {
+          journey: fixture.journey,
+          page: 'crossing',
+          place: 'heading',
+          kind: 'bothChanged'
+        }
+      }
+    ])
+    expect(
+      lines.find(({ message }) => message === 'Moved journey').fields
+    ).toMatchObject({ clashes: 1, joinedPages: 0 })
+    const logged = JSON.stringify(lines)
+    expect(logged).not.toContain(DESIGNER_CROSSING_HEADING)
+    expect(logged).not.toContain(ENGINEERING_CROSSING_HEADING)
+  })
+
   test('logs one error naming the journey and the commit, and rejects, when a step before writing fails', async () => {
     const lines = []
     await designerEdits(`snapshots/${fixture.journey}/snapshot.json`, (text) =>
-      text.replace(recordOf().files[pagePathOf('origin')], 'f'.repeat(40))
+      text.replace(
+        recordOf().files[
+          pageFilePathOf({ journey: fixture.journey, pageId: 'origin' })
+        ],
+        'f'.repeat(40)
+      )
     )
     const commit = await fixture.commitToMain({
-      changes: [retitle('origin', 'Where was the consignment sent from?')],
+      changes: [
+        retitleChange('origin', 'Where was the consignment sent from?')
+      ],
       message: 'engineering changes'
     })
 
@@ -313,40 +437,45 @@ describe('#moveJourney', () => {
   })
 
   test('keeps a page engineering removed and the designer changed whole: its file and its entry in journey.yaml, with one clash', async () => {
-    await designerEdits(pagePathOf('crossing'), (text) =>
-      text.replace('By road', 'By lorry')
+    await designerEdits(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
+      (text) => text.replace('By road', 'By lorry')
     )
-    const designerPage = read(pagePathOf('crossing'))
+    const designerPage = read(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
+    )
     const designerEntry = yaml
       .load(read(`content/${fixture.journey}/journey.yaml`))
       .pages.find(({ id }) => id === 'crossing')
 
-    const { moved } = await moveOnto({
-      path: FLOW,
-      transform: (text) =>
-        text
-          .replace(
-            "      { id: 'transport-mode', slug: 'transport-mode' },\n",
-            ''
-          )
-          .replace("      { id: 'crossing', slug: 'crossing' }\n", '')
-          .replace(
-            "{ id: 'contact-details', slug: 'contact-details' },",
-            "{ id: 'contact-details', slug: 'contact-details' }"
-          )
-    })
+    const { moved } = await moveOnto(engineeringRemovesCrossingFromFlow)
 
     const pages = yaml.load(
       read(`content/${fixture.journey}/journey.yaml`)
     ).pages
-    expect(read(pagePathOf('crossing'))).toBe(designerPage)
+    expect(
+      read(pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }))
+    ).toBe(designerPage)
     expect(pages.find(({ id }) => id === 'crossing')).toEqual(designerEntry)
     expect(pages.at(-1).id).toBe('crossing')
     expect(
-      existsSync(join(fixture.prototypeDir, pagePathOf('transport-mode')))
+      existsSync(
+        join(
+          fixture.prototypeDir,
+          pageFilePathOf({ journey: fixture.journey, pageId: 'transport-mode' })
+        )
+      )
     ).toBe(false)
     expect(pages.map(({ id }) => id)).not.toContain('transport-mode')
-    expect(moved.clashes).toBe(1)
+    expect(moved.clashes).toEqual([
+      {
+        pageId: 'crossing',
+        where: 'page',
+        path: ['page'],
+        kind: 'gone',
+        mine: designerPage
+      }
+    ])
   })
 
   test('moves a copy keeping its own journey file keys and the set capture', async () => {
@@ -357,7 +486,9 @@ describe('#moveJourney', () => {
     })
     await fixture.commitPrototype()
     const commit = await fixture.commitToMain({
-      changes: [retitle('origin', 'Where was the consignment sent from?')],
+      changes: [
+        retitleChange('origin', 'Where was the consignment sent from?')
+      ],
       message: 'engineering changes'
     })
 
@@ -411,11 +542,14 @@ describe('#moveJourney refusals', () => {
   })
 
   test('refuses changes not committed in the journey folders and names the path', async () => {
-    fixture.editPrototypeFile(pagePathOf('origin'), (text) => `${text}more\n`)
+    fixture.editPrototypeFile(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'origin' }),
+      (text) => `${text}more\n`
+    )
 
     await expectRefusedWithNothingChanged({
       code: 'USAGE',
-      message: `${fixture.journey} has changes that are not committed: ${pagePathOf('origin')}`
+      message: `${fixture.journey} has changes that are not committed: ${pageFilePathOf({ journey: fixture.journey, pageId: 'origin' })}`
     })
   })
 

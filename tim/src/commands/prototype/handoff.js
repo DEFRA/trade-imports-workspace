@@ -8,7 +8,7 @@ import {
   assembleHandoff,
   handoffOfTag
 } from '../../prototype-handoff/assemble.js'
-import { prototypeRoot } from './design-prototype.js'
+import { prototypeRoot } from '../../prototype-page/prototype-root.js'
 
 const FULL_SHA = /^[0-9a-f]{40}$/
 

@@ -2505,9 +2505,13 @@ fresh snapshot, and mine is the journey as the designer left it:
 - A page only the designer changed stays as they left it.
 - Where both changed different strings of a page, engineering's strings are
   taken and the designer's kept. Where both changed one string, the
-  designer's is kept and the move counts a clash.
+  designer's is kept and the move lists the clash with both versions, keep
+  mine and take theirs.
 - A page engineering removed that the designer changed is kept whole: its page
-  file, its custom view and its `journey.yaml` entry.
+  file, its custom view and its `journey.yaml` entry. The move lists it as gone
+  from the real journey.
+- A page the designer added is kept and joins the new flow after the page it
+  followed.
 - Every other file the record lists (pictures, `app/data/<journey>/`,
   `app/assets/<journey>/` and `hooks.js`) is written from the new snapshot,
   and deleted when the new snapshot no longer has it. A file the record does
@@ -2532,13 +2536,58 @@ the design prototype's real frontends file gives no `fitScript`, `projects` or
 `pagePath`, which the capture of its test suite needs, a commit it cannot
 find, and the commit the journey is already at.
 
-A clash is any place where your version was kept over engineering's: both
-changed one string, one side removed a string the other changed, both changed
-a custom view or `journey.yaml`, or a page engineering removed that you
-changed. The move counts each one as `Clashes, your version kept`.
+A clash is any place where your version was kept over engineering's. The move
+lists each one, grouped by page, with both versions. `--json` gives the same
+list as `clashes`, each with its `pageId` (none for `journey.yaml`), its `path`,
+its `kind` and both versions. There are three kinds:
+
+- Both changed one string, a custom view or `journey.yaml`. Both versions are
+  listed, each with its two choices. Keep mine needs nothing run, because your
+  version is already in place. Take theirs is the exact `tim prototype
+take-theirs` command to run.
+- Engineering removed a field, an option or a page that you changed. It is
+  listed as gone from the real journey, with your version, and no choices.
+- You removed something that engineering changed. Your removal is kept and
+  engineering's version is listed. Taking theirs offers the command, except for
+  a whole page file you deleted: that is listed with no take theirs, because
+  taking it would write the page file back without its place in the flow.
+
+A page you added is kept as you wrote it and joins the new flow after the page
+it followed. The move puts its entry directly after that page's entry. Where
+your page followed a page that led to it, that page keeps leading to it with
+no clash. Where your page led on to the page the followed page led to at the
+recorded commit, it now leads on to the page the new flow gives that page. A
+page you added after pages engineering removed stays after the new flow's
+pages. The move lists each added page and the page it now follows as
+`joinedPages`. This joins only where engineering changed `journey.yaml` too.
+When it did not, your `journey.yaml` is kept byte for byte.
 
 The move does not rewrite the Not built yet list. It still names the old
 commit until `tim prototype not-built-yet` runs.
+
+### `tim prototype take-theirs` — engineering's version of one clash
+
+```bash
+tim prototype take-theirs <journey> <place...> [--page <page>]
+```
+
+Takes engineering's version of one place a move listed as a clash, in place of
+yours. The move prints the exact command, with each key quoted where a shell
+needs it. `<place...>` is one word for each step of the clash's `path`, such as
+`heading` or `fields arrivalDate label`. Leave `--page` out for a place in
+`journey.yaml`, such as `pages origin next`.
+
+It reads engineering's text of the file from the journey's record (the commit
+the journey is at), reads the value at the place and writes your file with that
+one value replaced, or put back where you removed it. Every other string stays
+as you have it. A place of `view` takes engineering's whole view, and `page`
+engineering's whole page file. It commits nothing: commit it yourself. Where
+your value already is engineering's it writes nothing and says so.
+
+It refuses, and writes nothing, a journey with no record, a page the record
+has no page file for, a place where engineering has no value, a view
+engineering has none of, and a page file you deleted. `--json` gives
+`{journey, page, path, wrote}`.
 
 ### `tim prototype not-built-yet` — what the real service does not have yet
 

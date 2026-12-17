@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   builtDifferentlyNewPageEntryOf,
   builtDifferentlyEntryOf,
+  clashWords,
   wordsOf
 } from './pin-bump-report.js'
 
@@ -27,7 +28,14 @@ const changedPage = {
     { change: 'option-added', field: 'arrivalStatus', label: 'I do not know' }
   ],
   templateChanged: true,
-  clashes: [{ where: 'heading', mine: 'Mine', engineering: 'Theirs' }],
+  clashes: [
+    {
+      where: 'heading',
+      kind: 'bothChanged',
+      mine: 'Mine',
+      engineering: 'Theirs'
+    }
+  ],
   templateNeedsPerson: true
 }
 
@@ -138,5 +146,59 @@ describe('#builtDifferentlyEntryOf', () => {
     expect(
       builtDifferentlyNewPageEntryOf({ page: 'declaration' })
     ).toMatchObject({ page: 'declaration', fields: [] })
+  })
+})
+
+describe('#clashWords', () => {
+  test('Should say both changed the place and which version is kept', () => {
+    expect(
+      clashWords({
+        kind: 'bothChanged',
+        where: 'heading',
+        mine: 'Mine',
+        engineering: 'Theirs'
+      })
+    ).toBe(
+      'You and engineering both changed heading. Yours is kept: "Mine". Engineering\'s is "Theirs".'
+    )
+  })
+
+  test('Should show a value that spans lines as JSON and a one-line value in double quotes', () => {
+    expect(
+      clashWords({
+        kind: 'bothChanged',
+        where: 'page',
+        mine: '# Your words\nBody',
+        engineering: 'Theirs'
+      })
+    ).toBe(
+      'You and engineering both changed page. Yours is kept: "# Your words\\nBody". Engineering\'s is "Theirs".'
+    )
+  })
+
+  test('Should say engineering removed what the designer changed and it is gone from the real journey', () => {
+    expect(
+      clashWords({
+        kind: 'gone',
+        where: 'fields b',
+        mine: { name: 'b' },
+        engineering: undefined
+      })
+    ).toBe(
+      'Engineering removed fields b, which you changed. It is gone from the real journey. Yours is kept: {"name":"b"}.'
+    )
+  })
+
+  test('Should say the designer removed what engineering changed and the removal is kept', () => {
+    expect(
+      clashWords({
+        kind: 'designerRemoved',
+        where: 'hint',
+        mine: undefined,
+        engineering: 'New'
+      })
+    ).toBe(
+      'You removed hint, which engineering changed. Your removal is kept. Engineering\'s is "New".'
+    )
   })
 })

@@ -21,14 +21,24 @@ export const followedPageIdOf = (pages, pageId) => {
   return index > 0 ? pages[index - 1].id : undefined
 }
 
-const recordedPageFollowedBy = ({ pages, record, pageId }) => {
+/**
+ * The nearest page a page follows that `isWanted` accepts, walking back
+ * through the pages each one follows.
+ *
+ * @param {object} args
+ * @param {{ id: string, next?: string | { goto?: string }[] }[]} args.pages - A journey's pages in order
+ * @param {string} args.pageId
+ * @param {(pageId: string) => boolean} args.isWanted
+ * @returns {string | undefined}
+ */
+export const nearestFollowedPageIdOf = ({ pages, pageId, isWanted }) => {
   const visited = new Set([pageId])
   let followed = followedPageIdOf(pages, pageId)
-  while (followed && !record.pages[followed] && !visited.has(followed)) {
+  while (followed && !isWanted(followed) && !visited.has(followed)) {
     visited.add(followed)
     followed = followedPageIdOf(pages, followed)
   }
-  return record.pages[followed] ? followed : undefined
+  return followed && isWanted(followed) ? followed : undefined
 }
 
 /**
@@ -44,4 +54,8 @@ const recordedPageFollowedBy = ({ pages, record, pageId }) => {
 export const recordedPageOf = ({ pages, record, pageId }) =>
   record.pages[pageId]
     ? pageId
-    : recordedPageFollowedBy({ pages, record, pageId })
+    : nearestFollowedPageIdOf({
+        pages,
+        pageId,
+        isWanted: (followedId) => Boolean(record.pages[followedId])
+      })

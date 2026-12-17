@@ -9,10 +9,8 @@ import { dirname, join } from 'node:path'
 import * as yaml from 'js-yaml'
 import { TimError } from '../../errors.js'
 import { holdBlobInGit, isGitCheckout } from '../../git/plumbing-commit.js'
-import {
-  JOURNEY_NAME_PATTERN,
-  prototypeRoot
-} from '../../commands/prototype/design-prototype.js'
+import { JOURNEY_NAME_PATTERN } from '../journey-name.js'
+import { prototypeRoot } from '../prototype-root.js'
 import {
   journeyFoldersOf,
   refuseHeldJourneyFolders

@@ -1,33 +1,31 @@
 import { describe, expect, test } from 'vitest'
-import { useSnapshotFixture } from '../../test-support/snapshot-fixture.js'
+import { pageFilePathOf } from '../../prototype-page/snapshot/move-outcomes.js'
+import {
+  designerAddsPageAfterOrigin,
+  designerRetitlesCrossing,
+  ENGINEERING_CROSSING_HEADING,
+  engineeringDropsArrivalDate,
+  engineeringRemovesCrossingFromFlow,
+  engineeringRetitlesCrossing,
+  retitleChange,
+  useSnapshotFixture
+} from '../../test-support/snapshot-fixture.js'
 
 const fixture = useSnapshotFixture()
 
-const FEATURES = 'src/server/app/sets/demo-set/journeys/linear/features'
-
 const resultOf = (run) => JSON.parse(run.stdout.trim())
 
-const engineeringRetitlesOrigin = () =>
-  fixture.commitToMain({
-    changes: [
-      {
-        path: `${FEATURES}/origin/copy/copy.en.js`,
-        transform: (text) =>
-          text.replace(/title: '[^']*'/, "title: 'Where was it sent from?'")
-      }
-    ],
-    message: 'engineering changes'
+const takeAndMoveOnto = async ({
+  json,
+  designerChanges,
+  engineeringChanges = [retitleChange('origin', 'Where was it sent from?')]
+}) => {
+  const { commit, moved } = await fixture.takeCommitAndMove({
+    designerChanges,
+    engineeringChanges,
+    json
   })
-
-const takeAndMoveOnto = async ({ json }) => {
-  await fixture.takeAndCommitJourney()
-  const commit = await engineeringRetitlesOrigin()
-  return {
-    commit,
-    run: await fixture.runTim(['move', fixture.journey, '--to', commit], {
-      json
-    })
-  }
+  return { commit, run: moved }
 }
 
 describe('tim prototype move --help', () => {
@@ -54,10 +52,22 @@ describe('tim prototype move --help', () => {
     expect(description).toContain('a set with no capture settings')
     expect(description).toContain('a commit it cannot find')
   })
+
+  test('says it lists clashes with keep mine and take theirs and joins added pages', async () => {
+    const { stdout } = await fixture.runTim(['move', '--help'], {
+      json: false
+    })
+    const description = stdout.replace(/\s+/g, ' ')
+
+    expect(description).toContain('keep mine and take theirs')
+    expect(description).toContain(
+      'A page you added joins the new flow after the page it followed.'
+    )
+  })
 })
 
 describe('tim prototype move', () => {
-  test('gives the journey, both commits, the new commit, the page counts and the clashes in the result', async () => {
+  test('gives the journey, both commits, the new commit, the page counts, the clashes and the joined pages in the result', async () => {
     const { commit, run } = await takeAndMoveOnto({ json: true })
 
     const head = (await fixture.prototypeGit('rev-parse', 'HEAD')).trim()
@@ -68,12 +78,13 @@ describe('tim prototype move', () => {
       to: commit,
       commit: head,
       pages: expect.objectContaining({ takenNew: 1, merged: 0 }),
-      clashes: 0,
+      clashes: [],
+      joinedPages: [],
       files: expect.any(Number)
     })
   })
 
-  test('says in plain text what moved, the clash count, how to undo it and that Not built yet is stale', async () => {
+  test('says in plain text what moved, that there are no clashes, how to undo it and that Not built yet is stale', async () => {
     const { commit, run } = await takeAndMoveOnto({ json: false })
 
     const head = (await fixture.prototypeGit('rev-parse', 'HEAD')).trim()
@@ -81,12 +92,101 @@ describe('tim prototype move', () => {
     expect(run.stdout).toContain(
       `Moved ${fixture.journey} from ${fixture.firstSha.slice(0, 7)} to ${commit.slice(0, 7)} in one commit, ${head.slice(0, 7)}.`
     )
-    expect(run.stdout).toContain('Clashes, your version kept: 0.')
+    expect(run.stdout).toContain('No clashes.')
     expect(run.stdout).toContain(
       'To undo it, run git revert -m 1 HEAD in the design prototype.'
     )
     expect(run.stdout).toContain(
       'The Not built yet list still names the old commit. Run tim prototype not-built-yet to work it out again.'
+    )
+  })
+
+  test('lists a clash where both changed one string with both versions, keep mine and the exact take theirs command', async () => {
+    const { run } = await takeAndMoveOnto({
+      json: false,
+      designerChanges: [designerRetitlesCrossing],
+      engineeringChanges: [engineeringRetitlesCrossing]
+    })
+
+    expect(run.stdout.split('\n')).toEqual(
+      expect.arrayContaining([
+        'Clashes, your version kept:',
+        'crossing:',
+        `  - You and engineering both changed heading. Yours is kept: "Your words". Engineering's is "${ENGINEERING_CROSSING_HEADING}".`,
+        '    Keep mine: nothing to run, your version is already in place.',
+        `    Take theirs: tim prototype take-theirs ${fixture.journey} heading --page crossing`
+      ])
+    )
+  })
+
+  test('gives each clash in the result with its kind, page, place and both versions', async () => {
+    const { run } = await takeAndMoveOnto({
+      json: true,
+      designerChanges: [designerRetitlesCrossing],
+      engineeringChanges: [engineeringRetitlesCrossing]
+    })
+
+    expect(resultOf(run).result.clashes).toEqual([
+      {
+        pageId: 'crossing',
+        where: 'heading',
+        path: ['heading'],
+        kind: 'bothChanged',
+        mine: 'Your words',
+        engineering: ENGINEERING_CROSSING_HEADING
+      }
+    ])
+  })
+
+  test('lists a page engineering removed that the designer changed as gone from the real journey, with no take theirs', async () => {
+    const { run } = await takeAndMoveOnto({
+      json: false,
+      designerChanges: [designerRetitlesCrossing],
+      engineeringChanges: [engineeringRemovesCrossingFromFlow]
+    })
+
+    const lines = run.stdout.split('\n')
+    const goneLine = lines.findIndex((line) =>
+      line.startsWith('  - Engineering removed page, which you changed.')
+    )
+    expect(lines[goneLine]).toContain('It is gone from the real journey.')
+    expect(lines[goneLine + 1]).toBe('')
+    expect(run.stdout).not.toContain('take-theirs')
+  })
+
+  test('lists a page the designer deleted that engineering changed as the designer deletion kept, with no take theirs', async () => {
+    const { run } = await takeAndMoveOnto({
+      json: false,
+      designerChanges: [
+        {
+          path: pageFilePathOf({
+            journey: fixture.journey,
+            pageId: 'crossing'
+          }),
+          remove: true
+        }
+      ],
+      engineeringChanges: [engineeringRetitlesCrossing]
+    })
+
+    const lines = run.stdout.split('\n')
+    const deletedLine = lines.findIndex((line) =>
+      line.startsWith('  - You removed page, which engineering changed.')
+    )
+    expect(lines[deletedLine]).toContain('Your removal is kept.')
+    expect(lines[deletedLine + 1]).toBe('')
+    expect(run.stdout).not.toContain('take-theirs')
+  })
+
+  test('says which page an added page now follows', async () => {
+    const { run } = await takeAndMoveOnto({
+      json: false,
+      designerChanges: designerAddsPageAfterOrigin,
+      engineeringChanges: [engineeringDropsArrivalDate]
+    })
+
+    expect(run.stdout).toContain(
+      'extra-checks, which you added, now follows origin.'
     )
   })
 

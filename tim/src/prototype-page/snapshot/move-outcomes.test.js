@@ -62,7 +62,16 @@ describe('#moveOutcomesOf pages', () => {
     expect(outcomes.deletes).toEqual([])
     expect(outcomes.writes.map(([path]) => path)).toEqual([YAML_PATH])
     expect(yaml.load(outcomes.writes[0][1]).pages).toEqual([{ id: 'a' }])
-    expect(outcomes.clashes).toHaveLength(1)
+    expect(outcomes.clashes).toEqual([
+      {
+        pageId: 'a',
+        where: 'page',
+        path: ['page'],
+        kind: 'gone',
+        mine: page('Mine'),
+        engineering: undefined
+      }
+    ])
   })
 
   test('Should keep a page engineering removed whose custom view the designer changed', () => {
@@ -99,7 +108,16 @@ describe('#moveOutcomesOf pages', () => {
 
     expect(outcomeOfPage(outcomes, 'a')).toBe('keptDesigner')
     expect(outcomes.writes.map(([path]) => path)).not.toContain(pageFile('a'))
-    expect(outcomes.clashes).toHaveLength(1)
+    expect(outcomes.clashes).toEqual([
+      {
+        pageId: 'a',
+        where: 'page',
+        path: ['page'],
+        kind: 'designerRemoved',
+        mine: undefined,
+        engineering: page('New')
+      }
+    ])
   })
 
   test('Should keep the designer deletion of a page engineering did not change, with no clash', () => {

@@ -8,7 +8,7 @@ import {
 import { dirname, join } from 'node:path'
 import { TimError } from '../../errors.js'
 import { run as execRun } from '../../exec/exec.js'
-import { prototypeRoot } from '../../commands/prototype/design-prototype.js'
+import { prototypeRoot } from '../prototype-root.js'
 import { realSetOf } from '../../commands/prototype/real-frontends.js'
 import {
   commitOfTree,
@@ -199,18 +199,41 @@ const countsOf = (pages) =>
     }
   )
 
+const logJoinedPage = ({
+  journey,
+  log,
+  joinedPage: { pageId, followedPageId }
+}) => {
+  if (followedPageId) {
+    log('Joined an added page to the new flow', {
+      journey,
+      page: pageId,
+      followedPage: followedPageId
+    })
+    return
+  }
+  log(
+    'Left an added page after the new flow, it follows no page the new snapshot has',
+    { journey, page: pageId }
+  )
+}
+
 const logOutcomes = ({ journey, log, outcomes }) => {
   outcomes.pages
     .filter(({ outcome }) => outcome !== 'unchanged')
     .forEach(({ pageId, outcome }) =>
       log('Moved page', { journey, page: pageId, outcome })
     )
-  outcomes.clashes.forEach(({ pageId, where }) =>
+  outcomes.clashes.forEach(({ pageId, where, kind }) =>
     log('Kept the designer words over a clash', {
       journey,
       page: pageId,
-      where
+      place: where,
+      kind
     })
+  )
+  outcomes.joinedPages.forEach((joinedPage) =>
+    logJoinedPage({ journey, log, joinedPage })
   )
 }
 
@@ -367,7 +390,8 @@ const writeAndCommitMove = async ({
  * journey as the designer left it, against the recorded snapshot: a page only
  * engineering changed takes the new one, a page only the designer changed
  * stays, and where both changed different strings engineering's are taken and
- * the designer's kept. Everything the record lists beyond pages, views and
+ * the designer's kept. A page only the designer added joins the new flow after
+ * the page it followed. Everything the record lists beyond pages, views and
  * `journey.yaml` is the new snapshot's. The journey and its record are
  * written in one commit with two parents, the commit the prototype was on and
  * a commit holding the new snapshot, so git holds the new snapshot and
@@ -382,7 +406,10 @@ const writeAndCommitMove = async ({
  * @param {Function} [args.runFit] - The FIT-suite seam of the capture
  * @param {Function} [args.readTrace] - The trace-reading seam of the capture
  * @param {() => Date} [args.now]
- * @returns {Promise<{ journey: string, from: string, to: string, commit: string, pages: Record<string, number>, clashes: number, files: number }>}
+ * @returns {Promise<{ journey: string, from: string, to: string, commit: string, pages: Record<string, number>, clashes: Array<{ pageId?: string, where: string, path: string[], kind: 'bothChanged' | 'gone' | 'designerRemoved', mine: any, engineering: any }>, joinedPages: Array<{ pageId: string, followedPageId: string | undefined }>, files: number }>}
+ *   `clashes` lists each place the designer's version was kept, with both
+ *   versions; `joinedPages` lists each page the designer added and the page it
+ *   now follows
  * @throws {TimError} NOT_FOUND when the journey has no record or the commit cannot be found; USAGE when the prototype has staged changes, the journey has uncommitted changes, the prototype is not a git checkout or the journey is already at the commit; UNKNOWN when a step after the first write fails
  */
 export const moveJourney = async ({
@@ -426,14 +453,15 @@ export const moveJourney = async ({
     log
   })
   const pageCounts = countsOf(plan.outcomes.pages)
-  const clashes = plan.outcomes.clashes.length
+  const { clashes, joinedPages } = plan.outcomes
   log('Moved journey', {
     journey,
     from: record.source.commit,
     to: commit,
     commit: moveCommit,
     pages: pageCounts,
-    clashes
+    clashes: clashes.length,
+    joinedPages: joinedPages.length
   })
   return {
     journey,
@@ -442,6 +470,7 @@ export const moveJourney = async ({
     commit: moveCommit,
     pages: pageCounts,
     clashes,
+    joinedPages,
     files: filesChangedBy(plan.outcomes, recordPathOf(journey)).length
   }
 }

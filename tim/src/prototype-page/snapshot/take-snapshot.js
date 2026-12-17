@@ -1,6 +1,6 @@
 import { relative } from 'node:path'
 import { TimError } from '../../errors.js'
-import { prototypeRoot } from '../../commands/prototype/design-prototype.js'
+import { prototypeRoot } from '../prototype-root.js'
 import {
   realFrontendsOf,
   realSetIdsOf,

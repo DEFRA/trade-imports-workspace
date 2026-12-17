@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { repoPath } from '../../constants/repos.js'
 import { TimError } from '../../errors.js'
-import { prototypeRoot } from './design-prototype.js'
+import { prototypeRoot } from '../../prototype-page/prototype-root.js'
 
 /**
  * The `frontends` of the design prototype's real frontends file.

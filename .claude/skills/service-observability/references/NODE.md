@@ -320,7 +320,7 @@ with `plants-backend` as its backend dependency. What differed:
 - Its `BackendRequestError` is always a `plants-backend` refusal: the
   constructor takes the operation and the response,
   `new BackendRequestError(operation, response)`.
-- Its `recordEcsLogLines()` returns every reader above but
+- Its `recordCdpCheckedLines()` returns every reader above but
   `linesAtLevel(level)`.
 - Its route table, booted in stub mode: 49 routes (29 GET, 19 POST, 1
   DELETE), 37 under `/high-risk-plants/notifications/{journeyId}/`, 26

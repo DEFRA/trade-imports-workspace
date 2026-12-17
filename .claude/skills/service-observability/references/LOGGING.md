@@ -100,8 +100,7 @@ Which lines write each failure's stack:
 In every Node service, `recordCdpCheckedLines` and
 `cdpCheckedRecordingLogger` in `ecs-log-lines.js`
 (`src/server/common/test-helpers/` in the frontends, `test-helpers/` in
-ins-administration and routing-proxy; plants-frontend names them
-`recordEcsLogLines` and `recordingLogger`) run each line they
+ins-administration and routing-proxy) run each line they
 record through `@defra/cdp-log-pipeline`. The test fails when the
 pipeline does not index the line, or the line loses a field outside the
 exceptions `docs/best-practices/logging.md` lists.

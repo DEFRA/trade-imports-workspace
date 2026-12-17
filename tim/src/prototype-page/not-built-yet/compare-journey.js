@@ -24,7 +24,14 @@ const readIfPresent = (prototypeDir, path) => {
 
 const journeyPagesOf = (text) => yaml.load(text)?.pages ?? []
 
-const requirementsOf = (record, pageId) =>
+/**
+ * The requirements a record holds for a page.
+ *
+ * @param {{ pages: Record<string, { requirements?: { id: string, title: string }[] }> }} record
+ * @param {string} pageId
+ * @returns {{ id: string, title: string }[]} The id and title of each requirement, none when the record has no entry for the page
+ */
+export const requirementsOf = (record, pageId) =>
   (record.pages[pageId]?.requirements ?? []).map(({ id, title }) => ({
     id,
     title
@@ -218,15 +225,62 @@ export const journeyDifferencesOf = async ({
 }
 
 /**
+ * Writes a journey's "Not built yet" list beside its record, as
+ * `{ journey, frontend, commit, prototypeCommit, workedOutAt, items }`, with
+ * `lastMove` (`{ from, to, built, builtDifferently }`) when a move worked the
+ * list out.
+ *
+ * @param {object} args
+ * @param {string} args.prototypeDir
+ * @param {string} args.journey
+ * @param {string} args.frontend
+ * @param {string} args.commit - The real frontend's commit the items were compared with
+ * @param {object[]} args.items
+ * @param {{ from: string, to: string, built: object[], builtDifferently: object[] }} [args.lastMove]
+ * @param {() => Date} [args.now]
+ * @returns {Promise<{ file: string }>} The list's path from the prototype's root
+ */
+export const writeNotBuiltYetList = async ({
+  prototypeDir,
+  journey,
+  frontend,
+  commit,
+  items,
+  lastMove,
+  now = () => new Date()
+}) => {
+  const list = {
+    journey,
+    frontend,
+    commit,
+    prototypeCommit: await shaOf(prototypeDir, 'HEAD'),
+    workedOutAt: now().toISOString(),
+    items,
+    ...(lastMove && { lastMove })
+  }
+  const file = notBuiltYetPathOf(journey)
+  mkdirSync(dirname(join(prototypeDir, file)), { recursive: true })
+  writeFileSync(join(prototypeDir, file), `${JSON.stringify(list, null, 2)}\n`)
+  return { file }
+}
+
+const lastMoveToKeep = ({ prototypeDir, journey, commit }) => {
+  const existing = readIfPresent(prototypeDir, notBuiltYetPathOf(journey))
+  const lastMove = existing ? JSON.parse(existing).lastMove : undefined
+  return lastMove?.to === commit ? lastMove : undefined
+}
+
+/**
  * Works out a journey's differences and writes them as its "Not built yet"
- * list beside its record.
+ * list beside its record. The list keeps the last move's Built and Built
+ * differently while the record still names the commit that move went to.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
  * @param {string} args.journey - A journey with a record
  * @param {(message: string, fields: object) => void} [args.log]
  * @param {() => Date} [args.now]
- * @returns {Promise<{ journey: string, commit: string, frontend: string, file: string, items: object[] }>}
+ * @returns {Promise<{ journey: string, commit: string, frontend: string, file: string, items: object[], lastMove?: object }>}
  * @throws {TimError} As `journeyDifferencesOf`
  */
 export const compareJourney = async ({
@@ -240,17 +294,22 @@ export const compareJourney = async ({
     journey,
     log
   })
-  const list = {
+  const frontend = record.source.frontend
+  const lastMove = lastMoveToKeep({ prototypeDir, journey, commit })
+  const { file } = await writeNotBuiltYetList({
+    prototypeDir,
     journey,
-    frontend: record.source.frontend,
+    frontend,
     commit,
-    prototypeCommit: await shaOf(prototypeDir, 'HEAD'),
-    workedOutAt: now().toISOString(),
-    items
-  }
-  const file = notBuiltYetPathOf(journey)
-  mkdirSync(dirname(join(prototypeDir, file)), { recursive: true })
-  writeFileSync(join(prototypeDir, file), `${JSON.stringify(list, null, 2)}\n`)
-  log('Wrote the not built yet list', { journey, commit, items: items.length })
-  return { journey, commit, frontend: list.frontend, file, items }
+    items,
+    lastMove,
+    now
+  })
+  log('Wrote the not built yet list', {
+    journey,
+    commit,
+    items: items.length,
+    keptLastMove: Boolean(lastMove)
+  })
+  return { journey, commit, frontend, file, items, lastMove }
 }

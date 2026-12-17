@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { makeSnapshotFixture } from '../../test-support/snapshot-fixture.js'
-import { compareJourney, journeyDifferencesOf } from './compare-journey.js'
+import {
+  compareJourney,
+  journeyDifferencesOf,
+  requirementsOf,
+  writeNotBuiltYetList
+} from './compare-journey.js'
 
 const JOURNEY_YAML = 'content/demo-set/journey.yaml'
 const ORIGIN_PAGE = 'content/demo-set/pages/origin.md'
@@ -133,5 +138,95 @@ describe('#compareJourney', () => {
       workedOutAt: '2026-12-16T12:00:00.000Z',
       items: []
     })
+  })
+})
+
+describe('#writeNotBuiltYetList', () => {
+  const written = ({ lastMove } = {}) =>
+    writeNotBuiltYetList({
+      prototypeDir: fixture.prototypeDir,
+      journey: fixture.journey,
+      frontend: 'plants',
+      commit: fixture.firstSha,
+      items: [],
+      lastMove,
+      now: () => new Date('2026-12-16T12:00:00Z')
+    })
+
+  test('writes the last move when given', async () => {
+    const lastMove = {
+      from: 'a'.repeat(40),
+      to: fixture.firstSha,
+      built: [],
+      builtDifferently: []
+    }
+
+    await written({ lastMove })
+
+    expect(fixture.notBuiltYetListOf().lastMove).toEqual(lastMove)
+  })
+
+  test('writes no last move when none is given', async () => {
+    await written()
+
+    expect(fixture.notBuiltYetListOf()).not.toHaveProperty('lastMove')
+  })
+})
+
+describe('#compareJourney the last move', () => {
+  const workOutAgain = () =>
+    compareJourney({ workspaceRoot: fixture.root, journey: fixture.journey })
+
+  const writeListWithLastMove = (to) =>
+    writeNotBuiltYetList({
+      prototypeDir: fixture.prototypeDir,
+      journey: fixture.journey,
+      frontend: 'plants',
+      commit: to,
+      items: [],
+      lastMove: {
+        from: 'a'.repeat(40),
+        to,
+        built: [],
+        builtDifferently: []
+      }
+    })
+
+  test('keeps the last move when the record names the commit that move went to', async () => {
+    await writeListWithLastMove(fixture.firstSha)
+
+    const answer = await workOutAgain()
+
+    expect(answer.lastMove.to).toBe(fixture.firstSha)
+    expect(fixture.notBuiltYetListOf().lastMove.to).toBe(fixture.firstSha)
+  })
+
+  test('drops the last move when the record names another commit', async () => {
+    await writeListWithLastMove('b'.repeat(40))
+
+    const answer = await workOutAgain()
+
+    expect(answer.lastMove).toBeUndefined()
+    expect(fixture.notBuiltYetListOf()).not.toHaveProperty('lastMove')
+  })
+})
+
+describe('#requirementsOf', () => {
+  const record = {
+    pages: {
+      origin: {
+        requirements: [{ id: 'REQ-1', title: 'Origin', extra: 'dropped' }]
+      }
+    }
+  }
+
+  test('gives the id and title of each requirement the record holds for the page', () => {
+    expect(requirementsOf(record, 'origin')).toEqual([
+      { id: 'REQ-1', title: 'Origin' }
+    ])
+  })
+
+  test('gives none for a page the record has no entry for', () => {
+    expect(requirementsOf(record, 'crossing')).toEqual([])
   })
 })

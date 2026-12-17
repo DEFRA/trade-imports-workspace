@@ -18,7 +18,15 @@ import {
   treeWithFolders,
   treeWithFoldersAsOnDisk
 } from '../../git/plumbing-commit.js'
+import {
+  builtDifferentlyOf,
+  builtItemsOf
+} from '../not-built-yet/after-move.js'
 import { baselineTextOf } from '../not-built-yet/baseline.js'
+import {
+  journeyDifferencesOf,
+  writeNotBuiltYetList
+} from '../not-built-yet/compare-journey.js'
 import { blobIdOf } from './blob-id.js'
 import { refuseMissingCaptureSettings } from './capture-of.js'
 import { copiedJourneyYamlOf } from './copy-journey.js'
@@ -29,6 +37,7 @@ import {
   moveOutcomesOf
 } from './move-outcomes.js'
 import {
+  notBuiltYetPathOf,
   readSnapshotRecord,
   recordPathOf,
   snapshotRecordText,
@@ -295,6 +304,12 @@ const planMove = async ({
   now
 }) => {
   try {
+    const { items: itemsBeforeMove } = await journeyDifferencesOf({
+      workspaceRoot,
+      journey,
+      prototypeDir,
+      log
+    })
     const theirs = await newSnapshotOf({
       workspaceRoot,
       prototypeDir,
@@ -332,28 +347,75 @@ const planMove = async ({
       toCommit: commit,
       frontend: set.frontend
     })
-    return { theirs, outcomes, head, theirsCommit }
+    return { theirs, outcomes, head, theirsCommit, itemsBeforeMove }
   } catch (error) {
     log('Move stopped before writing', { journey, to: commit, err: error })
     throw error
   }
 }
 
-const filesChangedBy = (outcomes, recordPath) => [
+const filesChangedBy = (outcomes, extraPaths) => [
   ...outcomes.writes,
   ...outcomes.deletes,
-  recordPath
+  ...extraPaths
 ]
 
-const writeAndCommitMove = async ({
+const writeListAfterMove = async ({
+  workspaceRoot,
   prototypeDir,
   journey,
   record,
   set,
   commit,
-  plan: { theirs, outcomes, head, theirsCommit },
-  log
+  plan: { theirs, outcomes, itemsBeforeMove },
+  log,
+  now
 }) => {
+  const { items } = await journeyDifferencesOf({
+    workspaceRoot,
+    journey,
+    prototypeDir,
+    log
+  })
+  const built = builtItemsOf({
+    oldItems: itemsBeforeMove,
+    newItems: items,
+    newRecord: theirs.record
+  })
+  const builtDifferently = builtDifferentlyOf({
+    clashes: outcomes.clashes,
+    oldRecord: record,
+    newRecord: theirs.record
+  })
+  const { file } = await writeNotBuiltYetList({
+    prototypeDir,
+    journey,
+    frontend: set.frontend,
+    commit,
+    items,
+    lastMove: {
+      from: record.source.commit,
+      to: commit,
+      built,
+      builtDifferently
+    },
+    now
+  })
+  return { file, items, built, builtDifferently }
+}
+
+const writeAndCommitMove = async ({
+  workspaceRoot,
+  prototypeDir,
+  journey,
+  record,
+  set,
+  commit,
+  plan,
+  log,
+  now
+}) => {
+  const { theirs, outcomes, head, theirsCommit } = plan
   try {
     writeFiles({
       prototypeDir,
@@ -361,7 +423,18 @@ const writeAndCommitMove = async ({
       deletes: outcomes.deletes
     })
     writeSnapshotRecord({ prototypeDir, journey, record: theirs.record })
-    return await commitMove({
+    const list = await writeListAfterMove({
+      workspaceRoot,
+      prototypeDir,
+      journey,
+      record,
+      set,
+      commit,
+      plan,
+      log,
+      now
+    })
+    const moveCommit = await commitMove({
       prototypeDir,
       journey,
       head,
@@ -370,6 +443,7 @@ const writeAndCommitMove = async ({
       toCommit: commit,
       frontend: set.frontend
     })
+    return { moveCommit, list }
   } catch (error) {
     log('Move stopped after it began writing', {
       journey,
@@ -395,7 +469,9 @@ const writeAndCommitMove = async ({
  * `journey.yaml` is the new snapshot's. The journey and its record are
  * written in one commit with two parents, the commit the prototype was on and
  * a commit holding the new snapshot, so git holds the new snapshot and
- * `git revert -m 1 HEAD` undoes the move.
+ * `git revert -m 1 HEAD` undoes the move. The move works the journey's Not
+ * built yet list out again in that commit: Built holds the items the new
+ * snapshot now has, and Built differently one entry for each clash.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -406,11 +482,11 @@ const writeAndCommitMove = async ({
  * @param {Function} [args.runFit] - The FIT-suite seam of the capture
  * @param {Function} [args.readTrace] - The trace-reading seam of the capture
  * @param {() => Date} [args.now]
- * @returns {Promise<{ journey: string, from: string, to: string, commit: string, pages: Record<string, number>, clashes: Array<{ pageId?: string, where: string, path: string[], kind: 'bothChanged' | 'gone' | 'designerRemoved', mine: any, engineering: any }>, joinedPages: Array<{ pageId: string, followedPageId: string | undefined }>, files: number }>}
+ * @returns {Promise<{ journey: string, from: string, to: string, commit: string, pages: Record<string, number>, clashes: Array<{ pageId?: string, where: string, path: string[], kind: 'bothChanged' | 'gone' | 'designerRemoved', mine: any, engineering: any }>, joinedPages: Array<{ pageId: string, followedPageId: string | undefined }>, list: { file: string, items: object[], built: object[], builtDifferently: object[] }, files: number }>}
  *   `clashes` lists each place the designer's version was kept, with both
  *   versions; `joinedPages` lists each page the designer added and the page it
- *   now follows
- * @throws {TimError} NOT_FOUND when the journey has no record or the commit cannot be found; USAGE when the prototype has staged changes, the journey has uncommitted changes, the prototype is not a git checkout or the journey is already at the commit; UNKNOWN when a step after the first write fails
+ *   now follows; `list` is the Not built yet list the move wrote
+ * @throws {TimError} NOT_FOUND when the journey has no record, the commit cannot be found or the commit the journey is recorded at is in neither the clone nor origin; USAGE when the prototype has staged changes, the journey has uncommitted changes, the prototype is not a git checkout or the journey is already at the commit; UNKNOWN when a step after the first write fails
  */
 export const moveJourney = async ({
   workspaceRoot,
@@ -443,14 +519,16 @@ export const moveJourney = async ({
     seams: { run, runFit, readTrace },
     now
   })
-  const moveCommit = await writeAndCommitMove({
+  const { moveCommit, list } = await writeAndCommitMove({
+    workspaceRoot,
     prototypeDir,
     journey,
     record,
     set,
     commit,
     plan,
-    log
+    log,
+    now
   })
   const pageCounts = countsOf(plan.outcomes.pages)
   const { clashes, joinedPages } = plan.outcomes
@@ -461,7 +539,10 @@ export const moveJourney = async ({
     commit: moveCommit,
     pages: pageCounts,
     clashes: clashes.length,
-    joinedPages: joinedPages.length
+    joinedPages: joinedPages.length,
+    items: list.items.length,
+    built: list.built.length,
+    builtDifferently: list.builtDifferently.length
   })
   return {
     journey,
@@ -471,6 +552,10 @@ export const moveJourney = async ({
     pages: pageCounts,
     clashes,
     joinedPages,
-    files: filesChangedBy(plan.outcomes, recordPathOf(journey)).length
+    list,
+    files: filesChangedBy(plan.outcomes, [
+      recordPathOf(journey),
+      notBuiltYetPathOf(journey)
+    ]).length
   }
 }

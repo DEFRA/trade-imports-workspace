@@ -2562,8 +2562,18 @@ pages. The move lists each added page and the page it now follows as
 `joinedPages`. This joins only where engineering changed `journey.yaml` too.
 When it did not, your `journey.yaml` is kept byte for byte.
 
-The move does not rewrite the Not built yet list. It still names the old
-commit until `tim prototype not-built-yet` runs.
+The move works the Not built yet list out again, in the same commit. An item
+the new snapshot now has is Built: it leaves Not built yet and is listed under
+Built, when the new snapshot still has its page. An item for a removed page is
+Built once the new snapshot has removed that page too. An option on a field the
+new snapshot now lists as new is not Built. Each clash is listed under Built
+differently, with its page, its place, its kind and the requirement ids of its
+page. A clash stays on Not built yet too, because the real service does not
+have your words there. `--json` gives the list as `list`, with `file`, `items`,
+`built` and `builtDifferently`. The move needs the commit the journey is
+recorded at, in the clone or on origin, and refuses before it writes anything
+when neither has it. A copy moves on its own: moving a copy, or the journey it
+was copied from, leaves the other as it was.
 
 ### `tim prototype take-theirs` — engineering's version of one clash
 
@@ -2605,8 +2615,12 @@ frontend's copy at the recorded commit (fetched with git). The list holds:
 - every page or field removed, with a removed field marked for a person to check
 - every view whose words changed
 
-Each item carries the requirement ids of its real page. A copy of a journey has
-its own list against the same commit. The prototype's tools page for a journey
+Each item carries the requirement ids of its real page. After a move the file
+also holds `lastMove`: the commits the move went from and to, its Built items
+and its Built differently entries. Running this command again keeps `lastMove`
+while the record still names the commit that move went to, and drops it
+otherwise. A copy of a journey has its own list against the same commit, and
+its own moves. The prototype's tools page for a journey
 shows the list and runs this command. `tim prototype handoff` carries the
 differences and requirement ids of a recorded journey into each page's state in real-pages.json and the prototype's handoff state.
 

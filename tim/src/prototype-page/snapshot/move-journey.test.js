@@ -17,8 +17,12 @@ import {
   engineeringRemovesCrossingFromFlow,
   engineeringRetitlesCrossing,
   makeSnapshotFixture,
-  retitleChange
+  designerRetitlesOriginToSharedHeading,
+  retitleChange,
+  retitlesOriginToSharedHeading,
+  SHARED_ORIGIN_HEADING
 } from '../../test-support/snapshot-fixture.js'
+import { compareJourney } from '../not-built-yet/compare-journey.js'
 import { journeyYamlPathOf, pageFilePathOf } from './move-outcomes.js'
 import { blobIdOf } from './blob-id.js'
 import { copyJourney } from './copy-journey.js'
@@ -72,9 +76,23 @@ const moveOnto = (...engineeringChanges) =>
     moveTo: (commit) => move({ to: commit })
   })
 
-const journeyFiles = () =>
+const linesLoggedByClashingMove = async () => {
+  const lines = []
+  await fixture.commitDesignerChanges([designerRetitlesCrossing])
+  const commit = await fixture.commitToMain({
+    changes: [engineeringRetitlesCrossing],
+    message: 'engineering changes'
+  })
+  await move({
+    to: commit,
+    log: (message, fields) => lines.push({ message, fields })
+  })
+  return lines
+}
+
+const journeyFiles = (journey = fixture.journey) =>
   Object.fromEntries(
-    journeyFoldersOf(fixture.journey)
+    journeyFoldersOf(journey)
       .filter((folder) => existsSync(join(fixture.prototypeDir, folder)))
       .flatMap((folder) =>
         readdirSync(join(fixture.prototypeDir, folder), {
@@ -369,17 +387,7 @@ describe('#moveJourney', () => {
   })
 
   test('logs each clash once with its journey, page, place and kind, and the summary with counts, and no value of either side', async () => {
-    const lines = []
-    await fixture.commitDesignerChanges([designerRetitlesCrossing])
-    const commit = await fixture.commitToMain({
-      changes: [engineeringRetitlesCrossing],
-      message: 'engineering changes'
-    })
-
-    await move({
-      to: commit,
-      log: (message, fields) => lines.push({ message, fields })
-    })
+    const lines = await linesLoggedByClashingMove()
 
     expect(
       lines.filter(
@@ -576,5 +584,233 @@ describe('#moveJourney refusals', () => {
       code: 'USAGE',
       message: expect.stringContaining('is not a git checkout')
     })
+  })
+})
+
+describe('#moveJourney Not built yet list', () => {
+  const originRequirements = () => recordOf().pages.origin.requirements
+
+  const moveOntoSharedOriginHeading = () =>
+    fixture.moveAfterChanges({
+      designerChanges: [designerRetitlesOriginToSharedHeading],
+      engineeringChanges: [retitlesOriginToSharedHeading],
+      moveTo: (commit) => move({ to: commit })
+    })
+
+  test('lists a change engineering made the same way as Built, takes it off Not built yet and commits the list with the move', async () => {
+    const { commit } = await moveOntoSharedOriginHeading()
+
+    const list = fixture.notBuiltYetListOf()
+    expect(list.commit).toBe(commit)
+    expect(list.items).toEqual([])
+    expect(list.lastMove.built).toEqual([
+      {
+        kind: 'changed-string',
+        page: 'origin',
+        where: 'heading',
+        copyKey: 'title',
+        from: 'Where did the consignment come from?',
+        to: SHARED_ORIGIN_HEADING,
+        requirements: originRequirements()
+      }
+    ])
+    expect(list.lastMove.builtDifferently).toEqual([])
+    expect(await fixture.prototypeGit('status', '--porcelain')).toBe('')
+  })
+
+  test('lists a clash as Built differently and keeps the designer words on Not built yet', async () => {
+    await fixture.commitDesignerChanges([designerRetitlesCrossing])
+
+    const { moved } = await moveOnto(engineeringRetitlesCrossing)
+
+    const list = fixture.notBuiltYetListOf()
+    expect(moved.list.builtDifferently).toEqual(list.lastMove.builtDifferently)
+    expect(list.lastMove.built).toEqual([])
+    expect(list.lastMove.builtDifferently).toEqual([
+      {
+        page: 'crossing',
+        where: 'heading',
+        kind: 'bothChanged',
+        requirements: recordOf().pages.crossing.requirements
+      }
+    ])
+    expect(list.items).toEqual([
+      expect.objectContaining({
+        kind: 'changed-string',
+        page: 'crossing',
+        where: 'heading',
+        from: ENGINEERING_CROSSING_HEADING,
+        to: DESIGNER_CROSSING_HEADING
+      })
+    ])
+  })
+
+  test('puts every file of the journey back, the list included, when git reverts the move', async () => {
+    await fixture.commitDesignerChanges([designerRetitlesCrossing])
+    await compareJourney({
+      workspaceRoot: fixture.root,
+      journey: fixture.journey
+    })
+    await fixture.commitPrototype()
+    const original = journeyFiles()
+
+    await moveOnto(engineeringRetitlesCrossing)
+    await fixture.prototypeGit(
+      '-c',
+      'user.name=tim-test',
+      '-c',
+      'user.email=tim-test@example.invalid',
+      'revert',
+      '-m',
+      '1',
+      'HEAD',
+      '--no-edit'
+    )
+
+    expect(journeyFiles()).toEqual(original)
+  })
+
+  test("moves a copy on its own, writes the copy's list at the new commit with its own Built item, and leaves the original as it was", async () => {
+    await copyJourney({
+      workspaceRoot: fixture.root,
+      journey: fixture.journey,
+      name: 'demo-trial'
+    })
+    await designerEdits(
+      pageFilePathOf({ journey: 'demo-trial', pageId: 'origin' }),
+      (text) =>
+        text.replace(
+          '# Where did the consignment come from?',
+          `# ${SHARED_ORIGIN_HEADING}`
+        )
+    )
+    await compareJourney({ workspaceRoot: fixture.root, journey: 'demo-trial' })
+    await fixture.commitPrototype()
+    const copyRecordBefore = recordOf('demo-trial')
+    const originalBefore = journeyFiles()
+    const commit = await fixture.commitToMain({
+      changes: [retitlesOriginToSharedHeading],
+      message: 'engineering changes'
+    })
+
+    await move({ journey: 'demo-trial', to: commit })
+
+    expect(recordOf('demo-trial').source.commit).toBe(commit)
+    expect(read('content/demo-trial/pages/origin.md')).toContain(
+      `# ${SHARED_ORIGIN_HEADING}`
+    )
+    const copyList = fixture.notBuiltYetListOf('demo-trial')
+    expect(copyList).toMatchObject({
+      journey: 'demo-trial',
+      commit,
+      lastMove: { from: fixture.firstSha, to: commit }
+    })
+    expect(copyList.lastMove.built).toEqual([
+      {
+        kind: 'changed-string',
+        page: 'origin',
+        where: 'heading',
+        copyKey: 'title',
+        from: 'Where did the consignment come from?',
+        to: SHARED_ORIGIN_HEADING,
+        requirements: copyRecordBefore.pages.origin.requirements
+      }
+    ])
+    expect(journeyFiles()).toEqual(originalBefore)
+    expect(recordOf().source.commit).toBe(fixture.firstSha)
+  })
+
+  test('moves the original without changing a copy that was moved on its own', async () => {
+    await copyJourney({
+      workspaceRoot: fixture.root,
+      journey: fixture.journey,
+      name: 'demo-trial'
+    })
+    await fixture.commitPrototype()
+    const commit = await fixture.commitToMain({
+      changes: [retitlesOriginToSharedHeading],
+      message: 'engineering changes'
+    })
+    await move({ journey: 'demo-trial', to: commit })
+    const copyBefore = journeyFiles('demo-trial')
+
+    await move({ to: commit })
+
+    expect(journeyFiles('demo-trial')).toEqual(copyBefore)
+  })
+
+  test('lists a page engineering removed and the designer changed as Not built yet and Built differently, with none of its old items Built', async () => {
+    await designerEdits(
+      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
+      (text) => text.replace('By road', 'By lorry')
+    )
+    const crossingRequirements = recordOf().pages.crossing.requirements
+
+    await moveOnto(engineeringRemovesCrossingFromFlow)
+
+    const list = fixture.notBuiltYetListOf()
+    expect(list.lastMove.built).toEqual([])
+    expect(list.lastMove.builtDifferently).toEqual([
+      {
+        page: 'crossing',
+        where: 'page',
+        kind: 'gone',
+        requirements: crossingRequirements
+      }
+    ])
+    expect(
+      list.items
+        .filter(({ kind }) => kind === 'new-page')
+        .map(({ page }) => page)
+    ).toEqual(['crossing'])
+  })
+
+  test('refuses a move when the commit the journey is recorded at is in neither the clone nor origin, and writes nothing', async () => {
+    await designerEdits(`snapshots/${fixture.journey}/snapshot.json`, (text) =>
+      text.replace(recordOf().source.commit, 'e'.repeat(40))
+    )
+    const commit = await fixture.commitToMain({
+      changes: [retitlesOriginToSharedHeading],
+      message: 'engineering changes'
+    })
+    const head = await fixture.prototypeGit('rev-parse', 'HEAD')
+
+    await expect(move({ to: commit })).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: expect.stringContaining('e'.repeat(40))
+    })
+
+    expect(await fixture.prototypeGit('rev-parse', 'HEAD')).toBe(head)
+    expect(await fixture.prototypeGit('status', '--porcelain')).toBe('')
+  })
+
+  test('logs the counts of items, Built and Built differently in the Moved journey line, and no words of the list', async () => {
+    const lines = await linesLoggedByClashingMove()
+
+    expect(
+      lines.find(({ message }) => message === 'Moved journey').fields
+    ).toEqual({
+      journey: fixture.journey,
+      from: fixture.firstSha,
+      to: recordOf().source.commit,
+      commit: await fixture.prototypeGit('rev-parse', 'HEAD'),
+      pages: {
+        unchanged: 5,
+        takenNew: 0,
+        keptDesigner: 0,
+        merged: 1,
+        added: 0,
+        removed: 0
+      },
+      clashes: 1,
+      joinedPages: 0,
+      items: 1,
+      built: 0,
+      builtDifferently: 1
+    })
+    const logged = JSON.stringify(lines)
+    expect(logged).not.toContain(DESIGNER_CROSSING_HEADING)
+    expect(logged).not.toContain(ENGINEERING_CROSSING_HEADING)
+    expect(logged).not.toContain('How did the consignment cross the border?')
   })
 })

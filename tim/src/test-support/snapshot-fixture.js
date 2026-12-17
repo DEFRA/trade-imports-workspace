@@ -142,6 +142,22 @@ export const engineeringRetitlesCrossing = retitleChange(
   ENGINEERING_CROSSING_HEADING
 )
 
+export const SHARED_ORIGIN_HEADING = 'Where was the consignment sent from?'
+
+export const retitlesOriginToSharedHeading = retitleChange(
+  'origin',
+  SHARED_ORIGIN_HEADING
+)
+
+export const designerRetitlesOriginToSharedHeading = {
+  path: `content/${FIXTURE_SET}/pages/origin.md`,
+  transform: (text) =>
+    text.replace(
+      '# Where did the consignment come from?',
+      `# ${SHARED_ORIGIN_HEADING}`
+    )
+}
+
 const FRONTEND_NAME = 'fixture-frontend'
 
 const SUITE_RUNNER = `import { cpSync } from 'node:fs'
@@ -420,6 +436,13 @@ export const makeSnapshotFixture = async ({
       return moveAfterChanges(options)
     },
     moveAfterChanges,
+    notBuiltYetListOf: (journey = FIXTURE_SET) =>
+      JSON.parse(
+        readFileSync(
+          join(prototypeDir, 'snapshots', journey, 'not-built-yet.json'),
+          'utf8'
+        )
+      ),
     prototypeGit: async (...args) => (await git(prototypeDir, ...args)).stdout,
     prototypeTextAt: async (ref, path) =>
       (

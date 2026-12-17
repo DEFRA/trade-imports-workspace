@@ -51,6 +51,19 @@ describe('tim prototype move --help', () => {
     expect(description).toContain('not a git checkout')
     expect(description).toContain('a set with no capture settings')
     expect(description).toContain('a commit it cannot find')
+    expect(description).toContain(
+      'a recorded commit that neither the clone nor origin has'
+    )
+  })
+
+  test('says it works the Not built yet list out again with Built and Built differently', async () => {
+    const { stdout } = await fixture.runTim(['move', '--help'], {
+      json: false
+    })
+
+    expect(stdout.replace(/\s+/g, ' ')).toContain(
+      'Works the Not built yet list out again: an item the new snapshot now has is Built and leaves Not built yet, and each clash is listed as Built differently.'
+    )
   })
 
   test('says it lists clashes with keep mine and take theirs and joins added pages', async () => {
@@ -80,11 +93,17 @@ describe('tim prototype move', () => {
       pages: expect.objectContaining({ takenNew: 1, merged: 0 }),
       clashes: [],
       joinedPages: [],
+      list: {
+        file: `snapshots/${fixture.journey}/not-built-yet.json`,
+        items: [],
+        built: [],
+        builtDifferently: []
+      },
       files: expect.any(Number)
     })
   })
 
-  test('says in plain text what moved, that there are no clashes, how to undo it and that Not built yet is stale', async () => {
+  test('says in plain text what moved, that there are no clashes, how to undo it and the counts of the Not built yet list', async () => {
     const { commit, run } = await takeAndMoveOnto({ json: false })
 
     const head = (await fixture.prototypeGit('rev-parse', 'HEAD')).trim()
@@ -97,7 +116,7 @@ describe('tim prototype move', () => {
       'To undo it, run git revert -m 1 HEAD in the design prototype.'
     )
     expect(run.stdout).toContain(
-      'The Not built yet list still names the old commit. Run tim prototype not-built-yet to work it out again.'
+      `Not built yet: 0 not built yet, 0 built, 0 built differently. Written to snapshots/${fixture.journey}/not-built-yet.json.`
     )
   })
 

@@ -3,7 +3,12 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { FIXTURE_SET } from '../../test-support/export-fixtures.js'
 import { itemLineOf } from './not-built-yet.js'
-import { useSnapshotFixture } from '../../test-support/snapshot-fixture.js'
+import {
+  designerRetitlesOriginToSharedHeading,
+  retitleChange,
+  retitlesOriginToSharedHeading,
+  useSnapshotFixture
+} from '../../test-support/snapshot-fixture.js'
 
 const fixture = useSnapshotFixture()
 
@@ -15,17 +20,6 @@ const recordOf = () =>
   JSON.parse(
     readFileSync(
       join(fixture.prototypeDir, `snapshots/${fixture.journey}/snapshot.json`),
-      'utf8'
-    )
-  )
-
-const listOf = () =>
-  JSON.parse(
-    readFileSync(
-      join(
-        fixture.prototypeDir,
-        `snapshots/${fixture.journey}/not-built-yet.json`
-      ),
       'utf8'
     )
   )
@@ -58,7 +52,7 @@ describe('tim prototype not-built-yet', () => {
     const items = await itemsAfter()
 
     expect(items).toEqual([])
-    expect(listOf()).toMatchObject({
+    expect(fixture.notBuiltYetListOf()).toMatchObject({
       journey: fixture.journey,
       commit: fixture.firstSha,
       items: []
@@ -265,6 +259,44 @@ describe('a copy of a journey', () => {
       resultOf(copyRun).result.items.map(({ kind, page }) => ({ kind, page }))
     ).toEqual([{ kind: 'changed-string', page: 'origin' }])
     expect(resultOf(originalRun).result.items).toEqual([])
+  })
+})
+
+describe('tim prototype not-built-yet after a move', () => {
+  const takeAndMoveOntoSharedOriginHeading = () =>
+    fixture.takeCommitAndMove({
+      designerChanges: [designerRetitlesOriginToSharedHeading],
+      engineeringChanges: [retitlesOriginToSharedHeading]
+    })
+  const moveAfterEngineeringRetitlesCrossing = () =>
+    fixture.moveAfterChanges({
+      engineeringChanges: [retitleChange('crossing', 'A later heading')]
+    })
+
+  test('keeps the last move and says how many items it found built and built differently', async () => {
+    const { commit } = await takeAndMoveOntoSharedOriginHeading()
+    const movedList = fixture.notBuiltYetListOf()
+
+    const run = await fixture.runTim(['not-built-yet', fixture.journey], {
+      json: false
+    })
+
+    expect(fixture.notBuiltYetListOf().lastMove).toEqual(movedList.lastMove)
+    expect(movedList.lastMove.to).toBe(commit)
+    expect(run.stdout).toContain(
+      `The last move, ${fixture.firstSha.slice(0, 7)} to ${commit.slice(0, 7)}, found 1 built and 0 built differently.`
+    )
+  })
+
+  test("keeps the later move's section, with nothing built, when the list is made again after a second move", async () => {
+    await takeAndMoveOntoSharedOriginHeading()
+    const { commit } = await moveAfterEngineeringRetitlesCrossing()
+
+    await fixture.runTim(['not-built-yet', fixture.journey])
+
+    const { lastMove } = fixture.notBuiltYetListOf()
+    expect(lastMove.to).toBe(commit)
+    expect(lastMove.built).toEqual([])
   })
 })
 

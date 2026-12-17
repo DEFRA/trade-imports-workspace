@@ -164,7 +164,7 @@ tim prototype setup               # onboard a designer session: CLAUDE.local.md 
 tim prototype handoff <workarea> --tag <tag> --app <name> --commit <sha>  # assemble a walked handoff and a capture into a workarea's sources.json
 tim prototype words <journey> [--workarea <workarea>]  # list the strings changed on a snapshot journey against the real copy at its recorded commit, by copy file and key, and write them as a copy patch with Welsh marked [Welsh needed]
 tim prototype copy <journey> <name>  # copy a snapshot journey to its own address with a record naming the same source commit
-tim prototype move <journey> [--to <commit>]  # move a snapshot journey onto a newer commit of its real frontend, keeping the designer's words, in one commit git can undo, listing each clash and joining the designer's added pages
+tim prototype move <journey> [--to <commit>]  # move a snapshot journey onto a newer commit of its real frontend, keeping the designer's words, in one commit git can undo, listing each clash, joining the designer's added pages and working the Not built yet list out again
 tim prototype take-theirs <journey> <place...> [--page <page>]  # take engineering's version of one place a move listed as a clash, committing nothing
 tim prototype not-built-yet <journey>  # write the journey's list of what the real service does not have yet, each item with its requirement ids
 ```

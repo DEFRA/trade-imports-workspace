@@ -67,9 +67,10 @@ describe('#copyJourney', () => {
 
     const copied = await copy('demo-trial')
 
-    expect(
-      JSON.parse(readPrototypeFile('snapshots/demo-trial/not-built-yet.json'))
-    ).toEqual({ ...list, journey: 'demo-trial' })
+    expect(fixture.notBuiltYetListOf('demo-trial')).toEqual({
+      ...list,
+      journey: 'demo-trial'
+    })
     expect(copied.files).toContain('snapshots/demo-trial/not-built-yet.json')
   })
 

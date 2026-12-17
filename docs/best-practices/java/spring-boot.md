@@ -819,7 +819,6 @@ public class BackendHealthIndicator implements HealthIndicator {
 public class NotificationService {
 
     public NotificationDto save(NotificationRequest request, HttpHeaders headers) {
-        // Fixed message, the context in the fields docs/best-practices/logging.md maps
         LogFields.withReference(log.atInfo(), request.referenceNumber())
                 .log("Saving notification");
 
@@ -835,13 +834,16 @@ public class NotificationService {
             return result;
         } catch (Exception ex) {
             LogFields.withReference(log.atError(), request.referenceNumber())
-                    .setCause(ex)
+                    .addKeyValue(LogFields.ERROR_TYPE, ex.getClass().getName())
+                    .addKeyValue(LogFields.ERROR_MESSAGE, ex.getMessage())
                     .log("Failed to save notification");
             throw ex;
         }
     }
 }
 ```
+
+The handler that catches the rethrown exception logs it in full.
 
 Log levels:
 - `TRACE` — very fine-grained, never in production

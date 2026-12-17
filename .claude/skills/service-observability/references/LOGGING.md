@@ -144,17 +144,46 @@ Two pieces, the first in address-book and the second in animals-backend:
    line.log("failure".equals(outcome) ? "External call failed" : "External call succeeded");
    ```
 
-2. **Copy animals-backend's `EcsEventEncoder`** into the service's `logging` package and name it
-   as the CONSOLE appender's encoder in `logback-spring.xml`, in place of
-   `co.elastic.logging.logback.EcsEncoder`. It extends the ECS encoder
-   and overrides its `addCustomFields` hook to write the line's `event.*`,
-   `tenant.*`, `user.*`, `http.*`, `url.*` and `trace.*` key-value pairs and
-   MDC keys as nested objects, with a `Number` written as a JSON number. Its
+2. **Give the service an `EcsEventEncoder`.** All six Java backends
+   already have one in their `logging` package. Each names it as the
+   CONSOLE appender's encoder in `logback-console-appender.xml`, in place
+   of `co.elastic.logging.logback.EcsEncoder`. Its `logback-spring.xml`
+   includes that file, and so does the `logback-integration-test.xml` its
+   integration tests run with.
+
+   A service without one copies these from animals-backend, with the
+   package names changed to its own:
+
+   - `EcsEventEncoder`, into its `logging` package
+   - `src/main/resources/logback-common.xml` and
+     `logback-console-appender.xml`, with `logback-spring.xml` including
+     both. Keep the service's own health-check filter on the CONSOLE
+     appender.
+   - `src/test/resources/logback-integration-test.xml` and the
+     `logback-ecs-file-appender.xml` it includes
+   - the `logging.config: classpath:logback-integration-test.xml` line in
+     `src/test/resources/application-integration-test.yml`
+
+   The encoder extends the ECS encoder and overrides its `addCustomFields`
+   hook. It nests `event.*`, `tenant.*`, `user.*`, `http.*`, `url.*` and
+   `trace.*` key-value pairs and MDC keys, `log.logger`,
+   `process.thread.name`, `error.code` and the service name as
+   `event.dataset`. It writes a `Number` as a JSON number. `log.level`,
+   `error.type`, `error.message` and `error.stack_trace` stay flat. Its
    class Javadoc states the full contract: what it nests, what stays flat,
    and the fields it leaves off a line with only a status-manager warning
    ([`logging.md`](../../../../docs/best-practices/logging.md) → "What the
    Java check cannot see"). Every field it writes must be one CDP keeps:
    [`logging.md`](../../../../docs/best-practices/logging.md) lists them.
+
+   Animals-backend, address-book, dynamics-gateway, ins-backend and
+   plants-backend set `http.response.status_code` through
+   `RequestTracingFilter`, on the line that logs the finished request.
+   Reference-data's `RequestTracingFilter` does not set it. Reference-data
+   writes the status only on its external-call failure line, in
+   `ExternalCallRecorder`, as a key-value pair under the fixed message
+   "External call failed". `[UNPROVEN]` until the field is seen in dev
+   OpenSearch.
 
 ### What was learned on reference-data
 
@@ -183,19 +212,6 @@ Two pieces, the first in address-book and the second in animals-backend:
   line reaches OpenSearch with `event.outcome:failure` and no reason.
   `[UNPROVEN]` Check a failure line in dev OpenSearch before relying on
   the reason.
-- **Each Java service's `EcsEventEncoder` nests ECS fields.** It
-  nests `event.*`, `tenant.*`, `user.*`, `http.*`, `url.*`, `trace.*`,
-  `log.logger`, `process.thread.name`, `error.code` and the service name
-  as `event.dataset`. It writes
-  `http.response.status_code` as a JSON number. Animals-backend,
-  address-book, dynamics-gateway, ins-backend and plants-backend set it
-  through `RequestTracingFilter`, on the line that logs the finished
-  request. Reference-data's `RequestTracingFilter` does not set it.
-  Reference-data writes the status only on its external-call failure
-  line, in `ExternalCallRecorder`, as a key-value pair under the fixed
-  message "External call failed". `log.level` and `error.type`,
-  `error.message` and `error.stack_trace` stay flat. `[UNPROVEN]`
-  until the field is seen in dev OpenSearch.
 
 ### Tests
 
@@ -206,8 +222,9 @@ Two pieces, the first in address-book and the second in animals-backend:
 | Unit test with a capturing log appender, a failed call (address-book's `ExternalCallRecorderTest`)                                                                                                           | One WARN line per call, with `event.outcome` `failure`, `error.type` and `error.message` from the cause, and no throwable                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Integration test (address-book's `ExternalCallRecorderIT`) capturing stdout with `testsupport/CapturedConsole` around a real request or command, then parsing the console line with the given `event.action` | A successful insert, sent with `x-cdp-request-id`, writes a line with `trace.id` and the nested `event` object with an integral duration. A failed find writes a line with `event.outcome` `failure`, `error.type` and `error.message`, and no `error.stack_trace`                                                                                                                                                                                                                                                                                       |
 
-The integration test is the one that fails if `logback-spring.xml` is
-left on the plain ECS encoder. The unit tests alone would still pass.
+The integration test is the one that fails if
+`logback-console-appender.xml` is left on the plain ECS encoder. The
+unit tests alone would still pass.
 
 `CapturedLogs` in address-book's `testsupport` is the helper to copy,
 or extend the service's own log-capturing helper the same way. Its

@@ -19,36 +19,34 @@ services:
     image: defradigital/trade-imports-defra-id-stub:${TRADE_IMPORTS_DEFRA_ID_STUB:-latest}
     ports:
       - '3007:3007'
-  customer-identity-performance-stub:
+  trade-imports-idm-stub:
     profiles: [idm]
-    # No published image yet, so it is built from source. Keep the commit equal
-    # to IDM_STUB_COMMIT in trade-imports-ins-frontend; a tim stack test fails
-    # when they differ.
-    build:
-      context: https://github.com/DEFRA/customer-identity-performance-stub.git#bd74cc0dc333f4c5806fcd05dedd41a59fe488a3
-      target: production
+    image: defradigital/trade-imports-idm-stub:${TRADE_IMPORTS_IDM_STUB:-latest}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      mongodb:
+      redis:
         condition: service_healthy
-        required: false
     environment:
       - PORT=3200
       - PUBLIC_URL=http://localhost:3200
       - ADMIN_API_KEY=stack-idm-admin-key
-      - MONGO_URL=mongodb://host.docker.internal:27017/?directConnection=true
-      # Read once at start-up and insert-only: an account already in Mongo is not updated.
+      - REDIS_HOST=host.docker.internal
+      # One Redis, not a cluster, and no TLS, whatever NODE_ENV the image sets.
+      - USE_SINGLE_INSTANCE_CACHE=true
+      - REDIS_TLS=false
+      # trade-imports-auth signs users in as the first client, through the routing
+      # proxy's callback; trade-imports-ins-frontend's IDM contract tests as the second.
+      - 'OIDC_CLIENTS=[{"client_id":"trade-imports-auth","client_secret":"stack-auth-client-secret","redirect_uris":["http://localhost:3004/auth/next/callback"]},{"client_id":"ins-frontend-contract","client_secret":"ins-frontend-contract-secret","redirect_uris":["http://localhost:3002/auth/callback"]}]'
+      # Read once at start-up and insert-only: an account already in Redis is not updated.
       - SEED_FILE_PATH=/seed/accounts.json
     volumes:
       - ./idm/accounts.json:/seed/accounts.json:ro
-    # Replaces the image's own healthcheck, whose node one-liner keeps its
-    # connection open and never exits, so it always times out.
     healthcheck:
       interval: 5s
       retries: 10
       start_period: 10s
-      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3200/health/ready']
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3200/health']
       timeout: 5s
     ports:
       - '3200:3200'

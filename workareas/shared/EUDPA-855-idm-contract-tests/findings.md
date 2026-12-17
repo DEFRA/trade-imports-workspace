@@ -7,12 +7,12 @@ the behaviour table on the Confluence page
 
 ## State of the suite
 
-- On branch `feat/EUDPA-855-idm-contract-tests` in `trade-imports-ins-frontend`, draft pull request [#118](https://github.com/DEFRA/trade-imports-ins-frontend/pull/118).
-- `npm run test:contract` runs it; `IDM_UNDER_TEST` chooses `stub` (the default) or `cpdev`. [`contract/README.md`](https://github.com/DEFRA/trade-imports-ins-frontend/blob/feat/EUDPA-855-idm-contract-tests/contract/README.md) explains how to run it in both modes, including starting the stub.
+- In `trade-imports-ins-frontend` on `main`, merged in [#118](https://github.com/DEFRA/trade-imports-ins-frontend/pull/118).
+- `npm run test:contract` runs it; `IDM_UNDER_TEST` chooses `stub` (the default) or `cpdev`. [`contract/README.md`](https://github.com/DEFRA/trade-imports-ins-frontend/blob/main/contract/README.md) explains how to run it in both modes, including starting the stub.
 - Each IDM has an employee (an `Employee` relationship with an organisation) and a citizen, both holding the `Notifier` role. Agents are not yet covered. The stub's are written through its Admin API; cpdev's are Government Gateway test accounts with no second factor.
 - Nineteen tests: sign-in and token exchange; the access token being a JWT; each user's relationship, roles and identity claims; for an employee and a citizen with several roles, exactly their roles for the service; and for an employee of two organisations, what signing in returns with and without a `relationshipId`. Against the stub, 18 pass and the access token test is an expected fail, a known difference ([questions.md](questions.md) Q5). Against cpdev, the 8 for the plain employee and citizen passed before the access token test was added; the other 10 are skipped there until cpdev has users with several roles and with two organisations ([questions.md](questions.md) Q4).
 - The suite sends PKCE (S256) to both IDMs, because the stub requires it. Real IDM accepts it, and also works without it (the probe sent none), though its discovery document does not advertise it.
-- The stub is not yet in the workspace stack, so running it is a manual set-up.
+- The stub runs in the workspace stack under `--profile idm`, at the commit `docker/stack/stubs.compose.yml` pins, and the contract tests run against it locally and in CI (EUDPA-879).
 
 ## Real IDM in cpdev
 

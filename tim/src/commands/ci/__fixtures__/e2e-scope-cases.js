@@ -23,6 +23,11 @@ export const scopeConfigs = {
     'trade-imports-null-suites': { suites: null, tags: ['@smoke'] }
   },
   noDefault: { 'trade-imports-ins-backend': { suites: ['tests/ins/'] } },
+  idmEntries: {
+    default: { suites: ['all'] },
+    'trade-imports-ins-frontend': { suites: ['tests/ins/'], idm: true },
+    'trade-imports-not-a-flag': { suites: ['tests/ins/'], idm: 'yes' }
+  },
   missing: null
 }
 

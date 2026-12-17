@@ -340,6 +340,48 @@ describe('tim docker up', () => {
     })
   })
 
+  test.each([
+    [
+      'build the auth service alone',
+      ['--with', 'idm', '--with', 'auth'],
+      [['trade-imports-auth']]
+    ],
+    ['build nothing', ['--with', 'idm'], []],
+    ['build nothing', [], []]
+  ])(
+    'Should %s, then bring the stack up without --build, when started with %j',
+    async (_outcome, profileArgs, builtServices) => {
+      const run = await recordTimStackRun(['up', ...profileArgs])
+      const builds = run.sequence.filter(({ args }) => args.includes('build'))
+      const ups = run.sequence.filter(isComposeCall('up', '--wait'))
+
+      expect({
+        exitCode: run.exitCode,
+        builtServices: builds.map(({ args }) =>
+          args.slice(args.indexOf('build') + 1)
+        ),
+        reachedUp: ups.length > 0,
+        anUpBuilds: ups.some(({ args }) => args.includes('--build'))
+      }).toEqual({
+        exitCode: 0,
+        builtServices,
+        reachedUp: true,
+        anUpBuilds: false
+      })
+    }
+  )
+
+  test('Should bring up redis once beside the IDM stub when started with --with idm', async () => {
+    const run = await recordTimStackRun(['up', '--with', 'idm'])
+    const upServices = servicesOf(run.sequence.at(-1).args)
+
+    expect({
+      exitCode: run.exitCode,
+      redisCount: upServices.filter((service) => service === 'redis').length,
+      startsIdmStub: upServices.includes('trade-imports-idm-stub')
+    }).toEqual({ exitCode: 0, redisCount: 1, startsIdmStub: true })
+  })
+
   test('Should keep the profiles named with --profile on a domain run', async () => {
     const named = [
       'database',

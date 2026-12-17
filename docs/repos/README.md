@@ -22,11 +22,13 @@ and its stack — lives in the root [`CLAUDE.md`](../../CLAUDE.md).
 | `trade-imports-stub` | [trade-imports-stub.md](trade-imports-stub.md) |
 | `trade-imports-reference-data` | [trade-imports-reference-data.md](trade-imports-reference-data.md) |
 | `trade-imports-defra-id-stub` | [trade-imports-defra-id-stub.md](trade-imports-defra-id-stub.md) |
+| `trade-imports-idm-stub` | [trade-imports-idm-stub.md](trade-imports-idm-stub.md) |
 | `trade-imports-dynamics-gateway` | [trade-imports-dynamics-gateway.md](trade-imports-dynamics-gateway.md) |
 | `trade-imports-address-book` | [trade-imports-address-book.md](trade-imports-address-book.md) |
 | `trade-imports-ins-frontend` | [trade-imports-ins-frontend.md](trade-imports-ins-frontend.md) |
 | `trade-imports-routing-proxy` | [trade-imports-routing-proxy.md](trade-imports-routing-proxy.md) |
 | `trade-imports-ins-backend` | [trade-imports-ins-backend.md](trade-imports-ins-backend.md) |
+| `trade-imports-auth` | [trade-imports-auth.md](trade-imports-auth.md) |
 | `trade-imports-plants-frontend` | [trade-imports-plants-frontend.md](trade-imports-plants-frontend.md) |
 | `trade-imports-plants-prototype` | [trade-imports-plants-prototype.md](trade-imports-plants-prototype.md) |
 | `trade-imports-prototype` | [trade-imports-prototype.md](trade-imports-prototype.md) |

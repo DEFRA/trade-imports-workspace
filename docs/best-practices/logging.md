@@ -24,7 +24,7 @@ the flat key.
 | The notification or journey the line is about | `event.reference` | the bare reference, a string of at most 256 characters. Never the outbox aggregate ID. A line about two journeys, such as a copy, names the one the user acted on here |
 | Why a request was refused or failed | `event.reason` | a fixed phrase, a string of at most 256 characters. Never an ID or a value |
 | The organisation the request is for | `tenant.id` | the organisation ID, a string |
-| The signed-in user | `user.id` | the user ID, a string |
+| The signed-in user | `user.id` | the user's Defra ID contact id (`contactId`), a string. Never a name or an email |
 | Any other value the line decided on | `tenant.message` | one string, `name value, name value` |
 | The request method | `http.request.method` | a string, in capitals |
 | The request ID hapi gives a Node request | `http.request.id` | a string: hapi's `request.info.id`, which the Node request loggers write. Not the CDP request ID, which is `trace.id` |

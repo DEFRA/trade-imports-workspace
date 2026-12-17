@@ -140,9 +140,9 @@ export const recordFolderFiles = (folder, home) => {
 /**
  * Runs a staged script with HOME pointed at the staged workspace and
  * records what it did: exit code, stdout, stderr and, when `watch` names a
- * workspace-relative folder, every file under it. The temporary HOME
- * becomes `<HOME>` and ISO timestamps become `<TIMESTAMP>`, so a recording
- * is the same on every run and every machine.
+ * workspace-relative folder, every file under it. Its text is normalised as
+ * {@link normaliseRecordedText} does, so a recording is the same on every
+ * run and every machine.
  *
  * @param {{home: string, root: string}} staged - From {@link stageBashWorkspace}
  * @param {string} relScript - Path from the workspace root

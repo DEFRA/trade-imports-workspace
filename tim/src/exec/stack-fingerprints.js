@@ -36,10 +36,7 @@ const mountedPaths = (repoPath, volumes, overlayDir) =>
     .map((source) => toPosix(relative(repoPath, resolve(overlayDir, source))))
     .filter(isInside)
 
-/**
- * The overlay key naming the services whose answers a service keeps in memory,
- * so it must restart whenever one of them is rebuilt or restarted.
- */
+/** The dev overlay key listing the services a service is refreshed with. */
 export const REFRESH_WITH_KEY = 'x-refresh-with'
 
 const runsOnlyWhenNamed = (definition) =>
@@ -53,8 +50,7 @@ const runsOnlyWhenNamed = (definition) =>
  * that are bind-mounted into the running container, and the services named
  * under `x-refresh-with`. A change under a mounted path reaches the container
  * by hot reload; anything else is baked into the image when it is built.
- * A service whose overlay `profiles` are all opt-in is left out, since a dev
- * stack runs it only when one of them is named.
+ * A service whose overlay `profiles` are all opt-in is left out.
  *
  * @param {string} workspaceRoot
  * @returns {{service: string, repo: string, path: string, mounted: string[], refreshWith: string[]}[]} Empty when the workspace has no dev overlay
@@ -81,8 +77,6 @@ export const devServices = (workspaceRoot) => {
 
 const splitOnNul = (text) => text.split('\0').filter(Boolean)
 
-// The id git gives a blob, so a file on disk that matches the index hashes
-// the same as its index entry, whatever git's stat cache says about it.
 const gitBlobId = (content) =>
   createHash('sha1')
     .update(`blob ${content.length}\0`)
@@ -183,7 +177,6 @@ export const STACK_FILE_FOLDERS = ['docker/stack', 'tim/src/stack']
 
 const isTestFile = (file) => file.endsWith('.test.js')
 
-// Written on every stack start from the owning repos, never edited by hand.
 const GENERATED_STACK_FOLDERS = ['docker/stack/.staged']
 
 /**
@@ -192,8 +185,7 @@ const GENERATED_STACK_FOLDERS = ['docker/stack/.staged']
  * files): the sorted paths of
  * the files on disk with their contents, from git's index and whatever
  * differs from it on disk, so an edit, a new file, a deleted file and a rename
- * all change it. A stack started before such a change is not the stack those
- * files now describe.
+ * all change it.
  *
  * @param {string} workspaceRoot
  * @returns {Promise<string|null>} null when the workspace is not a git checkout
@@ -231,9 +223,8 @@ export const serviceFingerprints = async (workspaceRoot) => {
 
 /**
  * What a running dev service needs so it serves the working tree now:
- * `rebuild` when anything baked into its image changed, or when either
- * fingerprint is unknown (a lease written before fingerprints were kept, or
- * a folder git cannot read); `restart` when only its bind-mounted source
+ * `rebuild` when anything baked into its image changed, or when either build
+ * fingerprint is missing or null; `restart` when only its bind-mounted source
  * changed; `leave` when nothing did.
  *
  * @param {{build?: string|null, source?: string|null}|undefined} recorded - The fingerprints on the lease

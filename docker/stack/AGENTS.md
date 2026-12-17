@@ -395,7 +395,8 @@ with both:
 tim docker up --branch <your-branch> --with idm --with auth
 ```
 
-`--with` adds an opt-in profile to the default ones. `--profile idm --profile
+`--with` adds an opt-in profile to the default ones, and tim refuses it
+beside `--domain`. `--profile idm --profile
 auth` instead starts only those two, and leaves every other container as it
 is: a front door from an earlier start keeps running its old image.
 
@@ -514,7 +515,8 @@ is usually ready by the time layer two starts.
 When the gate's holder already leases the stack, the gate does not rerun
 `tim docker dev`. The lease (`tim docker lease`) records two fingerprints
 for each service in `dev.compose.yml` that has a `build.context`, except one
-whose overlay `profiles` are all opt-in, such as the IDM stub:
+whose overlay `profiles` are all opt-in, such as the IDM stub, since a dev
+stack runs it only when one of them is named:
 
 - **build** — every file git tracks or sees as untracked in the service's
   repo, outside the bind-mounted `src/`, as it is on disk (so `package.json`,
@@ -522,12 +524,24 @@ whose overlay `profiles` are all opt-in, such as the IDM stub:
   config, tests outside `src/` and so on);
 - **source** — the same, inside the bind-mounted `src/`.
 
-On reuse it compares them with the working tree now. Build changed (or the
-lease has no fingerprints, as a lease from before this has none) →
+Each file is hashed the way git hashes a blob, so a file on disk that matches
+the index gives the same id as its index entry, whatever git's stat cache
+says about it.
+
+On reuse it compares them with the working tree now. Build changed (or
+either build fingerprint is unknown: a lease written before fingerprints
+were kept, or a folder git cannot read) →
 a `tim docker service rebuild` of it, run in-process, then the lease records
 the new container ids. Only source changed → a `tim docker service restart`
 of it, so E2E never runs against a
 service still part-way through a hot reload. Nothing changed → left alone.
+A service whose overlay lists others under `x-refresh-with` keeps their
+answers in memory, so it is restarted whenever one of them is rebuilt or
+restarted. The lease also records one fingerprint of the workspace's own
+stack files (`docker/stack` and `tim/src/stack`, less the generated
+`docker/stack/.staged`, written on every start, and test files): a stack
+started before a change to them is not the stack they now describe, so the
+gate starts it again.
 The gate result's `stack.refresh` lists what was rebuilt, restarted and
 left, with the logs. Changes to staged init scripts (Floci, Mongo seeds,
 the ASB config) are not picked up on reuse: they only run on a fresh stack.

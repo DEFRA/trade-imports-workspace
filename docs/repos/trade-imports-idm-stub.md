@@ -80,15 +80,10 @@ They are `workflow_run` workflows, so they run only once they are on `main`.
 
 The repo was made from CDP's Node.js Frontend template, keeping the
 template's workflows, Sonar settings and Dockerfile shape, and the stub's code
-was copied in from upstream at `bd74cc0`. Its README lists what the copy
-changes: Redis in place of MongoDB, an insert-only seed, cookie keys from
-`OIDC_COOKIE_KEYS`, `GET /health` for CDP, and a health check that exits.
-
-`src/`, `data/`, `scripts/`, `test/` and `requests/` keep upstream's layout.
-To take a newer upstream commit, diff upstream's `src/`, `test/`, `data/` and
-`scripts/` between `bd74cc0` and the new commit, apply that diff here, and
-update the commit the README names. The README's "Re-copying from upstream"
-has the steps.
+was copied in from upstream at `bd74cc0`. The stub's README says what the copy
+changes, and its
+[Re-copying from upstream](https://github.com/DEFRA/trade-imports-idm-stub#re-copying-from-upstream)
+section has the steps to take a newer upstream commit.
 
 ## How to run
 

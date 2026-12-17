@@ -66,6 +66,11 @@ const composeParts = (rest) => {
   return { profiles, command: rest.slice(index) }
 }
 
+const profilesOf = (service) =>
+  Object.keys(config.servicesByProfile).filter((profile) =>
+    config.servicesByProfile[profile].includes(service)
+  )
+
 const answerCompose = (rest) => {
   const { profiles, command } = composeParts(rest)
   const failure = (config.composeFailures || []).find(
@@ -74,16 +79,16 @@ const answerCompose = (rest) => {
   if (failure && takeCount('compose ' + failure.command) < failure.times) {
     return finish(failure.exitCode ?? 1, '', 'fake docker: compose failed\\n')
   }
+  const services = [
+    ...new Set(profiles.flatMap((profile) => config.servicesByProfile[profile] || []))
+  ]
   if (command[0] === 'config' && command.includes('json')) {
-    const services = Object.fromEntries(
-      profiles.flatMap((profile) =>
-        (config.servicesByProfile[profile] || []).map((service) => [service, { profiles: [profile] }])
-      )
+    const definitions = Object.fromEntries(
+      services.map((service) => [service, { profiles: profilesOf(service) }])
     )
-    return finish(0, JSON.stringify({ services }) + '\\n')
+    return finish(0, JSON.stringify({ services: definitions }) + '\\n')
   }
   if (command[0] === 'config' && command.includes('--services')) {
-    const services = profiles.flatMap((profile) => config.servicesByProfile[profile] || [])
     return finish(0, services.map((service) => service + '\\n').join(''))
   }
   return finish(0)
@@ -153,15 +158,15 @@ export const STACK_SERVICES_BY_PROFILE = {
   auth: ['trade-imports-auth']
 }
 
-const profileOf = (service) =>
-  Object.keys(STACK_SERVICES_BY_PROFILE).find((profile) =>
+const profilesOf = (service) =>
+  Object.keys(STACK_SERVICES_BY_PROFILE).filter((profile) =>
     STACK_SERVICES_BY_PROFILE[profile].includes(service)
   )
 
 const composeConfigJsonOf = (services) =>
   JSON.stringify({
     services: Object.fromEntries(
-      services.map((service) => [service, { profiles: [profileOf(service)] }])
+      services.map((service) => [service, { profiles: profilesOf(service) }])
     )
   })
 

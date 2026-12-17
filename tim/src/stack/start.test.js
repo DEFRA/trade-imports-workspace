@@ -371,6 +371,17 @@ describe('tim docker up', () => {
     }
   )
 
+  test('Should bring up redis once beside the IDM stub when started with --with idm', async () => {
+    const run = await recordTimStackRun(['up', '--with', 'idm'])
+    const upServices = servicesOf(run.sequence.at(-1).args)
+
+    expect({
+      exitCode: run.exitCode,
+      redisCount: upServices.filter((service) => service === 'redis').length,
+      startsIdmStub: upServices.includes('trade-imports-idm-stub')
+    }).toEqual({ exitCode: 0, redisCount: 1, startsIdmStub: true })
+  })
+
   test('Should keep the profiles named with --profile on a domain run', async () => {
     const named = [
       'database',

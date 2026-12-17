@@ -71,7 +71,7 @@ and CDP's documentation. Nothing below has been tried in CDP yet.
 | Service | dev | test |
 |---|---|---|
 | trade-imports-auth | Config file empty; not deployed | Same |
-| IDM stub (`customer-identity-performance-stub`) | Not a CDP service in any environment | Same |
+| IDM stub (`trade-imports-idm-stub`) | Repo made; not yet deployed | Same |
 | routing proxy | Deployed; no forwarding settings, so it forwards nothing | Same |
 | ins-frontend | `/auth/next` off: no `TRADE_IMPORTS_AUTH_URL` or `INS_PUBLIC_BASE_URL` | Same |
 | ins-administration | `/next/session` off: same two settings unset | Same |
@@ -89,9 +89,13 @@ its settings are set.
    client would be quicker, but a client of the auth service's own is cleaner.
 2. **Secrets in the CDP portal, per environment:** `IDM_CLIENT_SECRET`, and
    `SESSION_SEALING_KEY` (32 random bytes in Base64, different in each).
-3. **The code merged** (workspace #429 first, then auth #1 before ins-frontend
-   #142), and **trade-imports-auth deployed** for the first time, with a
-   MongoDB.
+3. **The code merged** (workspace #429 first, then idm-stub #1 straight
+   after, then auth #1 before ins-frontend #142), and **trade-imports-auth
+   deployed** for the first time, with a MongoDB. The workspace goes first
+   because the stub's workflows call its reusable workflow and action
+   inputs. Until the stub merges, `latest` of the stub does not exist, so a
+   run from `main` that starts the opt-in `idm` profile (the `@idm` job, the
+   IDM contract tests) fails; nothing in the default stack needs it.
 4. **Config** in `cdp-app-config`, prepared as `cdp-app-config.diff` beside
    this file (CDP's repos are written by people, not agents):
    - trade-imports-auth: `IDM_DISCOVERY_URL` and `IDM_POLICY`
@@ -134,10 +138,10 @@ Checked 15 December, by reading `DEFRA/customer-identity-performance-stub`,
 `cdp-app-config`, `cdp-app-deployments` and our own two stubs. Nothing has
 been tried in CDP.
 
-**The stub today.** The IDM team's repo, public, under the Open Government
-Licence. Its code is on `develop` (the stack pins `bd74cc0`); `main` holds
-only an initial commit. It has no publish workflow and no published image,
-which is why the stack builds it from GitHub. It is built for Azure
+**The stub on 15 December (superseded below).** The IDM team's repo, public, under the Open Government
+Licence. Its code was on `develop` (the stack pinned `bd74cc0`); `main` held
+only an initial commit. It had no publish workflow and no published image,
+which is why the stack built it from GitHub. It was built for Azure
 (MongoDB, Cosmos DB, DocumentDB), not from CDP's template.
 
 **Precedent.** We already run two stubs of our own as CDP services:

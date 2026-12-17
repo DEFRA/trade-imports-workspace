@@ -138,10 +138,8 @@ images. To go back to published images, run `tim docker up`.
 ## Option 3 — One service natively, the rest in the stack
 
 Exclude the service you're developing from the stack and run it from source.
-Valid exclude labels: `frontend`, `backend`, `admin`, `ins-frontend`,
-`routing-proxy`, `ins-backend`, `plants-frontend`, `plants-backend`, `stub`, `defra-id-stub`,
-`reference-data`, `address-book`, `gateway` (the authoritative list is the
-`SERVICES` in `tim/src/stack/definition.js`).
+Valid exclude labels: the labels in `SERVICES` in
+`tim/src/stack/definition.js`, which `tim docker up --help` lists.
 
 ```bash
 # Terminal 1 — everything except the backend

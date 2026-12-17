@@ -14,6 +14,7 @@ Local workspace aggregating the independent GitHub repos of the DEFRA trade impo
 | `repos/trade-imports-stub` | [DEFRA/trade-imports-stub](https://github.com/DEFRA/trade-imports-stub) | Stub of upstream trade-imports services | Java / Spring Boot |
 | `repos/trade-imports-reference-data` | [DEFRA/trade-imports-reference-data](https://github.com/DEFRA/trade-imports-reference-data) | Reference data service | Java / Spring Boot |
 | `repos/trade-imports-defra-id-stub` | [DEFRA/trade-imports-defra-id-stub](https://github.com/DEFRA/trade-imports-defra-id-stub) | Stub of the Defra ID (OIDC) sign-in service | Node.js |
+| `repos/trade-imports-idm-stub` | [DEFRA/trade-imports-idm-stub](https://github.com/DEFRA/trade-imports-idm-stub) | Stub of IDM (Defra Customer Identity) sign-in, on Redis, run by the stack's `idm` profile | Node.js |
 | `repos/trade-imports-dynamics-gateway` | [DEFRA/trade-imports-dynamics-gateway](https://github.com/DEFRA/trade-imports-dynamics-gateway) | Centralised gateway forwarding events to Azure Service Bus | Java / Spring Boot |
 | `repos/trade-imports-address-book` | [DEFRA/trade-imports-address-book](https://github.com/DEFRA/trade-imports-address-book) | Org-scoped address book API | Java / Spring Boot |
 | `repos/trade-imports-ins-frontend` | [DEFRA/trade-imports-ins-frontend](https://github.com/DEFRA/trade-imports-ins-frontend) | Import Notification Service front-door | Node.js |

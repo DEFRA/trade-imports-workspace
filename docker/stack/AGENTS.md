@@ -166,8 +166,8 @@ compose freely, and `--perf` composes with every other flag.
 
 ## `--exclude` (`-e`) labels
 
-Repeatable. Valid: `frontend`, `backend`, `admin`, `ins-frontend`, `routing-proxy`, `stub`, `defra-id-stub`, `idm-stub`, `reference-data`, `address-book`, `gateway`, `ins-backend`, `plants-frontend`, `plants-backend`
-— the labels in `SERVICES` in `tim/src/stack/definition.js`.
+Repeatable. Valid: the labels in `SERVICES` in `tim/src/stack/definition.js`,
+which `tim docker up --help` lists.
 Excluded services skip the Dockerhub probe and stay out of the stack — start
 them yourself; the rest of the stack reaches them via
 `host.docker.internal:<port>`.
@@ -316,11 +316,10 @@ both.
   the stub repo has published one, else `latest`. `tim docker dev --with idm`
   builds it from `repos/trade-imports-idm-stub` instead, with its `src/`
   mounted and `node --watch` restarting it on a save.
-- **Until the stub's first merge to `main`, there is no `latest`.** A run
-  from published images then needs a branch image: open a pull request in
-  the stub repo, whose "Publish Branch Image" run publishes the tag, and
-  start the stack with `--branch` naming that branch. Otherwise use
-  `tim docker dev --with idm`.
+- **A run from published images needs a `latest` or branch tag of the
+  stub.** The stub repo's `main` publishes `latest`, and a pull request's
+  "Publish Branch Image" run publishes its branch tag, which `--branch`
+  naming that branch picks up. With neither, use `tim docker dev --with idm`.
 - **A stub change runs the contract tests.**
   `.github/workflows/idm-contract-tests.yml` starts this stub through tim
   with `--branch` and runs `trade-imports-ins-frontend`'s
@@ -334,8 +333,8 @@ both.
     `idm-contract-tests.yml` calls this workflow once "Publish Branch Image"
     has published the pull request's image, and reports an
     `IDM contract tests` check on it, as its `E2E Tests` caller does. The
-    caller runs only from the stub repo's `main`, and calls this workflow's
-    `main`, so it starts once both have merged.
+    caller runs from the stub repo's `main`, and calls this workflow's
+    `main`.
 - **Healthcheck.** A `wget` of `/health`, which answers while the process
   runs. `/health/ready` also checks Redis.
 - **Settings.** `USE_SINGLE_INSTANCE_CACHE=true` and `REDIS_TLS=false`, since

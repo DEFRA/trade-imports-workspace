@@ -30,10 +30,10 @@ making the HTTP requests directly, without a browser, and check what comes back.
 run:
 
 - **on pull requests that change the tests or the stub,** against the workspace
-  stack's IDM stub, at the one commit `docker/stack/stubs.compose.yml` pins.
-  ins-frontend's pull requests run them when they change the tests, and the
-  workspace's pull requests run them when they change the stub or how tim starts
-  it. These block the merge, so a failure points at our change.
+  stack's IDM stub, the `trade-imports-idm-stub` image at its tag for the branch,
+  else `latest`. ins-frontend's pull requests run them when they change the tests,
+  the stub repo's when they change the stub, and the workspace's when they change
+  how the stack runs the stub or how tim starts it. These block the merge, so a failure points at our change.
 - **daily and on demand,** against the stub and real IDM in its test environment
   (cpdev). These don't block, so a failure points at IDM or a lapsed test account.
 

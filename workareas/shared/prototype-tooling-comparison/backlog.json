@@ -1848,10 +1848,10 @@
         }
       ],
       "id": "inc-052",
-      "title": "Heroku's root notification flow to the transporter, as a content journey",
-      "detail": "Split from inc-035, then narrowed twice for size. Starts the root version's content journey: the start route and the flow from origin of the import through what are you importing, reason for import, consignment details, animal identification, additional animal details, arrival details and transit countries to the transporter, as content or custom pages on the prototype's own layout, includes, data and hooks, checked against the lifted page. Later pages are inc-054 and inc-055; the pages the flow reaches from its steps are inc-053.",
+      "title": "Heroku's root notification flow to consignment details, as a content journey",
+      "detail": "Split from inc-035, then narrowed three times for size. Starts the root version's content journey (its scaffold, homepage card, save-and-return and draft reference) with the start route and the flow's first pages: origin of the import, what are you importing with its commodity search, reason for import and consignment details, as content or custom pages on the prototype's own layout, includes, data and hooks, checked against the lifted page. The rest of the flow is inc-056, inc-054 and inc-055; the pages the flow reaches from its steps are inc-053.",
       "acceptanceCriteria": [
-        "Every page of the root notification flow from its start to the transporter (origin of the import, what are you importing, reason for import, consignment details, animal identification, additional animal details, arrival details, transit countries and transporter) is a content page or a custom page in a content journey, at its own address, built on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Intro and shared pages').",
+        "Every page of the root notification flow from its start to consignment details (origin of the import, what are you importing, reason for import and consignment details) is a content page or a custom page in a content journey, at its own address, built on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Intro and shared pages').",
         "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants; document:snapshot-design §7 'Which pages need custom templates or hooks').",
         "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
         "A test fails when any page of these journeys renders through the lift's layout, partials, routes or adapters (document:snapshot-design §7 'Deleting app/lib/heroku/ and app/views/heroku/ would break').",
@@ -1866,7 +1866,44 @@
         "ATTEMPT FAILED: the implementor could not finish inc-052, the row is too large and needs splitting as the plan Risks section anticipates; no merge to abort in any repo; local commits none, all three repos clean on their branches; patches and unresolved paths none; stash none; workspace stash none",
         "Narrowed after attempt 1 found it too large to build in one go: the pages the flow reaches from its steps moved to inc-053. Plan again for the narrowed row.",
         "ATTEMPT FAILED: the implementor could not finish inc-052; the row is too large for one implementor run, as the plan Risks section anticipated; no merge was in progress, so no merge aborted; local commits none (0 ahead of origin in all three repos), nothing moved back; no patches and no unresolved paths, so no log files; stash none; workspace stash none (no openspec changes, no workspace code changes); the implementor left no edits, so the trees are unchanged",
-        "Narrowed after attempt 2's builder judged 17 pages too large for one run: upload documents to submitted moved to inc-054, the overview and dashboard to inc-055. Plan again for the narrowed row."
+        "Narrowed after attempt 2's builder judged 17 pages too large for one run: upload documents to submitted moved to inc-054, the overview and dashboard to inc-055. Plan again for the narrowed row.",
+        "ATTEMPT FAILED: the implementor could not finish the increment; no merge in progress in any repo; local commits none (designproto 0 ahead, plants and animals not on feat/NO_JIRA-design-prototype); patches and unresolved paths none, no files saved; stash none; workspace stash none; the row is too large for one run and needs splitting",
+        "If the row does not fit one run, build the journey's pages in flow order as far as they go and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it, as inc-035 did.",
+        "Narrowed after attempt 3's builder judged 9 pages too large: animal identification to transporter moved to inc-056. Plan again for the narrowed row."
+      ]
+    },
+    {
+      "kind": "chore",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§7, §10 'Intro and shared pages'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'Lifted views and assets'; Calls I made (sizing)"
+        }
+      ],
+      "id": "inc-056",
+      "title": "Heroku's root notification flow from animal identification to the transporter, as content journey pages",
+      "detail": "Split from inc-052, which was too large to build in one go. In the root version's content journey that inc-052 starts, animal identification, additional animal details, arrival details, transit countries and transporter become content or custom pages on the prototype's own layout, includes, data and hooks, with their airport, transit-country and transporter scripts, checked against the lifted page.",
+      "acceptanceCriteria": [
+        "Every page of the root notification flow from animal identification to the transporter (animal identification, additional animal details, arrival details, transit countries and transporter) is a content page or a custom page in the root version's content journey, at its own address, built on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Intro and shared pages').",
+        "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants; document:snapshot-design §7 'Which pages need custom templates or hooks').",
+        "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
+        "A test fails when any page of these journeys renders through the lift's layout, partials, routes or adapters (document:snapshot-design §7 'Deleting app/lib/heroku/ and app/views/heroku/ would break').",
+        "The walkthroughs walk these journeys as content journeys (document:cut-map 'Heroku walkthroughs')."
+      ],
+      "dependsOn": [
+        "inc-052"
+      ],
+      "status": "todo",
+      "notes": [
+        "Split from inc-052 by page set after its third builder measured 9 pages, 1,828 lines of client scripts and about 2,500 lines of handlers as too large for one run.",
+        "If the row does not fit one run, build the journey's pages in flow order as far as they go and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it, as inc-035 did."
       ]
     },
     {
@@ -1895,11 +1932,12 @@
         "The walkthroughs walk these journeys as content journeys (document:cut-map 'Heroku walkthroughs')."
       ],
       "dependsOn": [
-        "inc-052"
+        "inc-056"
       ],
       "status": "todo",
       "notes": [
-        "Split from inc-052 by page set after its builder judged it too large for one run: inc-052 keeps the journey and the flow to the transporter."
+        "Split from inc-052 by page set after its builder judged it too large for one run: inc-052 keeps the journey and the flow to the transporter.",
+        "If the row does not fit one run, build the journey's pages in flow order as far as they go and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it, as inc-035 did."
       ]
     },
     {
@@ -1932,7 +1970,8 @@
       ],
       "status": "todo",
       "notes": [
-        "Split from inc-052 by page set after its builder judged it too large for one run."
+        "Split from inc-052 by page set after its builder judged it too large for one run.",
+        "If the row does not fit one run, build the journey's pages in flow order as far as they go and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it, as inc-035 did."
       ]
     },
     {
@@ -1965,7 +2004,8 @@
       ],
       "status": "todo",
       "notes": [
-        "Split from inc-052 by page set, since every criterion covers every page, as its plan's Risks suggested: inc-052 keeps the notification flow itself, from starting a notification to the submitted page, with its overview and dashboard."
+        "Split from inc-052 by page set, since every criterion covers every page, as its plan's Risks suggested: inc-052 keeps the notification flow itself, from starting a notification to the submitted page, with its overview and dashboard.",
+        "If the row does not fit one run, build the journey's pages in flow order as far as they go and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it, as inc-035 did."
       ]
     },
     {
@@ -2221,7 +2261,8 @@
         "inc-052",
         "inc-053",
         "inc-054",
-        "inc-055"
+        "inc-055",
+        "inc-056"
       ],
       "status": "todo",
       "kind": "chore",

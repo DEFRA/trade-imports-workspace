@@ -3344,6 +3344,80 @@ describe('increment-build-loop', () => {
         })
       })
 
+      describe('a large row', () => {
+        test('tells the implementor to build in the plan’s order until its budget ends, never to stop on size alone', async () => {
+          const prompt = promptOf(
+            await runThroughFixToLadder(),
+            'inc-900 implement'
+          ).replace(/\s+/g, ' ')
+
+          expect(prompt).toContain(
+            "When the plan's work looks larger than one run, never stop on that judgement alone. Build in the plan's order: its sections 1 to 3 (moves, edits, new files), each step with its tests from section 4, one step at a time, keeping the tree loading where that order allows. Carry on until you truly cannot continue, because your own context or turn budget is near its end. Then stop with ok:false, the work staged in the tree, and name in your summary and notes the steps done and the next step."
+          )
+          expect(prompt).toContain(
+            "Stopping with nothing written because the row looks big is not allowed. A split is a person's or the orchestrator's call: you may still suggest one in notes, after building as far as you got."
+          )
+        })
+
+        test('tells the implementor to carry resumed work on from its next step rather than assess the row again', async () => {
+          const prompt = promptOf(
+            await runThroughFixToLadder(),
+            'inc-900 implement'
+          ).replace(/\s+/g, ' ')
+
+          expect(prompt).toContain(
+            "RESUMED WORK. When an earlier attempt's work is already here (the row's notes carry an `ATTEMPT FAILED` line, and `git -C <repo> log` shows a `wip(...)` commit or `git -C <repo> status --short` shows changes), read that work and carry on from the next step it names. Do not assess the whole row again."
+          )
+        })
+
+        test('does not tell an implementor building from the top that it resumes', async () => {
+          const prompt = promptOf(
+            await runThroughFixToLadder(),
+            'inc-900 implement'
+          )
+
+          expect(prompt).not.toContain('THIS ATTEMPT RESUMES AT IMPLEMENT')
+        })
+
+        test('gives the Codex implementor the same rule, in its brief and its instructions', async () => {
+          const run = await runLoop(scriptPath, {
+            args: { ...BASE_ARGS, executor: 'codex' },
+            answers: [
+              WORKSPACE_ANSWER,
+              PREFLIGHT_ANSWER,
+              START_ANSWER,
+              BASELINE_ANSWER,
+              PLANNED,
+              { ok: true, summary: 'codex ran in one slice' },
+              implementAnswer(['frontend:src/a.js'])
+            ]
+          })
+          const shellPrompt = run.agents
+            .find((entry) => entry.options.label === 'inc-900 codex:implement')
+            .prompt.replace(/\s+/g, ' ')
+          const brief = readFileSync(
+            join(buildLoopDir, 'codex', 'implement.md'),
+            'utf8'
+          ).replace(/\s+/g, ' ')
+
+          expect(shellPrompt).toContain(
+            "When the plan's work looks larger than one run, never stop on that judgement alone."
+          )
+          expect(brief).toContain(
+            "**A large row is built as far as it goes.** When the plan's work looks larger than one run, never stop on that judgement alone."
+          )
+          expect(brief).toContain(
+            "Build in the plan's order: its sections 1 to 3 (moves, edits, new files), each step with its tests from section 4"
+          )
+          expect(brief).toContain(
+            'Stopping with nothing written because the row looks big is not allowed.'
+          )
+          expect(brief).toContain(
+            '`git -C <repo> log` shows a `wip(...)` commit or `git -C <repo> status --short` shows changes), read that work and carry on from the next step it names. Do not assess the whole row again.'
+          )
+        })
+      })
+
       describe('the probes and docs lines', () => {
         const PROBES_NOTE = 'Probes: 2 full links, 2 red then green'
         const DOCS_NOTE =
@@ -5753,6 +5827,23 @@ describe('increment-build-loop', () => {
 
         expect(prompt).toContain(
           `--attempt '{"stage":"ladder","reason":"land-failed","at":"<the time now>","planReviewed":true,"work":{"kind":"wip","branch":"${WORK_BRANCH}","sha":"<the wip SHA, or several in the order of the configured repos, space separated>"}}'`
+        )
+      })
+
+      test('copies the steps done and the next step word for word into the wip commit and the row note', async () => {
+        const run = await runToFailedLand()
+        const prompt = run.agents
+          .find((entry) => entry.options.label === 'inc-900 preserve')
+          .prompt.replace(/\s+/g, ' ')
+
+        expect(prompt).toContain(
+          'body naming exactly what went red, then <steps done and next step> as step 7 says'
+        )
+        expect(prompt).toContain(
+          "--note 'ATTEMPT FAILED: <what went red>; <steps done and next step>; branch <branch>; wip <sha>'"
+        )
+        expect(prompt).toContain(
+          "<steps done and next step> is the EVIDENCE's own sentence naming the steps done and the next step, copied word for word"
         )
       })
 
@@ -8166,6 +8257,43 @@ describe('increment-build-loop', () => {
         expect(labels).toContain('inc-900 plan read')
         expect(labels).not.toContain('inc-900 plan')
         expect(labels).not.toContain('inc-900 plan review')
+      })
+
+      test('tells an implementor resumed on saved patches to read them in the tree and carry on from the next step', async () => {
+        const prompt = promptOf(
+          await runResumed('implement'),
+          'inc-900 implement'
+        ).replace(/\s+/g, ' ')
+
+        expect(prompt).toContain(
+          'THIS ATTEMPT RESUMES AT IMPLEMENT. An earlier attempt at inc-900 reached the implement stage, stopped at ladder-red, and its work was saved. The restore stage put it back in the tree from the saved patches.'
+        )
+        expect(prompt).toContain(
+          "names the steps done and the next step. Carry on from that next step, as RESUMED WORK says: do not build the saved steps again, and do not assess the whole row again."
+        )
+      })
+
+      test('tells an implementor resumed on a wip commit to read it with git show, since the tree is clean', async () => {
+        const run = await runBranch(
+          {},
+          {
+            ...ROW,
+            resumeAt: 'implement',
+            attempt: {
+              ...ATTEMPT,
+              stage: 'implement',
+              work: { kind: 'wip', branch: 'feat/x', sha: 'abc1234' }
+            }
+          },
+          RESTORED,
+          PLAN,
+          ...AFTER_RESTORE.implement
+        )
+        const prompt = promptOf(run, 'inc-900 implement').replace(/\s+/g, ' ')
+
+        expect(prompt).toContain(
+          'It is committed and pushed, so the tree is clean and `git diff` shows none of it: the wip commit(s) abc1234 on `feat/x`. Read each with `git -C ~/ws/<repoPath> show <sha>`'
+        )
       })
 
       const restoreRepoState = (...repos) =>
@@ -10758,6 +10886,20 @@ describe('increment-build-loop', () => {
             { green: false, ran: [], failures: ['tests lint'], summary: 'red' },
             { ok: true, summary: 'patches saved, merge aborted' }
           )
+
+        test('copies the steps done and the next step word for word into the row note', async () => {
+          const prompt = promptOf(
+            await runToRedLadder(),
+            'inc-900 preserve'
+          ).replace(/\s+/g, ' ')
+
+          expect(prompt).toContain(
+            "--note 'ATTEMPT FAILED: <what went red>; <steps done and next step>; merge of"
+          )
+          expect(prompt).toContain(
+            "<steps done and next step> is the EVIDENCE's own sentence naming the steps done and the next step, copied word for word"
+          )
+        })
 
         test('preserves the attempt as patches and aborts the merge, committing nothing', async () => {
           const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')

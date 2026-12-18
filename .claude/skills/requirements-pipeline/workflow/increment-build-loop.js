@@ -1770,6 +1770,10 @@ ${step}. RECORD HOW FAR THIS ATTEMPT GOT, so the next run resumes here rather th
    wrong place. Where you saved nothing at all, write \`"work":{"kind":"none"}\`.`
 }
 
+const STEPS_IN_NOTE_RULE = `<steps done and next step> is the EVIDENCE's own sentence naming the steps done and the next
+   step, copied word for word, so the next attempt carries on from that step. Where the EVIDENCE names none, write
+   \`steps not named\`.`
+
 const preserveWork = (id, branch, reason, evidence, record) =>
   `Attempt at increment ${id} failed: ${reason}. PRESERVE THE WORK so it survives this machine.
 ${guardrails()}
@@ -1782,13 +1786,14 @@ TASK — the work goes onto its own branch, not into a stash. A stash ref does n
 2. For EACH repo with changes, stage what the increment produced — but NOTHING under logs/, no coverage output, no
    test-results/, no Playwright artefacts.
 3. Commit it on \`${branch}\`, marked as failing: subject \`wip(${SCOPE}): <increment title> — ${reason}\`,
-   body naming exactly what went red, and the usual trailer.
+   body naming exactly what went red, then <steps done and next step> as step 7 says, and the usual trailer.
 4. \`git -C ${TILDE}/<repoPath> push -u origin refs/heads/${branch}:refs/heads/${branch}\` — never \`--force\`.
    That is what lets another engineer fetch the attempt and see what was tried.
 5. Do NOT open a pull request. This work does not pass its ladder and must not look reviewable.
 6. Confirm each tree is clean: \`git -C ${TILDE}/<repoPath> status --short\`.
 ${specPreserveStep(id, branch)}
-7. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; branch <branch>; wip <sha>'")}\`.
+7. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; <steps done and next step>; branch <branch>; wip <sha>'")}\`.
+   ${STEPS_IN_NOTE_RULE}
    Write the text inside those single quotes, and write any ' in it as \`'\\''\` — backticks and $ are then safe.
    Do NOT record a commit — the increment is not built, and a recorded commit would make the next attempt skip
    the build.${attemptRecordStep(id, record, 8, `{"kind":"wip","branch":"${branch}","sha":"<the wip SHA, or several in the order of the configured repos, space separated>"}`)}
@@ -1848,7 +1853,8 @@ ${FREE_STASH_NAME_RULE}
    \`git -C ${TILDE} stash push -u -m "failed-${id}-workspace" -- <every listed path>\`, and confirm
    \`${WORKSPACE_CHANGES_COMMAND}\` now lists nothing, so the next row's main sync finds the workspace clean. Name the
    stash ref in the note below. When it lists nothing, there is nothing to save.
-6. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; merge of <ref> aborted in <repo>; local commits <SHAs or none> moved back from <repo>; patches and unresolved paths at <the logs files>; stash <ref or none>; workspace stash <ref or none>'")}\`.
+6. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; <steps done and next step>; merge of <ref> aborted in <repo>; local commits <SHAs or none> moved back from <repo>; patches and unresolved paths at <the logs files>; stash <ref or none>; workspace stash <ref or none>'")}\`.
+   ${STEPS_IN_NOTE_RULE}
    Write the text inside those single quotes, and write any ' in it as \`'\\''\` — backticks and $ are then safe.
    Do NOT record a commit — the increment is not built.${attemptRecordStep(id, record, 7, '{"kind":"patches","stashBranch":"<the branch the workspace is on>","files":[<every .staged.patch and .unstaged.patch you wrote in step 2, each as "logs/<its name>", comma separated>]}')}
    The branch the workspace is on, as its own Bash call: \`git -C ${TILDE} branch --show-current\`. Read it here even
@@ -3467,6 +3473,39 @@ say what the code returns and what it changes. Where the plan names an exemplar,
 comments or names. Where it follows a repo's recipe, read the recipe it cites and follow it exactly. Where a decision
 would break a house rule or a written repo rule, follow the rule and say why in notes. Where the plan is wrong about
 the tree, do the smallest thing that meets the increment's acceptance criteria and say what you changed in notes.`
+
+const BUILD_AS_FAR_AS_IT_GOES = `
+A LARGE ROW IS BUILT AS FAR AS IT GOES. When the plan's work looks larger than one run, never stop on that judgement
+alone. Build in the plan's order: its sections 1 to 3 (moves, edits, new files), each step with its tests from section
+4, one step at a time, keeping the tree loading where that order allows. Carry on until you truly cannot continue,
+because your own context or turn budget is near its end. Then stop with ok:false, the work staged in the tree, and
+name in your summary and notes the steps done and the next step. The loop saves that work, and the next attempt
+resumes from it. Stopping with nothing written because the row looks big is not allowed. A split is a person's or the
+orchestrator's call: you may still suggest one in notes, after building as far as you got.
+RESUMED WORK. When an earlier attempt's work is already here (the row's notes carry an \`ATTEMPT FAILED\` line, and
+\`git -C <repo> log\` shows a \`wip(...)\` commit or \`git -C <repo> status --short\` shows changes), read that work and
+carry on from the next step it names. Do not assess the whole row again.`
+
+const resumedWorkWhere = (work) => {
+  if (work?.kind === 'wip') {
+    return `It is committed and pushed, so the tree is clean and \`git diff\` shows none of it: the wip commit(s)
+${work.sha ?? '(the record names none)'} on \`${work.branch ?? 'the row branch'}\`. Read each with
+\`git -C ${TILDE}/<repoPath> show <sha>\`, in the repo whose history holds it.`
+  }
+  if (work?.kind === 'patches') {
+    return `The restore stage put it back in the tree from the saved patches. Read it in each of the row's repos with
+\`git -C ${TILDE}/<repoPath> diff --staged\` and \`git -C ${TILDE}/<repoPath> diff\`, and the spec it wrote with
+\`git -C ${TILDE} status --short -- openspec/\`.`
+  }
+  return 'The record names no saved work, so the tree holds none of it.'
+}
+
+const resumedAtImplementLine = (id, attempt) => `
+THIS ATTEMPT RESUMES AT IMPLEMENT. An earlier attempt at ${id} reached the ${attempt.stage} stage, stopped at
+${attempt.reason}, and its work was saved. ${resumedWorkWhere(attempt.work)}
+The row's latest \`ATTEMPT FAILED\` note (\`jq -r '.increments[] | select(.id=="${id}") | .notes' ${BACKLOG_TILDE}\`)
+names the steps done and the next step. Carry on from that next step, as RESUMED WORK says: do not build the saved
+steps again, and do not assess the whole row again.`
 
 const planListOrNone = (entries) =>
   (entries ?? []).length > 0 ? entries.map((entry) => `   - ${entry}`).join('\n') : '   (the plan returned none)'
@@ -7327,6 +7366,7 @@ ${baselineRungList(baseline)}`
   mergeNote = mergeNoteOf(mergesInProgress)
 
   const notesReadBy = rules.consistencyReview ? 'the consistency reviewer' : 'the whole-change reviewer'
+  const resumedAtImplement = resumedFrom === 'implement' ? resumedAtImplementLine(id, rowAttempt) : ''
 
   impl = EXECUTOR === 'codex'
     ? await codexStage(id, 'implement', {
@@ -7334,7 +7374,7 @@ ${baselineRungList(baseline)}`
         schema: incrementSchema,
         instructions: `You are implementing increment ${id}. Build the change the plan at ${PLANS}/${id}.md decides.
 ${PLAN_CONTRACT_FOR_IMPLEMENTOR}${planStandardsLine(plan)}${mustAddressForImplementor(plan)}
-${HOUSE_RULES_TO_WRITE}${IS_BRANCH ? implementMergeTask(mergesInProgress, mergesAlreadyIn) : ''}${IS_BRANCH && repos.length === 0 ? WORKSPACE_ONLY_TASK : ''}${FRONTEND_CHANGE_IMPLEMENT_LINE}${specSyncDuty(rowRigour)}${COMPLETION_LINES_DUTY}${workspaceRepoRule()}`,
+${HOUSE_RULES_TO_WRITE}${IS_BRANCH ? implementMergeTask(mergesInProgress, mergesAlreadyIn) : ''}${IS_BRANCH && repos.length === 0 ? WORKSPACE_ONLY_TASK : ''}${FRONTEND_CHANGE_IMPLEMENT_LINE}${specSyncDuty(rowRigour)}${COMPLETION_LINES_DUTY}${BUILD_AS_FAR_AS_IT_GOES}${resumedAtImplement}${workspaceRepoRule()}`,
         workingBranch: workBranch,
         bindings: { gateUnit: codexGateBinding(id, 'implement', builderPhases, repos) }
       })
@@ -7353,6 +7393,7 @@ rules, bestPractice and repoDocs file it lists. Read each one IN FULL with the R
 \`head\`, \`tail\` or \`sed\` over it.${FRONTEND_CHANGE_IMPLEMENT_LINE}
 ${specSyncDuty(rowRigour)}
 ${COMPLETION_LINES_DUTY}
+${BUILD_AS_FAR_AS_IT_GOES}${resumedAtImplement}
 
 RULES:
 - Build the plan's scope: its decisions, homes, rule owners and tests. Do not fix adjacent things you notice — report

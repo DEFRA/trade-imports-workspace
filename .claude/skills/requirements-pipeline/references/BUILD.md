@@ -134,6 +134,20 @@ Where the work is not on this machine, or will not go green, the row drops back
 on its own — to the top, or to the implementor. `resumeFrom: 'build'` is for the
 case where you want the record ignored anyway.
 
+A large row lands across attempts this way. The implementor never stops on the
+judgement that a row looks too big for one run: it builds in the plan's order
+(sections 1 to 3, each step with its tests from section 4), step by step,
+keeping the tree loading, until its own context or turn budget is near its end,
+then stops `ok:false` with the work staged and the steps done and the next step
+named. The preserve stage saves it, copying that sentence word for word into the
+row's `ATTEMPT FAILED` note and the wip commit's body. The next attempt's
+implement prompt says it resumes and where the saved work is (wip commits to
+read with `git show`, or patches back in the tree), and the implementor carries
+on from that next step without assessing the whole row again.
+Stopping with nothing written is not allowed. A split is a person's or the
+orchestrator's call, which the implementor may suggest in its notes after
+building as far as it got.
+
 **A resume stage with no attempt record behind it builds from the top.** The
 stage that reads the row reports the record and the stage to resume at
 together, and the two have to agree: the resume stage is read *from* the
@@ -1366,7 +1380,7 @@ handover prompt.
 | `stack-failed` | The run could not start the workspace stack before its first increment, so it built nothing. The detail quotes tim; the start's log is under `<workarea>/logs/<run id>-lease/`. Fix the stack, then launch again. A detail that quotes no tim output, such as "Bash is not loaded", means the lease taker never ran its command: read its transcript, and fix its prompt rather than relaunching in hope (see the workflow README's stack lease section) |
 | `baseline-red` | The tree was already red before the increment touched it. Nothing built on it would prove anything |
 | `plan-refused` / `plan-outside-branched-repos` | The planner would not plan it, or planned work in a repo the increment did not branch. Also a plan whose checks still use a command form the workspace denies (`curl`, a `VAR=value` prefix, `bash <script>`) after one send-back, or that still writes code text (a comment to add, a test title, a quoted log message) once a light confirmer has read each line the lint flagged, or that the plan lint could not read: the detail names each one. Also a plan with a structural plan review finding still open after one send-back, named in the detail, or a plan reviewer that returned nothing. Detail findings still open never stop a row: they are built as required work. Nothing was built. A check is a repo's own npm script, `mvn -f`, `tim`, or a test — see the workflow README's Plan checks and The plan contract |
-| `implement-failed` / `review-failed` / `fix-failed` | A stage died. The attempt is preserved as a pushed wip commit, and recorded, so a relaunch re-enters at `implement` (for the first) or `review` (for the other two) rather than planning the row again |
+| `implement-failed` / `review-failed` / `fix-failed` | A stage died. The attempt is preserved as a pushed wip commit, and recorded, so a relaunch re-enters at `implement` (for the first) or `review` (for the other two) rather than planning the row again. An `implement-failed` on a large row is usually an implementor that built as far as its budget went: its summary names the steps done and the next step, and the relaunch carries on from there |
 | `off-branch` | A repo left the run's branch and could not be moved back |
 | `ladder-red` | The verification ladder went red. Preserved, not discarded, and recorded, so a relaunch re-enters at the ladder once somebody has fixed what went red. A failure that reads "denied form: <command>" is a plan check the workspace will not run, not broken code. A plan check that disagrees only with a stated departure by the implementor or fixer is a note in the ladder's summary, never a `ladder-red` on a green gate. An E2E spec that hit its test timeout is red even when its retry passed: only a transient 500 in `beforeEach` that recovers counts as a pass, so a journey that outgrows a spec's budget is repaired in the row that lengthened it, not by a later baseline. An e2e rung that went red or retried leaves each stack container's log beside it, as `gate-stack-after-<repo>-<rung>-<container>.log`, written before the stack goes: a 500 page, a dropped socket or a timeout is explained there, and is named, not called transient |
 | `land-failed` | The commit could not be made. Also a theme's engineering review whose fixes could not be committed: they are saved as patches |

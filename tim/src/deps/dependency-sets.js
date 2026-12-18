@@ -147,6 +147,44 @@ const mavenSchema = z
   })
   .strict()
 
+const isRegularExpression = (pattern) => {
+  try {
+    return new RegExp(pattern).source.length > 0
+  } catch {
+    return false
+  }
+}
+
+const IMAGE_TAG_GROUPS = ['(?<image>', '(?<node>']
+
+const runtimeSchema = z
+  .object({
+    images: z
+      .array(
+        z
+          .string()
+          .regex(
+            /^[a-z0-9-]+\/[a-z0-9._-]+$/,
+            'must be a Docker Hub image, such as defradigital/node'
+          )
+      )
+      .min(1, 'must name at least one image'),
+    tagPattern: z
+      .string()
+      .refine(isRegularExpression, 'must be a regular expression')
+      .refine(
+        (pattern) => IMAGE_TAG_GROUPS.every((group) => pattern.includes(group)),
+        'must capture the image release as (?<image>…) and the Node version as (?<node>…)'
+      ),
+    majorPolicy: z.enum(POLICIES),
+    parkedMajorFlagAfterDays: z
+      .number()
+      .int()
+      .positive('must be a whole number of days above 0'),
+    securityReleasesSkipCooldown: z.boolean()
+  })
+  .strict()
+
 const setSchema = z
   .object({
     name: z
@@ -156,7 +194,8 @@ const setSchema = z
     pins: z.array(z.string().min(1)).optional(),
     scope: z.enum(['repo', 'cross-repo']),
     policy: z.enum(POLICIES),
-    reason: z.string().min(1)
+    reason: z.string().min(1),
+    runtime: runtimeSchema.optional()
   })
   .strict()
 

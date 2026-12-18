@@ -2095,10 +2095,10 @@
     },
     {
       "id": "inc-036",
-      "title": "Sign-in to dashboard: all 35 pages on the prototype's own code",
-      "detail": "19 of Sign-in to dashboard's 35 pages are already content pages, but their hooks run lifted routes and their views extend the lifted layout, so they would break when the lift goes. This row redoes those 19 on the prototype's own layout, includes, data and hooks, and converts the other 16. Afterwards the whole journey stands on its own.",
+      "title": "Sign-in to dashboard: the 19 pages converted before, and its dashboard, on the prototype's own code",
+      "detail": "19 of Sign-in to dashboard's 35 pages are already content pages, but their hooks run lifted routes and their views extend the lifted layout, so they would break when the lift goes. This row gives the journey its own base path, moves the shared code the root notification flow wrote to a shared home, and redoes those 19 pages, with the dashboard family and its template and notification actions, on the prototype's own layout, includes, data and hooks. The notification pages follow in inc-058 and inc-059.",
       "acceptanceCriteria": [
-        "All 35 Heroku sign-in to dashboard pages are content or custom pages in the sign-in to dashboard journey, built on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Sign-in to dashboard').",
+        "The 19 sign-in to dashboard pages converted before, and the dashboard family with its template and notification actions, are content or custom pages in the sign-in to dashboard journey, built on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Sign-in to dashboard').",
         "The 19 pages converted before keep their page files and flow, and their behaviour now lives in the journey's own hooks (document:snapshot-design §7 'their page files and flow mostly stay'; document:cut-map 'Converted journeys').",
         "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants).",
         "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
@@ -2125,7 +2125,79 @@
       ],
       "notes": [
         "Stands alone: its own journey folder and hooks, 35 pages.",
-        "Plan stage: app/lib/sign-in-to-dashboard/hooks.js loads convertVersion and runs viaHeroku(); both go from this journey (snapshot-design §7)."
+        "Plan stage: app/lib/sign-in-to-dashboard/hooks.js loads convertVersion and runs viaHeroku(); both go from this journey (snapshot-design §7).",
+        "ATTEMPT FAILED: implement could not finish inc-036; only decision 19 was built and staged, build-order steps 2 to 9 were not started; no merge to abort, no repo was mid-merge; local commits none moved back from any repo; patches at logs/inc-036-preserve-designproto.staged.patch and unresolved list at logs/inc-036-preserve-designproto.unresolved.txt (empty); stash stash@{0} failed-inc-036 in trade-imports-prototype; workspace stash none",
+        "ATTEMPT FAILED: implement stage could not finish; only decision 19 (export-mount transform narrowed) was built and staged, build-order steps 2 to 9 not started; merge of none aborted (no repo was mid-merge); local commits none moved back from none (designproto had 0 commits ahead of origin); patches and unresolved paths at workareas/shared/prototype-tooling-comparison/logs/inc-036-preserve-designproto.staged.patch and inc-036-preserve-designproto.status.txt and inc-036-preserve-designproto.unresolved.txt (no unresolved paths); stash stash \"failed-inc-036\" in repos/trade-imports-prototype; workspace stash none (openspec clean, no workspace code changes); plants frontend and animals frontend were clean and on main, untouched",
+        "Split after two attempts each judged the whole journey too large to land whole: the notification pages moved to inc-058 and inc-059. Plan again for the narrowed row; the earlier attempt's small export-mount change is in stash failed-inc-036 and logs/inc-036-preserve-designproto.staged.patch if the new plan wants it.",
+        "If the row does not fit one run, build in the plan's order as far as it goes and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it."
+      ]
+    },
+    {
+      "id": "inc-058",
+      "title": "Sign-in to dashboard: the notification from its type to the transporter, on the prototype's own code",
+      "detail": "Split from inc-036, which was too large to land whole. In the sign-in to dashboard journey, the notification pages from notification type through consignment details (gross weight included), animal identification and arrival details to the transporter become content or custom pages on the prototype's own layout, includes, data and hooks, reusing the shared code the root notification flow already has.",
+      "acceptanceCriteria": [
+        "Every sign-in to dashboard notification page from notification type to the transporter is a content or custom page in the sign-in to dashboard journey, built on the prototype's own layout, includes, data and hooks (document:snapshot-design §7 'Size', §10 'Sign-in to dashboard').",
+        "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants).",
+        "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
+        "A test fails when any page of the journey renders through the lift's layout, partials, routes or adapters (document:snapshot-design §7).",
+        "The walkthroughs walk the journey as a content journey (document:cut-map 'Heroku walkthroughs')."
+      ],
+      "dependsOn": [
+        "inc-036"
+      ],
+      "status": "todo",
+      "kind": "chore",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§7, §10 'Sign-in to dashboard'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'Converted journeys'"
+        }
+      ],
+      "notes": [
+        "Split from inc-036 by page set after two attempts each judged the whole journey too large to land in one run.",
+        "If the row does not fit one run, build in the plan's order as far as it goes and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it."
+      ]
+    },
+    {
+      "id": "inc-059",
+      "title": "Sign-in to dashboard: documents to the submitted page and the address pages, on the prototype's own code",
+      "detail": "Split from inc-036, which was too large to land whole. In the sign-in to dashboard journey, the notification pages from upload documents to the submitted page, and the address pages (picker, add address with find-address, CPH, permanent address, and the address book add, usage, edit, view and delete pages), become content or custom pages on the prototype's own layout, includes, data and hooks. Once it lands, all 35 pages of the journey stand on their own, and the side-by-side check walks every page.",
+      "acceptanceCriteria": [
+        "Every sign-in to dashboard page from upload documents to the submitted page, and every address page, is a content or custom page in the sign-in to dashboard journey, built on the prototype's own layout, includes, data and hooks, so all 35 of the journey's pages are (document:snapshot-design §7 'Size', §10 'Sign-in to dashboard').",
+        "Their words are in page files, and every custom page lists the pages it links to, so the flow diagram and the screen wall show it (invariants).",
+        "Every page passes the side-by-side check against its lifted page, or a person has accepted it on the wall (document:snapshot-design §7 'How a conversion is checked').",
+        "A test fails when any page of the journey renders through the lift's layout, partials, routes or adapters (document:snapshot-design §7).",
+        "The walkthroughs walk the journey as a content journey (document:cut-map 'Heroku walkthroughs')."
+      ],
+      "dependsOn": [
+        "inc-058"
+      ],
+      "status": "todo",
+      "kind": "chore",
+      "repos": [
+        "designproto"
+      ],
+      "sources": [
+        {
+          "source": "document:snapshot-design",
+          "ref": "§7, §10 'Sign-in to dashboard'"
+        },
+        {
+          "source": "document:cut-map",
+          "ref": "'Converted journeys'"
+        }
+      ],
+      "notes": [
+        "Split from inc-036 by page set after two attempts each judged the whole journey too large to land in one run.",
+        "If the row does not fit one run, build in the plan's order as far as it goes and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it."
       ]
     },
     {
@@ -2347,7 +2419,9 @@
         "inc-053",
         "inc-054",
         "inc-055",
-        "inc-056"
+        "inc-056",
+        "inc-058",
+        "inc-059"
       ],
       "status": "todo",
       "kind": "chore",

@@ -27,7 +27,8 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
   - **Available, not taken yet**, with the reason: held, inside the
     cooldown (with the date it becomes installable), parked by the
     changelog-driven or cross-repo-sets job, a new major of a cross-repo
-    set (for a person), the npm version `packageManager` names (the
+    set other than Node (for a person: the cross-repo-sets job moves a
+    Node major), the npm version `packageManager` names (the
     cross-repo-sets job moves it with the Node set), or installable for
     less than `defaults.flagAfterDays` days (3), naming the job that takes
     it. The morning report adds a release with a pull
@@ -96,17 +97,24 @@ A set is packages that must move together.
     The pull request, the job's state and the morning report name the
     release and why. While no base image carries it yet, the report lists
     it under "Waiting", and under "Needs you" after `flagAfterDays` days.
+    A repo on an older major than the others is checked against its own
+    major too: a security release there moves it, on its own major, the
+    same way, while its move to the others' line waits.
   - A new Node major is a candidate only once it is even, nodejs.org marks
     it LTS and both base images have it, past the cooldown. It is
     `changelog-driven`: the job records an evidence row for each
-    semver-major change and end-of-life deprecation in the major's
-    changelog. A clean, green move merges. One the job cannot make clean
-    is parked, and the job tries again on each newer patch or image of
-    that major. It reaches "Needs you" only after 60 days parked. A repo a
-    major behind the others moves to their line the same way.
+    semver-major change and end-of-life deprecation in every major's
+    changelog it crosses, the odd major between two LTS lines included
+    (`tim deps node status` lists them as `changelogs`). The move also
+    takes `@types/node` to the new major. A clean, green move merges. One
+    the job cannot make clean is parked, and the job tries again on each
+    newer patch or image of that major. It reaches "Needs you" only after
+    `runtime.parkedMajorFlagAfterDays` days parked (60). A repo a major
+    behind the others moves to their line the same way.
   - By hand: `tim deps node status`, then on one branch name in every repo
     behind, `tim deps node move --repo <repo> --to <tag> --npm <version>`
-    and `npm install` for the lockfile, tim first.
+    and `npm install` for the lockfile, under the npm `packageManager`
+    names, tim first.
 
 ## Holds
 

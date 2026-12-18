@@ -102,6 +102,30 @@ describe('#readNodePins', () => {
     ])
   })
 
+  test('Should leave out the Markdown in an ADR or analysis folder, which records the past', async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      repoFiles: {
+        '.nvmrc': 'v26.13.1\n',
+        'docs/adr/0001-node.md': 'We chose Node 26.13.1.\n',
+        'docs/analysis/runtime.md': 'Measured on Node 26.13.1.\n',
+        'docs/running.md': 'Install Node 26.13.1.\n'
+      }
+    }))
+
+    const pins = await pinsAtMain(NODE_SET_REPO, { docVersions: ['26.13.1'] })
+
+    expect(
+      pins.filter(({ kind }) => kind === 'docMention').map(kindAndValue)
+    ).toEqual([
+      {
+        file: 'docs/running.md',
+        line: 1,
+        kind: 'docMention',
+        value: '26.13.1'
+      }
+    ])
+  })
+
   test("Should read tim's pins from tim/package.json and the workspace's own workflows", async () => {
     ;({ root } = await createNodeSetWorkspace())
 

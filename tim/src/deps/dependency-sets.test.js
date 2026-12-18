@@ -66,7 +66,7 @@ describe('#loadDependencySets', () => {
       images: ['defradigital/node', 'defradigital/node-development'],
       tagPattern:
         '^(?<image>\\d+\\.\\d+\\.\\d+)-node(?<node>\\d+\\.\\d+\\.\\d+)$',
-      majors: 'lts',
+      parkedMajorFlagAfterDays: 60,
       majorPolicy: 'changelog-driven',
       securityReleasesSkipCooldown: true
     })
@@ -92,9 +92,9 @@ describe('#loadDependencySets', () => {
       'sets.4.runtime.tagPattern must capture the image release as (?<image>…) and the Node version as (?<node>…)'
     ],
     [
-      'a majors value it does not know',
-      (runtime) => ({ ...runtime, majors: 'any' }),
-      'sets.4.runtime.majors must be lts: a new Node major is a candidate once nodejs.org marks it LTS'
+      'a parked major flag of no days',
+      (runtime) => ({ ...runtime, parkedMajorFlagAfterDays: 0 }),
+      'sets.4.runtime.parkedMajorFlagAfterDays must be a whole number of days above 0'
     ],
     [
       'a field it does not know',

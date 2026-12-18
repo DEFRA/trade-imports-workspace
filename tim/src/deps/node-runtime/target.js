@@ -74,6 +74,12 @@ const npmTargetOf = ({ bundled, npmVersions, currentNpms }) => {
   return candidates.length > 0 ? highestOf(candidates) : null
 }
 
+const changelogsAfter = (fromMajor, toMajor) =>
+  Array.from(
+    { length: toMajor - fromMajor },
+    (_, index) => `CHANGELOG_V${fromMajor + index + 1}.md`
+  )
+
 const isLtsMajor = (nodeReleases, major) =>
   nodeReleases.some(
     ({ version, lts }) => lts !== false && majorOf(version) === major
@@ -105,7 +111,8 @@ const majorCandidateOf = ({
     lts: best.release?.lts ?? false,
     policy: runtime.majorPolicy,
     installable: isPast(best),
-    installableOn: installableOnOf(best, cooldownDays)
+    installableOn: installableOnOf(best, cooldownDays),
+    changelogs: changelogsAfter(line, newestMajor)
   }
 }
 
@@ -140,12 +147,16 @@ const withStanding =
       return upToDate(repo)
     }
     const jump = jumpOf(repo, target, line)
-    return {
-      ...repo,
-      behind: true,
-      jump,
-      policy: jump === 'major' ? runtime.majorPolicy : setPolicy
+    if (jump === 'major') {
+      return {
+        ...repo,
+        behind: true,
+        jump,
+        policy: runtime.majorPolicy,
+        changelogs: changelogsAfter(majorOf(repo.node), line)
+      }
     }
+    return { ...repo, behind: true, jump, policy: setPolicy }
   }
 
 const targetFrom = ({
@@ -155,20 +166,89 @@ const targetFrom = ({
   security,
   npm,
   setPolicy
-}) => ({
-  tag: chosen.tag,
-  image: chosen.image,
-  node: chosen.node,
-  npm,
-  policy: setPolicy,
-  installable: isPast(chosen),
-  installableOn: installableOnOf(chosen, cooldownDays),
-  skipsCooldown: !isPast(chosen) && security !== null,
-  reason:
-    !isPast(chosen) && security !== null
+}) => {
+  const skipsCooldown = !isPast(chosen) && security !== null
+  return {
+    tag: chosen.tag,
+    image: chosen.image,
+    node: chosen.node,
+    npm,
+    policy: setPolicy,
+    installable: isPast(chosen) || skipsCooldown,
+    installableOn: installableOnOf(chosen, cooldownDays),
+    skipsCooldown,
+    reason: skipsCooldown
       ? `${security.reason}, so it skips the cooldown`
       : null
-})
+  }
+}
+
+const reposOnMajor = (running, major) =>
+  running.filter(({ node }) => majorOf(node) === major)
+
+const lineTargetOf = ({
+  running,
+  major,
+  imageReleases,
+  nodeReleases,
+  npmVersions,
+  runtime,
+  setPolicy,
+  isPast,
+  cooldownDays
+}) => {
+  const onLine = imageReleases.filter(({ node }) => majorOf(node) === major)
+  const onMajor = reposOnMajor(running, major)
+  const security = securityFor({
+    nodeReleases,
+    line: major,
+    lowest: lowestOf(onMajor.map(({ node }) => node)),
+    imageReleases,
+    runtime
+  })
+  const pool = [
+    ...onLine.filter(isPast),
+    ...securityFixOf({ onLine, security })
+  ]
+  const chosen = pool.length > 0 ? newestOf(pool) : null
+  if (!chosen) return { security, target: null }
+  const npm = npmTargetOf({
+    bundled: chosen.release?.npm ?? null,
+    npmVersions,
+    currentNpms: onMajor.map(({ npm: pinned }) => pinned).filter(Boolean)
+  })
+  return {
+    security,
+    target: targetFrom({
+      chosen,
+      isPast,
+      cooldownDays,
+      security,
+      setPolicy,
+      npm
+    })
+  }
+}
+
+const fixesSecurity = ({ security, target }) =>
+  target !== null && semver.gte(target.node, security.floor)
+
+const olderLineOf = (request) => (major) => {
+  const { security, target } = lineTargetOf({ ...request, major })
+  if (security === null) return null
+  return {
+    line: major,
+    security,
+    target: fixesSecurity({ security, target }) ? target : null
+  }
+}
+
+const olderLinesOf = ({ line, ...request }) =>
+  [...new Set(request.running.map(({ node }) => majorOf(node)))]
+    .filter((major) => major < line)
+    .toSorted((left, right) => left - right)
+    .map(olderLineOf(request))
+    .filter(Boolean)
 
 /**
  * The version the Node set moves to, and how far behind each repo is.
@@ -179,11 +259,14 @@ const targetFrom = ({
  * nodejs.org marks a release on the line newer than some repo's Node as a
  * security release, and `runtime.securityReleasesSkipCooldown` is set, the
  * newest image release of the first Node at or above it is a target
- * whatever its age. A security release with no image yet is
- * `waitingForImage`. A repo on a lower major
- * moves to the current line under `runtime.majorPolicy`. A newer even
- * major that nodejs.org marks LTS, with an image, is `major`: never the
- * target.
+ * whatever its age, and the target is installable. A security release
+ * with no image yet is `waitingForImage`. A repo on a lower major moves to
+ * the current line under `runtime.majorPolicy`, reading `changelogs`, every
+ * major's changelog after its own up to the line. Each lower major with a
+ * security release newer than a repo on it is an `olderLines` entry, whose
+ * target is the first image on that major that carries the fix, or null
+ * while none does. A newer even major that nodejs.org marks LTS, with an
+ * image, is `major`, with the `changelogs` it crosses: never the target.
  *
  * @param {object} args
  * @param {{repo: string, read: boolean, node: string|null, tag: string|null, image: string|null, npm: string|null}[]} args.repos
@@ -193,7 +276,7 @@ const targetFrom = ({
  * @param {object} args.set - The node set from `loadDependencySets`, with its `runtime`
  * @param {number} args.cooldownDays
  * @param {Date} args.now
- * @returns {{line: number|null, target: object|null, security: object|null, major: object|null, repos: object[]}}
+ * @returns {{line: number|null, target: object|null, security: object|null, olderLines: {line: number, security: object, target: object|null}[], major: object|null, repos: object[]}}
  */
 export const nodeSetTarget = ({
   repos,
@@ -211,46 +294,29 @@ export const nodeSetTarget = ({
       line: null,
       target: null,
       security: null,
+      olderLines: [],
       major: null,
       repos: repos.map(upToDate)
     }
   }
   const line = Math.max(...running.map(({ node }) => majorOf(node)))
   const isPast = pastCooldown(installableCutoff(now, cooldownDays))
-  const onLine = imageReleases.filter(({ node }) => majorOf(node) === line)
-  const lowest = lowestOf(
-    running.map(({ node }) => node).filter((node) => majorOf(node) === line)
-  )
-  const security = securityFor({
-    nodeReleases,
-    line,
-    lowest,
+  const request = {
+    running,
     imageReleases,
-    runtime
-  })
-  const pool = [
-    ...onLine.filter(isPast),
-    ...securityFixOf({ onLine, security })
-  ]
-  const chosen = pool.length > 0 ? newestOf(pool) : null
-  const target = chosen
-    ? targetFrom({
-        chosen,
-        isPast,
-        cooldownDays,
-        security,
-        setPolicy,
-        npm: npmTargetOf({
-          bundled: chosen.release?.npm ?? null,
-          npmVersions,
-          currentNpms: running.map(({ npm }) => npm).filter(Boolean)
-        })
-      })
-    : null
+    nodeReleases,
+    npmVersions,
+    runtime,
+    setPolicy,
+    isPast,
+    cooldownDays
+  }
+  const { security, target } = lineTargetOf({ ...request, major: line })
   return {
     line,
     target,
     security,
+    olderLines: olderLinesOf({ ...request, line }),
     major: majorCandidateOf({
       imageReleases,
       nodeReleases,

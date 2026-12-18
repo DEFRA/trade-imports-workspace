@@ -46,6 +46,28 @@ describe('#tags', () => {
     ])
   })
 
+  test('Should ask the base URL given for every later page when Docker Hub links them on its own host', async () => {
+    const mirror = 'https://hub.mirror.example'
+    mockPool(mirror)
+      .get(TAGS_PATH)
+      .query({ page_size: '100' })
+      .reply(200, fixture('node-tags-page-1.json'))
+      .get(TAGS_PATH)
+      .query({ page: '2', page_size: '100' })
+      .reply(200, fixture('node-tags-page-2.json'))
+
+    const tags = await createDockerHubClient({ baseUrl: mirror }).tags(
+      'defradigital',
+      'node'
+    )
+
+    expect(tags.map(({ name }) => name)).toEqual([
+      '3.2.13-node26.15.1',
+      '3.2.8-node26.13.1',
+      'latest'
+    ])
+  })
+
   test('Should ask the Docker Hub DOCKER_HUB_URL names when no URL is given', async () => {
     const mirror = 'https://hub.mirror.example'
     const before = process.env.DOCKER_HUB_URL

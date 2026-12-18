@@ -368,7 +368,7 @@ const packageManagerClassification = ({ proposed }) =>
  * is given, else the lowest the range allows. It is `notTakenYet` when
  * every newer release is held or inside the npm cooldown, when the
  * changelog-driven or cross-repo-sets job has parked the release line of
- * one installable, when it is a new major of a cross-repo set, which
+ * one installable, when it is a new major of an npm cross-repo set, which
  * needs a person, when it is the npm version `packageManager` names, which
  * the cross-repo-sets job moves with the Node set, or
  * when the newest installable release has been installable for less than

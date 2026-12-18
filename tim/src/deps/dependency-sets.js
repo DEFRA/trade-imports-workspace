@@ -176,11 +176,11 @@ const runtimeSchema = z
         (pattern) => IMAGE_TAG_GROUPS.every((group) => pattern.includes(group)),
         'must capture the image release as (?<image>…) and the Node version as (?<node>…)'
       ),
-    majors: z.enum(['lts'], {
-      error:
-        'must be lts: a new Node major is a candidate once nodejs.org marks it LTS'
-    }),
     majorPolicy: z.enum(POLICIES),
+    parkedMajorFlagAfterDays: z
+      .number()
+      .int()
+      .positive('must be a whole number of days above 0'),
     securityReleasesSkipCooldown: z.boolean()
   })
   .strict()

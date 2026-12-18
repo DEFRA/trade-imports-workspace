@@ -46,6 +46,11 @@ export const createDockerHubClient = ({
 } = {}) => {
   const root = baseUrl.replace(/\/+$/, '')
 
+  const onRoot = (nextUrl) => {
+    const { pathname, search } = new URL(nextUrl)
+    return `${root}${pathname}${search}`
+  }
+
   const page = async (url, action) => {
     let response
     try {
@@ -70,7 +75,9 @@ export const createDockerHubClient = ({
   return {
     /**
      * Every tag of a public image, newest page first as Docker Hub gives
-     * them, each with when it was last pushed.
+     * them, each with when it was last pushed. Each later page is asked of
+     * the same base URL as the first, whatever host Docker Hub's `next`
+     * link names.
      *
      * @param {string} namespace - Such as `defradigital`
      * @param {string} repository - Such as `node`
@@ -84,7 +91,7 @@ export const createDockerHubClient = ({
       while (next) {
         const body = await page(next, action)
         tags.push(...body.results.map(tagOf))
-        next = body.next ?? null
+        next = body.next ? onRoot(body.next) : null
       }
       return tags
     }

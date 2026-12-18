@@ -9,7 +9,6 @@ const NODE_SET = {
   runtime: {
     images: ['defradigital/node', 'defradigital/node-development'],
     tagPattern: '',
-    majors: 'lts',
     majorPolicy: 'changelog-driven',
     securityReleasesSkipCooldown: true
   }
@@ -147,7 +146,7 @@ describe('#nodeSetTarget', () => {
         node: '26.15.1',
         npm: '11.21.0',
         policy: 'ci-is-enough',
-        installable: false,
+        installable: true,
         installableOn: '2026-12-24',
         skipsCooldown: true,
         reason:
@@ -211,8 +210,92 @@ describe('#nodeSetTarget', () => {
     expect(repos[1]).toMatchObject({
       behind: true,
       jump: 'major',
-      policy: 'changelog-driven'
+      policy: 'changelog-driven',
+      changelogs: ['CHANGELOG_V25.md', 'CHANGELOG_V26.md']
     })
+  })
+
+  test('Should target the first image on a lower major that carries a security release on that major, skipping the cooldown', () => {
+    const node24Fixed = nodeRelease('24.22.4', '2026-12-15', {
+      npm: '10.9.9',
+      lts: 'Jod',
+      security: true
+    })
+    const { olderLines } = targetFor({
+      repos: [
+        repoOn('trade-imports-animals-frontend', '26.14.0', {
+          tag: '3.2.12-node26.14.0',
+          npm: '11.20.1'
+        }),
+        repoOn('trade-imports-ins-administration', '24.22.3', { npm: null })
+      ],
+      imageReleases: [
+        IMAGE_26_13_1,
+        IMAGE_26_14_0,
+        imageRelease('3.2.14', node24Fixed, '2026-12-16T08:00:00Z')
+      ],
+      nodeReleases: [NODE_26_13_1, NODE_26_14_0, node24Fixed]
+    })
+
+    expect(olderLines).toEqual([
+      {
+        line: 24,
+        security: {
+          releases: ['24.22.4'],
+          floor: '24.22.4',
+          skipsCooldown: true,
+          reason: 'nodejs.org marks 24.22.4 as a security release',
+          waitingForImage: null
+        },
+        target: {
+          tag: '3.2.14-node24.22.4',
+          image: '3.2.14',
+          node: '24.22.4',
+          npm: '10.9.9',
+          policy: 'ci-is-enough',
+          installable: true,
+          installableOn: '2026-12-23',
+          skipsCooldown: true,
+          reason:
+            'nodejs.org marks 24.22.4 as a security release, so it skips the cooldown'
+        }
+      }
+    ])
+  })
+
+  test('Should list a lower major with a security release no image carries yet, with no target', () => {
+    const node24Fixed = nodeRelease('24.22.4', '2026-12-15', {
+      lts: 'Jod',
+      security: true
+    })
+    const { olderLines } = targetFor({
+      repos: [
+        repoOn('trade-imports-animals-frontend', '26.13.1'),
+        repoOn('trade-imports-ins-administration', '24.22.3')
+      ],
+      nodeReleases: [NODE_26_13_1, NODE_26_14_0, node24Fixed]
+    })
+
+    expect(olderLines).toEqual([
+      expect.objectContaining({
+        line: 24,
+        target: null,
+        security: expect.objectContaining({
+          waitingForImage: { node: '24.22.4', since: '2026-12-15' }
+        })
+      })
+    ])
+  })
+
+  test('Should list no lower major that has no security release newer than its repos', () => {
+    const { olderLines } = targetFor({
+      repos: [
+        repoOn('trade-imports-animals-frontend', '26.13.1'),
+        repoOn('trade-imports-ins-administration', '24.22.3')
+      ]
+    })
+
+    expect(olderLines).toEqual([])
   })
 
   test('Should move a repo on the target Node but an older image release as an image jump', () => {
@@ -297,7 +380,8 @@ describe('#nodeSetTarget', () => {
         lts: 'Lumen',
         policy: 'changelog-driven',
         installable: true,
-        installableOn: '2026-11-09'
+        installableOn: '2026-11-09',
+        changelogs: ['CHANGELOG_V27.md', 'CHANGELOG_V28.md']
       }
     })
   })

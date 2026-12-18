@@ -213,8 +213,9 @@ describe('#renderNodeStatusText', () => {
         node: '26.15.1',
         npm: '11.21.3',
         policy: 'ci-is-enough',
-        installable: false,
+        installable: true,
         installableOn: '2026-12-25',
+        skipsCooldown: true,
         reason:
           'nodejs.org marks 26.15.0 as a security release, so it skips the cooldown'
       },
@@ -223,6 +224,7 @@ describe('#renderNodeStatusText', () => {
         reason: 'nodejs.org marks 26.15.0 as a security release',
         waitingForImage: null
       },
+      olderLines: [],
       major: null
     })
 
@@ -232,9 +234,61 @@ describe('#renderNodeStatusText', () => {
         'tim: Node 26.13.1; behind: minor, ci-is-enough',
         'trade-imports-idm-stub: no checkout or no Node pin to read (fetching origin failed, so this is the local ref)',
         '',
-        'Target: 3.2.13-node26.15.1 (Node 26.15.1, npm 11.21.3), ci-is-enough, installable from 25 December 2026 (nodejs.org marks 26.15.0 as a security release, so it skips the cooldown)',
+        'Target: 3.2.13-node26.15.1 (Node 26.15.1, npm 11.21.3), ci-is-enough, installable now (nodejs.org marks 26.15.0 as a security release, so it skips the cooldown)',
         'Security: 26.15.0 (nodejs.org marks 26.15.0 as a security release).',
         'Major: no newer LTS major with a base image.'
+      ].join('\n')
+    )
+  })
+
+  test('Should print each lower major with a security release and its target, and the changelogs a newer major crosses', () => {
+    const text = renderNodeStatusText({
+      ref: 'origin/main',
+      line: 26,
+      repos: [],
+      target: null,
+      security: null,
+      olderLines: [
+        {
+          line: 24,
+          security: {
+            releases: ['24.22.4'],
+            reason: 'nodejs.org marks 24.22.4 as a security release',
+            waitingForImage: null
+          },
+          target: {
+            tag: '3.2.14-node24.22.4',
+            node: '24.22.4',
+            npm: null,
+            policy: 'ci-is-enough',
+            installable: true,
+            installableOn: '2026-12-23',
+            skipsCooldown: true,
+            reason:
+              'nodejs.org marks 24.22.4 as a security release, so it skips the cooldown'
+          }
+        }
+      ],
+      major: {
+        tag: '3.3.1-node28.1.0',
+        node: '28.1.0',
+        lts: 'Lumen',
+        policy: 'changelog-driven',
+        installable: true,
+        installableOn: '2026-11-09',
+        changelogs: ['CHANGELOG_V27.md', 'CHANGELOG_V28.md']
+      }
+    })
+
+    expect(text).toBe(
+      [
+        'The Node set at origin/main, on Node 26:',
+        '',
+        'Target: no base image release on the current line is installable yet.',
+        'Security: no security release newer than the Node the repos run.',
+        'Node 24 security: 24.22.4 (nodejs.org marks 24.22.4 as a security release).',
+        '  Target on Node 24: 3.2.14-node24.22.4 (Node 24.22.4), ci-is-enough, installable now (nodejs.org marks 24.22.4 as a security release, so it skips the cooldown)',
+        'Major: 3.3.1-node28.1.0 (Node 28.1.0, LTS Lumen), changelog-driven, installable; read CHANGELOG_V27.md, CHANGELOG_V28.md'
       ].join('\n')
     )
   })

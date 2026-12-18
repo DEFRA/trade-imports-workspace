@@ -8,8 +8,12 @@ const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/
 
 const isDockerfile = (path) => basename(path).startsWith('Dockerfile')
 
+const RECORD_FOLDER = /(^|\/)(adrs?|analysis)\//
+
 const isMarkdown = (path) =>
-  path.endsWith('.md') && basename(path) !== 'CHANGELOG.md'
+  path.endsWith('.md') &&
+  basename(path) !== 'CHANGELOG.md' &&
+  !RECORD_FOLDER.test(path)
 
 const isRepoPinFile = (path, { docs }) =>
   isDockerfile(path) ||
@@ -26,7 +30,8 @@ const isWorkspacePinFile = (path) =>
  * which of its tracked files can hold one. `tim` is the workspace: its
  * `tim/package.json` and its own GitHub workflows. Any other repo is its
  * clone under `repos/`: its Dockerfiles, `.nvmrc`, `package.json`, GitHub
- * workflows and, with `docs`, its Markdown files other than CHANGELOG.md.
+ * workflows and, with `docs`, its Markdown files other than CHANGELOG.md
+ * and those in an `adr`, `adrs` or `analysis` folder, which record the past.
  *
  * @param {string} workspaceRoot
  * @param {string} repo

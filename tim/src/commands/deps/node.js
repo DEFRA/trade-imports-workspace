@@ -56,40 +56,58 @@ const repoLine = (repoState) => {
   return `${repo}: ${pinned.join(', ')}; ${standingNote(repoState)}${fetchFailureNote(fetched)}`
 }
 
-const targetLine = (target) => {
-  if (!target) {
-    return 'Target: no base image release on the current line is installable yet.'
-  }
-  const when = target.installable
+const whenTargetInstallable = ({
+  installable,
+  skipsCooldown,
+  installableOn
+}) => {
+  if (skipsCooldown) return 'installable now'
+  return installable
     ? 'installable'
-    : `installable from ${govukDateOf(target.installableOn)}`
-  const npm = target.npm ? `, npm ${target.npm}` : ''
-  const skip = target.reason ? ` (${target.reason})` : ''
-  return `Target: ${target.tag} (Node ${target.node}${npm}), ${target.policy}, ${when}${skip}`
+    : `installable from ${govukDateOf(installableOn)}`
 }
 
-const securityLine = (security) => {
-  if (!security) {
-    return 'Security: no security release newer than the Node the repos run.'
-  }
+const targetText = (target) => {
+  const npm = target.npm ? `, npm ${target.npm}` : ''
+  const skip = target.reason ? ` (${target.reason})` : ''
+  return `${target.tag} (Node ${target.node}${npm}), ${target.policy}, ${whenTargetInstallable(target)}${skip}`
+}
+
+const targetLine = (target) =>
+  target
+    ? `Target: ${targetText(target)}`
+    : 'Target: no base image release on the current line is installable yet.'
+
+const securityText = (security) => {
   const waiting = security.waitingForImage
     ? ` No base image carries it yet: waiting since ${govukDateOf(security.waitingForImage.since)}.`
     : ''
-  return `Security: ${security.releases.join(', ')} (${security.reason}).${waiting}`
+  return `${security.releases.join(', ')} (${security.reason}).${waiting}`
 }
+
+const securityLine = (security) =>
+  security
+    ? `Security: ${securityText(security)}`
+    : 'Security: no security release newer than the Node the repos run.'
+
+const olderLineText = ({ line, security, target }) =>
+  [
+    `Node ${line} security: ${securityText(security)}`,
+    target ? `  Target on Node ${line}: ${targetText(target)}` : null
+  ].filter(Boolean)
 
 const majorLine = (major) => {
   if (!major) return 'Major: no newer LTS major with a base image.'
   const when = major.installable
     ? 'installable'
     : `installable from ${govukDateOf(major.installableOn)}`
-  return `Major: ${major.tag} (Node ${major.node}, LTS ${major.lts}), ${major.policy}, ${when}`
+  return `Major: ${major.tag} (Node ${major.node}, LTS ${major.lts}), ${major.policy}, ${when}; read ${major.changelogs.join(', ')}`
 }
 
 /**
  * The plain-text report of `tim deps node status`.
  *
- * @param {{ref: string, line: number|null, repos: object[], target: object|null, security: object|null, major: object|null}} result
+ * @param {{ref: string, line: number|null, repos: object[], target: object|null, security: object|null, olderLines: object[], major: object|null}} result
  * @returns {string}
  */
 export const renderNodeStatusText = ({
@@ -98,6 +116,7 @@ export const renderNodeStatusText = ({
   repos,
   target,
   security,
+  olderLines,
   major
 }) =>
   [
@@ -106,6 +125,7 @@ export const renderNodeStatusText = ({
     '',
     targetLine(target),
     securityLine(security),
+    ...olderLines.flatMap(olderLineText),
     majorLine(major)
   ].join('\n')
 
@@ -134,7 +154,7 @@ const registerStatus = (node, { timVersion }) => {
     )
     .option(
       '--repo <name>',
-      'Only this repo. Give it again for more. Without it, every repo in scope for the dependency sets, tim included.',
+      'Report only this repo. Give it again for more. Without it, every repo in scope for the dependency sets, tim included. tim still reads every repo in scope, so the current line and the target do not change.',
       collectRepo
     )
     .option('--ref <ref>', 'The git ref to read each repo at', 'origin/main')
@@ -145,7 +165,7 @@ const registerStatus = (node, { timVersion }) => {
     .addHelpText(
       'after',
       "\nIt reads each repo's Dockerfile ARG PARENT_VERSION, .nvmrc, package.json engines and packageManager, and GitHub workflow node-version. tim is the workspace: tim/package.json and the workspace's own workflows.\n" +
-        '\nThe current line is the highest Node major any repo runs. The target is the newest tag on that line that every base image in the runtime of config/dependency-sets.json has, whose Node release and image push are both older than defaults.cooldownDays. A Node release nodejs.org marks as a security release skips the cooldown when runtime.securityReleasesSkipCooldown is true: result.security names it, and result.security.waitingForImage says when no base image carries it yet. A repo on a lower major moves under runtime.majorPolicy. result.major is a newer even major nodejs.org marks LTS that has a base image: it is never the target.\n' +
+        '\nThe current line is the highest Node major any repo runs. The target is the newest tag on that line that every base image in the runtime of config/dependency-sets.json has, whose Node release and image push are both older than defaults.cooldownDays. A Node release nodejs.org marks as a security release skips the cooldown when runtime.securityReleasesSkipCooldown is true: result.security names it, the target is installable now, and result.security.waitingForImage says when no base image carries it yet. A repo on a lower major moves under runtime.majorPolicy, and its changelogs name every Node changelog to read. result.olderLines lists each lower major with a security release newer than a repo on it, and the image on that major that carries the fix. result.major is a newer even major nodejs.org marks LTS that has a base image: it is never the target.\n' +
         '\nTags come from Docker Hub (DOCKER_HUB_URL when set, else https://hub.docker.com), Node releases from NODEJS_DIST_URL when set, else https://nodejs.org/dist, and npm releases from the npm registry.\n' +
         '\nExamples:\n' +
         '  tim deps node status\n' +

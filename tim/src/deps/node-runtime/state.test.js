@@ -105,7 +105,7 @@ describe('#nodeSetState', () => {
 
     expect(policy).toEqual({
       set: 'ci-is-enough',
-      majors: 'lts',
+      parkedMajorFlagAfterDays: 60,
       majorPolicy: 'changelog-driven',
       cooldownDays: 7,
       securityReleasesSkipCooldown: true
@@ -146,6 +146,31 @@ describe('#nodeSetState', () => {
         policy: null
       }
     ])
+  })
+
+  test('Should take the current line from every repo in scope when it reports only the repos given', async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      repoFiles: { '.nvmrc': 'v24.22.3\n' }
+    }))
+    answerNodeSetNetwork(mockPool)
+
+    const { line, repos } = await stateOf({ repos: [NODE_SET_REPO] })
+
+    expect({ line, repos: repos.map(standingOf) }).toEqual({
+      line: 26,
+      repos: [
+        {
+          repo: NODE_SET_REPO,
+          read: true,
+          node: '24.22.3',
+          tag: null,
+          npm: null,
+          behind: true,
+          jump: 'major',
+          policy: 'changelog-driven'
+        }
+      ]
+    })
   })
 
   test('Should refuse a repo out of scope for the dependency sets', async () => {

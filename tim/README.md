@@ -689,7 +689,11 @@ tim npm reset-overrides --run-id EUDPA-500 --repo trade-imports-animals-frontend
 - `upgrade-one` and `run-manual` run the baseline tests and audit, the
   install, the tests and `audit gate`, then commit. npm runs on the Node
   version the repo's `.nvmrc` names when `$NVM_DIR/nvm.sh` (else
-  `~/.nvm/nvm.sh`) exists. A failure after the install restores
+  `~/.nvm/nvm.sh`) exists. tim runs `nvm install` there, so a Node the
+  machine lacks is downloaded first, with nvm's output hidden; if the
+  install fails, npm runs on the Node on PATH. The same holds for every
+  tim command that runs npm in a repo, `tim npm exec` included, so a Node
+  move's new `.nvmrc` takes effect at once. A failure after the install restores
   `package.json`, `package-lock.json` and `audit-ci.jsonc` from HEAD.
   `upgrade-one` demotes the package to manual and exits 0, 1 on a
   cascade, 3 when the audit is red before the install or cannot run.
@@ -2377,7 +2381,7 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | `sets[].runtime`                              | Optional, on the `node` set only. What `tim deps node` reads the set by: the keys below                                                                                      |
 | `sets[].runtime.images`                       | The Docker Hub base images whose tags carry the Node version, such as `defradigital/node`. A target must be a tag every one of them has                                      |
 | `sets[].runtime.tagPattern`                   | A regular expression that captures a tag's image release as `(?<image>…)` and its Node version as `(?<node>…)`                                                               |
-| `sets[].runtime.majors`                       | `lts`: a newer Node major is a candidate only once it is even and nodejs.org marks it LTS                                                                                    |
+| `sets[].runtime.parkedMajorFlagAfterDays`     | Whole days a parked Node major move waits before the digest lists it under "Needs you". `tim deps node status` reports it in `policy`                                        |
 | `sets[].runtime.majorPolicy`                  | The policy a move to another Node major follows, such as `changelog-driven`                                                                                                  |
 | `sets[].runtime.securityReleasesSkipCooldown` | `true`: a release nodejs.org marks as a security release is a target whatever its age                                                                                        |
 | `holds[].package`                             | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
@@ -2644,18 +2648,30 @@ them with these two commands.
   `security: true` and that are newer than the oldest Node a repo on the
   line runs. With `runtime.securityReleasesSkipCooldown`, the newest image
   of the first Node at or above the newest of them is a target whatever
-  its age, and `target.reason` says so. `security.waitingForImage` says
-  when no base image carries it yet.
+  its age: `target.skipsCooldown` and `target.installable` are true, and
+  `target.reason` says why. `security.waitingForImage` says when no base
+  image carries it yet.
 - A repo on a lower major moves to the current line under
-  `runtime.majorPolicy`. `major` is a newer even major that nodejs.org
-  marks LTS and that has a base image. It is never the target.
-- `--json` gives `{ref, policy, line, target, security, major, repos}`.
+  `runtime.majorPolicy`; its `changelogs` name every Node changelog after
+  its major, up to the line. `olderLines` lists each lower major with a
+  security release newer than a repo on it, with its `security` and the
+  `target` on that major that carries the fix (null while no image does),
+  chosen as for the current line.
+- `major` is a newer even major that nodejs.org marks LTS and that has a
+  base image, with the `changelogs` it crosses, odd majors included. It
+  is never the target.
+- `--repo` limits the repos reported. tim still reads every repo in scope,
+  so the line and the target are the same as in the full report.
+- `--json` gives `{ref, policy, line, target, security, olderLines, major,
+repos}`. `policy` carries `runtime.parkedMajorFlagAfterDays`, the days a
+  parked major move waits before the digest lists it under "Needs you".
 
 `move` writes one repo's pins in its checkout as it is on disk and commits
 nothing. It refuses a tag any base image lacks, and a pin in a form it
 cannot move, naming the file and line. `.nvmrc`, `engines.node`,
 `ARG PARENT_VERSION` and each Markdown line naming the repo's current Node
-version (CHANGELOG.md aside) move to the target; `packageManager` moves to
+version (CHANGELOG.md and Markdown in an `adr`, `adrs` or `analysis`
+folder aside, since those record the past) move to the target; `packageManager` moves to
 `--npm`, and `engines.npm` only when the npm major changes; a workflow
 `node-version` moves only when it names another major or a full version.
 Run `npm install` in the repo afterwards for its lockfile.

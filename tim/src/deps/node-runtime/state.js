@@ -99,20 +99,22 @@ const installableNpmVersions = async (npm, cutoff) =>
  * The state of the Node set: the Node, base image tag and npm each repo
  * pins at a ref, and the move `nodeSetTarget` gives from Docker Hub's tags
  * of the base images, the nodejs.org release index and the npm registry.
- * With `fetch`, each checkout fetches origin first; a repo whose fetch
+ * It reads every repo in scope, so the current line and the target are the
+ * same whichever `repos` it reports. With `fetch`, each checkout in scope
+ * fetches origin first; a repo whose fetch
  * fails is still read, from its local ref, and marked `fetched: false`. A
  * repo with no checkout, or no pin at the ref, is `read: false`.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
- * @param {string[]} [args.repos] - Defaults to every repo in scope for the dependency sets
+ * @param {string[]} [args.repos] - The repos to report. Defaults to every repo in scope for the dependency sets
  * @param {string} args.ref
  * @param {boolean} [args.fetch]
  * @param {{tags: Function}} args.dockerHub - From `createDockerHubClient`
  * @param {{releases: Function}} args.nodejs - From `createNodejsDistClient`
  * @param {{publishedVersions: Function, publishTimes: Function}} args.npm - From `createNpmRegistryClient`
  * @param {Date} [args.now]
- * @returns {Promise<{ref: string, policy: object, line: number|null, target: object|null, security: object|null, major: object|null, repos: object[]}>}
+ * @returns {Promise<{ref: string, policy: object, line: number|null, target: object|null, security: object|null, olderLines: object[], major: object|null, repos: object[]}>}
  * @throws {TimError} USAGE naming each repo given that is not in scope, NOT_FOUND when no set has a runtime
  */
 export const nodeSetState = async ({
@@ -131,7 +133,7 @@ export const nodeSetState = async ({
   if (repos) assertReposInScope(repos, inScope)
   const imageTagOf = imageTagParser(set.runtime.tagPattern)
   const { cooldownDays } = dependencySets.defaults
-  const repoStates = await readEachRepo(repos ?? inScope, {
+  const repoStates = await readEachRepo(inScope, {
     workspaceRoot,
     ref,
     fetch,
@@ -155,15 +157,17 @@ export const nodeSetState = async ({
     cooldownDays,
     now
   })
+  const reported = repos ?? inScope
   return {
     ref,
     policy: {
       set: set.policy,
-      majors: set.runtime.majors,
+      parkedMajorFlagAfterDays: set.runtime.parkedMajorFlagAfterDays,
       majorPolicy: set.runtime.majorPolicy,
       cooldownDays,
       securityReleasesSkipCooldown: set.runtime.securityReleasesSkipCooldown
     },
-    ...standing
+    ...standing,
+    repos: standing.repos.filter(({ repo }) => reported.includes(repo))
   }
 }

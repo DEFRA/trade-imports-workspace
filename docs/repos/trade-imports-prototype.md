@@ -14,7 +14,8 @@ Owns:
 - A journey's own custom templates, hooks and plain Kit pages.
 - The engine, tools, tests, CI and dependencies that run the prototype.
 - The lifted Heroku journey (`/heroku`): `npm run lift:heroku` copied it from `defra-design/GB-notification-service`, and `heroku.json` and `docs/heroku-lift.md` in the prototype record its commit and every difference from Heroku. Heroku is frozen at that commit and the lift is not run again to follow it. `npm run walkthrough -- --compare` checks each converted journey against its lifted version, and a person settles the pages that fail on the wall at `/tools/conversion-check`.
-- Converted journeys that call Heroku's own handlers: Sign-in to dashboard (`/entry`) and Cross-journey dashboard (`/cross-journey`) are content journeys with their words in `content/`, templates in `app/views/<id>/` and hooks in `app/lib/<id>/` that call Heroku's own handlers. Sign-in to dashboard signs in through the shared mock One Login, Government Gateway and Defra ID registration pages (`content/shared/defra-id/`, from `DEFRA/nrf-prototypes`).
+- Sign-in to dashboard (`/sign-in-to-dashboard`) is a content journey on the converted layout that calls nothing of the lift. It signs in through the shared mock One Login, Government Gateway and Defra ID registration pages (`content/shared/defra-id/`, from `DEFRA/nrf-prototypes`).
+- Cross-journey dashboard (`/cross-journey`) is a content journey with its words in `content/`, templates in `app/views/<id>/` and hooks in `app/lib/<id>/` that call Heroku's own handlers, the only one that still does.
 - Converted journeys on the `converted-heroku` layout: the intro and checker pages, Heroku's index of versions and the root version's notification pages (`/heroku-first-notification`) are content journeys. They call nothing of the lift, and their words are in `content/`.
 
 Does NOT own:

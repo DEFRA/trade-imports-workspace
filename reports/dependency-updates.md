@@ -1,261 +1,184 @@
-# Nightly digest, 16 December 2026
+# Nightly digest, 18 December 2026
 
-Push not delivered: Not sent — this terminal is active.
+Window: Thursday 21:00 to Friday 07:00. Digest written at 07:43.
 
-Window: Tuesday 21:00 to Wednesday 07:00. Digest written at 07:43.
+## Needs you (5)
 
-## Needs you (3)
+- **workspace main**: tim CI red after the Playwright 1.66.0 merge (#464), job `build`. Two `tim docker domain list` tests in `src/commands/docker/domain.test.js` timed out at 30 seconds; the same commit was green on its pull request. [Run 50171003733](https://github.com/DEFRA/trade-imports-workspace/actions/runs/50171003733)
+  **Decide:** rerun it, or look at why those tests can take 30 seconds.
+- **ins-tests main**: Scheduled Security Scan red again, job `security-scan / scan-and-publish`. [Run 50198628216](https://github.com/DEFRA/trade-imports-ins-tests/actions/runs/50198628216)
+  **Decide:** triage the scan's alerts as real or false positives.
+- **ins-backend #51**: Maven group of 3 (awssdk 2.60.4, springdoc 2.10.2, testcontainers-floci-aws 2.18.0), parked. SonarCloud Scan is red on a flaky integration test the bump did not cause: `NoWebSecurityIT` leaves a second Spring context whose SQS listener takes `NotificationSqsListenerIT`'s messages. A set-up fix (`@DirtiesContext`, no assertion change) is ready, but Docker is not running on the always-on Mac, so the Java pre-push gate cannot pass and nothing was pushed. [PR](https://github.com/DEFRA/trade-imports-ins-backend/pull/51)
+  **Decide:** start Docker so the next run can push the fix, or apply it by hand. The fix belongs on main too: the flake hits every branch.
+- **@playwright/cli 0.1.26** in ins-tests: parked, no pull request. It depends on a Playwright 1.66.0 alpha that clashes with `@playwright/test` 1.66.0, so lint fails; only an npm override would fix it.
+  **Decide:** approve an override in `approvedChanges`, or wait for 0.1.27 to clear the cooldown.
+- **@lhci/cli 0.17.0 groups**: animals-frontend [#567](https://github.com/DEFRA/trade-imports-animals-frontend/pull/567), ins-frontend [#155](https://github.com/DEFRA/trade-imports-ins-frontend/pull/155) and plants-frontend [#212](https://github.com/DEFRA/trade-imports-plants-frontend/pull/212) wait on the person's lhci pull requests ([#563](https://github.com/DEFRA/trade-imports-animals-frontend/pull/563), [#154](https://github.com/DEFRA/trade-imports-ins-frontend/pull/154), [#208](https://github.com/DEFRA/trade-imports-plants-frontend/pull/208)), which are green.
+  **Decide:** merge or close the lhci pull requests.
 
-- **ins-tests main**: Publish red for #204 (typescript-eslint), job `Build, version and publish`. #205 merged 16 seconds earlier and both runs took version 0.187.0. ECR tags are immutable, so the second push was refused, and main's head has no image of its own. [Run 49652342907](https://github.com/DEFRA/trade-imports-ins-tests/actions/runs/49652342907)
-  **Decide:** rerun the Publish run, and whether the nightly jobs should wait for one ins-tests Publish run to finish before the next merge there.
-- **ins-tests main**: Scheduled Security Scan red again, job `security-scan / scan-and-publish`. [Run 49689968502](https://github.com/DEFRA/trade-imports-ins-tests/actions/runs/49689968502)
-  **Decide:** look at the scan's failure and fix or rerun it.
-- **Approved changes, first real run (MOJ 13)**: four gaps in the rules, from the changelog-driven 22:08 run. Unparking reuses the old upgrade state; `render-evidence` says "with no code change" on an approved change; the count before merge needs the PR branch checked out; and each PR carried a 1,800 to 3,000 line lockfile refresh.
-  **Decide:** fix the first three in the skill and tim, and whether approved-change PRs should skip the lockfile refresh.
-
-## Merged (14)
+## Merged (13)
 
 | Pull request | What | Policy | Merged | Dev |
 |---|---|---|---|---|
-| [ins-tests #205](https://github.com/DEFRA/trade-imports-ins-tests/pull/205) | @aws-sdk/client-sqs, browserstack-node-sdk | ci-is-enough | 21:28 run | does not deploy |
-| [ins-tests #204](https://github.com/DEFRA/trade-imports-ins-tests/pull/204) | typescript-eslint 8.75.0 (its Publish failed, above) | ci-is-enough | 21:28 run | does not deploy |
-| [plants-frontend #205](https://github.com/DEFRA/trade-imports-plants-frontend/pull/205) | cssnano, undici, audit-ci, webpack-cli | ci-is-enough | 21:28 run | deployed 21:41 |
-| [animals-frontend #560](https://github.com/DEFRA/trade-imports-animals-frontend/pull/560) | @ministryofjustice/frontend 13.0.0 plus the approved NodePackageImporter change | changelog-driven | 22:34 | deployed 22:41 |
-| [dynamics-gateway #52](https://github.com/DEFRA/trade-imports-dynamics-gateway/pull/52) | awssdk bom, testcontainers-floci | ci-is-enough | 23:09 | deployed 23:16 |
-| [ins-frontend #152](https://github.com/DEFRA/trade-imports-ins-frontend/pull/152) | MOJ 13.0.0 plus the approved change | changelog-driven | 23:44 | deployed 23:46 |
-| [ins-administration #22](https://github.com/DEFRA/trade-imports-ins-administration/pull/22) | cssnano, undici, audit-ci, vite | ci-is-enough | 00:12 | deployed 00:14 |
-| [plants-frontend #206](https://github.com/DEFRA/trade-imports-plants-frontend/pull/206) | MOJ 13.0.0 plus the approved change | changelog-driven | 00:37 | deployed 00:40 |
-| [routing-proxy #29](https://github.com/DEFRA/trade-imports-routing-proxy/pull/29) | vite 8.4.2 | ci-is-enough | 01:06 | deployed 01:09 |
-| [plants-backend #36](https://github.com/DEFRA/trade-imports-plants-backend/pull/36) | awssdk 2.60.4 | ci-is-enough | 01:30 | deployed 01:35 |
-| [ins-frontend #153](https://github.com/DEFRA/trade-imports-ins-frontend/pull/153) | group of 6 | ci-is-enough | 02:31 | deployed 02:33 |
-| [animals-frontend #561](https://github.com/DEFRA/trade-imports-animals-frontend/pull/561) | group of 5 | ci-is-enough | 03:31 | deployed 03:37 |
-| [defra-id-stub #43](https://github.com/DEFRA/trade-imports-defra-id-stub/pull/43) | @aws-sdk/client-s3, sass, webpack-cli | ci-is-enough | 04:30 | deployed 04:33 |
-| [animals-backend #166](https://github.com/DEFRA/trade-imports-animals-backend/pull/166) | awssdk bom, httpclient5, nimbus-jose-jwt, testcontainers-floci | ci-is-enough | 05:29 | deployed 05:35 |
+| [ins-tests #209](https://github.com/DEFRA/trade-imports-ins-tests/pull/209) | @aws-sdk/client-sqs 3.1188.0, browserstack-node-sdk 1.81.6 | ci-is-enough | 21:28 run | does not deploy |
+| [workspace #462](https://github.com/DEFRA/trade-imports-workspace/pull/462) | js-yaml 5.6.0 (tim) | ci-is-enough | 21:28 run | does not deploy |
+| [routing-proxy #31](https://github.com/DEFRA/trade-imports-routing-proxy/pull/31) | cssnano 10.1.1 | ci-is-enough | 21:28 run | deployed 21:36 |
+| [workspace #464](https://github.com/DEFRA/trade-imports-workspace/pull/464) | playwright 1.66.0 | cross-repo set | 22:16 | does not deploy |
+| [ins-tests #211](https://github.com/DEFRA/trade-imports-ins-tests/pull/211) | playwright 1.66.0, image pins | cross-repo set | 22:17 | does not deploy |
+| [animals-frontend #566](https://github.com/DEFRA/trade-imports-animals-frontend/pull/566) | playwright 1.66.0 | cross-repo set | 22:17 | deployed 22:23 |
+| [ins-frontend #156](https://github.com/DEFRA/trade-imports-ins-frontend/pull/156) | playwright 1.66.0 | cross-repo set | 22:48 | deployed 22:50 |
+| [plants-frontend #211](https://github.com/DEFRA/trade-imports-plants-frontend/pull/211) | playwright 1.66.0 | cross-repo set | 23:15 | deployed 23:19 |
+| [address-book #45](https://github.com/DEFRA/trade-imports-address-book/pull/45) | springdoc 2.10.2, awssdk 2.60.4 | ci-is-enough | 23:45 | deployed 23:47 |
+| [stub #52](https://github.com/DEFRA/trade-imports-stub/pull/52) | Maven group of 6 | ci-is-enough | 00:30 | deployed 00:31 |
+| [defra-id-stub #44](https://github.com/DEFRA/trade-imports-defra-id-stub/pull/44) | @aws-sdk/client-s3 3.1188.0, cssnano 10.1.1 | ci-is-enough | 01:29 | deployed 01:31 |
+| [reference-data #59](https://github.com/DEFRA/trade-imports-reference-data/pull/59) | Maven group of 6 | ci-is-enough | 02:29 | deployed 02:34 |
+| [ins-administration #24](https://github.com/DEFRA/trade-imports-ins-administration/pull/24) | cssnano 10.1.1 | ci-is-enough | 03:33 | deployed 03:34 |
 
 ## Waiting
 
-- No open Dependabot or nightly pull requests in any repo.
-- Playwright set: 1.66.0 (and @playwright/cli 0.1.26) is inside the cooldown until about 17 December 19:55. tim, animals-frontend, ins-frontend, plants-frontend and ins-tests are on 1.65.2.
-- Inside the cooldown: audit-ci 8.0.0 (a major, all 10 npm repos, about 23 December), @lhci/cli 0.17.0, MOJ 13.0.1, springdoc-openapi 3.3.0 (from 19 December, still held).
+- Open Dependabot pull requests: only the four above (ins-backend #51 and the three @lhci/cli groups). No open nightly pull requests.
+- Playwright 1.66.1 (and @playwright/cli 0.1.27) in the cooldown until 24 December, then the cross-repo-sets job moves every repo.
 - Holds:
   - stylelint 18.x in animals-frontend, ins-administration, ins-frontend, plants-frontend, routing-proxy: clashes with stylelint-config-gds.
   - typescript 7.x in ins-tests: clashes with typescript-eslint.
   - spring-boot-starter-parent 4.x in the 7 Java services: waits on EUDPA-852.
   - springdoc-openapi-starter-webmvc-ui 3.x, spring-cloud-starter-openfeign 5.x, spring-cloud-dependencies 2025.1 to 2026.x, spring-cloud-aws-dependencies 4.x and spring-cloud-aws-starter-sqs 4.x: clash with Spring Boot 3.5.
 - Allowlist: routing-proxy GHSA-4528-x5fx-h6hg, expires 2027-01-25, owner Sam Farrington. hapi-pulse 4.0.0 and blankie 5.0.0 pin the vulnerable joi range.
-- EUDPA-896 (animals backend empty SNS correlationId) is Ready for Dev. The workspace stack stays on Floci 2.6.0 until it lands.
 - No open security alerts on a cross-repo set member or a held package. No other red main builds.
 
 ## Drift
 
-| Repo | Major | Minor | Patch |
+### Available, not taken yet (31)
+
+| Package | Version | Repos | Why it waits |
 |---|---|---|---|
-| tim | 0 | 5 | 5 |
-| animals-frontend | 2 | 7 | 4 |
-| defra-id-stub | 1 | 4 | 3 |
-| ins-administration | 2 | 4 | 3 |
-| ins-frontend | 2 | 6 | 2 |
-| ins-tests | 2 | 4 | 5 |
-| performance-tests | 1 | 1 | 1 |
-| plants-frontend | 2 | 9 | 5 |
-| routing-proxy | 2 | 3 | 2 |
-| schemas | 1 | 0 | 0 |
+| @playwright/test, playwright, @playwright/cli | 1.66.1, 0.1.27 | 5 | In the cooldown until 24 December, then the cross-repo-sets job; cli 0.1.26 parked (above) |
+| @lhci/cli | 0.17.0 | 3 | Parked; the person's lhci pull requests take it (above) |
+| cssnano, puppeteer | | 3 | In the @lhci/cli groups (above) |
+| @aws-sdk/client-s3, @aws-sdk/client-sqs, @types/node, jsdom, acorn | | 1 to 2 | Installable; deps-fix, from Dependabot's pull requests, has until 20 to 21 December |
+| @ministryofjustice/frontend, browserstack-node-sdk, eslint | | 1 to 9 | Installable from 18 December, then deps-fix |
+| global-agent, tsx | | 1 to 4 | In the cooldown until 19 December, then deps-fix |
+| ioredis, prettier, testcontainers, typescript-eslint, vite | | 1 to 8 | In the cooldown until 21 December, then deps-fix |
+| audit-ci, sass, sass-embedded | 8.0.0, 2.0.0 | 4 to 9 | In the cooldown until 23 December, then the changelog-driven job |
+| mongodb, webpack-assets-manifest | | 2 to 4 | In the cooldown until 23 December, then deps-fix |
+| jscpd, webpack | | 1 to 4 | In the cooldown until 24 and 25 December, then deps-fix |
+| stylelint, typescript | 18.x, 7.x | 5, 1 | Held (above) |
+| npm | | 4 | Moves with Node: a person moves it |
 
-Majors: audit-ci 8.0.0 (every npm repo but tim; inside the cooldown), stylelint 18.2.0 (held), typescript 7.0.2 (ins-tests; held).
+### Worth flagging
 
-## Job runs (28)
+Nothing.
+
+Totals across 10 repos: 28 major, 35 minor, 36 patch moves, every one waiting for a reason above. idm-stub had nothing to read (not cloned).
+
+## Job runs (15)
 
 <details>
-<summary>deps-fix, Tue 21:28</summary>
+<summary>deps-fix, Thu 21:28</summary>
 
-- Merged ins-tests #205 and #204, and plants-frontend #205 (deployed 21:41, settle done).
-- Left animals-frontend #557 (MOJ 13.0.0) for changelog-driven.
-- Green and waiting, one merge a run in the repos that deploy: dynamics-gateway #52, routing-proxy #29, ins-administration #22 (replaces #21), plants-backend #36, animals-frontend #556, animals-backend #166, defra-id-stub #42, ins-frontend #149.
-- Allowlist unchanged; no fix the repo can take. Hold re-checks: no new release to try.
-- No red pull requests, no fixers. Needs you: nothing.
+- Merged ins-tests #209 and workspace #462 (neither deploys) and routing-proxy #31 (deployed 21:36; no settle for routing-proxy).
+- ins-backend #51 parked: SonarCloud Scan red on a flaky integration test; the set-up fix could not be pushed because Docker is not running, so the Java pre-push gate fails.
+- The @lhci/cli groups in the three frontends left for the person's lhci pull requests, not held back.
+- stub #52, reference-data #59, address-book #45, ins-administration #24 and defra-id-stub #44 green, waiting.
+- Allowlist: routing-proxy entry unchanged. Hold re-checks: nothing to try; typescript 7.1.2, Spring Boot 4.2.1, openfeign 5.1.1 and spring-cloud-dependencies 2026.0.1 can be tried from 24 December, springdoc 3.3.0 from 19 December.
 
 </details>
 
 <details>
-<summary>changelog-driven, Tue 22:08</summary>
+<summary>changelog-driven, Thu 21:44</summary>
 
-- Unparked @ministryofjustice/frontend 13.0.0 under the approvedChanges entry (13.x, Sam Farrington, 2026-12-15) and took it in all three frontends on `chore/EUDPA-802-ministryofjustice-frontend-13.0.0`, with the approved NodePackageImporter change in each.
-- animals-frontend #560: evidence clean (11 rows), `new NodePackageImporter()` found before merge, every check green. Merged 22:34, deployed 22:41, settle ended 23:05. Dependabot closed #557.
-- ins-frontend #152 and plants-frontend #206: evidence clean, green, waiting.
-- First run of approved changes. Gaps found in the rules, for a person:
-  - Unparking reuses the run id, and the old npm-upgrade state (a needs-a-person row) would have kept the evidence red. The job renamed the old folder to `.parked-2026-12-15`; the skill should say what to do.
-  - `render-evidence` prints "with no code change" on accepted rows, which is wrong for an approved change; the job removed those words from the PR bodies.
-  - Step 7.2's count before merge needs the checkout on the PR branch, which the step does not say.
-  - Each PR also carries npm-upgrade's "Refresh transitive dependencies" lockfile commit (1,800 to 3,000 lines).
-- Needs you: the four gaps above.
+- Nothing to do: govuk-frontend current; audit-ci 8.x and sass 2.x in the cooldown; Maven majors held. @lhci/cli 0.17.0 stays parked: the person is taking it.
 
 </details>
 
 <details>
-<summary>cross-repo-sets, Tue 22:08</summary>
+<summary>cross-repo-sets, Thu 21:44</summary>
 
-- Nothing to move: Playwright 1.65.2 everywhere; 1.66.0 and @playwright/cli 0.1.26 still inside the cooldown.
-
-</details>
-
-<details>
-<summary>deps-fix, Tue 23:07</summary>
-
-- dynamics-gateway #52 merged 23:09, deployed 23:16, settled 23:41.
-- [animals-frontend #556](https://github.com/DEFRA/trade-imports-animals-frontend/pull/556) closed by Dependabot and replaced by #561.
-- Green, waiting: ins-administration #22, plants-backend #36, routing-proxy #29, animals-frontend #561, animals-backend #166, defra-id-stub #42, ins-frontend #149.
-- ins-frontend #152 and plants-frontend #206 left for changelog-driven. Needs you: nothing.
+- Moved Playwright 1.65.2 to 1.66.0 in all five repos together on chore/EUDPA-802-playwright-1.66.0, with ins-tests' image pins in `Dockerfile` and `bin/update-visual-baselines-linux.sh`. Every pull request merged (above), each deploy settled before the next.
+- Parked @playwright/cli 0.1.26 in ins-tests: its alpha Playwright clashes with `@playwright/test` 1.66.0 and lint fails. No pull request.
 
 </details>
 
 <details>
-<summary>changelog-driven, Tue 23:42</summary>
+<summary>deps-fix, Thu 23:44</summary>
 
-- ins-frontend #152 merged 23:44, deployed 23:46, settle ended 00:10.
-- plants-frontend #206 green and up to date, waiting. 2 of the 3 frontends on MOJ 13.0.0. Needs you: nothing.
-
-</details>
-
-<details>
-<summary>cross-repo-sets, Tue 23:42</summary>
-
-- Nothing to move: Playwright 1.65.2 everywhere.
+- Merged address-book #45 (deployed 23:47, settle ended 00:11).
+- Dependabot replaced animals-frontend #564 with #567 and plants-frontend #209 with #212 (now also carrying jsdom 31.1.0). ins-backend #51 still parked.
 
 </details>
 
 <details>
-<summary>deps-fix, Wed 00:10</summary>
+<summary>deps-fix, Fri 00:28</summary>
 
-- ins-administration #22 merged 00:12, deployed 00:14, settle ended 00:34.
-- [ins-frontend #149](https://github.com/DEFRA/trade-imports-ins-frontend/pull/149) closed by Dependabot after MOJ 13 merged, replaced by #153.
-- Green, waiting: ins-frontend #153, plants-backend #36, routing-proxy #29, animals-frontend #561, animals-backend #166, defra-id-stub #42. Needs you: nothing.
+- Merged stub #52 (deployed 00:31, settle ended 00:54). Updated defra-id-stub #44 from main; all checks green.
 
 </details>
 
 <details>
-<summary>changelog-driven, Wed 00:35</summary>
+<summary>changelog-driven, Fri 00:55</summary>
 
-- plants-frontend #206 merged 00:37, deployed 00:40, settle ended 01:03.
-- MOJ 13.0.0 now in all three frontends; the run is finished and dropped from the state. Needs you: nothing.
-
-</details>
-
-<details>
-<summary>cross-repo-sets, Wed 00:35</summary>
-
-- Nothing to move: 1.66.0 becomes installable about 17 December 19:55.
+- Nothing to do. @lhci/cli 0.18.0 is out but in the cooldown.
 
 </details>
 
 <details>
-<summary>deps-fix, Wed 01:04</summary>
+<summary>cross-repo-sets, Fri 00:55</summary>
 
-- routing-proxy #29 merged 01:06, deployed 01:09 (0.24.0); no settle for routing-proxy.
-- Hold re-checks: no new release to try. Allowlist: no new hapi-pulse or blankie release.
-- Dependabot had not raised MOJ 13.0.1 yet. Needs you: nothing.
+- Nothing to move: every repo on Playwright 1.66.0; 1.66.1 and @playwright/cli 0.1.27 in the cooldown.
 
 </details>
 
 <details>
-<summary>deps-fix, Wed 01:28</summary>
+<summary>deps-fix, Fri 01:28</summary>
 
-- plants-backend #36 merged 01:30, deployed 01:35, settle ended 01:59.
-- Green, waiting: ins-frontend #153, animals-frontend #561, animals-backend #166, defra-id-stub #42. Needs you: nothing.
-
-</details>
-
-<details>
-<summary>changelog-driven, Wed 01:59</summary>
-
-- Nothing to do. New: audit-ci 8.0.0 (a major, behind in all 10 npm repos) was published at 01:27 and is inside the cooldown until about 23 December.
+- Merged defra-id-stub #44 (deployed 01:31, settle ended 01:58).
 
 </details>
 
 <details>
-<summary>cross-repo-sets, Wed 01:59</summary>
+<summary>deps-fix, Fri 02:28</summary>
 
-- Nothing to move.
-
-</details>
-
-<details>
-<summary>deps-fix, Wed 02:28</summary>
-
-- ins-frontend #153 merged 02:31, deployed 02:33, settle ended 02:57.
-- Green, waiting: animals-frontend #561, animals-backend #166, defra-id-stub #42. Needs you: nothing.
+- Merged reference-data #59 (deployed 02:34, settle ended 02:57).
 
 </details>
 
 <details>
-<summary>changelog-driven, Wed 02:58</summary>
+<summary>deps-fix, Fri 03:28</summary>
 
-- Nothing to do: unchanged since 01:59.
-
-</details>
-
-<details>
-<summary>cross-repo-sets, Wed 02:58</summary>
-
-- Nothing to move.
+- Merged ins-administration #24 (deployed 03:34, settle ended 03:55). The green queue is empty. No open pull request adds an audit-ci.jsonc entry.
 
 </details>
 
 <details>
-<summary>deps-fix, Wed 03:28</summary>
-
-- animals-frontend #561 merged 03:31, deployed 03:37 (0.401.0), settle ended 04:02.
-- [defra-id-stub #42](https://github.com/DEFRA/trade-imports-defra-id-stub/pull/42) closed by Dependabot and replaced by #43.
-- animals-backend #166 behind main; `@dependabot rebase` asked at 03:31, not acted on by 04:02. Needs you: nothing.
-
-</details>
-
-<details>
-<summary>changelog-driven, Wed 04:02</summary>
+<summary>deps-fix, Fri 04:28</summary>
 
 - Nothing to do.
 
 </details>
 
 <details>
-<summary>cross-repo-sets, Wed 04:02</summary>
+<summary>changelog-driven, Fri 04:35</summary>
+
+- Nothing to do: nothing new installable since 00:55.
+
+</details>
+
+<details>
+<summary>cross-repo-sets, Fri 04:35</summary>
 
 - Nothing to move.
 
 </details>
 
 <details>
-<summary>deps-fix, Wed 04:28</summary>
-
-- defra-id-stub #43 merged 04:30, deployed 04:33, settle ended 04:59.
-- animals-backend #166: Dependabot did not rebase, so updated from main with `gh pr update-branch`; every check green on the new head. Needs you: nothing.
-
-</details>
-
-<details>
-<summary>changelog-driven, Wed 05:00</summary>
+<summary>deps-fix, Fri 05:28</summary>
 
 - Nothing to do.
 
 </details>
 
 <details>
-<summary>cross-repo-sets, Wed 05:00</summary>
+<summary>deps-fix, Fri 06:28</summary>
 
-- Nothing to move.
-
-</details>
-
-<details>
-<summary>deps-fix, Wed 05:28</summary>
-
-- animals-backend #166 merged 05:29, deployed 05:35, settle ended 05:58; main's E2E Tests green.
-- No other open Dependabot or nightly pull requests. The queue is empty. Needs you: nothing.
-
-</details>
-
-<details>
-<summary>changelog-driven and cross-repo-sets, Wed 05:58; deps-fix, cross-repo-sets and changelog-driven, Wed 06:28 to 06:34</summary>
-
-- Nothing to do: no open pull requests, nothing out of the cooldown, and no merge margin left after 05:40.
+- 31 minutes left, too few for a merge in a repo that deploys; no Dependabot pull requests in the repos that do not deploy. Nothing to do.
 
 </details>

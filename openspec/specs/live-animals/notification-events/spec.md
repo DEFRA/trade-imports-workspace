@@ -119,3 +119,61 @@ A notification event MUST carry one entry per animal on each commodity line, and
 - **GIVEN** an animal holds one answer and leaves another blank
 - **WHEN** the outbox is checked
 - **THEN** that animal carries only the answer it holds
+
+### Requirement: Every event names the published schema it was recorded against
+**ID**: REQ-EVENTS-005
+A notification event MUST name the event schema that governs it, addressing the schema file of that event's own type in a published, fixed release of the schema library rather than in a moving branch, and MUST declare the version of the contract it conforms to as a three-part version number. An event MUST describe itself with those two and the correlation identifier of the request that recorded it, and with nothing else. The message published to subscribers MUST repeat the schema location and the contract version alongside it, so a consumer can read both without opening the message.
+
+#### Scenario: A submission event names its own schema at the published release and declares the contract version
+**ID**: SCN-EVENTS-005-A
+- **GIVEN** a user submits a notification
+- **WHEN** the recorded event is read
+- **THEN** it names the submission event's own schema file in a published, fixed release of the schema library
+- **AND** it declares the contract version as `1.0.0`
+
+#### Scenario: Each event names the schema of its own event type
+**ID**: SCN-EVENTS-005-B
+- **GIVEN** a notification is submitted, has an amendment started on it, and is then resubmitted
+- **WHEN** each recorded event is read
+- **THEN** each names the schema file of its own event type, and no two name the same one
+
+#### Scenario: A subscriber reads the schema location and the contract version from the message's own attributes
+**ID**: SCN-EVENTS-005-C
+- **GIVEN** a submission event has been published to subscribers
+- **WHEN** the published message's attributes are read
+- **THEN** they carry the schema location and the contract version the message body carries
+
+#### Scenario: An event describes itself with the correlation identifier, the contract version and the schema location alone
+**ID**: SCN-EVENTS-005-D
+- **GIVEN** a submission event has been published to subscribers
+- **WHEN** the published message is read
+- **THEN** the event describes itself with the correlation identifier of the request that recorded it, the contract version and the schema location
+- **AND** it carries no other detail about itself
+
+### Requirement: Every event carries the notification's submission revision number as text
+**ID**: REQ-EVENTS-006
+A notification event MUST carry the revision number of the notification's submission as text rather than as a number: `1` on a first submission, one higher on each resubmission, and the last submitted revision number on the amendment and submission-deletion events recorded between submissions. An event that records a notification's creation, or the deletion of a draft, MUST carry no revision number at all.
+
+#### Scenario: A first submission's event carries revision number 1 as text
+**ID**: SCN-EVENTS-006-A
+- **GIVEN** a user submits a notification for the first time
+- **WHEN** the submission event is read
+- **THEN** its revision number reads `1`, carried as text rather than as a number
+
+#### Scenario: A resubmission's event carries the next revision number
+**ID**: SCN-EVENTS-006-B
+- **GIVEN** a submitted notification has an amendment started on it and is then resubmitted
+- **WHEN** the resubmission's event is read
+- **THEN** its revision number is one higher than the previous submission's, carried as text
+
+#### Scenario: An event recorded between submissions carries the last submitted revision number
+**ID**: SCN-EVENTS-006-C
+- **GIVEN** a submitted notification has an amendment started on it, which is then cancelled, and another submitted notification is soft-deleted
+- **WHEN** each of those events is read
+- **THEN** each carries the revision number of its notification's last submission, as text
+
+#### Scenario: An event recorded before a notification is ever submitted carries no revision number
+**ID**: SCN-EVENTS-006-D
+- **GIVEN** a user starts a notification and then deletes it while it is still a draft
+- **WHEN** the creation event and the deletion event are read
+- **THEN** neither carries a revision number at all

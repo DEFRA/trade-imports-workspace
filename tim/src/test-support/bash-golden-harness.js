@@ -28,6 +28,9 @@ const ISO_TIMESTAMP =
 
 const GIT_ADVICE_LINE = /^hint:.*(?:\n|$)/gm
 
+const GIT_LONG_TRACKING_LINE =
+  /^Branch '([^']+)' set up to track remote branch '([^']+)' from '([^']+)'\.$/gm
+
 /**
  * Output with git's advice lines taken out, so a recording holds the
  * command's own output and its errors. git words its advice differently
@@ -93,8 +96,8 @@ export const stageBashWorkspace = ({ scripts, files = {} }) => {
 
 /**
  * Text as a recording holds it: `home`, by its own path or with every
- * symlink resolved, becomes `<HOME>` and ISO timestamps become
- * `<TIMESTAMP>`.
+ * symlink resolved, becomes `<HOME>`, ISO timestamps become `<TIMESTAMP>`,
+ * and git's long branch-tracking line takes the short form newer gits print.
  *
  * @param {string | undefined} text
  * @param {string} home
@@ -107,6 +110,7 @@ export const normaliseRecordedText = (text, home) =>
     .split(home)
     .join('<HOME>')
     .replace(ISO_TIMESTAMP, '<TIMESTAMP>')
+    .replace(GIT_LONG_TRACKING_LINE, "branch '$1' set up to track '$3/$2'.")
 
 const filesUnder = (dir) =>
   readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -136,9 +140,9 @@ export const recordFolderFiles = (folder, home) => {
 /**
  * Runs a staged script with HOME pointed at the staged workspace and
  * records what it did: exit code, stdout, stderr and, when `watch` names a
- * workspace-relative folder, every file under it. The temporary HOME
- * becomes `<HOME>` and ISO timestamps become `<TIMESTAMP>`, so a recording
- * is the same on every run and every machine.
+ * workspace-relative folder, every file under it. Its text is normalised as
+ * {@link normaliseRecordedText} does, so a recording is the same on every
+ * run and every machine.
  *
  * @param {{home: string, root: string}} staged - From {@link stageBashWorkspace}
  * @param {string} relScript - Path from the workspace root

@@ -517,19 +517,19 @@ await expect.poll(
 
 ```bash
 # Headed mode — watch the browser
-npx playwright test --headed
+npm run playwright -- test --headed
 
 # Debug inspector
-npx playwright test --debug
+npm run playwright -- test --debug
 
 # Single test
-npx playwright test tests/journeys/notification.spec.ts --debug
+npm run playwright -- test tests/journeys/notification.spec.ts --debug
 
 # Specific test by title
-npx playwright test -g "should display origin page"
+npm run playwright -- test -g "should display origin page"
 
 # Show report after run
-npx playwright show-report
+npm run playwright -- show-report
 
 # Generate Allure report
 npm run report
@@ -549,7 +549,7 @@ use: {
 ```
 
 ```bash
-npx playwright show-trace trace.zip
+npm run playwright -- show-trace trace.zip
 ```
 
 ---
@@ -558,7 +558,7 @@ npx playwright show-trace trace.zip
 
 ```bash
 npm install
-npx playwright install chromium    # first time — install browser binary
+npm run playwright -- install chromium    # first time — install browser binary
 
 npm run test:docker-compose       # against the local workspace stack
 npm run test:docker-compose:a11y  # the accessibility suite against the same stack
@@ -592,7 +592,7 @@ Playwright saves each failed test's evidence in its own folder under `test-resul
 |------|---------------|
 | `error-context.md` | The failed assertion and the page's accessibility tree when it failed |
 | `test-failed-1.png` | A screenshot of the page when it failed |
-| `trace.zip` | The trace of a retried test; open it with `npx playwright show-trace` or the `playwright-trace` skill |
+| `trace.zip` | The trace of a retried test; open it with `npm run playwright -- show-trace` or the `playwright-trace` skill |
 
 Read `error-context.md` first. The console's last lines drop the assertion detail and element state.
 

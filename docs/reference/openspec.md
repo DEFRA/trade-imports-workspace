@@ -30,7 +30,7 @@ The spec on workspace `main` says only what the service repos' `main` code does.
 
 `frontend-change` writes into a **spec root its caller names** — this checkout unless the caller names another — and commits nothing itself. The edit is left **uncommitted**, with every file named in the skill's completion output; the caller commits it with the increment it belongs to. So unexpected `openspec/` entries in `git status` are deliberate, not a stray edit.
 
-The spec root is an input so that a caller that rolls back an increment rolls back its spec with it. If every increment wrote this checkout, a rolled-back increment would undo the code and keep the spec describing it — a `spec.md` asserting behaviour that exists in no repo, which validates green and is worse than the drift the sync exists to stop. A dirty `openspec/` here also silently stalls `tim`'s `--ff-only` auto-pull.
+The spec root is an input so that a caller that rolls back an increment rolls back its spec with it. If every increment wrote this checkout, a rolled-back increment would undo the code and keep the spec describing it — a `spec.md` asserting behaviour that exists in no repo, which validates green and is worse than the drift the sync exists to stop. A dirty `openspec/` here also stops `tim`'s auto-pull of `main`.
 
 ### Reviewing a PR that touches `openspec/`
 

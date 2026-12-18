@@ -1,6 +1,6 @@
 ---
 name: nightly-digest
-description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, commit it to reports/dependency-updates.md in this workspace through its own nightly pull request, merged on green, then send one push notification to the phone carrying the GitHub link to the report, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). The report is the only change it makes: it changes no other file, in this workspace or any repo, and merges no other pull request. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, commit it to reports/dependency-updates.md in this workspace through its own nightly pull request, merged on green, then send one push notification to the phone carrying the GitHub link to the report, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, each repo''s open security alerts as counts by severity with the oldest alert''s age, an alert with a fix and no pull request after 7 days, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). The report is the only change it makes: it changes no other file, in this workspace or any repo, and merges no other pull request. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 The digest is the one thing a person reads in the morning. It says what
@@ -229,7 +229,11 @@ tim deps holds --json
 List each hold in "Waiting": the package, the versions held, the repos and
 what it clashes with.
 
-### 6. Security alerts on set and held packages
+### 6. Security alerts
+
+"Dependabot security updates" in `nightly.md` says how each alert's fix
+reaches `main`. This step reports every repo's open alerts as counts, and
+lists the ones no route has taken.
 
 Each repo's generated Dependabot config ignores every version update of a
 cross-repo set member, but lets its security updates through. A security
@@ -237,6 +241,46 @@ pull request for a set member lands in one repo only, and the set moves in
 every repo at once, on one branch name. So it must not be merged alone, and
 a person decides how the set moves. A hold blocks security updates inside
 its range too, so no pull request comes for a held version at all.
+
+For each repo from step 2, read its open alerts, with the pull request
+Dependabot raised for each, into the window's folder. The file stays
+there, and is never committed:
+
+```bash
+gh api graphql -f query='query { repository(owner: "DEFRA", name: "<repo>") { vulnerabilityAlerts(states: OPEN, first: 100) { totalCount nodes { number createdAt securityVulnerability { severity package { name } firstPatchedVersion { identifier } advisory { ghsaId summary } } dependabotUpdate { pullRequest { number state url } error { title } } } } } }' > workareas/nightly/<date>/alerts-<repo>.json
+```
+
+A repo with Dependabot alerts turned off answers with an error: list it
+under "Waiting" as "alerts off", and go on. An alert's link is
+`https://github.com/DEFRA/<repo>/security/dependabot/<number>`.
+
+**Counts.** For each repo, count the alerts by `severity` (`CRITICAL`,
+`HIGH`, `MODERATE`, `LOW`) and take the oldest `createdAt`. Write them as
+one table under "Security alerts" in step 10, a row per repo with any open
+alert, its age in days:
+
+```markdown
+## Security alerts
+
+| Repo | Critical | High | Moderate | Low | Oldest |
+|---|---|---|---|---|---|
+| routing-proxy | 0 | 2 | 5 | 4 | 36 days |
+```
+
+Then one line naming the repos with none. The table holds counts only, so
+it goes in the report as it is.
+
+**Open more than a week with no pull request.** An alert whose
+`firstPatchedVersion` is set, whose `createdAt` is more than 7 days ago,
+and whose `dependabotUpdate.pullRequest` is empty or not `OPEN`, goes
+under "Needs you": the repo and the alert's link, ending "Dependabot
+raised no pull request: take the fix by hand, or say why not." In
+`digest.md` only, add `dependabotUpdate.error.title` when it is set: it
+can name the package, so the report leaves it out. Leave out an alert a
+line below already lists, and one whose `ghsaId` an audit allowlist entry
+in step 8 covers.
+
+**Set members and held packages.**
 
 The packages to look for are the `members` of every set whose `scope` is
 `cross-repo`, from:
@@ -248,23 +292,16 @@ cat config/dependency-sets.json
 and every `package` in step 5's `tim deps holds --json`. A member with `*`,
 such as `@playwright/*`, matches any package name it fits.
 
-For each repo from step 2, read its open Dependabot alerts:
-
-```bash
-gh api "repos/DEFRA/<repo>/dependabot/alerts?state=open&per_page=100" --jq '.[] | {package: .dependency.package.name, fixedIn: .security_vulnerability.first_patched_version.identifier, severity: .security_advisory.severity, summary: .security_advisory.summary, url: .html_url}'
-```
-
-A repo with Dependabot alerts turned off answers with an error: list it
-under "Waiting" as "alerts off", and go on.
-
-Put every alert on one of those packages under "Needs you": the repo, the
-package, the severity, the version that fixes it (`fixedIn`) and the
-alert's link. End the line with what a person decides: move the whole set
-to `fixedIn` or later across every repo on one branch name, or, for a held
-package, lift or narrow the hold. If a Dependabot security pull request for
-the package is open (step 3), name it on the same line and say not to merge
-it alone. Leave alerts on other packages out: Dependabot raises their
-security pull requests, and step 3 lists those.
+From each repo's alerts file, put every alert on one of those packages
+under "Needs you": the repo, the package, the severity, the version that
+fixes it (`firstPatchedVersion.identifier`, called `fixedIn` below) and
+the alert's link. End the line with what a person decides: move the whole
+set to `fixedIn` or later across every repo on one branch name, or, for a
+held package, lift or narrow the hold. If a Dependabot security pull
+request for the package is open (`dependabotUpdate.pullRequest`), name it
+on the same line and say not to merge it alone. Alerts on other packages
+with an open pull request are not listed here: step 3 lists those pull
+requests, and the deps-fix job takes them first.
 
 ### 7. npm drift
 
@@ -375,7 +412,9 @@ main session, in the format
 with the date written out, a line naming the window it covers from step 1
 (such as "Window: Friday 21:00 to Monday 07:00"), then "Needs you",
 "Merged" and "Waiting", then
-"Drift", then every job's own section as it stands. Keep the other jobs'
+"Security alerts" from step 6 (alerts with no pull request and on set and
+held packages go in "Needs you" too), then "Drift", then every job's own section
+as it stands. Keep the other jobs'
 sections word for word below yours. The Write tool creates the folder if
 it does not exist. When this run started later than the cron's time, say
 so on the window line, such as "Ran at 07:27: the 07:13 firing was
@@ -504,6 +543,7 @@ does not deploy, so there is no Publish run or settle to wait for.
    | Needs you (count) | `## Needs you (<count>)`, then every line of the digest's "Needs you", with every link the digest gives it and, when the digest names one, the decision at the end |
    | Merged (count) | `## Merged (<count>)`, then each pull request with its link, merge policy, versions, merge time and whether it was deployed to dev |
    | Waiting | Every line of the digest's "Waiting", each with its links: sets, holds, allowlist entries, packages in the cooldown, and the closing line about alerts and red `main` builds |
+   | Security alerts | The digest's "Security alerts" table and its line of repos with none, as they are: counts only |
    | Drift | The digest's "Drift" as step 10 lays it out: `### Available, not taken yet` and `### Worth flagging`, each a table of package, version, repos and reason, or `Nothing.`, then the one totals line |
    | Job runs (count) | `## Job runs (<count>)`, then each job's section folded under its own `<details>` block, in the digest's order. The section's heading becomes the block's `<summary>`, such as `changelog-driven, Wed 21:26`. Leave a blank line after `</summary>` and before `</details>`, or GitHub shows the Markdown inside as plain text |
 
@@ -511,8 +551,9 @@ does not deploy, so there is no Publish run or settle to wait for.
    digest does not say, with one exception. This workspace is public, and
    open Dependabot alerts are visible only to a repo's admins, so a step 6
    line keeps only the repo, the alert's link and the decision: never the
-   package, severity, advisory summary or fixed-in version. Those stay in
-   `digest.md`, which is not committed. Shorten a repo's name by dropping
+   package, severity, advisory summary, fixed-in version or Dependabot
+   error. Those stay in `digest.md`, which is not committed. The "Security
+   alerts" table is counts only, so it goes in whole. Shorten a repo's name by dropping
    `trade-imports-` in the text, never in a link. Link a pull request the
    job runs repeat once, under "Needs you" or where it first appears, not
    in every run.

@@ -250,6 +250,27 @@ describe('#renderDependabotConfig', () => {
     })
   })
 
+  test('Should list npm folders under directories when given several', () => {
+    const config = yaml.load(
+      renderDependabotConfig({
+        repo: 'tim',
+        dependencySets: fixtureDependencySets(),
+        directories: {
+          npm: ['/tim', '/docs/onboarding/generator'],
+          actions: ['/']
+        }
+      })
+    )
+
+    expect({
+      directories: npmUpdate(config).directories,
+      directory: npmUpdate(config).directory
+    }).toEqual({
+      directories: ['/tim', '/docs/onboarding/generator'],
+      directory: undefined
+    })
+  })
+
   test('Should apply the cooldown to npm and GitHub Actions', () => {
     const dependencySets = fixtureDependencySets()
     const fiveDays = {

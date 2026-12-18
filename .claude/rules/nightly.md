@@ -197,6 +197,11 @@ A job may only make mechanical changes. A mechanical change is one of:
   audit fails on" says
 - removing an audit allowlist entry with `tim npm audit remove`, in the
   change that takes the fix
+- a lockfile-only refresh: `npm update <package>` for a package that is
+  only in `package-lock.json`, so the lockfile takes an open Dependabot
+  alert's fixed version within the ranges its parents declare, for an alert
+  Dependabot has raised no pull request for (see "Dependabot security
+  updates"). Nothing but `package-lock.json` changes
 - merging `main` into a nightly branch whose only conflicts are in
   `package.json` and `package-lock.json`, or in `pom.xml` lines the
   branch did not move: keeping `main`'s side of every line the branch did
@@ -353,6 +358,46 @@ until the job can take the fix:
    ... --expiry-days 7` on `chore/EUDPA-802-audit-renew-<package>`, merged on
    green. When a fix can be taken but taking it fails, the job renews for 7
    days with `--blocked-by` naming why, and lists it under "Needs you".
+
+## Dependabot security updates
+
+Dependabot has two features. Version updates, set by each repo's
+generated `.github/dependabot.yml`, move the packages a repo names
+directly. Security updates, a repo setting that is on in every repo, move
+the package an open alert is about to its fixed version, transitive
+dependencies included. A security pull request always targets `main`, and
+Dependabot opens at most 10 at once in a repo.
+
+What the generated config does to a security update:
+
+- An `ignore` entry that names `update-types` does not apply to security
+  updates. Each cross-repo set member's entry names every version update
+  type, so a security pull request for a set member still comes.
+- An `ignore` entry that names `versions` does apply. A hold blocks every
+  security fix inside its range: Dependabot raises no pull request and
+  records an error on the alert. A fix released below the held range is not
+  blocked.
+- `allow: dependency-type: direct`, `cooldown`, `groups` with
+  `applies-to: version-updates`, `open-pull-requests-limit` and
+  `schedule` do not apply to security updates. npm's `min-release-age` does
+  not either, so a security pull request can move a package to a release
+  younger than `defaults.cooldownDays`.
+
+How each security fix reaches `main`:
+
+| The alert is on | Route |
+|---|---|
+| Any other package, with a Dependabot security pull request | The deps-fix job takes it before every version update in its queue, under the merge policy: `ci-is-enough`, unless `tim deps policy` says `changelog-driven` (a major), which leaves it for the changelog-driven job. An npm pull request merges only once each release it moves to was published more than `defaults.cooldownDays` days ago. Until then it is `waiting`, and the Security audit allowlist covers a red audit as "An advisory the Security audit fails on" says |
+| A cross-repo set member | The set's own move takes it: the job that moves the set moves it to its newest installable release in every repo, which reaches the fix once the fix is past the cooldown. Never merge the one-repo security pull request: Dependabot closes it once the move merges. The digest lists the alert under "Needs you" until then |
+| A held package, fixed only inside the held range | No pull request comes. The digest lists the alert under "Needs you": a person lifts or narrows the hold, or takes the fix another way. The deps-fix job's hold re-check tries each new release, the fixed one included |
+| A transitive npm package with no Dependabot pull request | The deps-fix job refreshes the lockfile, a mechanical change (see "A mechanical change"), on one branch name across the repos, when the fixed version is within its parents' ranges. A parent that pins a vulnerable range is "When to stop" |
+| A Maven dependency whose version a BOM or parent manages, a renamed artifact, or an advisory with no fixed version | Not mechanical. The digest lists it under "Needs you" with its age |
+
+The digest shows every repo's open alerts as counts by severity, with the
+oldest alert's age. An alert with a fixed version, open more than 7 days
+with no pull request, goes under "Needs you" with its repo and link only.
+The public report holds those counts, and never one alert's package,
+severity, advisory summary or fixed version (see "The report").
 
 ## Merge policy
 
@@ -537,6 +582,12 @@ note a run writes when the kill switch is on goes the same way.
 
 - Playwright 1.65: @playwright/test is ready, playwright-core is not.
 
+## Security alerts
+
+| Repo | Critical | High | Moderate | Low | Oldest |
+|---|---|---|---|---|---|
+| routing-proxy | 0 | 2 | 5 | 4 | 36 days |
+
 ## deps-fix, Tuesday 21:13
 
 What the job did, one line per pull request, with its link and outcome.
@@ -563,7 +614,8 @@ morning's report:
   a repo's admins. So the report gives an alert only as its repo, its link
   and what a person decides: never the package, severity, advisory summary
   or fixed-in version. Those stay in the digest file, which is not
-  committed.
+  committed. Each repo's alert counts by severity, and its oldest alert's
+  age, are in both.
 - It is Markdown, so GitHub shows it formatted. Each job's run section is
   folded under its own `<details>` block.
 - `main` takes no direct push, so the report goes through a pull request

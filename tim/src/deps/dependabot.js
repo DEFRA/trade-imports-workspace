@@ -145,10 +145,10 @@ const directoryLines = (directories) =>
     ? [`    directory: ${directories[0]}`]
     : listOf('directories', directories, '    ')
 
-const npmUpdate = (repo, npmDirectory, { defaults, sets, holds }) => [
+const npmUpdate = (repo, npmDirectories, { defaults, sets, holds }) => [
   '  # Update npm packages',
   '  - package-ecosystem: npm',
-  `    directory: ${npmDirectory}`,
+  ...directoryLines([npmDirectories].flat()),
   `    open-pull-requests-limit: ${defaults.dependabot.openPullRequestsLimit}`,
   '',
   ...npmGroups(sets.filter((set) => set.scope === 'repo')),
@@ -274,7 +274,7 @@ const DEFAULT_DIRECTORIES = {
  * @param {string} args.repo - Named in the header's regenerate command; only the holds that list it are ignored
  * @param {{defaults: object, maven: object, sets: object[], holds: object[]}} args.dependencySets - From `loadDependencySets`
  * @param {'npm'|'maven'} [args.ecosystem='npm'] - The package manager to update beside GitHub Actions. npm takes the sets, `defaults` and npm holds; Maven takes `maven` and Maven holds
- * @param {{npm?: string, maven?: string, actions: string[]}} [args.directories] - Folders relative to the GitHub repo's root: the project's, keyed by its package manager, and those holding the workflows and composite actions to update
+ * @param {{npm?: string|string[], maven?: string, actions: string[]}} [args.directories] - Folders relative to the GitHub repo's root: the project's, keyed by its package manager, and those holding the workflows and composite actions to update
  * @returns {string}
  */
 export const renderDependabotConfig = ({

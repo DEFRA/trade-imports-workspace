@@ -14,6 +14,7 @@ while the out-of-hours window is open: see "The window" below.
 |---|---|
 | `red` | Make its red `ci-is-enough` pull requests green, on Dependabot's branches. The prompt lists each pull request with its branch and the link of each failing check. Steps 1, 2 and 4 |
 | `allowlist` | Take one advisory's fix now it has cleared the npm cooldown, and remove its allowlist entry, on a new branch. The prompt gives the GHSA, the package, the fixed version and the branch. Steps 1, 3 and 4 |
+| `refresh` | Refresh the lockfile so it takes each alert's fixed version within its parents' ranges, on a new branch. The prompt gives the branch and, for each alert, the package and its fixed version. Steps 1, 3a and 4 |
 
 Work in `repos/<repo>` only. Never touch the workspace checkout or another
 repo.
@@ -248,6 +249,52 @@ Read the window first (see "The window").
    Return `fixed` with the branch. The main run raises the pull request
    and watches it.
 
+### 3a. Refresh mode: a lockfile-only refresh
+
+Read the window first (see "The window"). This is the lockfile-only
+refresh in "A mechanical change": nothing but `package-lock.json` changes.
+
+1. Branch from `main`, as 3.1 does, and run `npm --prefix repos/<repo> ci`.
+
+2. For each package in the prompt, update it within its parents' ranges:
+
+   ```bash
+   npm --prefix repos/<repo> update <package>
+   ```
+
+   npm refuses a release still inside the cooldown. That package is
+   `cooldown`: leave it and go on to the next.
+
+3. Check what changed:
+
+   ```bash
+   git -C repos/<repo> status --porcelain --untracked-files=no
+   ```
+
+   Anything but `package-lock.json` is `stop`: put the file back with
+   `git -C repos/<repo> checkout -- <file>` and return.
+
+4. Check each package now installs its fixed version or later everywhere
+   in the tree:
+
+   ```bash
+   npm --prefix repos/<repo> ls <package> --all --json > <night folder>/<repo>-<package slug>-ls.json
+   ```
+
+   Read every `version` of the package in the file. Any copy below the
+   fixed version means a parent pins it: that package is `pinned`. Name
+   the parent and its range in the reason.
+
+5. If no package is `fixed`, put the lockfile back with
+   `git -C repos/<repo> checkout -- package-lock.json` and return. Otherwise
+   run the tests, as in 2.3, with output in
+   `<night folder>/<repo>-<branch slug>-test.log`. Red is `stop`.
+
+6. Commit `package-lock.json` with a message that says the lockfile takes
+   security fixes within its declared ranges and gives the number of
+   packages, never their names, ending with the attribution lines. Push,
+   as in 3.5.
+
 ### 4. Return
 
 Leave the checkout clean on whatever branch you finished on: the main run
@@ -257,8 +304,12 @@ Your final message is one JSON line per pull request, or one line for the
 allowlist fix, and nothing else:
 
 ```json
-{"repo":"<repo>","pr":123,"branch":"<branch>","outcome":"fixed|hold|cooldown|no-fix|stop|waiting","packages":["vitest 4.2.1"],"reason":"<one line>","holdPackage":null,"holdVersions":null,"failingTest":null,"clashesWith":null,"ghsa":null,"pushes":1,"originalBranch":"main"}
+{"repo":"<repo>","pr":123,"branch":"<branch>","outcome":"fixed|hold|cooldown|no-fix|pinned|stop|waiting","packages":["vitest 4.2.1"],"reason":"<one line>","holdPackage":null,"holdVersions":null,"failingTest":null,"clashesWith":null,"ghsa":null,"pushes":1,"originalBranch":"main"}
 ```
+
+In refresh mode, return one line per package, with `pr` `null`,
+`packages` that one package and `outcome` `fixed`, `cooldown`, `pinned`,
+`stop` or `waiting`.
 
 In allowlist mode `pr` is `null` and `ghsa` is the advisory. Fill
 `holdPackage`, `holdVersions`, `failingTest` and `clashesWith` for `hold`,

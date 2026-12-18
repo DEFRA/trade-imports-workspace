@@ -128,7 +128,6 @@ jobs:
       # PLAYWRIGHT_OUTCOME lets the report flag itself as partial rather than
       # reading as a full clean scan when that traffic was cut short.
       - name: ZAP run and gate
-        id: gate
         if: always()
         run: |
           docker run --rm \
@@ -142,19 +141,6 @@ jobs:
             defradigital/trade-imports-ins-tests:latest \
             run _zap_run_and_gate
 
-      # gate-counts.txt holds counts only, never an alert name, path or URL,
-      # so it is safe for this public log.
-      - name: Summarise the gate's failures
-        if: always() && steps.gate.outcome == 'failure'
-        run: |
-          counts="$(cat zap-report/gate-counts.txt 2>/dev/null || echo 'not available: the gate wrote no counts')"
-          echo "::error::ZAP gate failed. ${counts}"
-          {
-            echo '### ZAP gate failed'
-            echo
-            echo "${counts}"
-          } >> "$GITHUB_STEP_SUMMARY"
-
       # security-scan.json and zap.log carry the same content as
       # security-scan-json.html and zap-log.html (run-and-gate.ts wraps
       # both automatically — see wrapAsHtml there), but staticrypt only
@@ -164,7 +150,7 @@ jobs:
       # copies.
       - name: Remove the unwrapped log and JSON report
         if: always()
-        run: rm -f zap-report/zap.log zap-report/security-scan.json zap-report/gate-counts.txt zap-report/zap-log-run-start
+        run: rm -f zap-report/zap.log zap-report/security-scan.json zap-report/zap-log-run-start
 
       - name: Write the compose logs into the report
         if: always()

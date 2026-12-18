@@ -3748,6 +3748,25 @@ work any test or npm script a rewritten check needs. Keep the rest of the plan u
 
 const codeTextLine = (entry) => `plan line ${entry.lineNumber} (${entry.kind}): ${entry.text}`
 
+const COMMENTS_ARE_THE_IMPLEMENTORS = `COMMENTS ARE THE IMPLEMENTOR'S. A plan says nothing about the comments or doc comments the code will carry: not
+their words, not what they state, not that one exists, and not that new code has one as an exemplar does. The house
+rules already tell the implementor when a doc comment belongs. The only comments a plan names are existing ones, by
+file:line: one to delete, and in section 12 one the change makes untrue, with the fact it must state now (never its
+wording).
+Bad: "Follow test-support/page-server.js for shape: one CommonJS module exporting one function, with a doc comment
+stating its contract as that file's does."
+Good: "Follow test-support/page-server.js for shape: one CommonJS module exporting one function."`
+
+const flagsAComment = (entry) => /comment/i.test(entry.kind)
+
+const commentRuleFor = (codeText) =>
+  codeText.some(flagsAComment)
+    ? `A line about a comment or doc comment breaks COMMENTS ARE THE IMPLEMENTOR'S below. Delete what it says about the
+comment, and never reword it into another mention of one: the replan is refused if it still names a comment the code
+will carry.
+`
+    : ''
+
 const codeTextNote = (id, codeText) =>
   codeText.length
     ? `YOUR LAST PLAN WRITES CODE TEXT, which is the implementor's to write:
@@ -3755,7 +3774,7 @@ ${codeText.map((entry) => `  - ${codeTextLine(entry)}`).join('\n')}
 Rewrite each of these in ${PLANS}/${id}.md as the decision, home or owner behind it, or as the behaviour a test must
 prove, or delete it. Cite existing code, a comment or a test by file:line rather than quoting it. Keep the rest of the
 plan unless that change needs it.
-`
+${commentRuleFor(codeText)}`
     : ''
 
 const planReviewNote = (id, findings) =>
@@ -3797,6 +3816,7 @@ and why. Against the code as it is now, you decide where each piece of the chang
 goes through, which one function owns each rule, and what each test must prove. You never write code text: no names
 for new things, no comment or doc comment text, no test titles or bodies, no log wording, no code bodies. Names and
 code shape are the implementor's to get right. A plan review checks your plan before any code exists.
+${COMMENTS_ARE_THE_IMPLEMENTORS}
 ${IDS_TO_BEHAVIOUR}
 ${BOUNDED_TIDY_UP}
 
@@ -3816,8 +3836,9 @@ ${BOUNDED_TIDY_UP}
    0. Decisions — every choice the increment left open, how you settled it, and the alternative you rejected.
    1. Moves — every file that moves or is deleted, from → to. "None" is an answer.
    2. Edits — for each file that changes, what must change in it and why, as behaviour, homes and owners. Name an
-      exemplar where its structure helps. Never the code.
-   3. New files — what each one owns, why it is not part of an existing file, and the file whose structure to follow.
+      exemplar where its structure helps (its structure, never its comments). Never the code.
+   3. New files — what each one owns, why it is not part of an existing file, and the file whose structure to follow
+      (its structure, never its comments).
    4. Tests — each test that changes or is new, stated as the behaviour it must prove and the production line
       (file:line, or the edit in section 2 or 3) whose removal turns it red. Never a title or a body. Prove a removal
       with an exact positive assertion of what shows now, never by absence. Where the slice changes anything a user
@@ -4095,6 +4116,8 @@ ${BASE_GUARDRAILS}
 2. Read each flagged line with its section heading and the lines around it.
 3. Decide whether the line dictates code text. Dictation, and dictates is true, is a line that:
    - tells the implementor to add, keep, copy or reword a code comment or doc comment, with or without its words
+   - says the new code carries a comment or doc comment, such as "with a doc comment stating its contract as that
+     file's does"
    - says what a comment or doc comment should say, in its words or in a paraphrase such as "saying it retries"
    - gives the title of a test, or the message of a log line, to write
    It is not dictation, and dictates is false, when the line:
@@ -4246,8 +4269,9 @@ ${BOUNDED_TIDY_UP}
      section misses. Run its grep yourself, and one of your own for the behaviour the change alters;
    - Departures: a departure from a written rule that is not listed, or one listed with no rule quoted or no reason;
    - Reachability: something built that nothing reaches once this increment lands, with no consumer row named;
-   - Code text: a name, comment or doc comment text, test title or body, log wording or code body; an id from the
-     row (c-NNN, inc-NNN, a ruling id, a ticket key) in sections 2, 3, 4, 9, 10, 11 or 13;
+   - Code text: a name, comment or doc comment text, test title or body, log wording or code body; any mention of a
+     comment or doc comment the code will carry, even with no words; an id from the row (c-NNN, inc-NNN, a ruling
+     id, a ticket key) in sections 2, 3, 4, 9, 10, 11 or 13;
    - Standards: a rules, bestPractice or repoDocs path tim lists for a changed file that section 16 leaves out;
    - Scope: a footprint widened for clean-up alone, against BOUNDED TIDY-UP above, or callers changed for a
      structural decision with no reason under Decisions;

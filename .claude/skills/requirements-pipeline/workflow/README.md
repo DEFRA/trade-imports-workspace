@@ -796,15 +796,25 @@ to a person. Every row of the theme is built by then, so nothing re-runs the che
 
 **A plan records decisions, homes and owners. It never writes code text.** No names for new things, no comment
 or doc comment text, no test titles or bodies, no log wording, no code bodies. The implementor writes those and
-may rename anything the plan seems to name. The planner turns every id in the row (`c-NNN`, `inc-NNN`, ruling
+may rename anything the plan seems to name.
+
+**Comments are the implementor's.** A plan says nothing about the comments or doc comments the code will carry: not
+their words, not what they state, not that one exists, and not that new code has one as an exemplar does. The house
+rules already say when a doc comment belongs. The only comments a plan names are existing ones, by file:line: one to
+delete, and in section 12 one the change makes untrue, with the fact it must state now (never its wording). Bad: "Follow `test-support/page-server.js` for shape: one
+CommonJS module exporting one function, with a doc comment stating its contract as that file's does." Good: the same
+line ending at "exporting one function". The planner's brief carries this rule, and a replan sent back for a comment
+line is told the line breaks it.
+
+The planner turns every id in the row (`c-NNN`, `inc-NNN`, ruling
 ids, ticket keys) into the behaviour it names, and keeps ids out of the sections the code is written from.
 
 | Section | What it holds |
 |---|---|
 | 0. Decisions | Every choice the row left open, how it was settled, and the alternative rejected |
 | 1. Moves | Files moved or deleted |
-| 2. Edits | What must change in each file and why, as behaviour, homes and owners. An exemplar for its structure |
-| 3. New files | What each owns, why it is not part of an existing file, and the file whose structure to follow |
+| 2. Edits | What must change in each file and why, as behaviour, homes and owners. An exemplar for its structure, never its comments |
+| 3. New files | What each owns, why it is not part of an existing file, and the file whose structure to follow (its structure, never its comments) |
 | 4. Tests | The behaviour each test proves, and the production line whose removal turns it red. Never a title or a body. A removal is proved by an exact positive assertion |
 | 5, 6. Checks | One runnable check per acceptance criterion, then the checks beyond the gate. See [Plan checks](#plan-checks) |
 | 7. Out of scope | What the implementor leaves alone, then the follow-ups: wider clean-up outside the row's footprint, one line each a backlog row could be written from |
@@ -847,7 +857,8 @@ describe existing text, list comments to delete, restate a house rule or use the
 flag any line, one light agent (label `<id> plan lint confirm`, or `replan lint confirm` and `revise plan lint
 confirm`) reads the plan file and is given each flagged line with its number, section heading and kind. It returns a
 verdict per line: whether it dictates code text, with a one-line reason. A line dictates when it tells the
-implementor to add, keep, copy or reword a comment or doc comment, with or without its words, says what one should
+implementor to add, keep, copy or reword a comment or doc comment, with or without its words, says the new code
+carries one, says what one should
 say (a paraphrase counts), or gives a test title or a log message to write. Only a confirmed line counts, worded as the pattern flagged it. Each line it
 clears is logged with its reason, so nothing is dropped silently. A line it gives no verdict for still counts, and a
 confirmer that returns nothing leaves every flagged line counting. A plan with a line that still counts goes back to

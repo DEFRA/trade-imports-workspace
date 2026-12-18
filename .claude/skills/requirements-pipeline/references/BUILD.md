@@ -1061,7 +1061,9 @@ by hand and, if its last row has landed, run "catch-up and cover" for its prefix
 
 <a id="the-plan-and-its-review"></a>**The plan and its review.** A plan records decisions, homes and owners, and never writes code
 text: no names for new things, no comment or doc comment text, no test titles or bodies, no log wording and no code
-bodies. Beside its decisions, moves, edits, tests, checks, out of scope and spec sync, it names a home for each new
+bodies. Comments are the implementor's: a plan says nothing about the comments or doc comments the code will carry,
+not even that one exists or that new code has one as an exemplar does, and names only existing comments by file:line,
+to delete, or as made untrue with the fact it must state now (never its wording). Beside its decisions, moves, edits, tests, checks, out of scope and spec sync, it names a home for each new
 constant, entry, argument or helper (the existing mechanism it goes through, by file:line), one owner per rule in
 each twin, the shared test helper to extend, the docs the change makes untrue (or "None" with the grep run), a log
 for every branch that changes an outcome, its departures from written rules, what is reachable once the row lands,

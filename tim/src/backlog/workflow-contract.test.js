@@ -4061,6 +4061,19 @@ describe('increment-build-loop', () => {
           )
         })
 
+        test('tells the planner a plan says nothing about the comments the code will carry, with the rule and its bad example', async () => {
+          const prompt = flat(
+            promptOf(await runThroughFixToLadder(), 'inc-900 plan')
+          )
+
+          expect(prompt).toContain(
+            "COMMENTS ARE THE IMPLEMENTOR'S. A plan says nothing about the comments or doc comments the code will carry: not their words, not what they state, not that one exists, and not that new code has one as an exemplar does."
+          )
+          expect(prompt).toContain(
+            'with a doc comment stating its contract as that file\'s does."'
+          )
+        })
+
         test('asks the planner for every section the new contract adds', async () => {
           const prompt = flat(
             promptOf(await runThroughFixToLadder(), 'inc-900 plan')
@@ -4155,6 +4168,9 @@ describe('increment-build-loop', () => {
 
           expect(replan).toContain(
             "YOUR LAST PLAN WRITES CODE TEXT, which is the implementor's to write:"
+          )
+          expect(flat(replan)).toContain(
+            "A line about a comment or doc comment breaks COMMENTS ARE THE IMPLEMENTOR'S below."
           )
           expect(named).toEqual([
             DICTATED_COMMENT,
@@ -4548,6 +4564,22 @@ describe('increment-build-loop', () => {
               'inc-900: the plan still writes code text the implementor owns: plan line 31 (a quoted log message): - The refusal branch logs "Refused the hub exit" once.'
           })
           expect(stageLabels(run)).not.toContain('inc-900 implement')
+        })
+
+        test('sends a replan for a quoted log message alone without the comment rule note', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 replan lint': lintFound(QUOTED_LOG)
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED
+          )
+
+          expect(flat(promptOf(run, 'inc-900 replan'))).not.toContain(
+            "A line about a comment or doc comment breaks COMMENTS ARE THE IMPLEMENTOR'S below."
+          )
         })
 
         test('builds with no replan a plan whose only flagged line the code text confirmer clears, and logs why', async () => {

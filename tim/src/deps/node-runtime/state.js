@@ -1,0 +1,169 @@
+import { existsSync } from 'node:fs'
+import { TimError } from '../../errors.js'
+import { fetchOrigin } from '../../git/fetch-origin.js'
+import {
+  DEPENDENCY_SETS_FILE,
+  assertReposInScope,
+  loadDependencySets,
+  reposInScope
+} from '../dependency-sets.js'
+import { installableCutoff, publishedVersionsOf } from '../versions.js'
+import {
+  currentNodeOf,
+  nodePinScopeOf,
+  pinSourceAt,
+  readNodePins
+} from './pins.js'
+import { baseImageReleases, imageTagParser } from './releases.js'
+import { nodeSetTarget } from './target.js'
+
+/**
+ * The set in `config/dependency-sets.json` that carries a `runtime`: the
+ * Node set.
+ *
+ * @param {{sets: object[]}} dependencySets - From `loadDependencySets`
+ * @returns {object}
+ * @throws {TimError} NOT_FOUND when no set has a runtime
+ */
+export const nodeSetOf = ({ sets }) => {
+  const set = sets.find(({ runtime }) => runtime !== undefined)
+  if (!set) {
+    throw new TimError(
+      'NOT_FOUND',
+      `${DEPENDENCY_SETS_FILE} has no set with a runtime. Give the node set a runtime with its base images and tag pattern.`
+    )
+  }
+  return set
+}
+
+/**
+ * The tags of each Docker Hub image the set's runtime names, in its order.
+ *
+ * @param {{tags: (namespace: string, repository: string) => Promise<object[]>}} dockerHub - From `createDockerHubClient`
+ * @param {string[]} images - Such as `defradigital/node`
+ * @returns {Promise<{name: string, pushedAt: string|null}[][]>}
+ */
+export const tagsOfEachImage = (dockerHub, images) =>
+  Promise.all(
+    images.map((image) => {
+      const [namespace, repository] = image.split('/')
+      return dockerHub.tags(namespace, repository)
+    })
+  )
+
+const unreadRepo = (repo, fetchedEntry) => ({
+  repo,
+  read: false,
+  ...fetchedEntry,
+  node: null,
+  tag: null,
+  image: null,
+  npm: null,
+  consistent: true,
+  pins: []
+})
+
+const readRepoAt = async ({ workspaceRoot, repo, ref, fetch, imageTagOf }) => {
+  const { folder, holdsPins } = nodePinScopeOf(workspaceRoot, repo)
+  const cloned = existsSync(folder)
+  const fetchedEntry = fetch
+    ? { fetched: cloned && (await fetchOrigin(folder)) }
+    : {}
+  if (!cloned) return unreadRepo(repo, fetchedEntry)
+  const pins = await readNodePins({
+    source: pinSourceAt(folder, ref),
+    holdsPins
+  })
+  if (pins.length === 0) return unreadRepo(repo, fetchedEntry)
+  return {
+    repo,
+    read: true,
+    ...fetchedEntry,
+    ...currentNodeOf(pins, imageTagOf),
+    pins
+  }
+}
+
+const readEachRepo = async (repos, request) => {
+  const results = []
+  for (const repo of repos) {
+    results.push(await readRepoAt({ ...request, repo }))
+  }
+  return results
+}
+
+const installableNpmVersions = async (npm, cutoff) =>
+  (await publishedVersionsOf('npm', { npm }, { cutoff })).versions
+
+/**
+ * The state of the Node set: the Node, base image tag and npm each repo
+ * pins at a ref, and the move `nodeSetTarget` gives from Docker Hub's tags
+ * of the base images, the nodejs.org release index and the npm registry.
+ * With `fetch`, each checkout fetches origin first; a repo whose fetch
+ * fails is still read, from its local ref, and marked `fetched: false`. A
+ * repo with no checkout, or no pin at the ref, is `read: false`.
+ *
+ * @param {object} args
+ * @param {string} args.workspaceRoot
+ * @param {string[]} [args.repos] - Defaults to every repo in scope for the dependency sets
+ * @param {string} args.ref
+ * @param {boolean} [args.fetch]
+ * @param {{tags: Function}} args.dockerHub - From `createDockerHubClient`
+ * @param {{releases: Function}} args.nodejs - From `createNodejsDistClient`
+ * @param {{publishedVersions: Function, publishTimes: Function}} args.npm - From `createNpmRegistryClient`
+ * @param {Date} [args.now]
+ * @returns {Promise<{ref: string, policy: object, line: number|null, target: object|null, security: object|null, major: object|null, repos: object[]}>}
+ * @throws {TimError} USAGE naming each repo given that is not in scope, NOT_FOUND when no set has a runtime
+ */
+export const nodeSetState = async ({
+  workspaceRoot,
+  repos,
+  ref,
+  fetch = false,
+  dockerHub,
+  nodejs,
+  npm,
+  now = new Date()
+}) => {
+  const dependencySets = loadDependencySets(workspaceRoot)
+  const set = nodeSetOf(dependencySets)
+  const inScope = reposInScope(workspaceRoot, dependencySets)
+  if (repos) assertReposInScope(repos, inScope)
+  const imageTagOf = imageTagParser(set.runtime.tagPattern)
+  const { cooldownDays } = dependencySets.defaults
+  const repoStates = await readEachRepo(repos ?? inScope, {
+    workspaceRoot,
+    ref,
+    fetch,
+    imageTagOf
+  })
+  const [imageTags, nodeReleases, npmVersions] = await Promise.all([
+    tagsOfEachImage(dockerHub, set.runtime.images),
+    nodejs.releases(),
+    installableNpmVersions(npm, installableCutoff(now, cooldownDays))
+  ])
+  const standing = nodeSetTarget({
+    repos: repoStates,
+    imageReleases: baseImageReleases({
+      tagsOfEachImage: imageTags,
+      imageTagOf,
+      nodeReleases
+    }),
+    nodeReleases,
+    npmVersions,
+    set,
+    cooldownDays,
+    now
+  })
+  return {
+    ref,
+    policy: {
+      set: set.policy,
+      majors: set.runtime.majors,
+      majorPolicy: set.runtime.majorPolicy,
+      cooldownDays,
+      securityReleasesSkipCooldown: set.runtime.securityReleasesSkipCooldown
+    },
+    ...standing
+  }
+}

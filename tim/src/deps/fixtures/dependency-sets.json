@@ -77,13 +77,22 @@
       "members": [],
       "pins": [
         ".nvmrc",
-        "package.json engines.node",
-        "Dockerfile PARENT_VERSION (defradigital/node and defradigital/node-development)",
-        "actions/setup-node node-version in GitHub workflows"
+        "package.json engines.node and engines.npm",
+        "package.json packageManager (the npm version)",
+        "Dockerfile ARG PARENT_VERSION (defradigital/node and defradigital/node-development)",
+        "GitHub workflow setup-node node-version",
+        "the Node version a Markdown file names"
       ],
       "scope": "cross-repo",
-      "policy": "changelog-driven",
-      "reason": "The Node version is pinned in four places in every repo, none of which Dependabot's npm updates touch, and CI, Docker images and local installs must all run the same version."
+      "policy": "ci-is-enough",
+      "reason": "CI, the Docker images and local installs must run one Node, and the DEFRA base image tag carries the image release and the Node version together. Dependabot moves none of these pins, so the cross-repo-sets job moves them, with the npm packageManager names, as tim deps node status gives them.",
+      "runtime": {
+        "images": ["defradigital/node", "defradigital/node-development"],
+        "tagPattern": "^(?<image>\\d+\\.\\d+\\.\\d+)-node(?<node>\\d+\\.\\d+\\.\\d+)$",
+        "majors": "lts",
+        "majorPolicy": "changelog-driven",
+        "securityReleasesSkipCooldown": true
+      }
     }
   ],
   "holds": []

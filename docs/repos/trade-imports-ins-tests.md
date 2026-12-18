@@ -42,7 +42,7 @@ Page objects, flows and domain data follow the same split, under `page-objects/`
 
 ## Stack
 
-- **Runtime:** Node.js 26.13.1 (`engines` and `.nvmrc`)
+- **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc` and `engines`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
 - **Language:** TypeScript
 - **Test framework:** Playwright (browser automation + assertions)
 - **Reporting:** Allure. CDP Portal runs publish it to S3; workspace CI runs publish it to GitHub Pages

@@ -45,7 +45,14 @@ unattended.
 
 ### 1. Check the session
 
-Run:
+First clone any repo in `repos.json` that has no checkout yet, so the
+cross-repo-sets job can move the Node set in every repo:
+
+```bash
+tim workspace setup
+```
+
+Then run:
 
 ```bash
 tim nightly check --fetch --json

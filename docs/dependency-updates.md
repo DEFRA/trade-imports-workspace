@@ -27,9 +27,10 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
   - **Available, not taken yet**, with the reason: held, inside the
     cooldown (with the date it becomes installable), parked by the
     changelog-driven or cross-repo-sets job, a new major of a cross-repo
-    set or the npm version `packageManager` names (both for a person), or
-    installable for less than `defaults.flagAfterDays` days (3), naming
-    the job that takes it. The morning report adds a release with a pull
+    set (for a person), the npm version `packageManager` names (the
+    cross-repo-sets job moves it with the Node set), or installable for
+    less than `defaults.flagAfterDays` days (3), naming the job that takes
+    it. The morning report adds a release with a pull
     request already open.
   - **Worth flagging**: installable for `flagAfterDays` days or more, not
     held, not parked and with no pull request open. A job should have
@@ -79,10 +80,33 @@ A set is packages that must move together.
     deployment and settle wait (see "Merging safely")
   - merge the repos that do not deploy first, then the ones that do, one
     after another
-- **Node** has no npm members. Move it by editing the four places it is
-  pinned (the set's `pins` in the config: `.nvmrc`, `engines.node`, the
-  Dockerfile's `PARENT_VERSION` and setup-node's `node-version`) in every
-  repo, on one branch name.
+- **Node** has no npm members, and Dependabot moves none of its pins: the
+  Dockerfile's `ARG PARENT_VERSION` (the DEFRA base image tag, such as
+  `3.2.13-node26.15.1`, which carries the image release and the Node
+  version together), `.nvmrc`, `engines.node`, `engines.npm`, the npm
+  version `packageManager` names, setup-node's `node-version` and any
+  Markdown line naming the version. The nightly cross-repo-sets job owns
+  it, with no person in the loop. `tim deps node status` reads every
+  repo's pins, Docker Hub's tags for `defradigital/node` and
+  `defradigital/node-development`, and the nodejs.org release index, and
+  gives the target. `tim deps node move` writes one repo's pins to it.
+  - A move inside one Node major, or to a newer image release on the same
+    Node, is `ci-is-enough`: it merges on green CI like Playwright.
+  - A release nodejs.org marks as a security release skips the cooldown.
+    The pull request, the job's state and the morning report name the
+    release and why. While no base image carries it yet, the report lists
+    it under "Waiting", and under "Needs you" after `flagAfterDays` days.
+  - A new Node major is a candidate only once it is even, nodejs.org marks
+    it LTS and both base images have it, past the cooldown. It is
+    `changelog-driven`: the job records an evidence row for each
+    semver-major change and end-of-life deprecation in the major's
+    changelog. A clean, green move merges. One the job cannot make clean
+    is parked, and the job tries again on each newer patch or image of
+    that major. It reaches "Needs you" only after 60 days parked. A repo a
+    major behind the others moves to their line the same way.
+  - By hand: `tim deps node status`, then on one branch name in every repo
+    behind, `tim deps node move --repo <repo> --to <tag> --npm <version>`
+    and `npm install` for the lockfile, tim first.
 
 ## Holds
 

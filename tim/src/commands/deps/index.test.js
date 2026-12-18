@@ -10,7 +10,14 @@ const helpOf = async (...command) => {
 }
 
 describe('tim deps --help', () => {
-  test('lists the dependabot, policy, evidence, hold, holds, lift, approvals, drift, versions and source subcommands', async () => {
+  test('lists the status and move node subcommands', async () => {
+    const stdout = await helpOf('deps', 'node')
+
+    expect(stdout).toMatch(/^ {2}status \[options\]/m)
+    expect(stdout).toMatch(/^ {2}move \[options\]/m)
+  })
+
+  test('lists the dependabot, policy, evidence, hold, holds, lift, approvals, drift, versions, source and node subcommands', async () => {
     const stdout = await helpOf('deps')
 
     expect(stdout).toContain('dependabot [options] <repo>')
@@ -23,6 +30,7 @@ describe('tim deps --help', () => {
     expect(stdout).toMatch(/^ {2}drift \[options\]/m)
     expect(stdout).toMatch(/^ {2}versions (\[options\] )?<package>/m)
     expect(stdout).toMatch(/^ {2}source (\[options\] )?<package>/m)
+    expect(stdout).toMatch(/^ {2}node\b/m)
     expect(stdout).toContain('config/dependency-sets.json')
   })
 

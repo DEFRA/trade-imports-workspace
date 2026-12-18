@@ -1,0 +1,253 @@
+import { readFileSync, rmSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { afterEach, describe, expect, test } from 'vitest'
+import { z } from 'zod'
+import {
+  NODE_SET_REPO,
+  createNodeSetWorkspace
+} from '../../test-support/node-set-workspace.js'
+import { envelopeOf, runTimInWorkspace } from '../../test-support/tim-cli.js'
+import { renderNodeMoveText, renderNodeStatusText } from './node.js'
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000
+const daysAgo = (days) => new Date(Date.now() - days * ONE_DAY_MS)
+const dateDaysAgo = (days) => daysAgo(days).toISOString().slice(0, 10)
+
+const tagsAnswer = (names) =>
+  JSON.stringify({
+    next: null,
+    results: names.map((name) => ({
+      name,
+      tag_last_pushed: daysAgo(20).toISOString()
+    }))
+  })
+
+const NODE_TAGS = ['3.2.8-node26.13.1', '3.2.12-node26.14.0']
+
+let network
+let root
+
+afterEach(async () => {
+  await network?.close()
+  network = undefined
+  if (root) rmSync(root, { recursive: true, force: true })
+  root = undefined
+})
+
+const startNetwork = async () => {
+  const answers = {
+    '/v2/namespaces/defradigital/repositories/node/tags': tagsAnswer(NODE_TAGS),
+    '/v2/namespaces/defradigital/repositories/node-development/tags':
+      tagsAnswer(NODE_TAGS),
+    '/dist/index.json': JSON.stringify([
+      {
+        version: 'v26.14.0',
+        date: dateDaysAgo(25),
+        npm: '11.20.0',
+        lts: 'Krypton',
+        security: false
+      },
+      {
+        version: 'v26.13.1',
+        date: dateDaysAgo(40),
+        npm: '11.19.0',
+        lts: 'Krypton',
+        security: false
+      }
+    ]),
+    '/npm': JSON.stringify({
+      versions: { '11.19.0': {}, '11.20.0': {} },
+      time: {
+        '11.19.0': daysAgo(60).toISOString(),
+        '11.20.0': daysAgo(30).toISOString()
+      }
+    })
+  }
+  const server = createServer((request, response) => {
+    const answer = answers[new URL(request.url, 'http://network').pathname]
+    response.writeHead(answer ? 200 : 404, {
+      'content-type': 'application/json'
+    })
+    response.end(answer ?? '')
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const origin = `http://127.0.0.1:${server.address().port}`
+  return {
+    env: {
+      DOCKER_HUB_URL: origin,
+      NODEJS_DIST_URL: `${origin}/dist`,
+      npm_config_registry: `${origin}/`
+    },
+    close: () => new Promise((resolve) => server.close(resolve))
+  }
+}
+
+const statusEnvelopeSchema = z.object({
+  ok: z.literal(true),
+  result: z
+    .object({
+      ref: z.string(),
+      line: z.number(),
+      target: z
+        .object({ tag: z.string(), node: z.string(), npm: z.string() })
+        .passthrough(),
+      security: z.null(),
+      major: z.null(),
+      repos: z.array(
+        z
+          .object({
+            repo: z.string(),
+            behind: z.boolean(),
+            jump: z.string().nullable()
+          })
+          .passthrough()
+      )
+    })
+    .passthrough()
+})
+
+describe('tim deps node status', () => {
+  test('Should give the target and how far each repo is behind it as JSON', async () => {
+    ;({ root } = await createNodeSetWorkspace())
+    network = await startNetwork()
+
+    const run = await runTimInWorkspace(
+      root,
+      ['deps', 'node', 'status', '--json'],
+      {
+        env: network.env
+      }
+    )
+
+    const { result } = statusEnvelopeSchema.parse(envelopeOf(run))
+    expect({
+      exitCode: run.exitCode,
+      target: [result.target.tag, result.target.npm],
+      repos: result.repos.map(({ repo, behind, jump }) => [repo, behind, jump])
+    }).toEqual({
+      exitCode: 0,
+      target: ['3.2.12-node26.14.0', '11.20.0'],
+      repos: [
+        ['tim', true, 'minor'],
+        [NODE_SET_REPO, true, 'minor']
+      ]
+    })
+  })
+})
+
+describe('tim deps node move', () => {
+  test("Should move the repo's pins on disk to the tag and print each line it moved", async () => {
+    let repoPath
+    ;({ root, repoPath } = await createNodeSetWorkspace())
+    network = await startNetwork()
+
+    const run = await runTimInWorkspace(
+      root,
+      [
+        'deps',
+        'node',
+        'move',
+        '--repo',
+        NODE_SET_REPO,
+        '--to',
+        '3.2.12-node26.14.0',
+        '--npm',
+        '11.20.0'
+      ],
+      { env: network.env }
+    )
+
+    expect({
+      exitCode: run.exitCode,
+      firstLine: run.stdout.split('\n')[0],
+      dockerfile: readFileSync(join(repoPath, 'Dockerfile'), 'utf8').split(
+        '\n'
+      )[0]
+    }).toEqual({
+      exitCode: 0,
+      firstLine: `${NODE_SET_REPO}: moved 5 Node pins to 3.2.12-node26.14.0:`,
+      dockerfile: 'ARG PARENT_VERSION=3.2.12-node26.14.0'
+    })
+  })
+
+  test('Should refuse a move with no tag as a usage error', async () => {
+    ;({ root } = await createNodeSetWorkspace())
+
+    const run = await runTimInWorkspace(root, [
+      'deps',
+      'node',
+      'move',
+      '--repo',
+      NODE_SET_REPO
+    ])
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
+      exitCode: 2,
+      stderr: 'Give the base image tag to move to with --to.'
+    })
+  })
+})
+
+describe('#renderNodeStatusText', () => {
+  test('Should print a line per repo, then the target, the security release and the major', () => {
+    const text = renderNodeStatusText({
+      ref: 'origin/main',
+      line: 26,
+      repos: [
+        {
+          repo: 'tim',
+          read: true,
+          node: '26.13.1',
+          tag: null,
+          npm: null,
+          consistent: true,
+          behind: true,
+          jump: 'minor',
+          policy: 'ci-is-enough'
+        },
+        { repo: 'trade-imports-idm-stub', read: false, fetched: false }
+      ],
+      target: {
+        tag: '3.2.13-node26.15.1',
+        node: '26.15.1',
+        npm: '11.21.3',
+        policy: 'ci-is-enough',
+        installable: false,
+        installableOn: '2026-12-25',
+        reason:
+          'nodejs.org marks 26.15.0 as a security release, so it skips the cooldown'
+      },
+      security: {
+        releases: ['26.15.0'],
+        reason: 'nodejs.org marks 26.15.0 as a security release',
+        waitingForImage: null
+      },
+      major: null
+    })
+
+    expect(text).toBe(
+      [
+        'The Node set at origin/main, on Node 26:',
+        'tim: Node 26.13.1; behind: minor, ci-is-enough',
+        'trade-imports-idm-stub: no checkout or no Node pin to read (fetching origin failed, so this is the local ref)',
+        '',
+        'Target: 3.2.13-node26.15.1 (Node 26.15.1, npm 11.21.3), ci-is-enough, installable from 25 December 2026 (nodejs.org marks 26.15.0 as a security release, so it skips the cooldown)',
+        'Security: 26.15.0 (nodejs.org marks 26.15.0 as a security release).',
+        'Major: no newer LTS major with a base image.'
+      ].join('\n')
+    )
+  })
+})
+
+describe('#renderNodeMoveText', () => {
+  test('Should say every pin is already at the tag when nothing moved', () => {
+    expect(
+      renderNodeMoveText({
+        repo: 'tim',
+        to: { tag: '3.2.13-node26.15.1' },
+        changed: []
+      })
+    ).toBe('tim: every Node pin is already at 3.2.13-node26.15.1.')
+  })
+})

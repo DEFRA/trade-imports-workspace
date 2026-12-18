@@ -53,8 +53,63 @@ describe('#loadDependencySets', () => {
         scope: 'cross-repo',
         policy: 'changelog-driven'
       },
-      { name: 'node', scope: 'cross-repo', policy: 'changelog-driven' }
+      { name: 'node', scope: 'cross-repo', policy: 'ci-is-enough' }
     ])
+  })
+
+  test('Should read the runtime of the node set: its images, tag pattern and major policy', () => {
+    root = createDepsWorkspace()
+
+    const { sets } = loadDependencySets(root)
+
+    expect(sets.find(({ name }) => name === 'node').runtime).toEqual({
+      images: ['defradigital/node', 'defradigital/node-development'],
+      tagPattern:
+        '^(?<image>\\d+\\.\\d+\\.\\d+)-node(?<node>\\d+\\.\\d+\\.\\d+)$',
+      majors: 'lts',
+      majorPolicy: 'changelog-driven',
+      securityReleasesSkipCooldown: true
+    })
+  })
+
+  const nodeSetWithRuntime = (change) =>
+    setsWith((config) => ({
+      ...config,
+      sets: config.sets.map((set) =>
+        set.name === 'node' ? { ...set, runtime: change(set.runtime) } : set
+      )
+    }))
+
+  test.each([
+    [
+      'a tag pattern that is not a regular expression',
+      (runtime) => ({ ...runtime, tagPattern: '^(?<image>' }),
+      'sets.4.runtime.tagPattern must be a regular expression'
+    ],
+    [
+      'a tag pattern that does not capture the Node version',
+      (runtime) => ({ ...runtime, tagPattern: '^(?<image>\\d+)$' }),
+      'sets.4.runtime.tagPattern must capture the image release as (?<image>…) and the Node version as (?<node>…)'
+    ],
+    [
+      'a majors value it does not know',
+      (runtime) => ({ ...runtime, majors: 'any' }),
+      'sets.4.runtime.majors must be lts: a new Node major is a candidate once nodejs.org marks it LTS'
+    ],
+    [
+      'a field it does not know',
+      (runtime) => ({ ...runtime, cooldownDays: 0 }),
+      'sets.4.runtime Unrecognized key: "cooldownDays"'
+    ]
+  ])('Should refuse a runtime with %s', (_case, change, message) => {
+    root = createDepsWorkspace({ dependencySets: nodeSetWithRuntime(change) })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message: `config/dependency-sets.json: ${message}`
+      })
+    )
   })
 
   test('Should refuse a set whose scope is neither repo nor cross-repo, naming where', () => {

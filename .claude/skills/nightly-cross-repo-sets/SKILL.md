@@ -1,6 +1,6 @@
 ---
 name: nightly-cross-repo-sets
-description: 'The nightly cross-repo-sets job: inside the out-of-hours window tim nightly window gives, taking turns with deps-fix and changelog-driven, it moves each cross-repo set other than govuk-frontend (today Playwright: playwright, playwright-core and @playwright/*) to its newest installable release in every repo that is behind, tim included, on one branch name, with the version pins outside package.json (a Docker image tag, a script default) moved too. It brings its own open pull requests up to date with main, fixes red ones with mechanical changes only, and merges a move only once every pull request in it is green at once and the window has room for them all: every repo in the same window, or none. It keeps its state across runs in workareas/nightly/cross-repo-sets/state.json and appends a "## cross-repo-sets" section to the window''s digest. Triggers: "[nightly:cross-repo-sets]", "run the nightly cross-repo-sets job". NOT for govuk-frontend (the changelog-driven job), NOT for the Node set (a person, for now), NOT for a set inside one repo such as eslint or vitest (deps-fix or changelog-driven), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly cross-repo-sets job: inside the out-of-hours window tim nightly window gives, taking turns with deps-fix and changelog-driven, it moves each cross-repo set other than govuk-frontend (today Playwright: playwright, playwright-core and @playwright/*; and the Node set: Node, its DEFRA base image tag and the npm packageManager names, as tim deps node status gives them, a security release first and past the cooldown) to its newest installable release in every repo that is behind, tim included, on one branch name, with the version pins outside package.json (a Docker image tag, a script default) moved too. It brings its own open pull requests up to date with main, fixes red ones with mechanical changes only, and merges a move only once every pull request in it is green at once and the window has room for them all: every repo in the same window, or none. It keeps its state across runs in workareas/nightly/cross-repo-sets/state.json and appends a "## cross-repo-sets" section to the window''s digest. Triggers: "[nightly:cross-repo-sets]", "run the nightly cross-repo-sets job". NOT for govuk-frontend (the changelog-driven job), NOT for a set inside one repo such as eslint or vitest (deps-fix or changelog-driven), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 Some packages must be on one version in every repo. A Playwright trace
@@ -55,7 +55,7 @@ The sets whose `scope` is `cross-repo` in `config/dependency-sets.json`:
 |---|---|
 | `playwright` (`playwright`, `playwright-core`, `@playwright/*`) | This job, in every repo `tim deps drift` lists as behind on it, tim included |
 | `govuk-frontend` | The changelog-driven job |
-| `node` (no npm members: `.nvmrc`, `engines.node`, the Dockerfile `PARENT_VERSION` and `setup-node`) | A person, for now. This job does nothing with it |
+| `node` (no npm members: the Dockerfile `ARG PARENT_VERSION`, `.nvmrc`, `engines`, the npm `packageManager` names, setup-node's `node-version` and Markdown mentions) | This job, in every repo `tim deps node status` lists as behind, tim included. Step 8 "The Node set" |
 | A set member a hold covers (`held` in the drift) | Nobody: the set waits on its hold. One digest line |
 | Anything in `trade-imports-plants-prototype` | Nobody: it takes every dependency through `sync:upstream`. `tim deps drift` leaves it out already |
 
@@ -86,6 +86,24 @@ Playwright every workspace repo records traces with") reads the
 `@playwright/test` each `repos/<repo>/package.json` checkout pins and fails
 when one is newer than tim's installed Playwright. So tim moves first, in
 every move, and never falls behind a repo.
+
+The `node` set lives in every Node repo in scope and tim. No person keeps
+it current: this job does. `tim deps node status` reads its pins:
+
+| Repo | Pins |
+|---|---|
+| tim (the workspace) | `tim/package.json` `engines.node`; `node-version` (a major) in the workspace's workflows |
+| Frontends (`animals`, `plants`, `ins`) | `Dockerfile` `ARG PARENT_VERSION`, `.nvmrc`, `engines.node`, `engines.npm`, `packageManager`, `lighthouse.yml` `node-version` (a major), README lines naming the version |
+| `defra-id-stub`, `idm-stub`, `routing-proxy`, `ins-administration` | `Dockerfile` `ARG PARENT_VERSION`, `.nvmrc`, `engines.node` |
+| `ins-tests`, `schemas` | `.nvmrc`, `engines.node`, README or runbook lines naming the version |
+| `performance-tests` | `.nvmrc`, `engines.node`, `engines.npm`, `packageManager`, `smoke.yml` `node-version` (a major) |
+
+Every other workflow reads `.nvmrc` through `node-version-file`, which
+moves with it. The base image tag, such as `3.2.13-node26.15.1`, carries the
+DEFRA image release and the Node version together, and both
+`defradigital/node` and `defradigital/node-development` must have it. The
+plants prototype takes its pins from plants-frontend through
+`sync:upstream`, so it is out of scope.
 
 ## The queue
 
@@ -219,10 +237,22 @@ does not exist.
       "targets": { "@playwright/test": "2.0.0" },
       "reason": "changelog-driven: a new major",
       "date": "2026-12-15"
+    },
+    {
+      "set": "node",
+      "targets": { "node": "28.1.0", "image": "3.3.1" },
+      "reason": "changelog-driven: Node 28, 2 evidence rows not clean",
+      "date": "2026-12-15",
+      "since": "2026-12-15",
+      "recheck": true
     }
   ]
 }
 ```
+
+A Node move's `targets` holds `node`, `image`, `tag` and `npm`, and its
+`security` holds the `reason` `tim deps node status` gave when the target
+skips the cooldown, or null.
 
 - `trade-imports-workspace` stands for tim: its pull request is in
   `DEFRA/trade-imports-workspace`.
@@ -239,7 +269,9 @@ does not exist.
   through the merges, so the next window merges the rest first.
 - `parked` lists moves that need a person. Step 8 does not start a move
   that matches a parked entry until a newer target appears or a person
-  removes the entry.
+  removes the entry. A Node entry with `recheck: true` needs no person:
+  step 8 "The Node set" tries it again on each newer patch or image of
+  that major, and keeps `since` from the first time it was parked.
 
 A move stays in the state while any repo is `open` or `draft`. Drop it
 once every repo is `merged`, `closed` or `stopped`.
@@ -655,6 +687,97 @@ requests already open drafts naming the repo, add a `parked` entry, and
 list the move under "Needs you". A move with no pull request at all is
 dropped from the state once the checkouts are back.
 
+#### The Node set
+
+The `node` set has no npm members, so `tim deps drift` never lists it.
+Read it on its own, before any other set, because a security release must
+not wait behind another move:
+
+```bash
+tim deps node status --fetch --json
+```
+
+Keep `result.target`, `result.security`, `result.major` and `result.repos`.
+Each repo row has `read`, `node`, `tag`, `npm`, `consistent`, `behind`,
+`jump` (`major`, `minor`, `patch`, `image` or `npm`) and `policy`.
+
+1. **A security release first.** When `result.security` is not null:
+   - `waitingForImage` set: no base image carries the release yet. No
+     move. One digest line under "Waiting", naming the release and the
+     date it came out, or under "Needs you" once it has waited
+     `flagAfterDays` days. Every run reads it again.
+   - Otherwise `result.target` is at or above it and skips the cooldown.
+     If a Node move in the state targets a lower Node, it is superseded:
+     close each of its open pull requests with
+     `gh pr close <number> --repo DEFRA/<repo> --delete-branch --comment "Superseded by the Node security move to <tag>."`,
+     record `closed`, and start this move now, ahead of every other set,
+     even while another set's move is open.
+2. **The target.** `result.target` null, or no repo `behind`: nothing to
+   move on the current line. Otherwise the move's target is
+   `result.target.tag`, `result.target.node` and `result.target.npm`, and
+   its policy is `result.target.policy` (`ci-is-enough`). The repos are
+   every row with `behind: true` and a `jump` other than `major`, plus tim
+   when it is behind.
+3. **A repo it could not read.** A row with `read: false` is a repo with no
+   checkout or no pin at the ref. `nightly-start` clones every repo, so
+   this means the clone is missing again: the move cannot reach every repo,
+   so it waits. One digest line under "Needs you" naming the repo; no move.
+4. **A repo a major behind.** A row with `jump: major` moves to the current
+   line as a `changelog-driven` move of its own, on its own branch, with
+   the evidence step below. It never holds back the current line's move.
+5. **A newer major.** When `result.major` is not null and
+   `result.major.installable` is true, and no `parked` entry for the set
+   names that major with no newer patch or image since, start a
+   `changelog-driven` major move after the current line's move has merged:
+   - Read the major's changelog with
+     `gh api repos/nodejs/node/contents/doc/changelogs/CHANGELOG_V<major>.md --jq .content`,
+     decoded from base64 into
+     `workareas/nightly/<date>/cross-repo-sets/node-<major>-changelog.md`.
+     Take every entry under "Semver-Major Commits" in the major's first
+     release, and every deprecation that reached end of life.
+   - Record one row per entry with `tim deps evidence add`, in
+     `workareas/nightly/cross-repo-sets/<run-id>/evidence.json`. A row is
+     `not-applicable` when `tim deps evidence count <repo> "<API>"` finds
+     the removed or changed API in no repo of the move, and `applied` when
+     the job made the rename the deprecation names (a mechanical change).
+     Anything else is `needs-a-person`.
+   - `tim deps evidence check --file <file>` clean: carry on as for any
+     move, and put `tim deps evidence render --file <file>` in every pull
+     request body. Not clean: park it with `recheck: true` and `since`
+     (see "State across runs"), "changelog-driven: Node <major>, <n>
+     evidence rows not clean". List it under "Waiting", and under "Needs
+     you" once `since` is 60 days old. A parked major never stops step 1
+     or step 2.
+6. **The branch** is `chore/EUDPA-802-node-<node>-image-<image>`, such as
+   `chore/EUDPA-802-node-26.15.1-image-3.2.13`. Add the move to the state
+   with its `targets` and `security` (see "State across runs").
+
+Then move each repo as step 8 does, **tim first**, with these changes:
+
+- Sub-step 2 is:
+
+  ```bash
+  tim deps node move --repo <repo> --to <tag> --npm <npm> --json
+  ```
+
+  `result.changed` lists every line it moved. Then regenerate the
+  lockfile under the new npm: `tim npm exec --repo <repo> -- install`, or
+  `npm --prefix tim install` for tim. A refused move (a pin in a form it
+  cannot move) makes the repo `stopped`, with the message.
+- Sub-step 3 is not needed: `tim deps node move` moves every pin, the
+  Markdown lines naming the old version included. Note each `file:line` it
+  moved in the repo's `pins`. Only the moved files and `package-lock.json`
+  may change.
+- Sub-step 4 runs the same checks. The Docker image is checked by CI's
+  "Test Docker Image Build", not locally: a nightly run starts no Docker.
+- Sub-step 5 stages every file `result.changed` names, and
+  `package-lock.json`. The commit message is
+  `chore(EUDPA-802): move Node to <node> on base image <tag>`.
+- The pull request title is the commit message. Its body names the Node,
+  image and npm moves, and, when `security` is set, its reason, such as
+  "nodejs.org marks 26.15.0 as a security release, so it skips the
+  cooldown".
+
 ### 9. Watch this move's pull requests
 
 While the window is open, sort each pull request as its wait ends (step
@@ -729,13 +852,15 @@ Everything `nightly.md` bans, and also:
   merges without the margin for every repo in it that deploys
 - merge without reading `gh pr checks` straight before it
 - move a set member in one repo alone, or two sets in one move
-- move a member to a new major, or a 0.x member to a new minor
+- move a member to a new major, or a 0.x member to a new minor (a Node
+  major goes through step 8 "The Node set", with its evidence)
 - let tim's Playwright fall behind a repo's
 - update a visual snapshot or baseline
 - run `npm test` in `trade-imports-ins-tests`, or start the Docker stack
 - run `tim deps hold` for a set member
-- move govuk-frontend, the Node set or anything in
-  `trade-imports-plants-prototype`
+- move govuk-frontend or anything in `trade-imports-plants-prototype`
+- move a Node major without its evidence, or let a parked Node major hold
+  back a move or a security release on the current line
 - push a fourth time to one pull request, across all runs
 - take a pull request out of draft
 - treat a pull request as its own by its author

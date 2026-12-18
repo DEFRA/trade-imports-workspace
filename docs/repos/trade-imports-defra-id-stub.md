@@ -34,7 +34,7 @@ Stub of the Defra Identity (Defra ID, Azure B2C style OIDC) sign-in service for 
 
 ## Stack
 
-- **Runtime:** Node.js 24.22.3 (`.nvmrc`; `engines` `>=24.22.1`). The other Node repos are on 26.13.1.
+- **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc`, `engines` and the Docker parent image `defradigital/node`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
 - **Framework:** Hapi 21 (`@hapi/jwt`, `cookie`, `bell`, `yar`), Nunjucks and govuk-frontend views
 - **Build tool:** npm, webpack (front-end assets)
 - **Config:** convict

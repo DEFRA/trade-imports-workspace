@@ -8269,7 +8269,7 @@ describe('increment-build-loop', () => {
           'THIS ATTEMPT RESUMES AT IMPLEMENT. An earlier attempt at inc-900 reached the implement stage, stopped at ladder-red, and its work was saved. The restore stage put it back in the tree from the saved patches.'
         )
         expect(prompt).toContain(
-          "names the steps done and the next step. Carry on from that next step, as RESUMED WORK says: do not build the saved steps again, and do not assess the whole row again."
+          'names the steps done and the next step. Carry on from that next step, as RESUMED WORK says: do not build the saved steps again, and do not assess the whole row again.'
         )
       })
 

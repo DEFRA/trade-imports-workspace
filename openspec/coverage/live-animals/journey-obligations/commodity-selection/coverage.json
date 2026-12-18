@@ -552,6 +552,81 @@
           ]
         }
       ]
+    },
+    {
+      "id": "REQ-OB-COMMODITY-017",
+      "name": "Every commodity line is asked for identifier records, one per declared animal unless its commodity is identified once per species",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-OB-COMMODITY-017-A",
+          "name": "A line identified per animal holding fewer records than it declares still owes records",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row %s for a cattle line declaring %s animals and holding %s ear-tagged records", "strength": "full", "notes": "the 3-animals, 1-record case reads in-progress; red when the count rule in state-queries.js never reports a shortfall, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/model/obligations/state-queries.test.js", "test": "emits one error naming a parent holding some but fewer children than its declared count", "strength": "full", "notes": "the count rule itself; red when it never reports a shortfall, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-017-B",
+          "name": "A line identified per animal holding a record for every animal meets the rule",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row %s for a cattle line declaring %s animals and holding %s ear-tagged records", "strength": "full", "notes": "the 3-animals, 3-records case reads fulfilled; red when the count rule reports a line holding exactly its count, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-017-C",
+          "name": "A commodity identified once per species meets the rule with one record",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row %s for a chicken line of 500 holding %s flock records", "strength": "full", "notes": "the 1-record case reads fulfilled; red when no code is flagged identified once per species in rules.js, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/model/obligations/evaluator.test.js", "test": "asks a day-old chick line declaring 500 animals for no record per animal", "strength": "full", "notes": "the obligation model's errors for the line; red when no code is flagged identified once per species, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-017-D",
+          "name": "A commodity identified once per species with no record still owes one",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row %s for a chicken line of 500 holding %s flock records", "strength": "full", "notes": "the 0-record case reads not-started; red when an empty record collection always satisfies the floor in invariants.js, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row In progress for two game-bird species lines when only one holds a record", "strength": "full", "notes": "red when an empty record collection always satisfies the floor, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-017-E",
+          "name": "A line holding more records than it declares meets the rule",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row %s for a cattle line declaring %s animals and holding %s ear-tagged records", "strength": "full", "notes": "the 2-animals, 3-records case reads fulfilled; red when the count rule asks for an exact count, restored green" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/model/obligations/state-queries.test.js", "test": "emits no error for a parent holding more children than its declared count", "strength": "full", "notes": "red when the count rule asks for an exact count, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-017-F",
+          "name": "A commodity with no typed identifier of its own is identified per animal",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row %s for a snake line of 2 animals holding %s records with a description", "strength": "full", "notes": "the 1-record case reads in-progress and the 2-record case fulfilled; the 1-record case red when the count rule never reports a shortfall, restored green; the 2-record case not probed" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-017-G",
+          "name": "A single line of one animal with no record still owes one",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/flow/task-rows.test.js", "test": "Should read the identification row Not yet started for a single cattle line of 1 animal holding no record", "strength": "full", "notes": "red when an empty record collection always satisfies the floor in invariants.js, restored green" }
+          ]
+        },
+        {
+          "id": "SCN-OB-COMMODITY-017-H",
+          "name": "The commodities identified once per species are exactly the listed sixteen",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/services/commodities/index.test.js", "test": "Should identify once per species exactly the day-old chick, poultry flock, game-bird flock, bee, other insect and hatching-egg codes", "strength": "full", "notes": "the whole sorted code list; red when no code is flagged identified once per species in rules.js, restored green" }
+          ]
+        }
+      ]
     }
   ]
 }

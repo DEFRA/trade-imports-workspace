@@ -224,7 +224,7 @@ The system MUST take the user from a draft notification's check-your-answers to 
 
 ### Requirement: A draft notification that is not yet ready is refused on the review page, named card by card
 **ID**: REQ-CYA-007
-The system MUST refuse to continue from the review of a draft while any card still holds outstanding answers, MUST keep the user on the review page, and MUST show an error summary titled "There is a problem" naming every unfinished card and every species short of a count or an identifier, linking each entry to where the answer is shown: the card, or that species' block. The summary MUST stand as soon as the page is opened, and MUST take focus after a refused attempt.
+The system MUST refuse to continue from the review of a draft while any card still holds outstanding answers, or while the Identification details task is not complete, MUST keep the user on the review page, and MUST show an error summary titled "There is a problem" naming every unfinished card, unfinished identification details as one entry, and every species short of a count, linking each card entry to its card, the identification entry to the Identification details page, and each species entry to that species' block. The summary MUST stand as soon as the page is opened, and MUST take focus after a refused attempt.
 
 #### Scenario: An unfinished review names every outstanding card and links to it
 **ID**: SCN-CYA-007-A
@@ -261,24 +261,40 @@ The system MUST refuse to continue from the review of a draft while any card sti
 
 #### Scenario: A species with no count is named and linked to its block
 **ID**: SCN-CYA-007-F
-- **GIVEN** a notification with two species selected under identified commodities, one with no number of animals
+- **GIVEN** a notification with two species selected, one with no number of animals
 - **WHEN** the user views the review
 - **THEN** the error summary reads "Enter the number of animals for <species>", the species name in lower case
 - **AND** the entry links to that species' block, which shows no message of its own
+- **WHEN** the notification instead holds a single species with no number of animals, its other answers complete
+- **THEN** the error summary reads exactly "Complete commodity details", "Complete identification details" and "Enter the number of animals for <species>", in that order, the last linking to that species' block
 
-#### Scenario: A species with a count and no identifier is named and linked to its block
-**ID**: SCN-CYA-007-G
-- **GIVEN** a notification with two species selected under identified commodities, each with a count and no animal identified
+#### Scenario: An animal with no identifier gives one entry that opens the Identification details page
+**ID**: SCN-CYA-007-K
+- **GIVEN** a draft notification complete except that two species each have a count and no animal identified
 - **WHEN** the user views the review
-- **THEN** the error summary reads "Enter at least 1 animal identifier for <species>" for each, the species name in lower case
-- **AND** each entry links to that species' block
-- **AND** following the entry for bos taurus moves focus to that species' block, whose heading reads "Bos taurus"
+- **THEN** the error summary holds the single entry "Complete identification details", naming no species
+- **WHEN** the user follows it
+- **THEN** the Identification details page opens
 
-#### Scenario: A single identified species with no identifier is not named
-**ID**: SCN-CYA-007-H
-- **GIVEN** a notification with one species selected under an identified commodity, with a count and no animal identified
+#### Scenario: Every animal identified gives no identification entry and Continue reaches the declaration
+**ID**: SCN-CYA-007-L
+- **GIVEN** a draft notification complete, with a cattle line declaring 3 animals and holding 3 records, each carrying an ear tag
 - **WHEN** the user views the review
-- **THEN** the error summary names no species
+- **THEN** no error summary is shown
+- **WHEN** the user continues
+- **THEN** the declaration is shown
+
+#### Scenario: A commodity identified once per species continues with one identified record per species
+**ID**: SCN-CYA-007-M
+- **GIVEN** a draft notification complete, with a chicken line declaring 500 animals and holding 1 record carrying a flock ID
+- **WHEN** the user continues from the review
+- **THEN** the declaration is shown
+
+#### Scenario: A species of a commodity identified once per species with no record is refused
+**ID**: SCN-CYA-007-N
+- **GIVEN** a draft notification complete except that, of two game-bird species lines, one holds a record carrying a flock ID and the other holds none
+- **WHEN** the user continues from the review
+- **THEN** they remain on the review, and the error summary holds the single entry "Complete identification details"
 
 #### Scenario: A role never answered gives one error summary entry for the Consignment addresses card and none for the role
 **ID**: SCN-CYA-007-I
@@ -572,12 +588,12 @@ The system MUST show on the Consignment addresses card, after the county parish 
 - **THEN** the Consignment addresses card's "Permanent address" subsection lists an entry for each animal keyed by its species' common name and number
 - **AND** each entry holds that animal's name, address lines and country, with no telephone number or email address
 
-#### Scenario: An animal that still owes a permanent address has no entry, while commodity details and consignment addresses are both still reported outstanding
+#### Scenario: An animal that still owes a permanent address has no entry, while identification details and consignment addresses are both still reported outstanding
 **ID**: SCN-CYA-020-B
 - **GIVEN** a cat line of two animals, with a permanent address saved for only one of them
 - **WHEN** the user views check-your-answers
 - **THEN** the "Permanent address" subsection lists an entry for the answered animal alone
-- **AND** the error summary names both commodity details and consignment addresses as needing to be completed
+- **AND** the error summary names both identification details and consignment addresses as needing to be completed
 
 #### Scenario: A line needing a permanent address with no animal counted gives no Permanent address subsection
 **ID**: SCN-CYA-020-C

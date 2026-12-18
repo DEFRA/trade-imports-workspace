@@ -1,6 +1,13 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest'
 import { execa } from 'execa'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -53,6 +60,19 @@ beforeEach(async () => {
 afterEach(() => {
   rmSync(baseDir, { recursive: true, force: true })
 })
+
+const updateLockPath = () => join(workspace, '.git', 'tim-auto-pull.lock')
+
+const writeNightlyWindow = () => {
+  mkdirSync(join(workspace, 'config'))
+  writeFileSync(
+    join(workspace, 'config', 'nightly-jobs.json'),
+    JSON.stringify({
+      window: { start: '21:00', end: '07:00', weekends: true },
+      jobs: []
+    })
+  )
+}
 
 const collectNotes = () => {
   const notes = []
@@ -124,7 +144,13 @@ describe('autoPullWorkspace', () => {
   }, 30_000)
 
   test('reports a failure rather than throwing when the remote is gone', async () => {
-    await git(workspace, 'remote', 'remove', 'origin')
+    await git(
+      workspace,
+      'remote',
+      'set-url',
+      'origin',
+      join(baseDir, 'gone.git')
+    )
     const { notes, warn } = collectNotes()
 
     const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
@@ -133,17 +159,248 @@ describe('autoPullWorkspace', () => {
     expect(notes[0]).toMatch(/Could not update the workspace/)
   }, 30_000)
 
-  test('refuses to move a branch that has diverged from its upstream', async () => {
+  test('leaves a branch that has diverged from its upstream and says so in one line', async () => {
     await pushUpstreamCommit('theirs.txt')
     writeFileSync(join(workspace, 'mine.txt'), 'mine\n')
     await git(workspace, 'add', 'mine.txt')
     await git(workspace, 'commit', '--quiet', '-m', 'local work')
     const before = await headSha(workspace)
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
+
+    expect(result).toEqual({ action: 'skipped-diverged', branch: 'main' })
+    expect(notes).toEqual([
+      'Not updating the workspace: main has commits that are not on origin.'
+    ])
+    expect(await headSha(workspace)).toBe(before)
+  }, 30_000)
+
+  test('lets one of several tim runs started together update the workspace, and none fails', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    const { notes, warn } = collectNotes()
+
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        autoPullWorkspace({ workspaceRoot: workspace, warn })
+      )
+    )
+
+    const actions = results.map(({ action }) => action)
+    expect(actions.filter((action) => action === 'updated')).toHaveLength(1)
+    expect(
+      actions
+        .filter((action) => action !== 'updated')
+        .every((action) => ['skipped-busy', 'up-to-date'].includes(action))
+    ).toBe(true)
+    expect(notes).toEqual([
+      expect.stringMatching(/^Workspace updated: \w+ → \w+$/)
+    ])
+    expect(await headSha(workspace)).toBe(await headSha(upstream))
+  }, 30_000)
+
+  test('leaves the workspace alone while another tim holds the update lock', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    writeFileSync(updateLockPath(), '')
+    const before = await headSha(workspace)
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
+
+    expect(result).toEqual({ action: 'skipped-busy', branch: 'main' })
+    expect(notes).toEqual([])
+    expect(await headSha(workspace)).toBe(before)
+  }, 30_000)
+
+  test('takes over an update lock left behind more than two minutes ago', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    const lockPath = updateLockPath()
+    writeFileSync(lockPath, '')
+    const threeMinutesAgo = new Date(Date.now() - 3 * 60_000)
+    utimesSync(lockPath, threeMinutesAgo, threeMinutesAgo)
     const { warn } = collectNotes()
 
     const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
 
-    expect(result.action).toBe('failed')
+    expect(result.action).toBe('updated')
+    expect(existsSync(lockPath)).toBe(false)
+  }, 30_000)
+
+  test('lets one of several tim runs that all find a stale lock update the workspace, and none fails', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    const lockPath = updateLockPath()
+    writeFileSync(lockPath, 'killed-run')
+    const threeMinutesAgo = new Date(Date.now() - 3 * 60_000)
+    utimesSync(lockPath, threeMinutesAgo, threeMinutesAgo)
+    const { notes, warn } = collectNotes()
+
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        autoPullWorkspace({ workspaceRoot: workspace, warn })
+      )
+    )
+
+    const actions = results.map(({ action }) => action)
+    expect(actions.filter((action) => action === 'updated')).toHaveLength(1)
+    expect(
+      actions
+        .filter((action) => action !== 'updated')
+        .every((action) => ['skipped-busy', 'up-to-date'].includes(action))
+    ).toBe(true)
+    expect(notes).toEqual([
+      expect.stringMatching(/^Workspace updated: \w+ → \w+$/)
+    ])
+    expect(existsSync(lockPath)).toBe(false)
+  }, 30_000)
+
+  test('says git could not read the checkout when git status fails', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    writeFileSync(join(workspace, '.git', 'index'), 'not an index')
+    const before = await headSha(workspace)
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
+
+    expect(result).toEqual({
+      action: 'failed',
+      reason: 'git could not read the checkout.'
+    })
+    expect(notes).toEqual([
+      'Could not update the workspace: git could not read the checkout.'
+    ])
+    expect(await headSha(workspace)).toBe(before)
+  }, 30_000)
+
+  test('leaves main alone when it has uncommitted changes and says so in one line', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    writeFileSync(join(workspace, 'repos', '.gitkeep'), 'edited\n')
+    const before = await headSha(workspace)
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
+
+    expect(result).toEqual({ action: 'skipped-dirty', branch: 'main' })
+    expect(notes).toEqual([
+      'Not updating the workspace: main has uncommitted changes.'
+    ])
+    expect(await headSha(workspace)).toBe(before)
+  }, 30_000)
+
+  test('updates main when the only changes are untracked files', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    mkdirSync(join(workspace, 'workareas'))
+    writeFileSync(join(workspace, 'workareas', 'notes.md'), 'scratch\n')
+    const { warn } = collectNotes()
+
+    const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
+
+    expect(result.action).toBe('updated')
+    expect(await headSha(workspace)).toBe(await headSha(upstream))
+  }, 30_000)
+
+  test('leaves a detached HEAD alone', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    await git(workspace, 'switch', '--quiet', '--detach')
+    const before = await headSha(workspace)
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
+
+    expect(result).toEqual({ action: 'skipped-branch', branch: '' })
+    expect(notes).toEqual([])
+    expect(await headSha(workspace)).toBe(before)
+  }, 30_000)
+
+  test('leaves main alone when it merges from more than one upstream branch', async () => {
+    await pushUpstreamCommit('new-file.txt')
+    await git(
+      workspace,
+      'config',
+      '--add',
+      'branch.main.merge',
+      'refs/heads/other'
+    )
+    const before = await headSha(workspace)
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
+
+    expect(result).toEqual({ action: 'skipped-upstream', branch: 'main' })
+    expect(notes).toEqual([])
+    expect(await headSha(workspace)).toBe(before)
+  }, 30_000)
+
+  test('leaves main alone when it has no upstream', async () => {
+    await git(workspace, 'branch', '--unset-upstream')
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({ workspaceRoot: workspace, warn })
+
+    expect(result).toEqual({ action: 'skipped-upstream', branch: 'main' })
+    expect(notes).toEqual([])
+  }, 30_000)
+})
+
+describe('autoPullWorkspace around the nightly window', () => {
+  const pullAt = async (localTime) => {
+    writeNightlyWindow()
+    await pushUpstreamCommit('new-file.txt')
+    const { notes, warn } = collectNotes()
+    const result = await autoPullWorkspace({
+      workspaceRoot: workspace,
+      warn,
+      now: new Date(localTime),
+      timeZone: 'UTC'
+    })
+    return { result, notes }
+  }
+
+  test('leaves the workspace alone while the window is open', async () => {
+    const before = await headSha(workspace)
+
+    const { result, notes } = await pullAt('2026-12-16T23:39:00Z')
+
+    expect(result).toEqual({ action: 'skipped-nightly' })
+    expect(notes).toEqual([])
+    expect(await headSha(workspace)).toBe(before)
+  }, 30_000)
+
+  test('leaves the workspace alone in the two hours after the window closes', async () => {
+    const before = await headSha(workspace)
+
+    const { result } = await pullAt('2026-12-17T08:59:00Z')
+
+    expect(result).toEqual({ action: 'skipped-nightly' })
+    expect(await headSha(workspace)).toBe(before)
+  }, 30_000)
+
+  test('updates the workspace once two hours have passed since the window closed', async () => {
+    const { result } = await pullAt('2026-12-17T09:00:00Z')
+
+    expect(result.action).toBe('updated')
+    expect(await headSha(workspace)).toBe(await headSha(upstream))
+  }, 30_000)
+
+  test('leaves the workspace alone and says so in one line when the nightly jobs file cannot be read', async () => {
+    mkdirSync(join(workspace, 'config'))
+    writeFileSync(join(workspace, 'config', 'nightly-jobs.json'), '{ not json')
+    await pushUpstreamCommit('new-file.txt')
+    const before = await headSha(workspace)
+    const { notes, warn } = collectNotes()
+
+    const result = await autoPullWorkspace({
+      workspaceRoot: workspace,
+      warn,
+      now: new Date('2026-12-16T23:39:00Z'),
+      timeZone: 'UTC'
+    })
+
+    expect(result.action).toBe('skipped-nightly')
+    expect(notes).toEqual([
+      expect.stringMatching(
+        /^Not updating the workspace: cannot read the nightly window\. config\/nightly-jobs\.json is not valid JSON/
+      )
+    ])
     expect(await headSha(workspace)).toBe(before)
   }, 30_000)
 })
@@ -189,7 +446,13 @@ describe('tim CLI auto-pull', () => {
   }, 30_000)
 
   test('runs the command even when the workspace cannot be updated', async () => {
-    await git(workspace, 'remote', 'remove', 'origin')
+    await git(
+      workspace,
+      'remote',
+      'set-url',
+      'origin',
+      join(baseDir, 'gone.git')
+    )
 
     const { stdout, exitCode } = await execa(
       'node',

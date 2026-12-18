@@ -53,21 +53,25 @@ const repoWith = ({ declared, locked, installed }) => {
   return repo
 }
 
-const callsPath = () => join(root, 'npm-calls')
+const callsPath = () => join(root, 'calls')
+
+const writeCallRecorder = (path, label, failOn) => {
+  mkdirSync(dirname(path), { recursive: true })
+  const fail = failOn ? `if [ "$1" = '${failOn}' ]; then exit 7; fi\n` : ''
+  writeFileSync(
+    path,
+    `#!/usr/bin/env bash\necho "${label} $*" >> '${callsPath()}'\n${fail}`
+  )
+  chmodSync(path, 0o755)
+}
 
 const fakeNpm = ({ failOn } = {}) => {
   const bin = join(root, 'fake-bin')
-  mkdirSync(bin, { recursive: true })
-  const fail = failOn ? `if [ "$1" = '${failOn}' ]; then exit 7; fi\n` : ''
-  writeFileSync(
-    join(bin, 'npm'),
-    `#!/usr/bin/env bash\necho "npm $*" >> '${callsPath()}'\n${fail}`
-  )
-  chmodSync(join(bin, 'npm'), 0o755)
+  writeCallRecorder(join(bin, 'npm'), 'npm', failOn)
   return { PATH: `${bin}:${process.env.PATH}` }
 }
 
-const npmCalls = () =>
+const recordedCalls = () =>
   existsSync(callsPath())
     ? readFileSync(callsPath(), 'utf8').trim().split('\n')
     : []
@@ -131,7 +135,7 @@ describe('installStaleDependencies', () => {
       env
     })
 
-    expect({ outcome, calls: npmCalls() }).toEqual({
+    expect({ outcome, calls: recordedCalls() }).toEqual({
       outcome: {
         repo: 'frontend',
         path: repo,
@@ -158,7 +162,7 @@ describe('installStaleDependencies', () => {
       env
     })
 
-    expect({ outcome, calls: npmCalls() }).toEqual({
+    expect({ outcome, calls: recordedCalls() }).toEqual({
       outcome: {
         repo: 'frontend',
         path: repo,
@@ -170,12 +174,20 @@ describe('installStaleDependencies', () => {
     })
   })
 
-  test('installs the Playwright browsers after npm ci in a folder that uses Playwright', async () => {
+  test("installs the browsers with @playwright/test's runner after npm ci, not the playwright bin npm hoisted", async () => {
     const repo = repoWith({
       declared: { [PLAYWRIGHT]: '1.64.1' },
       locked: { [PLAYWRIGHT]: '1.64.1' },
       installed: { [PLAYWRIGHT]: '1.63.0' }
     })
+    writeFileSync(
+      join(repo, 'node_modules', PLAYWRIGHT, 'cli.js'),
+      `require('node:fs').appendFileSync('${callsPath()}', '@playwright/test ' + process.argv.slice(2).join(' ') + '\\n')\n`
+    )
+    writeCallRecorder(
+      join(repo, 'node_modules', '.bin', 'playwright'),
+      'hoisted playwright'
+    )
     const env = fakeNpm()
 
     await installStaleDependencies({
@@ -185,9 +197,9 @@ describe('installStaleDependencies', () => {
       env
     })
 
-    expect(npmCalls()).toEqual([
+    expect(recordedCalls()).toEqual([
       'npm ci',
-      'npm exec -- playwright install chromium chromium-headless-shell'
+      '@playwright/test install chromium chromium-headless-shell'
     ])
   })
 
@@ -206,7 +218,7 @@ describe('installStaleDependencies', () => {
       env
     })
 
-    expect({ outcome, calls: npmCalls() }).toEqual({
+    expect({ outcome, calls: recordedCalls() }).toEqual({
       outcome: {
         repo: 'tests',
         path: repo,

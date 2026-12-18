@@ -540,7 +540,7 @@ private MethodArgumentNotValidException createValidationException(FieldError... 
 | `AwsCallRecorderTest` | 5 | AWS SDK call timing through the execution interceptor, which the SNS client uses |
 | `MongoCallRecorderTest` | 6 | MongoDB command timing through the driver's `CommandListener`, and which replies count as failures |
 | `MongoAvailabilityTest`, `DependencyAvailabilityMetricsTest` | 16, 6 | `external.dependency.available` for MongoDB, S3 and SNS |
-| `EcsEventEncoderTest` | 23 | the nested `event.*`, `tenant.*`, `user.*`, `http.*`, `url.*` and `trace.*` pairs and MDC keys, `server.address` and `url.full` nested, flat `log.level` and `error.type` / `error.message` / `error.stack_trace`, nested `error.code`, an `error.id` pair not written, numbers as numbers, a status warning naming each key it does not write |
+| `EcsEventEncoderTest` | 23 | pairs and MDC keys under the prefixes [`../../logging.md`](../../logging.md) "What the Java check cannot see" lists written nested, `server.address` and `url.full` included, flat `log.level` and `error.type` / `error.message` / `error.stack_trace`, nested `error.code`, an `error.id` pair not written, numbers as numbers, a status warning naming each key it does not write |
 | `CertificateLoaderTest` | ~5 | null/empty/valid/invalid certificate paths |
 | `CacheConfigTest` | ~3 | Caffeine spec construction, CacheManager bean |
 | `ApplicationTest` | 0 | Placeholder only — no assertions |

@@ -166,8 +166,9 @@ Two pieces, the first in address-book and the second in animals-backend:
      `src/test/resources/application-integration-test.yml`
 
    The encoder extends the ECS encoder and overrides its `addCustomFields`
-   hook. It nests `event.*`, `tenant.*`, `user.*`, `http.*`, `url.*` and
-   `trace.*` key-value pairs and MDC keys, `log.logger`,
+   hook. It nests the key-value pairs and MDC keys under each prefix
+   [`logging.md`](../../../../docs/best-practices/logging.md) → "What the
+   Java check cannot see" lists, `log.logger`,
    `process.thread.name`, `error.code` and the service name as
    `event.dataset`. It writes a `Number` as a JSON number. `log.level`,
    `error.type`, `error.message` and `error.stack_trace` stay flat. Its

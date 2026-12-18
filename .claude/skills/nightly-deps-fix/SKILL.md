@@ -445,7 +445,7 @@ Then read each repo's open Dependabot alerts, with the pull request
 Dependabot raised for each, and keep them for this step and step 9:
 
 ```bash
-gh api graphql -f query='query { repository(owner: "DEFRA", name: "<repo>") { vulnerabilityAlerts(states: OPEN, first: 100) { nodes { number createdAt securityVulnerability { package { name ecosystem } firstPatchedVersion { identifier } } dependabotUpdate { pullRequest { number state } error { errorType title } } } } } }' > workareas/nightly/<date>/deps-fix/<repo>-alerts.json
+gh api graphql -f query='query { repository(owner: "DEFRA", name: "<repo>") { vulnerabilityAlerts(states: OPEN, first: 100) { nodes { number createdAt vulnerableManifestPath securityVulnerability { package { name ecosystem } firstPatchedVersion { identifier } } dependabotUpdate { pullRequest { number state } error { errorType title } } } } } }' > workareas/nightly/<date>/deps-fix/<repo>-alerts.json
 ```
 
 A Dependabot pull request is a security update when an alert's
@@ -662,7 +662,10 @@ of the workspace checkout. For each pull request in turn:
    call. Then run the failing script, such as
    `npm --prefix tim test`, with its output in
    `workareas/nightly/<date>/deps-fix/workspace-<number>-test.log`. For a
-   GitHub Actions pull request, the log is all there is.
+   GitHub Actions pull request, the log is all there is. A red
+   `security-audit` step in tim CI is tim's Security audit, and it turns
+   every workspace pull request red, this job's own included: read it with
+   `tim npm audit baseline --run-id EUDPA-802 --repo trade-imports-workspace --repo-path tim --json`.
 5. Decide with the table in `REPO_FIXER.md` step 2.4, then commit, push,
    watch the checks and draft a `stop` as its steps 2.5 to 2.7 say, with
    `git` and `npm --prefix tim` in place of `git -C repos/<repo>` and the
@@ -754,7 +757,7 @@ the green queue once they have all concluded green.
 |---|---|
 | `fixed` | Into the green queue for step 6. In allowlist or refresh mode (step 9), raise its pull request first (see "Raising a pull request"), and it goes into the waiting queue instead |
 | `hold` | Follow "Hold back one package" in `nightly.md`, with the package, version range, failing test and clash the fixer names. Gather every repo the same package breaks into one hold, and wait until each of those repos' fixers has returned. Run `tim deps hold`, then `tim deps dependabot <repo> --write` for each repo, on one branch name, in the workspace and each affected repo checkout. Raise the pull requests as "Raising a pull request" says. They join the waiting queue and go through step 6: the workspace one first, then each repo's, one at a time where the repo deploys |
-| `cooldown` | Wait until every fixer working in a repo the advisory affects has returned. Then follow "An advisory the Security audit fails on" in `nightly.md` step 1, in every Node repo whose audit reports the advisory, not only the ones with a red pull request, on one branch name: from `origin/main`, `tim npm audit allow ... --until-installable`, the repo's Security audit script, the commit and the push. Raise each pull request as "Raising a pull request" says, not as a draft. They join the waiting queue and go through step 6 ahead of every other pull request in those repos. Once one merges, update the Dependabot pull requests it turned red in that repo (`gh pr update-branch`), and they go through step 6 |
+| `cooldown` | Wait until every fixer working in a repo the advisory affects has returned. Then follow "An advisory the Security audit fails on" in `nightly.md` step 1, in every Node repo whose audit reports the advisory, and in tim when its audit does (with `--repo trade-imports-workspace --repo-path tim`, in this run), not only the ones with a red pull request, on one branch name: from `origin/main`, `tim npm audit allow ... --until-installable`, the repo's Security audit script, the commit and the push. Raise each pull request as "Raising a pull request" says, not as a draft. They join the waiting queue and go through step 6 ahead of every other pull request in those repos. Once one merges, update the Dependabot pull requests it turned red in that repo (`gh pr update-branch`), and they go through step 6 |
 | `no-fix` | The same, with `--expiry-days 7` in place of `--until-installable`, and `--blocked-by` naming the parent the fixer names, when there is one |
 | `stop` | The fixer left the pull request as a draft with the reason in its description. One digest line |
 | `waiting` | The window closed, or the kill switch came on, before the fixer got to this pull request. Leave it as it is for the next window. One digest line |
@@ -787,6 +790,15 @@ git -C repos/<repo> fetch origin main --quiet
 ```bash
 git -C repos/<repo> show origin/main:audit-ci.jsonc
 ```
+
+Read tim's too, from this workspace's `main`:
+
+```bash
+git show origin/main:tim/audit-ci.jsonc
+```
+
+tim's entries follow every step below, worked in this run rather than by
+a fixer, as "tim's Security audit" in `nightly.md` says.
 
 An entry `tim npm audit allow --until-installable` wrote has notes that say
 `Fix blocked upstream: npm min-release-age (<days> days): <package>
@@ -841,12 +853,16 @@ This is the lockfile-only refresh in "A mechanical change" and
 (step 4), and the workspace's, take each alert where all of these hold:
 
 - the `ecosystem` is `NPM` and `firstPatchedVersion` is set
+- `vulnerableManifestPath` is `package-lock.json` in a service repo, or
+  `tim/package-lock.json` in the workspace: the folder the refresh runs
+  in. Any other manifest, such as `docs/onboarding/generator/package.json`,
+  has no committed lockfile to refresh, so the digest lists it
 - `dependabotUpdate.pullRequest` is empty, or its `state` is not `OPEN`
 - `createdAt` is more than a day ago, or `dependabotUpdate.error` is set,
   so Dependabot has had its turn
-- the package is not in the repo's `package.json` `dependencies` or
-  `devDependencies` on `main`: a direct package moves through its own pull
-  request
+- the package is not in the `dependencies` or `devDependencies` of the
+  `package.json` beside that lockfile on `main`: a direct package moves
+  through its own pull request
 - the package is not a cross-repo set member and no hold from step 3
   covers it in that repo
 - no allowlist entry from the part above covers the advisory: that route

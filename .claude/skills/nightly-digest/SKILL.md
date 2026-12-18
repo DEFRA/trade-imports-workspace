@@ -123,6 +123,13 @@ The body's `Bumps <package> from <old> to <new>` line, or its
 `Updates <package> from <old> to <new>` lines for a group, say which
 packages it moves.
 
+A Dependabot pull request is a security update when an alert in the
+repo's alerts file (read it now, as step 6 says) has its number as
+`dependabotUpdate.pullRequest.number`. Its alert is still open while it
+is, so its line, wherever it goes in the digest, says `security update`
+in place of its packages and versions, as the deps-fix job's lines do.
+Never write its package or version anywhere in `digest.md`.
+
 And the nightly jobs' own, which carry the `nightly` label:
 
 ```bash
@@ -552,7 +559,10 @@ does not deploy, so there is no Publish run or settle to wait for.
    open Dependabot alerts are visible only to a repo's admins, so a step 6
    line keeps only the repo, the alert's link and the decision: never the
    package, severity, advisory summary, fixed-in version or Dependabot
-   error. Those stay in `digest.md`, which is not committed. The "Security
+   error. Those stay in `digest.md`, which is not committed. A security
+   update's line, in "Merged", "Waiting" or "Needs you", says
+   `security update` and never its packages or versions: check each one
+   against the alerts files before you write it. The "Security
    alerts" table is counts only, so it goes in whole. Shorten a repo's name by dropping
    `trade-imports-` in the text, never in a link. Link a pull request the
    job runs repeat once, under "Needs you" or where it first appears, not

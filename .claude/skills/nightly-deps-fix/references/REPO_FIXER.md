@@ -256,14 +256,22 @@ refresh in "A mechanical change": nothing but `package-lock.json` changes.
 
 1. Branch from `main`, as 3.1 does, and run `npm --prefix repos/<repo> ci`.
 
-2. For each package in the prompt, update it within its parents' ranges:
+2. For each package in the prompt, first read when its fixed version was
+   published:
+
+   ```bash
+   npm view <package> time --json
+   ```
+
+   The `<fixed version>` key is its publish time. If that is less than
+   `defaults.cooldownDays` days ago, the package is `cooldown`: npm's
+   `min-release-age` does not refuse it, it quietly takes an older
+   release. Leave it and go on to the next. Otherwise update it within
+   its parents' ranges:
 
    ```bash
    npm --prefix repos/<repo> update <package>
    ```
-
-   npm refuses a release still inside the cooldown. That package is
-   `cooldown`: leave it and go on to the next.
 
 3. Check what changed:
 
@@ -283,7 +291,10 @@ refresh in "A mechanical change": nothing but `package-lock.json` changes.
 
    Read every `version` of the package in the file. Any copy below the
    fixed version means a parent pins it: that package is `pinned`. Name
-   the parent and its range in the reason.
+   the parent and the range it declares for the package, read from that
+   parent's `package.json` under `node_modules`, in the reason. When the
+   range takes the fixed version, nothing pins it: return `stop` with what
+   `npm ls` shows instead.
 
 5. If no package is `fixed`, put the lockfile back with
    `git -C repos/<repo> checkout -- package-lock.json` and return. Otherwise

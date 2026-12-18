@@ -18,7 +18,7 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
   `tim deps dependabot <repo> --write`, and check it with `--check`. In
   this workspace it covers `tim` and the onboarding deck generator
   (`docs/onboarding/generator`).
-- **Dependabot security updates** are a repo setting, on in every repo. When
+- **Dependabot security updates** are a repo setting, on in every repo but the plants prototype. When
   an alert opens, Dependabot raises a pull request that moves the package
   the alert is about to its fixed version, transitive dependencies
   included. See "Version updates and security updates" below.
@@ -54,6 +54,7 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
 | Cooldown and `min-release-age` | applied | not applied |
 | `ignore` entries naming `update-types` (cross-repo set members) | applied | not applied, so a set member's security fix still comes |
 | `ignore` entries naming `versions` (holds) | applied | applied: no fix inside a held range comes |
+| `allow` entries | applied | applied, so the generated config has none: `dependency-type: direct` would stop every transitive security fix. Version updates still move only the packages a manifest names, by default |
 | Limit | `open-pull-requests-limit` (10) | 10 per repo, fixed |
 
 The nightly deps-fix job takes security pull requests before version

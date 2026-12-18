@@ -327,6 +327,14 @@ until the job can take the fix:
 | The fix is published but inside the cooldown | `--until-installable`. It expires on the day after the day the fix becomes installable: a fix installable on 7 December gives 8 December |
 | No fixed release, or a parent package pins the vulnerable range | `--expiry-days 7`, with `--blocked-by "<parent> pins <range>"` when a fixed release exists. The job renews it for 7 days more each time it is about to expire, while the fix still cannot be taken |
 
+tim's Security audit is the `security-audit` step of tim CI, with its
+allowlist in `tim/audit-ci.jsonc`. It runs on every workspace pull
+request, so an advisory there turns them all red. The job takes it
+through every step below, in this workspace, in its own run rather than
+a fixer, with `--repo trade-imports-workspace --repo-path tim` on each
+`tim npm audit` command and `npm --prefix tim run security-audit` as the
+audit script.
+
 1. In each affected repo, on one branch name such as
    `chore/EUDPA-802-audit-allow-cross-spawn`, it:
    1. creates the branch from `origin/main`
@@ -363,9 +371,11 @@ until the job can take the fix:
 
 Dependabot has two features. Version updates, set by each repo's
 generated `.github/dependabot.yml`, move the packages a repo names
-directly. Security updates, a repo setting that is on in every repo, move
-the package an open alert is about to its fixed version, transitive
-dependencies included. A security pull request always targets `main`, and
+directly. Security updates, a repo setting, move the package an open
+alert is about to its fixed version, transitive dependencies included.
+The setting is on in every repo but the plants prototype, which takes its
+dependencies through its upstream sync.
+`gh api repos/DEFRA/<repo>/automated-security-fixes` reads it. A security pull request always targets `main`, and
 Dependabot opens at most 10 at once in a repo.
 
 What the generated config does to a security update:
@@ -377,9 +387,14 @@ What the generated config does to a security update:
   security fix inside its range: Dependabot raises no pull request and
   records an error on the alert. A fix released below the held range is not
   blocked.
-- `allow: dependency-type: direct`, `cooldown`, `groups` with
-  `applies-to: version-updates`, `open-pull-requests-limit` and
-  `schedule` do not apply to security updates. npm's `min-release-age` does
+- An `allow` entry does apply: GitHub's options reference marks it as
+  one that changes security updates, so `dependency-type: direct` would
+  stop every security pull request for a transitive dependency. The
+  generated config has no `allow`. Version updates still move only the
+  dependencies a manifest names, which is Dependabot's default.
+- `cooldown`, `groups` with `applies-to: version-updates`,
+  `open-pull-requests-limit` and `schedule` do not apply to security
+  updates. npm's `min-release-age` does
   not either, so a security pull request can move a package to a release
   younger than `defaults.cooldownDays`.
 

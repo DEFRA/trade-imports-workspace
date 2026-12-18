@@ -52,7 +52,7 @@ API calls forward the tracing header (`x-cdp-request-id` by default). `STUB_MODE
 
 ## Stack
 
-- **Runtime:** Node.js >= 26.13.1 (ES modules)
+- **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc`, `engines`, `packageManager` and the Docker parent image `defradigital/node`; ES modules). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
 - **Framework:** Hapi 21, Nunjucks, govuk-frontend 6.6.0, webpack 5 (asset build, `build:frontend`)
 - **Config:** convict (`src/config/config.js`)
 - **HTTP clients:** built-in `fetch` (undici; forward proxy supported)

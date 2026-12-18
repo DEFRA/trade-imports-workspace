@@ -1,6 +1,6 @@
 ---
 name: nightly-digest
-description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, commit it to reports/dependency-updates.md in this workspace through its own nightly pull request, merged on green, then send one push notification to the phone carrying the GitHub link to the report, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, each repo''s open security alerts as counts by severity with the oldest alert''s age, an alert with a fix and no pull request after 7 days, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). The report is the only change it makes: it changes no other file, in this workspace or any repo, and merges no other pull request. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, commit it to reports/dependency-updates.md in this workspace through its own nightly pull request, merged on green, then send one push notification to the phone carrying the GitHub link to the report, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, each repo''s open security alerts as counts by severity with the oldest alert''s age, an alert with a fix and no pull request after 7 days, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift, the Node set from tim deps node status (the Node and base image of each repo, the target, Node security releases and any waiting for a base image, and a newer LTS major) and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). The report is the only change it makes: it changes no other file, in this workspace or any repo, and merges no other pull request. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 The digest is the one thing a person reads in the morning. It says what
@@ -332,10 +332,11 @@ old. It changes nothing else.
   why, in plain English: held (the range and what it clashes with), inside
   the npm cooldown (the date it becomes installable and the job that then
   takes it), parked by the changelog-driven or cross-repo-sets job (its
-  reason), a new major of a cross-repo set (a person moves it), the npm
-  version `packageManager` names (it moves with Node, which a person
-  moves), or installable for less than `defaults.flagAfterDays` days in
-  `config/dependency-sets.json`, naming the job that takes it.
+  reason), a new major of a cross-repo set other than Node (a person
+  moves it; the cross-repo-sets job moves a Node major), the npm
+  version `packageManager` names (the cross-repo-sets job moves it with
+  the Node set), or installable for less than `defaults.flagAfterDays`
+  days in `config/dependency-sets.json`, naming the job that takes it.
 - `result.worthFlagging`: each newer release that has been installable for
   `flagAfterDays` days or more, is not held and is not parked, so a job
   should have taken it and has not. A release tim cannot read (`cause`
@@ -361,6 +362,44 @@ it: the cross-repo-sets job parks it and lists it under "Needs you"
 itself. When "Worth
 flagging" has any entry, add one line to "Needs you": `<count> releases
 worth flagging: see Drift.`
+
+Then read the Node set, which `tim deps drift` does not list because it
+has no npm members:
+
+```bash
+tim deps node status --json
+```
+
+Step 7's drift already fetched every repo, so this reads `origin/main` as
+it stands. Write a "Node" block at the end of "Drift" (see step 10):
+
+- One line per repo: its Node, its base image tag and its npm, and
+  `behind` with its `jump`, or "up to date". Name a repo with `read: false`
+  and put one line under "Needs you": the cross-repo-sets job makes only
+  security moves while a repo has no checkout or no pin to read.
+- The target from `result.target`: its tag, Node and npm, and its
+  `reason` when it skips the cooldown.
+- Each release in `result.security.releases`, with
+  `result.security.reason`. With `waitingForImage` set, list it under
+  "Waiting" as "Node <node> security release, no base image yet, since
+  <since>", and under "Needs you" instead once `since` is
+  `flagAfterDays` days old or more.
+- Each entry of `result.olderLines`: a security release on a lower major
+  a repo still runs, with its `security.reason` and the repos on that
+  major. With a `target`, the cross-repo-sets job moves them on that
+  major, skipping the cooldown. With no `target`, list it under "Waiting"
+  as "Node <node> security release, no base image yet, since <since>",
+  and under "Needs you" once `since` is `flagAfterDays` days old or more.
+- `result.major`, when there is one, with whether it is installable. A
+  parked Node move from the cross-repo-sets state
+  (`workareas/nightly/cross-repo-sets/state.json`, a `parked` entry whose
+  `set` is `node`) goes under "Waiting" with its `kind` and its age from
+  `since`, and under "Needs you" once it is
+  `result.policy.parkedMajorFlagAfterDays` days old.
+- When some repo is `behind` and the target has been installable for
+  `flagAfterDays` days or more, or skips the cooldown, with no open
+  cross-repo-sets pull request moving Node (step 3), put one line under
+  "Needs you": the job should have moved it and has not.
 
 ### 8. Audit allowlist entries
 
@@ -438,7 +477,7 @@ missed".
 |---|---|---|---|
 | audit-ci | 8.0.0 | 9 repos | Inside the 7-day npm cooldown: 8.0.0 is installable from 23 December 2026. It is then for the changelog-driven job. |
 | stylelint | 18.2.0 | animals-frontend, ins-administration, ins-frontend, plants-frontend, routing-proxy | Held at 18.x since 19 November 2026, as it clashes with stylelint-config-gds. |
-| npm | 12.2.3 | 4 repos | It is the npm version packageManager names, which moves with Node: a person moves it. |
+| npm | 12.2.3 | 4 repos | It is the npm version packageManager names. The cross-repo-sets job moves it with the Node set, as tim deps node status gives it. |
 | sass-embedded | 1.109.0 | ins-administration | Pull request open: #23 <link> |
 
 ### Worth flagging
@@ -448,6 +487,13 @@ missed".
 | dotenv | 17.4.0 | defra-id-stub | Installable since 4 December 2026, 12 days ago, and not taken yet. It is for the deps-fix job, from Dependabot's pull request. |
 
 Behind in 10 repos: 15 major, 47 minor, 30 patch.
+
+### Node
+
+- Target: 3.2.13-node26.15.1 (Node 26.15.1, npm 11.21.3). nodejs.org marks 26.15.0 as a security release, so it skips the cooldown.
+- Security release: 26.15.0.
+- Behind: tim and 9 repos on 26.13.1 (minor); ins-administration on 24.22.3 (major, changelog-driven).
+- Major: none.
 ```
 
 Give a list of more than 5 repos as a count, such as "9 repos". When

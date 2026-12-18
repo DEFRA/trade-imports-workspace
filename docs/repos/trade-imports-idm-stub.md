@@ -46,7 +46,7 @@ MongoDB, so the copy keeps its data in Redis.
 
 ## Stack
 
-- **Runtime:** Node.js 24 (`.nvmrc`)
+- **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc`, `engines` and the Docker parent image `defradigital/node`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
 - **Framework:** Hapi 21, `oidc-provider` 9, Nunjucks and govuk-frontend views
 - **Logging:** pino
 - **Tests:** Node's test runner. The unit tests run against a Redis that

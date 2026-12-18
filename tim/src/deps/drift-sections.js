@@ -356,8 +356,8 @@ const classifyReleases = ({ entry, repo, published, context }) => {
 const packageManagerClassification = ({ proposed }) =>
   notTakenYet(
     semver.coerce(proposed)?.version ?? null,
-    'node-set',
-    'It is the npm version packageManager names, which moves with Node: a person moves it.',
+    'cross-repo-set',
+    'It is the npm version packageManager names. The cross-repo-sets job moves it with the Node set, as tim deps node status gives it.',
     null
   )
 
@@ -368,8 +368,9 @@ const packageManagerClassification = ({ proposed }) =>
  * is given, else the lowest the range allows. It is `notTakenYet` when
  * every newer release is held or inside the npm cooldown, when the
  * changelog-driven or cross-repo-sets job has parked the release line of
- * one installable, when it is a new major of a cross-repo set, which
- * needs a person, when it is the npm version `packageManager` names, or
+ * one installable, when it is a new major of an npm cross-repo set, which
+ * needs a person, when it is the npm version `packageManager` names, which
+ * the cross-repo-sets job moves with the Node set, or
  * when the newest installable release has been installable for less than
  * `defaults.flagAfterDays` days. Otherwise it is `worthFlagging`, as is a
  * package whose releases tim cannot read.
@@ -382,7 +383,7 @@ const packageManagerClassification = ({ proposed }) =>
  * @param {object} args.context.dependencySets - From `loadDependencySets`
  * @param {object[]} args.context.parked - From {@link loadParkedUpgrades}
  * @param {Date} args.context.now
- * @returns {Promise<{target: string|null, section: 'notTakenYet'|'worthFlagging'|'upToDate', cause: 'held'|'cooldown'|'parked'|'needs-a-person'|'node-set'|'cross-repo-set'|'changelog-driven'|'ci-is-enough'|'unread'|'locked', reason: string, installableOn: string|null}>}
+ * @returns {Promise<{target: string|null, section: 'notTakenYet'|'worthFlagging'|'upToDate', cause: 'held'|'cooldown'|'parked'|'needs-a-person'|'cross-repo-set'|'changelog-driven'|'ci-is-enough'|'unread'|'locked', reason: string, installableOn: string|null}>}
  *   `target` is the newest release the reason is about. `installableOn` is
  *   the ISO date the first newer release clears, or cleared, the cooldown;
  *   null when held, unread, up to date or the packageManager's npm

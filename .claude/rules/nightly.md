@@ -151,7 +151,7 @@ names the change:
 
 - `chore/EUDPA-802-govuk-frontend-6.6.0`
 - `chore/EUDPA-802-vitest-4.2`
-- `chore/EUDPA-802-node-24.12`
+- `chore/EUDPA-802-node-26.15.1-image-3.2.13`
 
 A change across repos uses the same branch name in every repo it touches
 (CLAUDE.md rule 2). A job that fixes a Dependabot pull request pushes to
@@ -188,6 +188,13 @@ A job may only make mechanical changes. A mechanical change is one of:
 - a cross-repo set member's version written outside `package.json`, such
   as a Docker image tag or a script's default image, moved to the version
   the set moves to, when that image is published
+- the Node set's pins (`ARG PARENT_VERSION`, `.nvmrc`, `engines`,
+  `packageManager`, a workflow's `node-version` and a Markdown line naming
+  the version) moved by `tim deps node move` to the target
+  `tim deps node status` gives, the lockfile regenerated under the npm
+  `packageManager` names, and, in a move to another major, `@types/node`
+  moved to that major. A move to another Node major is mechanical only as far as this:
+  its evidence decides whether it merges (see "Merge policy")
 - keeping one package of a Dependabot group at its current version, in
   `package.json` and the lockfile, with a hold recorded by `tim deps hold`
 - a test's set-up (a mock, a fixture or a test-support helper) changed so the
@@ -403,7 +410,7 @@ How each security fix reaches `main`:
 | The alert is on | Route |
 |---|---|
 | Any other package, with a Dependabot security pull request | The deps-fix job takes it before every version update in its queue, under the merge policy: `ci-is-enough`, unless `tim deps policy` says `changelog-driven` (a major), which leaves it for the changelog-driven job. An npm pull request merges only once each release it moves to was published more than `defaults.cooldownDays` days ago. Until then it is `waiting`, and the Security audit allowlist covers a red audit as "An advisory the Security audit fails on" says |
-| A cross-repo set member | The set's own move takes it: the job that moves the set moves it to its newest installable release in every repo, which reaches the fix once the fix is past the cooldown. Never merge the one-repo security pull request: Dependabot closes it once the move merges. The digest lists the alert under "Needs you" until then |
+| A cross-repo set member | The set's own move takes it: the job that moves the set moves it to its newest installable release in every repo, which reaches the fix once the fix is past the cooldown. A Node security release does not wait out the cooldown (see "A Node security release"). Never merge the one-repo security pull request: Dependabot closes it once the move merges. The digest lists the alert under "Needs you" until then |
 | A held package, fixed only inside the held range | No pull request comes. The digest lists the alert under "Needs you": a person lifts or narrows the hold, or takes the fix another way. The deps-fix job's hold re-check tries each new release, the fixed one included |
 | A transitive npm package with no Dependabot pull request | The deps-fix job refreshes the lockfile, a mechanical change (see "A mechanical change"), on one branch name across the repos, when the fixed version is within its parents' ranges. A parent that pins a vulnerable range is "When to stop" |
 | A Maven dependency whose version a BOM or parent manages, a renamed artifact, or an advisory with no fixed version | Not mechanical. The digest lists it under "Needs you" with its age |
@@ -413,6 +420,49 @@ oldest alert's age. An alert with a fixed version, open more than 7 days
 with no pull request, goes under "Needs you" with its repo and link only.
 The public report holds those counts, and never one alert's package,
 severity, advisory summary or fixed version (see "The report").
+
+## A Node security release
+
+The nightly jobs own Node, its DEFRA base image and the npm `packageManager`
+names. No person keeps them current. The cross-repo-sets job moves them as
+the Node set (see "A cross-repo set moves together").
+
+A Node release that fixes a vulnerability must not wait out the cooldown.
+`tim deps node status` reads the nodejs.org release index, which marks each
+security release `security: true`:
+
+- When a security release on the current line is newer than some repo's
+  Node, `result.security` names it, and `result.target` is the first base
+  image release at or above it, whatever its age. `result.target.reason`
+  says why it skips the cooldown. The job copies that reason into the pull
+  request body, its state and its digest line.
+- A repo on an older major than the others is checked on its own major.
+  Each entry of `result.olderLines` is a security release on a lower
+  major newer than a repo on it, and its `target` is the first image on
+  that major that carries the fix. The job moves those repos there, on
+  their own major, in the same way, while their move to the current line
+  waits on its evidence.
+- When no base image carries the release yet,
+  `result.security.waitingForImage`, or an `olderLines` entry with no
+  `target`, says so. The job lists it under "Waiting", and under "Needs
+  you" once it has waited `flagAfterDays` days, and reads it again every
+  run.
+- A Node move already open on the same major below the security release is
+  superseded: the job closes its pull requests and deletes their branches,
+  then starts the security move first.
+- A security move goes ahead in every repo it can read. A repo with no
+  checkout or no pin to read is listed under "Needs you"; it does not hold
+  the fix back from the others.
+- Every other rule here still holds: the window, one merge at a time in the
+  repos that deploy, the margin, 3 push-and-watch cycles, mechanical
+  changes only, and every repo of the move in one window or none.
+
+A fix to the base image alone, such as an operating system package, carries
+no nodejs.org security flag. tim does not read GitHub, so it cannot tell
+one apart, and such an image release waits out the cooldown. Nor does tim
+read when a Node major reaches end of life: a repo on such a major gets no
+more security releases on it, so it waits for its catch-up move like any
+other repo a major behind.
 
 ## Merge policy
 
@@ -424,6 +474,22 @@ major.
 |---|---|---|
 | `ci-is-enough` | minors and patches of most packages | every change was mechanical and every CI check is green, "E2E Tests" included |
 | `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
+
+The Node set takes its policy from `tim deps node status`, not
+`tim deps policy`. A move inside one Node major, or to a newer image release
+on the same Node, is `ci-is-enough`. A move to another Node major, and a
+repo a major behind the others, is `changelog-driven`
+(`runtime.majorPolicy`). A new major is a candidate only once it is even,
+nodejs.org marks it LTS and both base images carry it past the cooldown.
+Its evidence rows come from the semver-major changes and end-of-life
+deprecations in every major's changelog between the old version and the
+new one, the odd major between two LTS lines included (`changelogs` in
+`tim deps node status`). A move the job cannot make clean is parked, not
+handed to a person: the job tries it again on each newer patch or image of
+that major, and lists it under "Waiting". It goes under "Needs you" only
+once it has been parked `runtime.parkedMajorFlagAfterDays` days in
+`config/dependency-sets.json`. A parked major never holds back a move or a
+security release on any line.
 
 For `changelog-driven`, a green CI is needed but not enough. The pull request
 description carries an evidence table with a row for every changelog item
@@ -477,6 +543,12 @@ every repo on one version: the frontends share one design system
 recorded it. So a move of a cross-repo set merges in every repo it moves in
 the same window, or in none. The changelog-driven job moves govuk-frontend
 and the cross-repo-sets job moves every other set.
+
+The Node set is one of them: Node, its DEFRA base image (the
+`ARG PARENT_VERSION` tag, which carries the image release and the Node
+version together) and the npm `packageManager` names, in every Node repo
+and tim, at the target `tim deps node status` gives. CI, the Docker images
+and local installs must run one Node. Dependabot moves none of these pins.
 
 The job merges none of a move's pull requests until every one is ready,
 green and, for a `changelog-driven` set, clean, at once. It then starts the

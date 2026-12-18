@@ -21,7 +21,7 @@ Outbox and DLQ pages for plants wait on the plants journey raising events.
 
 ## Stack
 
-- **Runtime:** Node.js 24 (`engines` and `.nvmrc`)
+- **Runtime:** Node.js, as the Node set pins it (`.nvmrc`, `engines` and the Docker parent image `defradigital/node`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it, and moves a repo a major behind the others as a `changelog-driven` move
 - **Web framework:** Hapi
 - **Templating:** Nunjucks
 - **Frontend build:** Vite (bundles JS and SCSS)

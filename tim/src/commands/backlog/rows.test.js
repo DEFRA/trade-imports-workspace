@@ -569,7 +569,7 @@ describe('tim backlog set', () => {
     writeBacklog([row()])
     const run = await runTim(['set', WORKAREA, 'inc-001'])
     expect(envelopeOf(run).errors[0].message).toBe(
-      'Give at least one of --title, --detail, --criterion, --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --external-depends-on, --attempt or --rigour.'
+      'Give at least one of --title, --detail, --criterion, --add-criterion, --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --external-depends-on, --attempt or --rigour.'
     )
   })
 
@@ -885,7 +885,7 @@ describe('tim backlog combine-candidates', () => {
   })
 })
 
-describe('tim backlog set, rewording a row still to build', () => {
+describe('tim backlog set, changing the wording of a row still to build', () => {
   const FIRST = 'The list shows only notifications the signed-in user created.'
   const SECOND = 'The list is sorted by date, newest first.'
   const THIRD = 'The list shows 20 notifications a page.'
@@ -955,7 +955,7 @@ describe('tim backlog set, rewording a row still to build', () => {
     ])
   })
 
-  test.each(['--title', '--detail'])(
+  test.each(['--title', '--detail', '--add-criterion'])(
     'refuses %s on a row that has landed, writing nothing',
     async (option) => {
       writeBacklog([row({ status: 'done' })])
@@ -965,7 +965,7 @@ describe('tim backlog set, rewording a row still to build', () => {
 
       expect(refusal(run)).toEqual([
         2,
-        'inc-001 is done. Only a row still to build (todo or blocked) can have its title, detail or criteria reworded.'
+        'inc-001 is done. Only a row still to build (todo or blocked) can have its title, detail or criteria changed.'
       ])
       expect(readFileSync(backlogPath(), 'utf8')).toBe(before)
     }
@@ -978,8 +978,56 @@ describe('tim backlog set, rewording a row still to build', () => {
 
     expect(refusal(run)).toEqual([
       2,
-      'inc-001 is dropped. Only a row still to build (todo or blocked) can have its title, detail or criteria reworded.'
+      'inc-001 is dropped. Only a row still to build (todo or blocked) can have its title, detail or criteria changed.'
     ])
+  })
+
+  test('adds each criterion after the last, in the order given', async () => {
+    writeBacklog([twoCriteriaRow()])
+
+    const run = await setOn(
+      '--add-criterion',
+      THIRD,
+      '--add-criterion',
+      'The list shows a link to the next page.'
+    )
+
+    expect(run.exitCode).toBe(0)
+    expect(readRows()[0].acceptanceCriteria).toEqual([
+      FIRST,
+      SECOND,
+      THIRD,
+      'The list shows a link to the next page.'
+    ])
+  })
+
+  test('refuses an empty --add-criterion, writing nothing', async () => {
+    writeBacklog([twoCriteriaRow()])
+    const before = readFileSync(backlogPath(), 'utf8')
+
+    const run = await setOn('--add-criterion', '  ')
+
+    expect(refusal(run)).toEqual([
+      2,
+      '--add-criterion needs text: the criterion to add.'
+    ])
+    expect(readFileSync(backlogPath(), 'utf8')).toBe(before)
+  })
+
+  test('refuses, writing nothing, an added criterion of a ticket backlog with no provenance bracket', async () => {
+    openWorkspace({
+      backlogs: { [WORKAREA]: ticketBacklog(citedRow()) },
+      intakeRecords: { [WORKAREA]: intakeRecord() }
+    })
+    const before = readFileSync(backlogPath(), 'utf8')
+
+    const run = await setOn('--add-criterion', 'The list shows drafts.')
+
+    expect(refusal(run)).toEqual([
+      1,
+      'That change would put the backlog out of shape:\ninc-001 criterion has no ticket, repo or ruling provenance bracket at its end: "The list shows drafts."'
+    ])
+    expect(readFileSync(backlogPath(), 'utf8')).toBe(before)
   })
 
   test('refuses a criterion number past the last, writing nothing', async () => {

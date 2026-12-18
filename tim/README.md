@@ -1168,6 +1168,7 @@ tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --cr
 tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 5 --note "<why>" --unbuilt --write --json   # move a criterion to another row still to build; --unbuilt lets a landed row give what its build left unbuilt
 tim backlog set shared/my-programme/themes/one inc-009 --external-depends-on shared/my-programme/themes/two:inc-304 --json   # replace the rows an increment waits for in other backlogs
 tim backlog set shared/my-programme inc-004 --title "<new title>" --detail "<new detail>" --criterion 2="<new wording>" --json   # narrow a row still to build (todo or blocked): replace its title, its detail, and any criterion by number from 1; refused if the backlog would go out of shape
+tim backlog set shared/my-programme inc-004 --add-criterion "<new criterion>" --add-criterion "<another>" --json   # add criteria after a row's last, in the order given; todo or blocked rows only; refused if the backlog would go out of shape
 tim backlog notes shared/my-programme inc-004 --json                            # list a row's notes, numbered from 1
 tim backlog notes shared/my-programme inc-004 --replace 3=note.txt --remove 6 --write --json
 ```
@@ -1183,6 +1184,13 @@ criterion number past the row's last, a number given twice, and any change
 that puts the backlog out of the shape `tim backlog check` holds it to. In a
 ticket backlog, that includes a reworded criterion that no longer ends with
 its provenance bracket.
+
+`set --add-criterion <text>` adds one acceptance criterion after a row's
+last. Repeat it to add more, in the order given; they go after any
+`--criterion` rewording in the same call. It takes the same guards: a row
+that is todo or blocked, text that is not empty, and a backlog that stays
+in shape, so in a ticket backlog each added criterion needs its provenance
+bracket.
 
 `move-criteria` refuses a number out of range, a move that leaves the giving
 row no criteria, a row that is not todo or blocked (except a landed giving

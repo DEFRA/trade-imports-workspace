@@ -69,6 +69,14 @@ const setOptsSchemaFor = (statuses) =>
         .min(1, "--detail needs text: the row's new detail.")
         .optional(),
       criterion: z.array(z.string()).optional(),
+      addCriterion: z
+        .array(
+          z
+            .string()
+            .trim()
+            .min(1, '--add-criterion needs text: the criterion to add.')
+        )
+        .optional(),
       commit: z.string().trim().min(1).optional(),
       ticket: z.string().trim().min(1).optional(),
       branch: z.string().trim().min(1).optional(),
@@ -94,7 +102,7 @@ const setOptsSchemaFor = (statuses) =>
       (opts) => Object.values(opts).some((value) => value !== undefined),
       {
         message:
-          'Give at least one of --title, --detail, --criterion, --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --external-depends-on, --attempt or --rigour.'
+          'Give at least one of --title, --detail, --criterion, --add-criterion, --status, --commit, --ticket, --branch, --note, --open-question, --remove-open-question, --pr, --merge, --repos, --depends-on, --external-depends-on, --attempt or --rigour.'
       }
     )
 
@@ -288,6 +296,7 @@ export const parseSetOpts = (opts, statuses, rigours) => {
     title: opts.title,
     detail: opts.detail,
     criterion: opts.criterion,
+    addCriterion: opts.addCriterion,
     commit: opts.commit,
     ticket: opts.ticket,
     branch: opts.branch,
@@ -302,11 +311,12 @@ export const parseSetOpts = (opts, statuses, rigours) => {
     attempt: opts.attempt,
     rigour: opts.rigour
   })
-  const { criterion, ...rest } = parsed
+  const { criterion, addCriterion, ...rest } = parsed
   return Object.fromEntries(
     Object.entries({
       ...rest,
       criteria: criterion === undefined ? undefined : parseCriteria(criterion),
+      addCriteria: addCriterion,
       pr: parsed.pr === undefined ? undefined : parsePr(parsed.pr),
       merge: parsed.merge === undefined ? undefined : parseMerge(parsed.merge),
       repos: parsed.repos === undefined ? undefined : parseRepos(parsed.repos),
@@ -465,7 +475,7 @@ export const register = (backlog, { timVersion }) => {
   backlog
     .command('set <workarea> <id>')
     .description(
-      'Record build state on one increment: title, detail and criteria (by number) of a row still to build, status, commit, ticket, branch, dependencies, the last failed attempt and rigour are replaced; a note, an open question or a pull request is added; an open question is removed by its number; a merge ref is set per repo'
+      'Record build state on one increment: title, detail and criteria (by number) of a row still to build, status, commit, ticket, branch, dependencies, the last failed attempt and rigour are replaced; a criterion, a note, an open question or a pull request is added; an open question is removed by its number; a merge ref is set per repo'
     )
     .addHelpText(
       'after',
@@ -484,13 +494,19 @@ export const register = (backlog, { timVersion }) => {
         '  tim backlog set shared/my-programme inc-004 --attempt none --json\n' +
         '  tim backlog set shared/my-programme inc-004 --rigour fast --json\n' +
         '  tim backlog set shared/my-programme inc-004 --title "The origin page" --detail "An importer gives the origin, so the inspector knows where the plants grew." --criterion 2="The origin page shows a Back link to the commodity page." --json\n' +
-        'Each change is written straight away. --title, --detail and --criterion work only on a todo or blocked row, and are refused if the backlog would go out of shape.\n'
+        '  tim backlog set shared/my-programme inc-004 --add-criterion "The origin page shows the country list." --add-criterion "The origin page keeps the chosen country." --json\n' +
+        'Each change is written straight away. --title, --detail, --criterion and --add-criterion work only on a todo or blocked row, and are refused if the backlog would go out of shape.\n'
     )
     .option('--title <text>', "Replace the row's title")
     .option('--detail <text>', "Replace the row's detail")
     .option(
       '--criterion <number=text>',
       'Replace one acceptance criterion, by its number counting from 1, such as 2="The page shows a Back link." Repeat for more than one criterion',
+      collect
+    )
+    .option(
+      '--add-criterion <text>',
+      "Add one acceptance criterion after the row's last. Repeat for more than one criterion; they are added in the order given",
       collect
     )
     .option(
@@ -559,6 +575,7 @@ export const register = (backlog, { timVersion }) => {
             'title',
             'detail',
             'criteria',
+            'addCriteria',
             'externalDependsOn'
           ].some((field) => changes[field] !== undefined)
           if (isReshaped) {

@@ -35,7 +35,7 @@ Consumers found by searching `repos/`: only the two above. No consumer imports i
 
 ## Stack
 
-- **Runtime:** Node.js 26.13.1 (`engines` and `.nvmrc`; ES modules, `private: true`)
+- **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc` and `engines`; ES modules, `private: true`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
 - **Formats:** JSON Schema (2020-12; `event-envelope-v1` uses draft-07), JSON-LD
 - **Validation:** AJV 8 with ajv-formats; `fast-xml-parser` for the TRACES converter
 - **Tests:** `node --test` on the scripts only

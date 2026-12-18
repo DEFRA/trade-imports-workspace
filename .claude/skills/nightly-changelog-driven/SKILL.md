@@ -62,7 +62,7 @@ someone else:
 | An npm major, 0.x minor or prerelease, on its own or inside a Dependabot group | This job, repo by repo. When the package is in a `scope: "repo"` set in `config/dependency-sets.json` (eslint, vitest), the whole set moves together |
 | A Maven major, 0.x minor, prerelease or release-train step in a Java service, on its own, inside a Dependabot group, or one Dependabot cannot see | This job, repo by repo. The Java services are the repos `tim deps drift --maven` reads: `maven.repos` in `config/dependency-sets.json` |
 | A version a hold covers (`held`) | Nobody: it waits on its hold. deps-fix re-checks holds |
-| A member of a `cross-repo` set other than govuk-frontend | Playwright: the cross-repo-sets job. Node: a person, for now |
+| A member of a `cross-repo` set other than govuk-frontend | The cross-repo-sets job: Playwright, and the Node set (Node, its base image and the npm `packageManager` names), a Node major included |
 | Anything in `trade-imports-plants-prototype` | Nobody: it takes every dependency through `sync:upstream` |
 | A GitHub Actions major | A person, for now: no evidence procedure exists for an action major yet. One digest line |
 | A Maven artifact renamed upstream, such as `bcprov-jdk15on` to `bcprov-jdk18on` | A person: no version check sees it. One digest line, once |
@@ -742,7 +742,8 @@ List the candidates.
      and keep the row when `result.policy` is `changelog-driven`. Drift
      rows have a `jump` (`major`, `minor` or `patch`) but no policy. A row
      with `source: packageManager` is the npm version the `packageManager`
-     field names: it moves with Node, which a person moves, so leave it.
+     field names: the cross-repo-sets job moves it with the Node set, so
+     leave it.
    - Maven:
 
      ```bash

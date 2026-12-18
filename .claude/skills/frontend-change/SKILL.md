@@ -256,7 +256,7 @@ changing one:
   exemplar). `obligation-purity` and the boot guard enforce this.
 - A gate or scope change ripples: re-read `docs/scope-and-wipe.md` for what an
   answer leaving scope wipes, and `docs/cardinality.md` for collection floors/
-  caps (`requires.maxEntries`, `recordCountEquals`). Changing `applyTo` can
+  caps (`requires.maxEntries`, `requires.fulfilmentIndexCountAtLeast`). Changing `applyTo` can
   strand previously-entered answers — the engine's purge behaviour is the
   contract, not your intuition.
 - The reachability analysis (`analysis/`, run inside `npm test`) proves every

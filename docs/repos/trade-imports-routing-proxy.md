@@ -27,7 +27,7 @@ It will forward to the journey frontends too.
 
 ## Stack
 
-- **Runtime:** Node.js 26.13.1 (`.nvmrc`; `engines` `>=26.13.1`)
+- **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc`, `engines` and the Docker parent image `defradigital/node`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
 - **Web framework:** Hapi
 - **Frontend build:** Vite (`build:frontend`)
 - **Templating:** Nunjucks

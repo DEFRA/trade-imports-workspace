@@ -1,0 +1,106 @@
+import { existsSync } from 'node:fs'
+import { TimError } from '../../errors.js'
+import {
+  assertReposInScope,
+  loadDependencySets,
+  reposInScope
+} from '../dependency-sets.js'
+import { pinMoves, writePinMoves } from './move.js'
+import {
+  currentNodeOf,
+  nodePinScopeOf,
+  readNodePins,
+  workingTreePinSource
+} from './pins.js'
+import { imageTagParser } from './releases.js'
+import { nodeSetOf, tagsOfEachImage } from './state.js'
+
+const parsedTagOf = (imageTagOf, tag) => {
+  const parsed = imageTagOf(tag)
+  if (!parsed) {
+    throw new TimError(
+      'USAGE',
+      `${tag} is not a base image tag the node set's tagPattern reads, such as 3.2.13-node26.15.1.`
+    )
+  }
+  return parsed
+}
+
+const assertTagInEveryImage = async (dockerHub, images, tag) => {
+  const tagsPerImage = await tagsOfEachImage(dockerHub, images)
+  const missing = images.filter(
+    (_image, index) => !tagsPerImage[index].some(({ name }) => name === tag)
+  )
+  if (missing.length > 0) {
+    throw new TimError(
+      'NOT_FOUND',
+      `Docker Hub has no ${tag} tag for ${missing.join(' or ')}. Move to a tag every base image has.`
+    )
+  }
+}
+
+const checkoutFolderOf = (workspaceRoot, repo) => {
+  const scope = nodePinScopeOf(workspaceRoot, repo)
+  if (!existsSync(scope.folder)) {
+    throw new TimError(
+      'NOT_FOUND',
+      `${repo} has no checkout at ${scope.folder}. Clone it first.`
+    )
+  }
+  return scope
+}
+
+/**
+ * Move one repo's Node pins, in its checkout as it is on disk, to a base
+ * image tag: the tag, the Node version it carries and, when given, an npm
+ * version. Markdown lines naming the repo's current Node version move
+ * with it. Commits nothing.
+ *
+ * @param {object} args
+ * @param {string} args.workspaceRoot
+ * @param {string} args.repo - A repo in scope for the dependency sets, or `tim`
+ * @param {string} args.tag - A base image tag every image of the set has
+ * @param {string} [args.npm] - The npm version `packageManager` moves to
+ * @param {{tags: Function}} args.dockerHub - From `createDockerHubClient`
+ * @returns {Promise<{repo: string, from: {node: string|null, tag: string|null, npm: string|null}, to: {node: string, tag: string, npm: string|null}, changed: object[]}>}
+ * @throws {TimError} USAGE for a repo out of scope or a tag the pattern does not read, NOT_FOUND for a tag an image lacks or a repo with no checkout, PARSE for a pin in a form it cannot move
+ */
+export const moveRepoNodePins = async ({
+  workspaceRoot,
+  repo,
+  tag,
+  npm,
+  dockerHub
+}) => {
+  const dependencySets = loadDependencySets(workspaceRoot)
+  assertReposInScope([repo], reposInScope(workspaceRoot, dependencySets))
+  const { runtime } = nodeSetOf(dependencySets)
+  const imageTagOf = imageTagParser(runtime.tagPattern)
+  const { node } = parsedTagOf(imageTagOf, tag)
+  const { folder, holdsPins } = checkoutFolderOf(workspaceRoot, repo)
+  await assertTagInEveryImage(dockerHub, runtime.images, tag)
+  const source = workingTreePinSource(folder)
+  const current = currentNodeOf(
+    await readNodePins({ source, holdsPins }),
+    imageTagOf
+  )
+  const moveDocs = current.node !== null && current.node !== node
+  const pins = await readNodePins({
+    source,
+    holdsPins,
+    docVersions: moveDocs ? [current.node] : []
+  })
+  const changed = pinMoves(pins, {
+    tag,
+    node,
+    npm: npm ?? null,
+    fromNode: current.node
+  })
+  writePinMoves(folder, changed)
+  return {
+    repo,
+    from: { node: current.node, tag: current.tag, npm: current.npm },
+    to: { node, tag, npm: npm ?? null },
+    changed
+  }
+}

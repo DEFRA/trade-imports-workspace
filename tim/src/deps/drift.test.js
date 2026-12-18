@@ -190,7 +190,7 @@ describe('#dependencyDrift', () => {
     ])
   })
 
-  test('Should mark the npm version packageManager names as its source, for a person with the Node set', async () => {
+  test('Should mark the npm version packageManager names as its source, for the cross-repo-sets job with the Node set', async () => {
     serveRegistryPackage('npm', ['11.19.0', '12.2.3'])
     root = createDepsWorkspace()
     await commitPackageJson(depsCheckoutPath(root, FRONTEND), {
@@ -220,7 +220,7 @@ describe('#dependencyDrift', () => {
         current: '11.19.0',
         source: 'packageManager',
         section: 'notTakenYet',
-        cause: 'node-set'
+        cause: 'cross-repo-set'
       }
     ])
   })

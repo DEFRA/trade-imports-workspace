@@ -376,7 +376,7 @@ describe('#classifyRelease', () => {
     })
   })
 
-  test('Should give the npm version packageManager names as the Node set, for a person', async () => {
+  test('Should give the npm version packageManager names to the cross-repo-sets job, with the Node set', async () => {
     const classification = await classify({
       packageName: 'npm',
       current: '11.19.0',
@@ -387,9 +387,9 @@ describe('#classifyRelease', () => {
     expect(classification).toEqual({
       target: '12.2.3',
       section: 'notTakenYet',
-      cause: 'node-set',
+      cause: 'cross-repo-set',
       reason:
-        'It is the npm version packageManager names, which moves with Node: a person moves it.',
+        'It is the npm version packageManager names. The cross-repo-sets job moves it with the Node set, as tim deps node status gives it.',
       installableOn: null
     })
   })

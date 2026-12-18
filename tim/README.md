@@ -689,7 +689,11 @@ tim npm reset-overrides --run-id EUDPA-500 --repo trade-imports-animals-frontend
 - `upgrade-one` and `run-manual` run the baseline tests and audit, the
   install, the tests and `audit gate`, then commit. npm runs on the Node
   version the repo's `.nvmrc` names when `$NVM_DIR/nvm.sh` (else
-  `~/.nvm/nvm.sh`) exists. A failure after the install restores
+  `~/.nvm/nvm.sh`) exists. tim runs `nvm install` there, so a Node the
+  machine lacks is downloaded first, with nvm's output hidden; if the
+  install fails, npm runs on the Node on PATH. The same holds for every
+  tim command that runs npm in a repo, `tim npm exec` included, so a Node
+  move's new `.nvmrc` takes effect at once. A failure after the install restores
   `package.json`, `package-lock.json` and `audit-ci.jsonc` from HEAD.
   `upgrade-one` demotes the package to manual and exits 0, 1 on a
   cascade, 3 when the audit is red before the install or cannot run.
@@ -2736,7 +2740,7 @@ never reach an npm repo's file.
 `tim` is the name the sets give this folder, so a set or hold that lists
 `tim` applies here. tim is not its own GitHub repo, so `tim deps dependabot
 tim` writes the workspace's `.github/dependabot.yml`: its npm update looks
-in `/tim`, and its GitHub Actions update looks in the workspace's workflows
+in `/tim` and in `/docs/onboarding/generator`, and its GitHub Actions update looks in the workspace's workflows
 and in each composite action under `.github/actions/`. tim's own tests
 check that file against the sets, so tim CI fails when a change to the sets
 is not regenerated.
@@ -2774,38 +2778,44 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 
 #### The shape of `config/dependency-sets.json`
 
-| Field                              | What it holds                                                                                                                                                                |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaults.cooldownDays`            | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
-| `defaults.flagAfterDays`           | Days a release may stay installable, and not taken, before `tim deps drift` lists it as worth flagging. 3 when left out                                                      |
-| `defaults.majorPolicy`             | The policy every major follows, whatever its set says                                                                                                                        |
-| `defaults.repos`                   | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
-| `defaults.dependabot`              | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
-| `maven.repos`                      | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
-| `maven.dependabot`                 | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
-| `sets[].name`                      | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
-| `sets[].members`                   | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
-| `sets[].pins`                      | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
-| `sets[].scope`                     | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
-| `sets[].policy`                    | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |
-| `sets[].reason`                    | Why the members must move together, in a sentence or two                                                                                                                     |
-| `holds[].package`                  | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
-| `holds[].versions`                 | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
-| `holds[].repos`                    | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
-| `holds[].reason`                   | Why the package is held, in plain English                                                                                                                                    |
-| `holds[].failingTest`              | The test or check the held versions break                                                                                                                                    |
-| `holds[].clashesWith`              | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
-| `holds[].link`                     | Optional. A link to the evidence, such as the pull request                                                                                                                   |
-| `holds[].since`                    | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
-| `approvedChanges[].package`        | The exact npm name, or Maven `groupId:artifactId`, of the package whose upgrade needs the change                                                                             |
-| `approvedChanges[].versions`       | The versions it covers: an npm range such as `13.x`, or a Maven range such as `[3.0.0,4.0.0)`                                                                                |
-| `approvedChanges[].repos`          | The repos it covers. Each must be in scope, as for a hold                                                                                                                    |
-| `approvedChanges[].change`         | Exactly what change is approved, and nothing more                                                                                                                            |
-| `approvedChanges[].inPlacePattern` | A fixed string each repo holds once the change is in it, which `tim deps evidence count` finds                                                                               |
-| `approvedChanges[].approvedBy`     | The person who approved it                                                                                                                                                   |
-| `approvedChanges[].approvedOn`     | The date they approved it, as `YYYY-MM-DD`                                                                                                                                   |
-| `approvedChanges[].reason`         | Why the change is needed and approved                                                                                                                                        |
-| `approvedChanges[].link`           | Optional. A link to the evidence                                                                                                                                             |
+| Field                                         | What it holds                                                                                                                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaults.cooldownDays`                       | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
+| `defaults.flagAfterDays`                      | Days a release may stay installable, and not taken, before `tim deps drift` lists it as worth flagging. 3 when left out                                                      |
+| `defaults.majorPolicy`                        | The policy every major follows, whatever its set says                                                                                                                        |
+| `defaults.repos`                              | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
+| `defaults.dependabot`                         | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
+| `maven.repos`                                 | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
+| `maven.dependabot`                            | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
+| `sets[].name`                                 | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
+| `sets[].members`                              | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
+| `sets[].pins`                                 | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
+| `sets[].scope`                                | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
+| `sets[].policy`                               | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |
+| `sets[].reason`                               | Why the members must move together, in a sentence or two                                                                                                                     |
+| `sets[].runtime`                              | Optional, on the `node` set only. What `tim deps node` reads the set by: the keys below                                                                                      |
+| `sets[].runtime.images`                       | The Docker Hub base images whose tags carry the Node version, such as `defradigital/node`. A target must be a tag every one of them has                                      |
+| `sets[].runtime.tagPattern`                   | A regular expression that captures a tag's image release as `(?<image>…)` and its Node version as `(?<node>…)`                                                               |
+| `sets[].runtime.parkedMajorFlagAfterDays`     | Whole days a parked Node major move waits before the digest lists it under "Needs you". `tim deps node status` reports it in `policy`                                        |
+| `sets[].runtime.majorPolicy`                  | The policy a move to another Node major follows, such as `changelog-driven`                                                                                                  |
+| `sets[].runtime.securityReleasesSkipCooldown` | `true`: a release nodejs.org marks as a security release is a target whatever its age                                                                                        |
+| `holds[].package`                             | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
+| `holds[].versions`                            | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
+| `holds[].repos`                               | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
+| `holds[].reason`                              | Why the package is held, in plain English                                                                                                                                    |
+| `holds[].failingTest`                         | The test or check the held versions break                                                                                                                                    |
+| `holds[].clashesWith`                         | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
+| `holds[].link`                                | Optional. A link to the evidence, such as the pull request                                                                                                                   |
+| `holds[].since`                               | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
+| `approvedChanges[].package`                   | The exact npm name, or Maven `groupId:artifactId`, of the package whose upgrade needs the change                                                                             |
+| `approvedChanges[].versions`                  | The versions it covers: an npm range such as `13.x`, or a Maven range such as `[3.0.0,4.0.0)`                                                                                |
+| `approvedChanges[].repos`                     | The repos it covers. Each must be in scope, as for a hold                                                                                                                    |
+| `approvedChanges[].change`                    | Exactly what change is approved, and nothing more                                                                                                                            |
+| `approvedChanges[].inPlacePattern`            | A fixed string each repo holds once the change is in it, which `tim deps evidence count` finds                                                                               |
+| `approvedChanges[].approvedBy`                | The person who approved it                                                                                                                                                   |
+| `approvedChanges[].approvedOn`                | The date they approved it, as `YYYY-MM-DD`                                                                                                                                   |
+| `approvedChanges[].reason`                    | Why the change is needed and approved                                                                                                                                        |
+| `approvedChanges[].link`                      | Optional. A link to the evidence                                                                                                                                             |
 
 `holds` is required; an empty list means nothing is held. After changing
 the file, run `--write` for each repo whose Dependabot config is generated,
@@ -2927,7 +2937,7 @@ it for npm drift and for the cross-repo sets that are waiting.
   | `cooldown`                                             | `notTakenYet`                                                                                       | Every newer release that is not held is inside the `defaults.cooldownDays` cooldown. The reason gives the date the first becomes installable and the job that then takes it                                                                                                                                                                              |
   | `parked`                                               | `notTakenYet`                                                                                       | The changelog-driven job (`workareas/nightly/changelog-driven/state.json`, for its repos) or the cross-repo-sets job (`workareas/nightly/cross-repo-sets/state.json`, for every member of the set in every repo) has parked the release line (the major, or the minor of a 0.x) of an installable release. The reason gives the job, its date and reason |
   | `needs-a-person`                                       | `notTakenYet`                                                                                       | A new major, or 0.x minor, of a cross-repo set other than govuk-frontend. The cross-repo-sets job does not take one                                                                                                                                                                                                                                      |
-  | `node-set`                                             | `notTakenYet`                                                                                       | The npm version `packageManager` names. It moves with Node, which a person moves                                                                                                                                                                                                                                                                         |
+  | `cross-repo-set` (`source: packageManager`)            | `notTakenYet`                                                                                       | The npm version `packageManager` names. The cross-repo-sets job moves it with the Node set, as `tim deps node status` gives it                                                                                                                                                                                                                           |
   | `ci-is-enough`, `changelog-driven` or `cross-repo-set` | `notTakenYet` until it has been installable for `defaults.flagAfterDays` days, then `worthFlagging` | The newest installable release, by the merge policy `tim deps policy` gives it, or its cross-repo set. The reason names the job that takes it                                                                                                                                                                                                            |
   | `unread`                                               | `worthFlagging`                                                                                     | The range names no version, or the npm registry cannot answer for the package                                                                                                                                                                                                                                                                            |
 
@@ -3017,6 +3027,73 @@ version, repository, github, changelogFiles}`, where `github` is
 `owner/name` when the repository is on GitHub, else null, and
 `changelogFiles` lists the file names to look for. A release that is not
 published exits 2.
+
+### `tim deps node status|move` — the Node set and its DEFRA base image
+
+```bash
+tim deps node status
+tim deps node status --fetch --json
+tim deps node move --repo trade-imports-animals-frontend --to 3.2.13-node26.15.1 --npm 11.21.3
+tim deps node move --repo tim --to 3.2.13-node26.15.1 --json
+```
+
+The `node` set is the one set with a `runtime` in
+`config/dependency-sets.json`. Its pins are not npm dependencies, so
+Dependabot moves none of them, and the nightly cross-repo-sets job moves
+them with these two commands.
+
+`status` reads each repo in scope at `--ref` (`origin/main` by default;
+`--fetch` fetches first) and changes nothing:
+
+- Pins: each Dockerfile `ARG PARENT_VERSION`, `.nvmrc`, `package.json`
+  `engines.node`, `engines.npm` and `packageManager`, and each GitHub
+  workflow `node-version` and `node-version-file`. `tim` is the workspace:
+  `tim/package.json` and the workspace's own workflows.
+- Each repo gives the Node it runs (`.nvmrc`, else the image tag's Node,
+  else the `engines.node` floor), its image tag, its npm, whether its pins
+  agree (`consistent`), and whether it is `behind` the target, by which
+  `jump` (`major`, `minor`, `patch`, `image` or `npm`) and under which
+  `policy`. A repo with no checkout, or no pin at the ref, is `read: false`.
+- `target` is the newest tag on the current line (the highest major any
+  repo runs) that every base image has, whose Node release and image push
+  are both older than `defaults.cooldownDays`. Its `npm` is the newest
+  installable npm in the major the target Node bundles, never lower than a
+  repo pins.
+- `security` lists the releases on the current line that nodejs.org marks
+  `security: true` and that are newer than the oldest Node a repo on the
+  line runs. With `runtime.securityReleasesSkipCooldown`, the newest image
+  of the first Node at or above the newest of them is a target whatever
+  its age: `target.skipsCooldown` and `target.installable` are true, and
+  `target.reason` says why. `security.waitingForImage` says when no base
+  image carries it yet.
+- A repo on a lower major moves to the current line under
+  `runtime.majorPolicy`; its `changelogs` name every Node changelog after
+  its major, up to the line. `olderLines` lists each lower major with a
+  security release newer than a repo on it, with its `security` and the
+  `target` on that major that carries the fix (null while no image does),
+  chosen as for the current line.
+- `major` is a newer even major that nodejs.org marks LTS and that has a
+  base image, with the `changelogs` it crosses, odd majors included. It
+  is never the target.
+- `--repo` limits the repos reported. tim still reads every repo in scope,
+  so the line and the target are the same as in the full report.
+- `--json` gives `{ref, policy, line, target, security, olderLines, major,
+repos}`. `policy` carries `runtime.parkedMajorFlagAfterDays`, the days a
+  parked major move waits before the digest lists it under "Needs you".
+
+`move` writes one repo's pins in its checkout as it is on disk and commits
+nothing. It refuses a tag any base image lacks, and a pin in a form it
+cannot move, naming the file and line. `.nvmrc`, `engines.node`,
+`ARG PARENT_VERSION` and each Markdown line naming the repo's current Node
+version (CHANGELOG.md and Markdown in an `adr`, `adrs` or `analysis`
+folder aside, since those record the past) move to the target; `packageManager` moves to
+`--npm`, and `engines.npm` only when the npm major changes; a workflow
+`node-version` moves only when it names another major or a full version.
+Run `npm install` in the repo afterwards for its lockfile.
+
+Tags come from Docker Hub (`DOCKER_HUB_URL` when set, else
+`https://hub.docker.com`), Node releases from `NODEJS_DIST_URL` when set,
+else `https://nodejs.org/dist`, and npm releases from the npm registry.
 
 ### `tim deps policy` — can an upgrade merge on green CI
 

@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-const NVM_USE_THEN_RUN =
-  '. "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm use >/dev/null 2>&1 || true; exec "$@"'
+const NVM_INSTALL_THEN_RUN =
+  '. "$NVM_DIR/nvm.sh" >/dev/null 2>&1; nvm install >/dev/null 2>&1 || true; exec "$@"'
 
 /**
  * The nvm folder: `NVM_DIR` when it is set, else `$HOME/.nvm`.
@@ -17,8 +17,9 @@ export const nvmDirOf = (env = process.env) =>
 /**
  * The command line that runs `command` on the Node version the `.nvmrc`
  * of the folder it runs in names. With nvm installed, bash loads nvm,
- * runs `nvm use` and carries on whatever it says, as the Bash did; with
- * no nvm, the command runs as it is, on PATH.
+ * runs `nvm install`, which installs that version when it is missing and
+ * then uses it, and carries on whatever it says; with no nvm, the command
+ * runs as it is, on PATH.
  *
  * @param {string} command
  * @param {string[]} args
@@ -30,7 +31,7 @@ export const onRepoNode = (command, args, env = process.env) => {
   if (!existsSync(join(nvmDir, 'nvm.sh'))) return { command, args, env: {} }
   return {
     command: '/bin/bash',
-    args: ['-c', NVM_USE_THEN_RUN, 'tim-nvm', command, ...args],
+    args: ['-c', NVM_INSTALL_THEN_RUN, 'tim-nvm', command, ...args],
     env: { NVM_DIR: nvmDir }
   }
 }

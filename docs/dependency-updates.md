@@ -12,10 +12,16 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
 
 ## Where updates come from
 
-- **Dependabot** raises pull requests in each repo: npm daily, Maven
-  weekly, and GitHub Actions. Do not edit a repo's
+- **Dependabot version updates** raise pull requests in each repo: npm
+  daily, Maven weekly, and GitHub Actions. Do not edit a repo's
   `.github/dependabot.yml` by hand. Generate it with
-  `tim deps dependabot <repo> --write`, and check it with `--check`.
+  `tim deps dependabot <repo> --write`, and check it with `--check`. In
+  this workspace it covers `tim` and the onboarding deck generator
+  (`docs/onboarding/generator`).
+- **Dependabot security updates** are a repo setting, on in every repo but the plants prototype. When
+  an alert opens, Dependabot raises a pull request that moves the package
+  the alert is about to its fixed version, transitive dependencies
+  included. See "Version updates and security updates" below.
 - **The cooldown.** No repo installs a release published in the last 7
   days (`defaults.cooldownDays`, npm's `min-release-age`). A brand new
   release waits a week before anyone takes it.
@@ -27,9 +33,11 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
   - **Available, not taken yet**, with the reason: held, inside the
     cooldown (with the date it becomes installable), parked by the
     changelog-driven or cross-repo-sets job, a new major of a cross-repo
-    set or the npm version `packageManager` names (both for a person), or
-    installable for less than `defaults.flagAfterDays` days (3), naming
-    the job that takes it. The morning report adds a release with a pull
+    set other than Node (for a person: the cross-repo-sets job moves a
+    Node major), the npm version `packageManager` names (the
+    cross-repo-sets job moves it with the Node set), or installable for
+    less than `defaults.flagAfterDays` days (3), naming the job that takes
+    it. The morning report adds a release with a pull
     request already open.
   - **Worth flagging**: installable for `flagAfterDays` days or more, not
     held, not parked and with no pull request open. A job should have
@@ -37,6 +45,38 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
 
   A newer release is not a sign that the jobs are behind. Most of the
   list is inside the cooldown or held on purpose.
+
+## Version updates and security updates
+
+| | Version updates | Security updates |
+|---|---|---|
+| Turned on by | `.github/dependabot.yml` | The repo setting (`gh api -X PUT repos/DEFRA/<repo>/automated-security-fixes`) |
+| Moves | the packages a repo names directly, to their newest release | the package an open alert is about, transitive ones included, to its fixed version |
+| Grouped | yes, by the generated groups | no: one pull request per alert |
+| Cooldown and `min-release-age` | applied | not applied |
+| `ignore` entries naming `update-types` (cross-repo set members) | applied | not applied, so a set member's security fix still comes |
+| `ignore` entries naming `versions` (holds) | applied | applied: no fix inside a held range comes |
+| `allow` entries | applied | applied, so the generated config has none: `dependency-type: direct` would stop every transitive security fix. Version updates still move only the packages a manifest names, by default |
+| Limit | `open-pull-requests-limit` (10) | 10 per repo, fixed |
+
+The nightly deps-fix job takes security pull requests before version
+updates, as `ci-is-enough`, once each release they move to is past the
+cooldown. A set member's fix comes with the set's own move, in every repo
+at once. A fix inside a held range waits for a person to lift or narrow
+the hold. When Dependabot raises no pull request for a transitive npm
+alert, the job refreshes the lockfile (`npm update <package>`) to take the
+fix within its parents' ranges. A Maven version a BOM or parent manages,
+or a renamed artifact, needs a person.
+
+The morning report gives each repo's open alert counts by severity and
+the oldest alert's age, and lists an alert with a fix that has had no pull
+request for more than 7 days. It never names an alert's package or
+advisory: this workspace is public. `.claude/rules/nightly.md` "Dependabot
+security updates" has the detail.
+
+tim's own CI runs `npm run security-audit` (audit-ci, failing on high or
+critical), like the Node repos. Its allowlist is `tim/audit-ci.jsonc`,
+written with `tim npm audit allow --repo tim --repo-path tim`.
 
 ## Two merge policies
 
@@ -79,10 +119,40 @@ A set is packages that must move together.
     deployment and settle wait (see "Merging safely")
   - merge the repos that do not deploy first, then the ones that do, one
     after another
-- **Node** has no npm members. Move it by editing the four places it is
-  pinned (the set's `pins` in the config: `.nvmrc`, `engines.node`, the
-  Dockerfile's `PARENT_VERSION` and setup-node's `node-version`) in every
-  repo, on one branch name.
+- **Node** has no npm members, and Dependabot moves none of its pins: the
+  Dockerfile's `ARG PARENT_VERSION` (the DEFRA base image tag, such as
+  `3.2.13-node26.15.1`, which carries the image release and the Node
+  version together), `.nvmrc`, `engines.node`, `engines.npm`, the npm
+  version `packageManager` names, setup-node's `node-version` and any
+  Markdown line naming the version. The nightly cross-repo-sets job owns
+  it, with no person in the loop. `tim deps node status` reads every
+  repo's pins, Docker Hub's tags for `defradigital/node` and
+  `defradigital/node-development`, and the nodejs.org release index, and
+  gives the target. `tim deps node move` writes one repo's pins to it.
+  - A move inside one Node major, or to a newer image release on the same
+    Node, is `ci-is-enough`: it merges on green CI like Playwright.
+  - A release nodejs.org marks as a security release skips the cooldown.
+    The pull request, the job's state and the morning report name the
+    release and why. While no base image carries it yet, the report lists
+    it under "Waiting", and under "Needs you" after `flagAfterDays` days.
+    A repo on an older major than the others is checked against its own
+    major too: a security release there moves it, on its own major, the
+    same way, while its move to the others' line waits.
+  - A new Node major is a candidate only once it is even, nodejs.org marks
+    it LTS and both base images have it, past the cooldown. It is
+    `changelog-driven`: the job records an evidence row for each
+    semver-major change and end-of-life deprecation in every major's
+    changelog it crosses, the odd major between two LTS lines included
+    (`tim deps node status` lists them as `changelogs`). The move also
+    takes `@types/node` to the new major. A clean, green move merges. One
+    the job cannot make clean is parked, and the job tries again on each
+    newer patch or image of that major. It reaches "Needs you" only after
+    `runtime.parkedMajorFlagAfterDays` days parked (60). A repo a major
+    behind the others moves to their line the same way.
+  - By hand: `tim deps node status`, then on one branch name in every repo
+    behind, `tim deps node move --repo <repo> --to <tag> --npm <version>`
+    and `npm install` for the lockfile, under the npm `packageManager`
+    names, tim first.
 
 ## Holds
 

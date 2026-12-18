@@ -208,7 +208,7 @@ describe('#renderDependabotConfig', () => {
     )
   })
 
-  test('Should keep the npm schedule, limit, versioning strategy and direct-only allow', () => {
+  test('Should keep the npm schedule, limit and versioning strategy, with no allow', () => {
     const update = npmUpdate(renderParsed())
 
     expect({
@@ -226,7 +226,7 @@ describe('#renderDependabotConfig', () => {
         timezone: 'Europe/London'
       },
       versioningStrategy: 'increase',
-      allow: [{ 'dependency-type': 'direct' }]
+      allow: undefined
     })
   })
 
@@ -247,6 +247,27 @@ describe('#renderDependabotConfig', () => {
       npm: '/tim',
       actions: ['/', '/.github/actions/*'],
       actionsDirectory: undefined
+    })
+  })
+
+  test('Should list npm folders under directories when given several', () => {
+    const config = yaml.load(
+      renderDependabotConfig({
+        repo: 'tim',
+        dependencySets: fixtureDependencySets(),
+        directories: {
+          npm: ['/tim', '/docs/onboarding/generator'],
+          actions: ['/']
+        }
+      })
+    )
+
+    expect({
+      directories: npmUpdate(config).directories,
+      directory: npmUpdate(config).directory
+    }).toEqual({
+      directories: ['/tim', '/docs/onboarding/generator'],
+      directory: undefined
     })
   })
 
@@ -316,7 +337,7 @@ const mavenUpdate = (config) =>
   config.updates.find((update) => update['package-ecosystem'] === 'maven')
 
 describe('#renderDependabotConfig for Maven', () => {
-  test('Should give the Maven update its folder, limit, schedule and direct-only allow, with no groups, ignore or cooldown', () => {
+  test('Should give the Maven update its folder, limit and schedule, with no groups, ignore, cooldown or allow', () => {
     const config = yaml.load(renderMaven())
 
     expect(config.updates.map((update) => update['package-ecosystem'])).toEqual(
@@ -331,7 +352,7 @@ describe('#renderDependabotConfig for Maven', () => {
         time: '10:30',
         timezone: 'Europe/London'
       },
-      allow: [{ 'dependency-type': 'direct' }]
+      allow: undefined
     })
   })
 

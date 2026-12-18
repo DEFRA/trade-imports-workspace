@@ -1,6 +1,6 @@
 ---
 name: nightly-deps-fix
-description: 'The nightly deps-fix job: work the open ci-is-enough Dependabot and nightly pull requests in every repo in repos.json and DEFRA/trade-imports-workspace until none is left or the out-of-hours window closes, as tim nightly window says. It merges the green ones under the merge policy (one at a time across the repos that deploy, and there only while the window has 80 minutes left), fixes the red ones on Dependabot''s branch with mechanical changes only through one fixer subagent per repo, holds back the one package that breaks a group, writes and merges the allowlist entries a red Security audit needs (until the fix clears the npm cooldown, or 7 days at a time when no fix can be taken), takes allowlisted fixes once installable, re-checks each hold, and appends a "## deps-fix" section to the window''s digest. Triggers: "[nightly:deps-fix]", "run the nightly deps-fix", "run deps-fix". NOT for govuk-frontend or any major (the changelog-driven job), NOT for a set that moves across repos, such as Playwright, or Node with its DEFRA base image and the npm packageManager names (the cross-repo-sets job), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly deps-fix job: work the open ci-is-enough Dependabot and nightly pull requests in every repo in repos.json and DEFRA/trade-imports-workspace until none is left or the out-of-hours window closes, as tim nightly window says. It takes Dependabot security pull requests first, and merges the green ones under the merge policy (one at a time across the repos that deploy, and there only while the window has 80 minutes left), fixes the red ones on Dependabot''s branch with mechanical changes only through one fixer subagent per repo, holds back the one package that breaks a group, writes and merges the allowlist entries a red Security audit needs (until the fix clears the npm cooldown, or 7 days at a time when no fix can be taken), takes allowlisted fixes once installable, refreshes a lockfile to take an alert''s fix Dependabot raised no pull request for, re-checks each hold, and appends a "## deps-fix" section to the window''s digest. Triggers: "[nightly:deps-fix]", "run the nightly deps-fix", "run deps-fix". NOT for govuk-frontend or any major (the changelog-driven job), NOT for a set that moves across repos, such as Playwright, or Node with its DEFRA base image and the npm packageManager names (the cross-repo-sets job), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 Dependabot raises a pull request for every minor and patch, and most of
@@ -99,7 +99,8 @@ and `&`, which the hooks can refuse (see "Commands the hooks refuse").
 
 `nightly.md` says a job works its queue until the queue is empty or the
 window closes. For this job the queue is every pull request step 4 finds,
-then the allowlist entries in step 9, then the holds in step 10. There is
+Dependabot security pull requests first, then the allowlist entries and
+lockfile refreshes in step 9, then the holds in step 10. There is
 no limit on how many it merges, fixes or holds. The queue is empty when
 every pull request has an outcome for this run: merged, a draft, held,
 allowlisted, left for another job or a person, or `waiting` because its
@@ -440,6 +441,18 @@ or an allowlist fix. A draft
 among them is left for a person, as in the table below. A non-draft goes
 straight to the checks table after it, with no package classification.
 
+Then read each repo's open Dependabot alerts, with the pull request
+Dependabot raised for each, and keep them for this step and step 9:
+
+```bash
+gh api graphql -f query='query { repository(owner: "DEFRA", name: "<repo>") { vulnerabilityAlerts(states: OPEN, first: 100) { nodes { number createdAt vulnerableManifestPath securityVulnerability { package { name ecosystem } firstPatchedVersion { identifier } } dependabotUpdate { pullRequest { number state } error { errorType title } } } } } }' > workareas/nightly/<date>/deps-fix/<repo>-alerts.json
+```
+
+A Dependabot pull request is a security update when an alert's
+`dependabotUpdate.pullRequest.number` is its number. The alerts file stays
+in the night folder: never copy a package, severity or advisory from it
+into a pull request, a commit or the report.
+
 Read the packages a Dependabot pull request moves from its body: one
 `Bumps <package> from <old> to <new>` line, or a line
 `Updates <package> from <old> to <new>` for each package of a group. For
@@ -461,7 +474,8 @@ Take the first row that matches:
 | Any package `held` | Comment `@dependabot recreate` once, so Dependabot rebuilds it without the held version. One digest line |
 | A group whose every `changelog-driven` package is in `parked` in `workareas/nightly/changelog-driven/state.json` at the version the group moves it to | The changelog-driven job will not take it until a person acts, so the group's `ci-is-enough` members are stuck. Follow "Hold back one package" in `nightly.md` for each parked package, with the parked major as the range (`13.x` for npm, `'[13.0.0,14.0.0)'` for Maven), the reason the parked entry gives, `--clashes-with` when it names one, and no failing test. Comment `@dependabot recreate` once the hold's pull requests merge. One digest line |
 | Any package `changelog-driven`, or govuk-frontend at any version | Leave it for the changelog-driven job, which takes that package on its own branch and recreates the group once it merges. One digest line |
-| A security update for any other cross-repo set member | Leave it: the set moves in every repo on one branch name. The digest lists it |
+| A security update for any other cross-repo set member | Leave it: the set's own move takes the fix in every repo on one branch name, as "Dependabot security updates" in `nightly.md` says. The digest lists it |
+| A security update, every package `ci-is-enough` | Into the queue ahead of every version update, sorted by its checks below. For an npm pull request, first check each release it moves to is past the cooldown: `npm view <package> time --json`, whose `<new>` key is its publish time, more than `defaults.cooldownDays` days ago. One that is not is `waiting` until it is |
 | Every package `ci-is-enough` | Into the queue, sorted by its checks below |
 
 Then read the state and checks of each queued pull request, and of each of
@@ -648,7 +662,10 @@ of the workspace checkout. For each pull request in turn:
    call. Then run the failing script, such as
    `npm --prefix tim test`, with its output in
    `workareas/nightly/<date>/deps-fix/workspace-<number>-test.log`. For a
-   GitHub Actions pull request, the log is all there is.
+   GitHub Actions pull request, the log is all there is. A red
+   `security-audit` step in tim CI is tim's Security audit, and it turns
+   every workspace pull request red, this job's own included: read it with
+   `tim npm audit baseline --run-id EUDPA-802 --repo trade-imports-workspace --repo-path tim --json`.
 5. Decide with the table in `REPO_FIXER.md` step 2.4, then commit, push,
    watch the checks and draft a `stop` as its steps 2.5 to 2.7 say, with
    `git` and `npm --prefix tim` in place of `git -C repos/<repo>` and the
@@ -662,7 +679,8 @@ needs it next.
 
 Merge under "Merge policy" in `nightly.md`. Every change on a
 `ci-is-enough` pull request was mechanical, so it merges when every check is
-green, "E2E Tests" included.
+green, "E2E Tests" included. Merge the green security updates first, then
+the rest.
 
 For each pull request:
 
@@ -737,9 +755,9 @@ the green queue once they have all concluded green.
 
 | Fixer outcome | What to do |
 |---|---|
-| `fixed` | Into the green queue for step 6. In allowlist mode (step 9), raise its pull request first (see "Raising a pull request"), and it goes into the waiting queue instead |
+| `fixed` | Into the green queue for step 6. In allowlist or refresh mode (step 9), raise its pull request first (see "Raising a pull request"), and it goes into the waiting queue instead |
 | `hold` | Follow "Hold back one package" in `nightly.md`, with the package, version range, failing test and clash the fixer names. Gather every repo the same package breaks into one hold, and wait until each of those repos' fixers has returned. Run `tim deps hold`, then `tim deps dependabot <repo> --write` for each repo, on one branch name, in the workspace and each affected repo checkout. Raise the pull requests as "Raising a pull request" says. They join the waiting queue and go through step 6: the workspace one first, then each repo's, one at a time where the repo deploys |
-| `cooldown` | Wait until every fixer working in a repo the advisory affects has returned. Then follow "An advisory the Security audit fails on" in `nightly.md` step 1, in every Node repo whose audit reports the advisory, not only the ones with a red pull request, on one branch name: from `origin/main`, `tim npm audit allow ... --until-installable`, the repo's Security audit script, the commit and the push. Raise each pull request as "Raising a pull request" says, not as a draft. They join the waiting queue and go through step 6 ahead of every other pull request in those repos. Once one merges, update the Dependabot pull requests it turned red in that repo (`gh pr update-branch`), and they go through step 6 |
+| `cooldown` | Wait until every fixer working in a repo the advisory affects has returned. Then follow "An advisory the Security audit fails on" in `nightly.md` step 1, in every Node repo whose audit reports the advisory, and in tim when its audit does (with `--repo trade-imports-workspace --repo-path tim`, in this run), not only the ones with a red pull request, on one branch name: from `origin/main`, `tim npm audit allow ... --until-installable`, the repo's Security audit script, the commit and the push. Raise each pull request as "Raising a pull request" says, not as a draft. They join the waiting queue and go through step 6 ahead of every other pull request in those repos. Once one merges, update the Dependabot pull requests it turned red in that repo (`gh pr update-branch`), and they go through step 6 |
 | `no-fix` | The same, with `--expiry-days 7` in place of `--until-installable`, and `--blocked-by` naming the parent the fixer names, when there is one |
 | `stop` | The fixer left the pull request as a draft with the reason in its description. One digest line |
 | `waiting` | The window closed, or the kill switch came on, before the fixer got to this pull request. Leave it as it is for the next window. One digest line |
@@ -756,7 +774,9 @@ rebuilt pull request appears and goes green, it joins step 6's queue. If it
 still moves the held package, do the fallback that section gives, on
 Dependabot's branch.
 
-### 9. Allowlist entries whose fix now installs, or that need renewing
+### 9. Allowlist entries, and alerts Dependabot cannot fix
+
+#### Allowlist entries whose fix now installs, or that need renewing
 
 This is step 3 and step 4 of "An advisory the Security audit fails on".
 
@@ -770,6 +790,15 @@ git -C repos/<repo> fetch origin main --quiet
 ```bash
 git -C repos/<repo> show origin/main:audit-ci.jsonc
 ```
+
+Read tim's too, from this workspace's `main`:
+
+```bash
+git show origin/main:tim/audit-ci.jsonc
+```
+
+tim's entries follow every step below, worked in this run rather than by
+a fixer, as "tim's Security audit" in `nightly.md` says.
 
 An entry `tim npm audit allow --until-installable` wrote has notes that say
 `Fix blocked upstream: npm min-release-age (<days> days): <package>
@@ -817,6 +846,55 @@ For each advisory whose fix installs now, across every repo with its entry:
    entry for 7 days, as above, with `--blocked-by` naming the fixer's
    reason, and list it under "Needs you" in the digest.
 
+#### Alerts Dependabot raised no pull request for: a lockfile refresh
+
+This is the lockfile-only refresh in "A mechanical change" and
+"Dependabot security updates" in `nightly.md`. From each repo's alerts file
+(step 4), and the workspace's, take each alert where all of these hold:
+
+- the `ecosystem` is `NPM` and `firstPatchedVersion` is set
+- `vulnerableManifestPath` is `package-lock.json` in a service repo, or
+  `tim/package-lock.json` in the workspace: the folder the refresh runs
+  in. Any other manifest, such as `docs/onboarding/generator/package.json`,
+  has no committed lockfile to refresh, so the digest lists it
+- `dependabotUpdate.pullRequest` is empty, or its `state` is not `OPEN`
+- `createdAt` is more than a day ago, or `dependabotUpdate.error` is set,
+  so Dependabot has had its turn
+- the package is not in the `dependencies` or `devDependencies` of the
+  `package.json` beside that lockfile on `main`: a direct package moves
+  through its own pull request
+- the package is not a cross-repo set member and no hold from step 3
+  covers it in that repo
+- no allowlist entry from the part above covers the advisory: that route
+  takes it
+
+A Maven alert with no pull request is not mechanical: the digest lists it.
+
+For each repo with alerts left, across every repo, on one branch name,
+`chore/EUDPA-802-security-refresh-<date>`:
+
+1. Start a fixer for each service repo, as in step 5, once that repo has
+   no fixer running, with:
+
+   ```text
+   **Mode:** refresh
+   **Refresh:** <package> <fixed version> <branch>, one package per line
+   ```
+
+   For the workspace, do the same steps in this run, with `npm --prefix
+   tim` and `git` in place of `npm --prefix repos/<repo>` and
+   `git -C repos/<repo>`, after "Before you switch a checkout's branch".
+2. For each fixer that returns `fixed`, raise the pull request (see
+   "Raising a pull request") with the title `chore(EUDPA-802): refresh the
+   lockfile to take security fixes`. Its body gives the number of alerts it
+   fixes and their links, never a package or advisory. It joins the waiting
+   queue and merges through step 6 once every check has concluded green.
+3. In refresh mode, `pinned` (a parent's range keeps the package below the
+   fix) and `cooldown` (the fixed release is not installable yet) are not
+   step 7's rows: the fixer left the package out of the commit, and the
+   next run tries it again. One digest line each, naming the repo and the
+   alert's link, never the package.
+
 ### 10. Re-check each hold
 
 For each hold from step 3, once in this run at most, do the re-check in
@@ -856,6 +934,7 @@ and time the run started, as "The digest" in `nightly.md` says:
 ## deps-fix, Tuesday 21:13
 
 - trade-imports-ins-frontend #88: vitest 4.2.1, merged. <link>
+- trade-imports-defra-id-stub #64: security update, merged. <link>
 - trade-imports-animals-frontend #492: group of 34, held @axe-core/playwright 4.14, recreated. <link>
 - trade-imports-ins-tests #131: undici 7.18.1, draft: fix changes runtime behaviour. <link>
 - trade-imports-ins-administration #102: govuk-frontend 6.6.0, left for changelog-driven. <link>
@@ -864,7 +943,9 @@ and time the run started, as "The digest" in `nightly.md` says:
 ```
 
 One line per pull request the run touched or left, with its repo, number,
-packages, outcome and link. The outcome is one of: merged; draft, with the
+packages, outcome and link. A Dependabot security update or a lockfile
+refresh says `security update` in place of its packages, and names no
+package, version or advisory: the report is public. The outcome is one of: merged; draft, with the
 reason; held, with the package; allowlisted, with the entries' pull
 requests and expiry; left for changelog-driven; left for a person (a
 draft, or a set member's security update); waiting (checks still running,

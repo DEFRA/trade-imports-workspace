@@ -15,7 +15,7 @@ jobs:
   # investigating later, not assumed safe.
   scan-and-publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       TIM_NO_AUTO_PULL: '1'
     permissions:
@@ -103,6 +103,7 @@ jobs:
             --network host \
             --user root \
             -e PROFILE=security:active \
+            -v ${{ github.workspace }}/zap-report:/app/zap-report \
             --entrypoint npm \
             defradigital/trade-imports-ins-tests:latest \
             run _zap_prime_context
@@ -127,6 +128,7 @@ jobs:
       # PLAYWRIGHT_OUTCOME lets the report flag itself as partial rather than
       # reading as a full clean scan when that traffic was cut short.
       - name: ZAP run and gate
+        id: gate
         if: always()
         run: |
           docker run --rm \
@@ -140,6 +142,19 @@ jobs:
             defradigital/trade-imports-ins-tests:latest \
             run _zap_run_and_gate
 
+      # gate-counts.txt holds counts only, never an alert name, path or URL,
+      # so it is safe for this public log.
+      - name: Summarise the gate's failures
+        if: always() && steps.gate.outcome == 'failure'
+        run: |
+          counts="$(cat zap-report/gate-counts.txt 2>/dev/null || echo 'not available: the gate wrote no counts')"
+          echo "::error::ZAP gate failed. ${counts}"
+          {
+            echo '### ZAP gate failed'
+            echo
+            echo "${counts}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # security-scan.json and zap.log carry the same content as
       # security-scan-json.html and zap-log.html (run-and-gate.ts wraps
       # both automatically — see wrapAsHtml there), but staticrypt only
@@ -149,7 +164,16 @@ jobs:
       # copies.
       - name: Remove the unwrapped log and JSON report
         if: always()
-        run: rm -f zap-report/zap.log zap-report/security-scan.json
+        run: rm -f zap-report/zap.log zap-report/security-scan.json zap-report/gate-counts.txt zap-report/zap-log-run-start
+
+      - name: Write the compose logs into the report
+        if: always()
+        run: |
+          {
+            echo '<!doctype html><meta charset="utf-8"><title>docker compose logs</title><pre>'
+            docker compose -p trade-imports logs --no-color | sed -e 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+            echo '</pre>'
+          } > zap-report/compose-log.html
 
       # The tests repo's Pages site is public with no access-restriction
       # option, and a DAST report is more sensitive than the existing
@@ -166,11 +190,13 @@ jobs:
           npx --yes staticrypt \
             zap-report/index.html zap-report/security-scan.html \
             zap-report/security-scan-json.html zap-report/zap-log.html \
+            zap-report/compose-log.html \
             -d zap-report-encrypted --short --config false
           mv zap-report-encrypted/index.html zap-report/index.html
           mv zap-report-encrypted/security-scan.html zap-report/security-scan.html
           mv zap-report-encrypted/security-scan-json.html zap-report/security-scan-json.html
           mv zap-report-encrypted/zap-log.html zap-report/zap-log.html
+          mv zap-report-encrypted/compose-log.html zap-report/compose-log.html
 
       - name: Resolve report date
         id: date

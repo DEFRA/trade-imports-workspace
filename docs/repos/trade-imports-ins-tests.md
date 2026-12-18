@@ -56,7 +56,7 @@ Requires a running instance of the full stack to test against. For local runs, s
 
 ```bash
 npm install
-npx playwright install chromium          # first time only
+npm run playwright -- install chromium   # first time only
 
 npm run test:docker-compose              # every domain, against the local workspace stack
 npm run test:docker-compose:plants       # one domain, named as in the table above

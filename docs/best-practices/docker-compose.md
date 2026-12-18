@@ -107,6 +107,7 @@ command -v awslocal >/dev/null 2>&1 || {
 |------------|---------|
 | Production deploy manifests | Exact digest — `mongo@sha256:abc...` |
 | Local dev compose | Major-version float — `mongo:7` |
+| Local dev compose, upstream with no major-version tag (e.g. `floci/floci`) | Exact tag — `floci/floci:2.7.0` |
 | Third-party / no stable releases (e.g. `cdp-uploader:latest`) | Document the trade-off in a `# tracked: …` comment so reviewers don't churn on it |
 
 ```yaml

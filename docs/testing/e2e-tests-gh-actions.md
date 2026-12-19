@@ -123,11 +123,19 @@ The nightly digest reports a red tests-repo `main` that started before a paired 
 
 ### Security tests
 
-`trade-imports-ins-tests` runs the active security scan on a schedule, not on a pull request. It uses the bare `security:active` profile, so it covers every domain. It runs only the `@active` specs, under each domain's `security/` directory. Pull-request runs exclude them. CDP cannot run this profile.
+`trade-imports-ins-tests` runs the ZAP security scans on a schedule, not on a pull request. Its `scheduled-security-scans.yml` calls the workspace's `security-scans.yml`, which runs two scans in parallel, each on its own runner, stack and ZAP session:
 
-| Profile | Environment | Domains | Schedule |
-|---|---|---|---|
-| `security:active` | docker-compose stack, `main` images | all | 01:00 UTC, Monday to Friday |
+- The passive scan uses the bare `security` profile. It runs the specs `test:security` selects: every spec but the opt-in tags (`@a11y`, `@active`, `@dynamics`, `@idm`) and `@visual`.
+- The active scan uses the bare `security:active` profile. It runs only the `@active` specs, under each domain's `security/` directory. Pull-request runs exclude them. CDP cannot run this profile.
+
+Neither scan is split into shards: a shard's ZAP would see only part of the site's traffic.
+
+| Profile | Environment | Domains | Schedule | Report folder |
+|---|---|---|---|---|
+| `security` | docker-compose stack, `main` images | all | 01:00 UTC, Monday to Friday | `security-passive/<date>/` |
+| `security:active` | docker-compose stack, `main` images | all | 01:00 UTC, Monday to Friday | `security-active/<date>/` |
+
+Reports are encrypted with `ZAP_REPORT_PASSWORD`; one scan failing does not stop the other's publishing.
 
 Times are in the zone the schedule is set in: UTC here, Europe/London on CDP. In summer, 01:00 UTC is 02:00 in London.
 

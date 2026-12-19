@@ -51,16 +51,6 @@ const ALLOWED = [
     why: 'clone instructions'
   },
   {
-    file: 'docs/onboarding/generator/build-deck.js',
-    text: 'Clone the workspace, by default to ~/git/defra/trade-imports-workspace (any other folder works too)',
-    why: 'clone instructions in the onboarding deck'
-  },
-  {
-    file: 'docs/onboarding/generator/build-getting-started.js',
-    text: 'cd ~/git/defra/trade-imports-workspace',
-    why: 'clone instructions in the onboarding deck'
-  },
-  {
     file: '.claude/skills/prototype/README.md',
     text: 'the workspace cloned (by default to `~/git/defra/trade-imports-workspace`)',
     why: 'clone instructions'

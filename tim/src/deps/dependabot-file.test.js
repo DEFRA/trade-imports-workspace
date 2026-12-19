@@ -251,7 +251,7 @@ describe('#syncDependabotConfig', () => {
     expect(result.upToDate).toBe(true)
   })
 
-  test("Should write tim's config as the workspace's own file, with npm updates for the tim folder and the onboarding generator", () => {
+  test("Should write tim's config as the workspace's own file, with npm updates for the tim folder", () => {
     root = createDepsWorkspace({ cloned: ['tim'] })
 
     const result = syncDependabotConfig({
@@ -269,7 +269,7 @@ describe('#syncDependabotConfig', () => {
         repo: 'tim',
         dependencySets: fixtureDependencySets(),
         directories: {
-          npm: ['/tim', '/docs/onboarding/generator'],
+          npm: '/tim',
           actions: ['/', '/.github/actions/*']
         }
       })

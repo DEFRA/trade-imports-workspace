@@ -2325,7 +2325,7 @@ never reach an npm repo's file.
 `tim` is the name the sets give this folder, so a set or hold that lists
 `tim` applies here. tim is not its own GitHub repo, so `tim deps dependabot
 tim` writes the workspace's `.github/dependabot.yml`: its npm update looks
-in `/tim` and in `/docs/onboarding/generator`, and its GitHub Actions update looks in the workspace's workflows
+in `/tim`, and its GitHub Actions update looks in the workspace's workflows
 and in each composite action under `.github/actions/`. tim's own tests
 check that file against the sets, so tim CI fails when a change to the sets
 is not regenerated.

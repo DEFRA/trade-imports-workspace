@@ -324,6 +324,104 @@ describe('#nodeSetTarget', () => {
     expect(repos[0]).toMatchObject({ behind: false, jump: null })
   })
 
+  test('Should leave a repo on a newer Node and image than the installable target up to date when its npm matches its own Node', () => {
+    const { target, repos } = targetFor({
+      repos: [
+        repoOn('trade-imports-animals-frontend', '26.15.1', {
+          tag: '3.2.13-node26.15.1',
+          npm: '11.21.0'
+        })
+      ],
+      imageReleases: [IMAGE_26_14_0, IMAGE_26_15_1],
+      nodeReleases: [NODE_26_14_0, NODE_26_15_1]
+    })
+
+    expect({ target: target.tag, repo: repos[0] }).toMatchObject({
+      target: '3.2.12-node26.14.0',
+      repo: { behind: false, jump: null, policy: null, to: null }
+    })
+  })
+
+  test('Should move a repo on a newer Node than the target only to the npm its own Node bundles, on its own tag', () => {
+    const { repos } = targetFor({
+      repos: [
+        repoOn('trade-imports-animals-frontend', '26.15.1', {
+          tag: '3.2.13-node26.15.1',
+          npm: '11.19.0'
+        })
+      ],
+      imageReleases: [IMAGE_26_14_0, IMAGE_26_15_1],
+      nodeReleases: [NODE_26_14_0, NODE_26_15_1],
+      npmVersions: ['11.19.0', '11.20.0', '11.21.3']
+    })
+
+    expect(repos[0]).toMatchObject({
+      behind: true,
+      jump: 'npm',
+      policy: 'ci-is-enough',
+      to: { tag: '3.2.13-node26.15.1', node: '26.15.1', npm: '11.21.0' }
+    })
+  })
+
+  test('Should give a repo with no image tag, on a newer Node than the target, an npm move on a tag that carries its own Node', () => {
+    const { repos } = targetFor({
+      repos: [
+        repoOn('trade-imports-performance-tests', '26.15.1', {
+          tag: null,
+          npm: '11.19.0'
+        })
+      ],
+      imageReleases: [IMAGE_26_14_0, IMAGE_26_15_1],
+      nodeReleases: [NODE_26_14_0, NODE_26_15_1]
+    })
+
+    expect(repos[0]).toMatchObject({
+      behind: true,
+      jump: 'npm',
+      to: { tag: '3.2.13-node26.15.1', node: '26.15.1', npm: '11.21.0' }
+    })
+  })
+
+  test('Should leave a repo on the target Node but a newer image release up to date', () => {
+    const { repos } = targetFor({
+      repos: [
+        repoOn('trade-imports-animals-frontend', '26.14.0', {
+          tag: '3.2.13-node26.14.0',
+          npm: '11.20.0'
+        })
+      ]
+    })
+
+    expect(repos[0]).toMatchObject({ behind: false, jump: null, to: null })
+  })
+
+  test('Should move a repo on the target tag with an older npm to the target npm on the same tag', () => {
+    const { repos } = targetFor({
+      repos: [
+        repoOn('trade-imports-animals-frontend', '26.14.0', {
+          tag: '3.2.12-node26.14.0',
+          npm: '11.19.0'
+        })
+      ]
+    })
+
+    expect(repos[0]).toMatchObject({
+      behind: true,
+      jump: 'npm',
+      to: { tag: '3.2.12-node26.14.0', node: '26.14.0', npm: '11.20.1' }
+    })
+  })
+
+  test('Should move a repo behind the target to the target tag, Node and npm', () => {
+    const { repos } = targetFor()
+
+    expect(repos[0].to).toEqual({
+      tag: '3.2.12-node26.14.0',
+      node: '26.14.0',
+      npm: '11.20.1'
+    })
+  })
+
   test('Should never target an npm older than a repo pins', () => {
     const { target } = targetFor({
       repos: [

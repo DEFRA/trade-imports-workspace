@@ -35,9 +35,15 @@ const collectRepo = (value, previous = []) => [...previous, value]
 const fetchFailureNote = (fetched) =>
   fetched === false ? ' (fetching origin failed, so this is the local ref)' : ''
 
-const standingNote = ({ behind, jump, policy, consistent }) => {
+const behindText = ({ jump, policy, to }) =>
+  jump === 'npm'
+    ? `behind: npm, ${policy}, to npm ${to.npm} on Node ${to.node}`
+    : `behind: ${jump}, ${policy}`
+
+const standingNote = (repoState) => {
+  const { behind, consistent } = repoState
   const notes = [
-    behind ? `behind: ${jump}, ${policy}` : 'up to date',
+    behind ? behindText(repoState) : 'up to date',
     consistent ? null : 'its pins disagree'
   ]
   return notes.filter(Boolean).join(', ')
@@ -165,7 +171,7 @@ const registerStatus = (node, { timVersion }) => {
     .addHelpText(
       'after',
       "\nIt reads each repo's Dockerfile ARG PARENT_VERSION, .nvmrc, package.json engines and packageManager, and GitHub workflow node-version. tim is the workspace: tim/package.json and the workspace's own workflows.\n" +
-        '\nThe current line is the highest Node major any repo runs. The target is the newest tag on that line that every base image in the runtime of config/dependency-sets.json has, whose Node release and image push are both older than defaults.cooldownDays. A Node release nodejs.org marks as a security release skips the cooldown when runtime.securityReleasesSkipCooldown is true: result.security names it, the target is installable now, and result.security.waitingForImage says when no base image carries it yet. A repo on a lower major moves under runtime.majorPolicy, and its changelogs name every Node changelog to read. result.olderLines lists each lower major with a security release newer than a repo on it, and the image on that major that carries the fix. result.major is a newer even major nodejs.org marks LTS that has a base image: it is never the target.\n' +
+        '\nThe current line is the highest Node major any repo runs. The target is the newest tag on that line that every base image in the runtime of config/dependency-sets.json has, whose Node release and image push are both older than defaults.cooldownDays. A Node release nodejs.org marks as a security release skips the cooldown when runtime.securityReleasesSkipCooldown is true: result.security names it, the target is installable now, and result.security.waitingForImage says when no base image carries it yet. A repo on a lower major moves under runtime.majorPolicy, and its changelogs name every Node changelog to read. The to of each repo is the tag, Node and npm to move it to. A repo on the target, or on a newer Node or image, is never moved down: it is behind only on npm, and its to keeps its own Node. result.olderLines lists each lower major with a security release newer than a repo on it, and the image on that major that carries the fix. result.major is a newer even major nodejs.org marks LTS that has a base image: it is never the target.\n' +
         '\nTags come from Docker Hub (DOCKER_HUB_URL when set, else https://hub.docker.com), Node releases from NODEJS_DIST_URL when set, else https://nodejs.org/dist, and npm releases from the npm registry.\n' +
         '\nExamples:\n' +
         '  tim deps node status\n' +

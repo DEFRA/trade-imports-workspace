@@ -704,15 +704,20 @@ tim deps node status --fetch --json
 Keep `result.target`, `result.security`, `result.olderLines`,
 `result.major`, `result.policy` and `result.repos`. Each repo row has
 `read`, `node`, `tag`, `npm`, `consistent`, `behind`, `jump` (`major`,
-`minor`, `patch`, `image` or `npm`) and `policy`, and a row with
-`jump: major` has `changelogs`.
+`minor`, `patch`, `image` or `npm`), `policy` and `to` (the `tag`,
+`node` and `npm` to move it to, null when it is up to date), and a row
+with `jump: major` has `changelogs`. tim never moves a repo down: a repo
+on the target, or on a newer Node or image than it (one a security move
+already took inside the cooldown), is behind only with `jump: npm`, and
+its `to` keeps its own Node and tag. Every repo moves to its own `to`,
+never straight to `result.target`.
 
 There are four kinds of Node move. Each has its own branch name, so no two
 moves share a branch:
 
 | Kind | Repos | Target | Policy | Branch |
 |---|---|---|---|---|
-| `line` | every row `behind` with a `jump` other than `major`, tim included when behind | `result.target` | `ci-is-enough` | `chore/EUDPA-802-node-<node>-image-<image>` |
+| `line` | every row `behind` with a `jump` other than `major`, tim included when behind | each row's `to` (`result.target`, or its own Node for `jump: npm`) | `ci-is-enough` | `chore/EUDPA-802-node-<node>-image-<image>` of `result.target`, or `chore/EUDPA-802-npm-<npm>` when every row in it is `jump: npm` |
 | `older-line` | the rows on that `olderLines` entry's major whose `node` is below its target | `result.olderLines[].target` | `ci-is-enough` | `chore/EUDPA-802-node-<node>-image-<image>` (another Node, so another name) |
 | `catch-up` | the rows with `jump: major` from one major | `result.target` | `changelog-driven` | `chore/EUDPA-802-node-<node>-image-<image>-from-node<fromMajor>` |
 | `major` | every repo, tim included | `result.major` | `changelog-driven` | `chore/EUDPA-802-node-<node>-image-<image>-major` |
@@ -736,8 +741,8 @@ moves share a branch:
    - A security move never waits for a repo it could not read (step 3):
      it goes ahead in every repo it can read.
 2. **The current line.** `result.target` null, or no repo `behind` with a
-   `jump` other than `major`: no `line` move. Otherwise start one, at
-   `result.target.tag`, `result.target.node` and `result.target.npm`.
+   `jump` other than `major`: no `line` move. Otherwise start one, moving
+   each row to its `to.tag`, `to.node` and `to.npm`.
 3. **A repo it could not read.** A row with `read: false` is a repo with
    no checkout or no pin at the ref. One digest line under "Needs you"
    naming the repo, every run until it reads again. A security move goes
@@ -797,7 +802,7 @@ Then move each repo as step 8 does, **tim first**, with these changes:
   tim deps node move --repo <repo> --to <tag> --npm <npm> --json
   ```
 
-  `result.changed` lists every line it moved. Then regenerate the
+  with `<tag>` and `<npm>` from the repo row's `to`. `result.changed` lists every line it moved. Then regenerate the
   lockfile under the npm `packageManager` now names, not the one the Node
   bundles:
   `tim npm exec --repo <repo> -- exec --yes --package npm@<npm> -- npm install`.

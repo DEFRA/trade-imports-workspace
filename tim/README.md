@@ -2638,7 +2638,15 @@ them with these two commands.
   else the `engines.node` floor), its image tag, its npm, whether its pins
   agree (`consistent`), and whether it is `behind` the target, by which
   `jump` (`major`, `minor`, `patch`, `image` or `npm`) and under which
-  `policy`. A repo with no checkout, or no pin at the ref, is `read: false`.
+  `policy`, and `to`: the `{tag, node, npm}` to move it to (null when it
+  is up to date). A repo with no checkout, or no pin at the ref, is
+  `read: false`.
+- A repo on an older Node or image release than the target is behind it,
+  and its `to` is the target. A repo on the target, or on a newer Node or
+  image than it, is never moved down. It is behind only on `npm`: below
+  the target's npm when it runs the target, or below the npm its own Node
+  bundles when it runs a newer one. Its `to` then keeps its own Node, on
+  its own tag (or, with no tag, the newest tag that carries its Node).
 - `target` is the newest tag on the current line (the highest major any
   repo runs) that every base image has, whose Node release and image push
   are both older than `defaults.cooldownDays`. Its `npm` is the newest

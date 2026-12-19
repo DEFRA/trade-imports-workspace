@@ -241,6 +241,35 @@ describe('#renderNodeStatusText', () => {
     )
   })
 
+  test('Should print the npm and Node a repo behind only on npm moves to', () => {
+    const text = renderNodeStatusText({
+      ref: 'origin/main',
+      line: 26,
+      repos: [
+        {
+          repo: 'trade-imports-animals-frontend',
+          read: true,
+          node: '26.15.1',
+          tag: '3.2.13-node26.15.1',
+          npm: '11.19.0',
+          consistent: true,
+          behind: true,
+          jump: 'npm',
+          policy: 'ci-is-enough',
+          to: { tag: '3.2.13-node26.15.1', node: '26.15.1', npm: '11.21.0' }
+        }
+      ],
+      target: null,
+      security: null,
+      olderLines: [],
+      major: null
+    })
+
+    expect(text.split('\n')[1]).toBe(
+      'trade-imports-animals-frontend: Node 26.15.1, image 3.2.13-node26.15.1, npm 11.19.0; behind: npm, ci-is-enough, to npm 11.21.0 on Node 26.15.1'
+    )
+  })
+
   test('Should print each lower major with a security release and its target, and the changelogs a newer major crosses', () => {
     const text = renderNodeStatusText({
       ref: 'origin/main',

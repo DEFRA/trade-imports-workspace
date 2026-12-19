@@ -123,7 +123,32 @@ const isRealDate = (isoDate) => {
 const signedOffMentions = (text) =>
   linesOf(text).filter((line) => SIGNED_OFF_MENTION.test(line))
 
+const realDateOfMark = (mark) => {
+  const date = mark.match(/^\*\*Signed off\*\*: (\d{4}-\d{2}-\d{2})$/)?.[1]
+  return date && isRealDate(date) ? date : undefined
+}
+
+const sitsDirectlyAfterIdLine = (scenario, mark) =>
+  linesOf(scenario.body).find((line) => line.trim() !== '') === mark
+
+/**
+ * The date a scenario was signed off: the date on its one well-formed
+ * Signed off line, which sits directly after the scenario's ID line.
+ *
+ * @param {{body: string}} scenario - The body is what follows the ID line
+ * @returns {string|undefined} Such as `2026-11-03`; nothing when the scenario has no such line, has two, the line is away from the ID line, or the date is malformed or not real
+ */
+export const scenarioSignedOffDate = (scenario) => {
+  const mentions = signedOffMentions(scenario.body)
+  if (mentions.length !== 1) return undefined
+  const [mark] = mentions
+  return sitsDirectlyAfterIdLine(scenario, mark)
+    ? realDateOfMark(mark)
+    : undefined
+}
+
 const scenarioSignedOffFindings = (capability, scenario) => {
+  if (scenarioSignedOffDate(scenario)) return []
   const mentions = signedOffMentions(scenario.body)
   if (mentions.length === 0) return []
   if (mentions.length > 1) {
@@ -136,8 +161,7 @@ const scenarioSignedOffFindings = (capability, scenario) => {
   }
   const [mark] = mentions
   const findings = []
-  const firstLine = linesOf(scenario.body).find((line) => line.trim() !== '')
-  if (firstLine !== mark) {
+  if (!sitsDirectlyAfterIdLine(scenario, mark)) {
     findings.push(
       finding(
         capability.path,
@@ -145,8 +169,7 @@ const scenarioSignedOffFindings = (capability, scenario) => {
       )
     )
   }
-  const date = mark.match(/^\*\*Signed off\*\*: (\d{4}-\d{2}-\d{2})$/)?.[1]
-  if (!date || !isRealDate(date)) {
+  if (!realDateOfMark(mark)) {
     findings.push(
       finding(
         capability.path,

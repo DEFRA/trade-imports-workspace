@@ -4,6 +4,7 @@ import { addRow } from '../../backlog/add-row.js'
 import { loadBacklogSchema } from '../../backlog/backlog-schema.js'
 import { readJsonFile, writeJsonAtomic } from '../../backlog/io.js'
 import { mergeRows, repointExternalWaits } from '../../backlog/merge-rows.js'
+import { moveCriteria } from '../../backlog/move-criteria.js'
 import { unmergeRow } from '../../backlog/unmerge-row.js'
 import {
   programmeWorkareasOf,
@@ -162,6 +163,57 @@ export const parseMergeOpts = (opts) => {
     write: opts.write
   })
   return { ...parsed, absorb: parseAbsorb(parsed.absorb) }
+}
+
+const GIVE_CRITERIA =
+  'Give --criteria: the criteria to move, by number, separated by commas, such as 2,3.'
+const GIVE_MOVE_NOTE = 'Give --note: why the criteria move.'
+
+const moveCriteriaOptsSchema = z
+  .object({
+    to: rowIdSchema('--to').optional(),
+    toNew: z.string().trim().min(1).optional(),
+    criteria: z.string({ message: GIVE_CRITERIA }).trim().min(1, GIVE_CRITERIA),
+    note: z.string({ message: GIVE_MOVE_NOTE }).trim().min(1, GIVE_MOVE_NOTE),
+    unbuilt: z.boolean().optional().default(false),
+    write: z.boolean().optional().default(false)
+  })
+  .refine((opts) => Boolean(opts.to) !== Boolean(opts.toNew), {
+    message:
+      'Give --to, the row that takes the criteria, or --to-new, the JSON file holding a new row. Not both.'
+  })
+
+const parseCriteriaNumbers = (raw) => {
+  const numbers = raw
+    .split(',')
+    .map((number) => number.trim())
+    .filter(Boolean)
+  if (!numbers.length || numbers.some((number) => !POSITION.test(number))) {
+    throw new TimError(
+      'USAGE',
+      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,3.'
+    )
+  }
+  return [...new Set(numbers.map(Number))]
+}
+
+/**
+ * Validate `tim backlog move-criteria`'s options before the backlog is read.
+ *
+ * @param {object} opts
+ * @returns {{to?: string, toNew?: string, criteria: number[], note: string, unbuilt: boolean, write: boolean}}
+ * @throws {TimError} USAGE
+ */
+export const parseMoveCriteriaOpts = (opts) => {
+  const parsed = parseOptions(moveCriteriaOptsSchema, {
+    to: opts.to,
+    toNew: opts.toNew,
+    criteria: opts.criteria,
+    note: opts.note,
+    unbuilt: opts.unbuilt,
+    write: opts.write
+  })
+  return { ...parsed, criteria: parseCriteriaNumbers(parsed.criteria) }
 }
 
 const parseRemove = (raw) => {
@@ -383,6 +435,44 @@ const runUnmerge = ({ workspaceRoot, args }, opts) => {
   }
 }
 
+const renderMoveCriteria = (result) =>
+  [
+    `${result.id} gives criteria ${result.criteria.join(', ')} to ${result.to}${result.isNew ? ', a new row straight after it' : ''}. ${result.id} keeps ${result.sourceCriteria}; ${result.to} holds ${result.receiverCriteria}.`,
+    ...result.dependents.map((id) => `${id} waits on ${result.to} too.`),
+    writeLine(result)
+  ].join('\n')
+
+const runMoveCriteria = ({ workspaceRoot, args }, opts) => {
+  const workarea = normaliseWorkarea(args[0])
+  const path = backlogPathFor(workspaceRoot, workarea)
+  const id = args[1]
+  const options = parseMoveCriteriaOpts(opts)
+  const moved = moveCriteria({
+    backlog: readJsonFile(path),
+    from: id,
+    to: options.to,
+    newRow:
+      options.toNew === undefined ? undefined : readJsonFile(options.toNew),
+    criteria: options.criteria,
+    note: options.note,
+    unbuilt: options.unbuilt,
+    schema: loadBacklogSchema(workspaceRoot),
+    readWorkareaBacklog: workareaBacklogReader(workspaceRoot)
+  })
+  return {
+    path,
+    id,
+    to: moved.receiver,
+    isNew: options.toNew !== undefined,
+    criteria: options.criteria,
+    moved: moved.moved,
+    sourceCriteria: moved.sourceCriteria,
+    receiverCriteria: moved.receiverCriteria,
+    dependents: moved.dependents,
+    written: writeIf(options.write, path, moved.backlog)
+  }
+}
+
 const DRY_RUN = 'A dry run unless given --write'
 
 export const register = (backlog, { timVersion }) => {
@@ -510,6 +600,42 @@ export const register = (backlog, { timVersion }) => {
       makeBacklogAction({
         run: runUnmerge,
         renderText: renderUnmerge,
+        timVersion
+      })
+    )
+
+  backlog
+    .command('move-criteria <workarea> <id>')
+    .description(
+      `Move acceptance criteria, by number counting from 1, from one row to another row still to build (--to), or to a new row read from a JSON file and added straight after it (--to-new). The row that takes them waits on the row that gives them and gains its repos and sources; a new row also takes its kind, theme, code areas and dependencies unless the file gives its own. Both rows take the note. Every row that waited on the giving row waits on the taking row too. Refused when a number is out of range, the giving row would keep no criteria, a row is not todo or blocked, or the backlog would go out of shape. With --unbuilt, a landed (done) row can give the criteria its build left unbuilt. ${DRY_RUN}`
+    )
+    .addHelpText(
+      'after',
+      '\nExamples:\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,3 --note "The Back link is its own change" --json\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --criteria 2,3 --note "Too big for one build" --write --json\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --criteria 5 --note "Its build left this unbuilt" --unbuilt --write --json\n' +
+        'The new row file needs at least an id, a title and a detail.'
+    )
+    .option('--to <id>', 'The row still to build that takes the criteria')
+    .option(
+      '--to-new <file>',
+      'The JSON file holding a new row that takes the criteria'
+    )
+    .option(
+      '--criteria <numbers>',
+      'The criteria to move, by number, separated by commas'
+    )
+    .option('--note <text>', "Why the criteria move, added to both rows' notes")
+    .option(
+      '--unbuilt',
+      'Let a landed (done) row give criteria its build left unbuilt'
+    )
+    .option('--write', 'Write the backlog')
+    .action(
+      makeBacklogAction({
+        run: runMoveCriteria,
+        renderText: renderMoveCriteria,
         timVersion
       })
     )

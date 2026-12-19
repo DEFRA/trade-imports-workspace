@@ -4,9 +4,26 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import {
   defaultMachineConfigPath,
+  machineWorkersFor,
   readMachineConfig,
   withMachineWorkers
 } from './machine-config.js'
+
+describe('#machineWorkersFor', () => {
+  const machine = { workers: { 'repo-a/fit': 3 } }
+
+  test('gives the count for a named repo and rung', () => {
+    expect(machineWorkersFor(machine, 'repo-a', 'fit')).toBe(3)
+  })
+
+  test('gives nothing for a repo and rung the machine does not name', () => {
+    expect(machineWorkersFor(machine, 'repo-b', 'fit')).toBeUndefined()
+  })
+
+  test('gives nothing when there is no machine config', () => {
+    expect(machineWorkersFor(null, 'repo-a', 'fit')).toBeUndefined()
+  })
+})
 
 let folder
 

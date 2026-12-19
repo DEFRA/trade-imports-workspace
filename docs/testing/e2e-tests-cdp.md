@@ -23,6 +23,10 @@ Security runs only on a [schedule](#scheduled-runs), not after a deployment. Add
 domain means adding its run in the portal for each service that should have it. A repo
 that appears in none of these tables has no recorded deployment run.
 
+These repos run no test suite after a deployment: `trade-imports-prototype` (the
+design prototype), `trade-imports-plants-prototype` and `trade-imports-routing-proxy`.
+A nightly merge in one of them skips the 20-minute wait after its deployment.
+
 #### Families
 
 A service's deployment runs the domains of the journey it serves (the

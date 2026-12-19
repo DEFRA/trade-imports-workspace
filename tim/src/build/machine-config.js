@@ -78,6 +78,17 @@ export const readMachineConfig = (path) => {
   return { path, ...result.data }
 }
 
+/**
+ * This machine's worker count for one repo and rung.
+ *
+ * @param {{workers: Record<string, number>}|null} machine
+ * @param {string} repo
+ * @param {string} rung
+ * @returns {number|undefined} The count, or nothing when the machine names none
+ */
+export const machineWorkersFor = (machine, repo, rung) =>
+  machine?.workers[`${repo}/${rung}`]
+
 const takesWorkers = (rung) =>
   (rung.phase === 'fit' || rung.phase === 'e2e') && !rung.refusal
 
@@ -91,6 +102,6 @@ const takesWorkers = (rung) =>
  */
 export const withMachineWorkers = (plan, machine) =>
   plan.map((rung) => {
-    const workers = machine?.workers[`${rung.repo}/${rung.name}`]
+    const workers = machineWorkersFor(machine, rung.repo, rung.name)
     return workers && takesWorkers(rung) ? { ...rung, workers } : rung
   })

@@ -5,7 +5,7 @@ const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 const SPEC_FILE = /^openspec\/specs\/(.+)\/spec\.md$/
 const COVERAGE_FILE = /^openspec\/coverage\/(.+)\/coverage\.json$/
 
-const git = (cwd, args) => run('git', args, { cwd })
+const git = (cwd, args, options = {}) => run('git', args, { cwd, ...options })
 
 export const shaOf = async (cwd, ref) => {
   const result = await git(cwd, ['rev-parse', '--verify', '--quiet', ref])
@@ -16,6 +16,17 @@ export const fileAt = async (cwd, ref, path) => {
   const result = await git(cwd, ['show', `${ref}:${path}`])
   return result.exitCode === 0 ? result.stdout : null
 }
+
+const textWithFinalNewline = async (cwd, args) => {
+  const result = await git(cwd, args, { stripFinalNewline: false })
+  return result.exitCode === 0 ? result.stdout : null
+}
+
+export const fileTextWithFinalNewlineAt = (cwd, ref, path) =>
+  textWithFinalNewline(cwd, ['show', `${ref}:${path}`])
+
+export const blobTextWithFinalNewline = (cwd, blobId) =>
+  textWithFinalNewline(cwd, ['cat-file', 'blob', blobId])
 
 const jsonAt = async (cwd, ref, path) => {
   const text = await fileAt(cwd, ref, path)

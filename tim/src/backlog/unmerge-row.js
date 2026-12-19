@@ -1,5 +1,5 @@
 import { TimError } from '../errors.js'
-import { checkBacklog } from './shape.js'
+import { problemsIntroduced } from './shape.js'
 
 const HOST_STATUSES = ['todo', 'blocked']
 const MERGED_INTO_NOTE = /^Merged into (\S+)\.$/
@@ -85,13 +85,6 @@ const rowAfterTakingBack = ({ row, hostId, note }) => ({
     note
   ]
 })
-
-const problemsIntroduced = ({ before, after, schema, readWorkareaBacklog }) => {
-  const problemsOf = (candidate) =>
-    checkBacklog(candidate, schema, { readWorkareaBacklog }).problems
-  const existing = new Set(problemsOf(before))
-  return problemsOf(after).filter((problem) => !existing.has(problem))
-}
 
 /**
  * Take one merged-into row back out of the host that absorbed it. The row

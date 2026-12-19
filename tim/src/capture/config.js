@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, normalize, sep } from 'node:path'
 import { z } from 'zod'
 import { TimError } from '../errors.js'
@@ -15,7 +15,8 @@ const appSchema = z.object({
   pagePath: nonEmpty.refine(
     (value) => value.endsWith('{slug}'),
     'pagePath must end with {slug}, such as /notifications/{journeyId}/{slug}.'
-  )
+  ),
+  pageAddresses: z.record(z.string(), nonEmpty).optional()
 })
 
 const configSchema = z.object({
@@ -53,6 +54,29 @@ export const workareaPathFor = (workspaceRoot, workarea) => {
     )
   }
   return join(workspaceRoot, 'workareas', normalised)
+}
+
+export const workareaRelativePathOf = (workarea) =>
+  `workareas/${workarea.trim().replace(/\/+$/, '')}`
+
+/**
+ * A workarea's folder and the sources.json inside it.
+ *
+ * @param {string} workspaceRoot
+ * @param {unknown} workarea
+ * @returns {{ workareaPath: string, sourcesPath: string }}
+ * @throws {TimError} USAGE for a workarea that is not a path under workareas/; NOT_FOUND when it has no sources.json
+ */
+export const workareaSourcesPathOf = (workspaceRoot, workarea) => {
+  const workareaPath = workareaPathFor(workspaceRoot, workarea)
+  const sourcesPath = join(workareaPath, 'sources.json')
+  if (!existsSync(sourcesPath)) {
+    throw new TimError(
+      'NOT_FOUND',
+      `Can't find the workarea sources.json at ${sourcesPath}. Write one with the goal, repos, precedence and sources that tim distil check accepts.`
+    )
+  }
+  return { workareaPath, sourcesPath }
 }
 
 export const captureConfigPath = (workspaceRoot, workarea) =>

@@ -933,7 +933,7 @@ export const verifyChunksOf = ({ layout, slug, claims, size }) => {
   })
 }
 
-const STAGES = ['partition', 'extract', 'verify', 'all']
+const STAGES = ['sources', 'partition', 'extract', 'verify', 'all']
 
 const partitionStageProblems = (entry, partition) =>
   partition.exists
@@ -1034,12 +1034,22 @@ const partitionedSource = (entry, partition, layout) => ({
   }))
 })
 
-const usageProblem = ({ stage, part, clearParts }) => {
+const checkSourcesFile = ({ layout, schemas }) => ({
+  stage: 'sources',
+  sources: readSources(layout, schemas.sources).sources.map(
+    ({ id, kind, scope }) => ({ id, kind, scope })
+  )
+})
+
+const usageProblem = ({ stage, part, clearParts, sourceId }) => {
   if (!STAGES.includes(stage)) {
     return `--stage must be one of: ${STAGES.join(', ')}.`
   }
   if (part !== undefined && stage !== 'extract') {
     return '--part goes with --stage extract: it checks one extract part file.'
+  }
+  if (stage === 'sources' && (sourceId !== undefined || clearParts)) {
+    return '--stage sources checks the whole of sources.json, so it takes no --source and no --clear-parts.'
   }
   if (part !== undefined && clearParts) {
     return '--clear-parts cannot go with --part: one part is checked while the others are still being written.'
@@ -1136,12 +1146,13 @@ const checkOnePart = ({ layout, schemas, chosen, claimOwners, part }) => {
  *   With `part`, only the partition and that one part file.
  * - `verify`: the verification against the extract.
  * - `all`: extract and verify.
+ * - `sources`: only sources.json, each source's kind and scope included. Passes before any extract exists.
  *
  * @param {object} args
  * @param {object} args.layout - From `distilLayout`
  * @param {object} args.schemas - From `loadDistilSchemas`
  * @param {string} args.workarea
- * @param {'partition'|'extract'|'verify'|'all'} args.stage
+ * @param {'sources'|'partition'|'extract'|'verify'|'all'} args.stage
  * @param {string} [args.sourceId] - One source; every source when left out
  * @param {number} [args.chunk] - Claims per verify range, for `chunks`
  * @param {number} [args.part] - With stage extract: check only this part file
@@ -1159,8 +1170,9 @@ export const checkDistil = ({
   part,
   clearParts = false
 }) => {
-  const usage = usageProblem({ stage, part, clearParts })
+  const usage = usageProblem({ stage, part, clearParts, sourceId })
   if (usage) throw new TimError('USAGE', usage)
+  if (stage === 'sources') return checkSourcesFile({ layout, schemas })
   const { chosen, claimOwners } = chosenEntries({
     layout,
     schemas,

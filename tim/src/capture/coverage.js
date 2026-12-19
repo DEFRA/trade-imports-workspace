@@ -4,7 +4,11 @@ import { run as execRun } from '../exec/exec.js'
 
 const SLUG_TOKEN = '{slug}'
 const ANY_SEGMENT = '[^/]+'
+const pagePathPrefixOf = (pagePath) =>
+  pagePath.slice(0, -SLUG_TOKEN.length).replace(/\/+$/, '')
+
 const PLACEHOLDER = /(\{[A-Za-z][A-Za-z0-9]*\})/
+const OPTIONAL_SLASH_AND_QUERY = '/?(\\?|$)'
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -25,10 +29,59 @@ const substitutePlaceholders = (template) =>
  * @returns {string}
  */
 export const pageUrlPattern = ({ pagePath, slug }) => {
-  const prefix = pagePath.slice(0, -SLUG_TOKEN.length).replace(/\/+$/, '')
+  const prefix = pagePathPrefixOf(pagePath)
   const tail = slug === '' ? '' : `/${escapeRegex(slug)}`
-  return `${substitutePlaceholders(prefix)}${tail}/?(\\?|$)`
+  return `${substitutePlaceholders(prefix)}${tail}${OPTIONAL_SLASH_AND_QUERY}`
 }
+
+/**
+ * The slug a request path holds under the app's page path: everything after
+ * the page path's prefix, up to the query string and a trailing slash. A path
+ * outside the page path, and the prefix alone, hold none.
+ *
+ * @param {object} args
+ * @param {string} args.pagePath - The app's page path, ending {slug}
+ * @param {string} args.path - A request path, with or without its query string
+ * @returns {string | undefined}
+ */
+export const slugUnderPagePath = ({ pagePath, path }) => {
+  const prefix = pagePathPrefixOf(pagePath)
+  const underPrefix = new RegExp(
+    `^${substitutePlaceholders(prefix)}/([^?#]+?)/?(\\?|#|$)`
+  )
+  return underPrefix.exec(path)?.[1]
+}
+
+/**
+ * The regular expression that matches one page's URL. A page the set names an
+ * address for (the dashboard, the hub) matches that address, with each
+ * placeholder standing for one path segment; every other page matches by its
+ * slug under the page path, as `pageUrlPattern` says.
+ *
+ * @param {object} args
+ * @param {string} args.pagePath - The app's page path, ending {slug}
+ * @param {Record<string, string>} [args.pageAddresses] - Page id to the path template it is served at
+ * @param {{id: string, slug: string}} args.page
+ * @returns {string}
+ */
+export const pageUrlPatternOf = ({ pagePath, pageAddresses = {}, page }) => {
+  const address = pageAddresses[page.id]
+  if (address === undefined) {
+    return pageUrlPattern({ pagePath, slug: page.slug })
+  }
+  const path = address.replace(/\/+$/, '')
+  return `${substitutePlaceholders(path)}${OPTIONAL_SLASH_AND_QUERY}`
+}
+
+/**
+ * The regular expression that matches one fixed path and no other, with an
+ * optional trailing slash and query string.
+ *
+ * @param {string} path
+ * @returns {string}
+ */
+export const exactPathPattern = (path) =>
+  `^${escapeRegex(path.replace(/\/+$/, ''))}${OPTIONAL_SLASH_AND_QUERY}`
 
 const ROW = /^\s*\d+\.\s/
 
@@ -69,6 +122,7 @@ const requestArgs = (pattern) => [
  * @param {string} args.tracePath
  * @param {Array<{id: string, slug: string}>} args.pages
  * @param {string} args.pagePath
+ * @param {Record<string, string>} [args.pageAddresses] - Page id to the path template it is served at, for pages not at the page path with their slug
  * @param {string} args.workDir - A folder the trace CLI may write into
  * @param {Function} [args.run] - The subprocess seam; defaults to exec's run
  * @returns {Promise<string[]>} The ids of the pages this trace reached
@@ -77,6 +131,7 @@ export const readTraceCoverage = async ({
   tracePath,
   pages,
   pagePath,
+  pageAddresses,
   workDir,
   run = execRun
 }) => {
@@ -87,7 +142,7 @@ export const readTraceCoverage = async ({
     const reached = []
     for (const page of pages) {
       const { stdout } = await cli(
-        requestArgs(pageUrlPattern({ pagePath, slug: page.slug }))
+        requestArgs(pageUrlPatternOf({ pagePath, pageAddresses, page }))
       )
       if (countRequestRows(stdout) > 0) reached.push(page.id)
     }

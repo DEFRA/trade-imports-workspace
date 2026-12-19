@@ -1016,13 +1016,17 @@ the workarea, and says which of the journey's pages the suite reached.
 ```bash
 tim capture shared/my-programme --app animals-frontend          # run the suite, keep the traces
 tim capture shared/my-programme --app animals-frontend --json   # the same, as one JSON line
+tim capture shared/my-programme --app plants-frontend --commit <sha>  # a pinned commit
 ```
 
 The workarea's `capture.json` names each app it can capture. Each entry gives
 the `repo` the app lives in, the `fitScript` that runs its FIT suite, the
 Playwright `projects` to run, the `flow` module the journey's pages are
 declared in, and the `pagePath` those pages are served under — a URL template
-ending in `{slug}`, such as `/notifications/{journeyId}/{slug}`.
+ending in `{slug}`, such as `/notifications/{journeyId}/{slug}`. An app may name
+`pageAddresses`, page id to the path template a page is served at when it is not
+the page path with its slug, such as the dashboard at the set base. A page named
+there is matched at that address.
 
 ```json
 {
@@ -1032,7 +1036,8 @@ ending in `{slug}`, such as `/notifications/{journeyId}/{slug}`.
       "fitScript": "test:fit",
       "projects": ["chromium"],
       "flow": "src/server/app/flow.js",
-      "pagePath": "/notifications/{journeyId}/{slug}"
+      "pagePath": "/notifications/{journeyId}/{slug}",
+      "pageAddresses": { "dashboard": "/" }
     }
   }
 }
@@ -1051,8 +1056,62 @@ reporting a clean run over partial evidence.
 
 The command reads the flow module before the suite starts, so a `capture.json`
 naming the wrong flow is refused in a second rather than after a browser run.
-Playwright has to be installed in the app's own repo; the suite is run there,
-not here.
+Playwright has to be installed in the app's own repo; without `--commit` the
+suite is run there, not here. The repo's own config and specs are never edited.
+Artifacts go to a folder tim owns, and the suite streams on stderr so `--json`
+stays one line.
+
+#### A pinned commit
+
+| Option           | What it does                                                                                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--commit <sha>` | Captures that full sha. tim extracts it with `git archive` into a temporary folder, runs `npm ci` there, runs the suite there and removes the folder. The capture folder is named by the sha |
+
+A commit the repo does not have, or a failed install, is refused naming the
+commit, the repo and the step.
+
+The design prototype's `tim prototype snapshot` runs this same capture at the
+commit it takes, with the settings its `app/config/real-frontends.json` gives
+the set, into `workareas/prototype-snapshots/`. It reads a finished capture of
+the commit there again rather than running the suite twice, when that capture
+ran the same `fitScript` and `projects`. A capture's `manifest.json` records
+both. Otherwise the take removes that capture and runs the suite again.
+`tim capture` itself refuses a commit it has already captured.
+
+The suite runs at this machine's worker count for the app's repo when
+`config/machine.json` names one (`tim build workers` lists them), as
+`--workers=<n>`. With no count there, the repo's own setting applies.
+
+### `tim prototype handoff` — bring a handed-over page and the real app together
+
+```bash
+tim prototype handoff shared/my-programme --tag handoff/apply-juggling-licence/2026-10-23 \
+  --app plants-frontend --commit <sha>
+```
+
+Run it in this order: tag the handoff, run
+`npm run walkthrough -- --handoff <tag>` in the design prototype,
+run `tim capture` with `--commit`, then this.
+The workarea can be any programme's, a design release's included.
+
+It reads the walkthrough's trace set in the prototype's `.walkthroughs/traces/`,
+the capture in the workarea's `traces/<app>/<sha>/` and the workarea's
+`sources.json` and `capture.json`. It then:
+
+- copies the walkthrough set to `<workarea>/sources/handoffs/<journey>-<date>/walkthrough/` and writes `page-map.json` beside it, pairing each handed-over page with a real page or with none. For a journey with a record, each page pairs with its recorded real page, and a page the record does not list pairs with the real page of the nearest recorded page it follows. Pairing by id or slug applies only to a journey with no record
+- adds or replaces three sources in `sources.json`: the walkthrough set and the capture (`trace`), and the real-page state (`document`, `real-pages.json` beside the walkthrough folder, holding what each real page says and how it differs from the design). A new id goes last in `precedence`. An id already there keeps its rank
+- writes `app/data/handoff-state/<journey>.json` in the prototype: for each page, the real URL, the maturity its `page.js` declares, the dates its spec scenarios were signed off, and how the built page differs from the designed one
+
+It refuses, naming the folder or file and the command that makes it, a walk or
+capture that is missing, a trace set with no `.zip`, a `.zip` that is not a
+Playwright trace tim can read, and a `sources.json` that would not pass
+`tim distil check --stage sources`. It writes nothing when it refuses. `--prototype-folder <path>`
+points it at another prototype checkout.
+
+For a journey with a record, each handed-over page is paired with its real page
+through the record, and carries the differences from `tim prototype
+not-built-yet` and the requirement ids of its real page. The words a designer
+changed come from `tim prototype words`.
 
 ### `tim backlog` — programme backlogs
 
@@ -1105,12 +1164,41 @@ tim backlog move shared/my-programme inc-009 --before inc-004 --write --json   #
 tim backlog add shared/my-programme --from inc-012.json --after inc-004 --write --json   # add a row; refused if it puts the backlog out of shape
 tim backlog merge shared/my-programme inc-004 --absorb inc-009,inc-012 --title "<new title>" --note "<why>" --write --json   # combine rows still to build: the host carries every criterion, the others become merged-into, and every wait on them, in any backlog of the programme, moves to the host
 tim backlog unmerge shared/my-programme inc-009 --title "<host's title>" --note "<why>" --write --json   # take a merged-into row back out of its host, so it builds on its own with its own criteria
+tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --criteria 2,3 --note "<why>" --write --json   # split a row: criteria 2 and 3 move to a new row straight after it, which waits on it; every row that waited on inc-004 waits on the new row too
+tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 5 --note "<why>" --unbuilt --write --json   # move a criterion to another row still to build; --unbuilt lets a landed row give what its build left unbuilt
 tim backlog set shared/my-programme/themes/one inc-009 --external-depends-on shared/my-programme/themes/two:inc-304 --json   # replace the rows an increment waits for in other backlogs
+tim backlog set shared/my-programme inc-004 --title "<new title>" --detail "<new detail>" --criterion 2="<new wording>" --json   # narrow a row still to build (todo or blocked): replace its title, its detail, and any criterion by number from 1; refused if the backlog would go out of shape
+tim backlog set shared/my-programme inc-004 --add-criterion "<new criterion>" --add-criterion "<another>" --json   # add criteria after a row's last, in the order given; todo or blocked rows only; refused if the backlog would go out of shape
 tim backlog notes shared/my-programme inc-004 --json                            # list a row's notes, numbered from 1
 tim backlog notes shared/my-programme inc-004 --replace 3=note.txt --remove 6 --write --json
 ```
 
-`move`, `add` and a `notes` edit are dry runs unless given `--write`.
+`move`, `add`, `move-criteria` and a `notes` edit are dry runs unless given `--write`.
+`set` writes straight away.
+
+`set --title`, `--detail` and `--criterion <number>=<text>` reword a row
+still to build, for example when the build loop splits a row by page set
+and each part needs narrower words. Repeat `--criterion` for more than one
+criterion. `set` refuses them on a row that is not todo or blocked, a
+criterion number past the row's last, a number given twice, and any change
+that puts the backlog out of the shape `tim backlog check` holds it to. In a
+ticket backlog, that includes a reworded criterion that no longer ends with
+its provenance bracket.
+
+`set --add-criterion <text>` adds one acceptance criterion after a row's
+last. Repeat it to add more, in the order given; they go after any
+`--criterion` rewording in the same call. It takes the same guards: a row
+that is todo or blocked, text that is not empty, and a backlog that stays
+in shape, so in a ticket backlog each added criterion needs its provenance
+bracket.
+
+`move-criteria` refuses a number out of range, a move that leaves the giving
+row no criteria, a row that is not todo or blocked (except a landed giving
+row under `--unbuilt`), and any move that puts the backlog out of the shape
+`tim backlog check` holds it to. The row that takes the criteria gains the
+giving row's repos and sources and waits on it. A new row also takes its
+kind, theme, code areas and dependencies, unless its file gives its own.
+Both rows take the note.
 
 `from-ticket` reads a Jira ticket and writes, under
 `workareas/shared/<key in lower case>-<slug>/`, `sources/ticket-<key>.md` (the
@@ -1250,6 +1338,7 @@ tim distil check shared/my-programme --source repo:tests --stage partition --cle
 tim distil check shared/my-programme --source repo:tests --stage extract --part 2 --json           # one extract part file, against the partition
 tim distil merge-extract shared/my-programme --source repo:tests --json   # join the extract parts into the extract and stamp its scope hash
 tim distil check shared/my-programme --source repo:tests --stage extract --chunk 60 --json   # the extract, its parts and verify ranges
+tim distil check shared/my-programme --stage sources --json                                 # only sources.json: its shape, and each source's kind and scope, before any extract exists
 tim distil check shared/my-programme --stage all --json                                     # every source, both stages
 tim distil check shared/my-programme --source repo:tests --stage extract --clear-parts --json   # and, once it passes, remove old verify parts
 tim distil reset shared/my-programme --source repo:tests --json          # move a source's extract and verify files aside, so it is extracted again
@@ -1381,6 +1470,13 @@ tim docker lease status --json                                                  
   run in, and a stack missing one is started again for that row. The two are
   alternatives, not a pair. A backlog needing every domain, or no stack,
   starts the whole stack.
+
+- `--result <file>` also writes the JSON result to that file, and
+  `--detach` with it runs the acquire in its own background process and
+  returns at once. A cold start from local source can run past the Bash
+  tool's 10-minute limit, so a build run takes its lease this way and waits
+  in slices with `tim build gate-wait <file>`. On a Mac the acquire stops the
+  machine sleeping until it ends (`caffeinate -s -i`).
 
 - `acquire` on a stack that is down records the lease, then starts it
   (`tim docker dev`; `--mode up` for the published images; `--mode perf` for
@@ -1678,11 +1774,13 @@ Waits for a gate started with `tim build gate --result <file>` to finish, then
 prints its result and exits as the gate did: 0 when every rung passed, 1
 otherwise. Each wait ends inside the Bash tool's 600-second limit, so you can
 wait on a longer gate in slices. `--seconds` sets how long to wait before giving
-up for now, at most 590 (default 540).
+up for now, at most 590 (default 540). It waits the same way on
+`tim docker lease acquire --result <file> --detach`, and prints the acquire's
+own result.
 
-A gate still running when the wait ends prints `GATE_STILL_RUNNING` and exits 1:
-run the same wait again. A gate whose process has stopped without writing a
-result prints `GATE_DIED` and exits 1 at once: it did not finish, so run it
+A gate or acquire still running when the wait ends prints `STILL_RUNNING` and exits 1:
+run the same wait again. One whose process has stopped without writing a
+result prints `DIED_WITHOUT_RESULT` and exits 1 at once: it did not finish, so run it
 again.
 
 ### `tim build measure` — sample the machine while a command runs
@@ -1853,6 +1951,78 @@ coverage; name both, or neither, for every row that is not `full`. They work
 like `tim spec lint`'s group flags. `--capability <path>` narrows it to one
 capability and everything under it. The `spec-cover` skill works through this
 list.
+
+### `tim build awake` — hold a Mac awake while checks run
+
+```bash
+tim build awake workareas/shared/my-theme/logs/inc-003-ladder/awake.json --json
+tim build awake workareas/shared/my-theme/logs/inc-003-ladder/awake.json --release --json
+```
+
+Stops a Mac sleeping (`caffeinate -s -i -t`) from now until you run it again
+with `--release`, or for `--minutes` at most (default 240, at most 720), so a
+hold that is never released still ends. The file records the hold; holding
+again with the same file ends the earlier hold first. A release after the hold's
+time is up leaves the process alone, since another process may have its id by
+then. It does nothing on another platform. The build loop's ladder runs under
+one, so the plan's own checks are held awake as `tim build gate`,
+`tim docker lease acquire` and the pre-push check hold themselves. A ladder
+that dies before its release step leaves the hold running until `--minutes`
+is up.
+
+### `tim build workspace-changes` — the workspace's own changes
+
+```bash
+tim build workspace-changes --json
+```
+
+Lists the files the workspace repo itself has changed since its last commit,
+relative to its root: every tracked change outside `workareas/` and
+`openspec/`, staged or not, deletions included, and every untracked file in a
+folder the workspace's own gates.json rungs run in (`tim`) or under `docs/`,
+`.claude/`, `config/` or `tools/`. The result is `{paths}`.
+
+`tim build gate --with-workspace-changes` gates the same list: when it is not
+empty, and the backlog envelope does not name the workspace, the gate adds the
+workspace's rungs under the key `workspace`. The workspace added this way runs
+its own rungs only. It does not count as a built repo for an e2e rung, so a
+`scopeFrom: "gate"` rung still runs what the backlog repos' pull requests run.
+A branch-lifecycle build passes the flag on every gate. Its main sync refuses
+to start a row while this command lists anything, and its done stage commits
+and pushes every path it lists with the row.
+
+### `tim build preserved-stash` — the stash a failed row was saved as
+
+```bash
+tim build preserved-stash --name failed-inc-004-workspace --branch feat/EUDPA-900-x --json
+```
+
+Finds the workspace stash saved on `--branch` as `--name`: the one
+`git stash list` entry whose subject is exactly `On <branch>: <name>`. A stash
+whose name only starts with `--name`, or that was saved on another branch, does
+not match. The result is `{subject, ref}`, with `ref` such as `stash@{3}`, or
+null when no stash matches, and the command exits 0 either way. When more than
+one stash matches it refuses with `REFUSED`, naming every ref, and exits 1.
+A branch-lifecycle build's restore stage finds a failed row's spec and
+workspace stashes with it, because row ids repeat across programmes.
+
+`--repo <repo>` reads the stashes of a repo instead of the workspace's, as a
+path or a folder under `repos/`.
+
+```bash
+tim build preserved-stash --name failed-inc-004 --branch feat/EUDPA-900-x --repo trade-imports-plants-frontend --relabel-earlier --json
+```
+
+`--relabel-earlier` frees the name for a new stash rather than finding one.
+Every stash whose subject is exactly `On <branch>: <name>` is stored again as
+`On <branch>: <name>-attempt-<n>`, oldest first, numbered on from the highest
+attempt already there. The work is kept: a ref of its own,
+`refs/tim/preserved-stash-relabelling`, holds each stash from before its old
+entry is dropped until its new entry is stored. If a step fails, tim stops
+with `UNKNOWN` and names that ref. The result is `{subject, ref: null,
+relabelled}`, where `relabelled` lists each stash moved, as `{subject, sha}`.
+A build's preserve stage runs it before each stash it saves, so the newest
+attempt always holds the plain name and the restore finds exactly one.
 
 ### `tim build run-jobs` — whether every job of a run has passed
 
@@ -2217,6 +2387,8 @@ format:check`, `npm run --if-present lint` and `npm test`, cheapest first,
   then `sonar-scanner`. Once all four pass and the tree is clean, it writes
   `HEAD` to `.cache/prepush-verified`, which a repo's own git `pre-push` hook
   can read to skip its run. Without `sonar-scanner` installed it skips.
+- As the hook, on a Mac it stops the machine sleeping (`caffeinate -s -i -w`)
+  until the check ends, so a build loop's push is held awake as its ladder is.
 - Each command's output goes to `.cache/sonar-push-check.log`. A failing
   command shows only the log's last 60 lines.
 - Untracked files the check creates are deleted afterwards, however it ends.
@@ -2255,13 +2427,13 @@ project, pullRequest, branch}` in `result` on stdout. Without `--hook`, a
 
 Not every repo under `repos/` follows the workspace's cross-repo
 branch-parity rule (`CLAUDE.md` rule 2) — `trade-imports-plants-prototype`
-has no Docker stack image to keep in step with. `repos.json` marks such a
-repo `"workspaceBranchSync": false`, and `tim workspace reset|branch|update`
-skip it by default, printing one plain skip line and listing it under
+and `trade-imports-prototype` have no Docker stack image to keep in step
+with. `repos.json` marks such a repo `"workspaceBranchSync": false`, and
+`tim workspace reset|branch|update` skip it by default, printing one plain skip line and listing it under
 `skipped` in `--json`:
 
 ```bash
-tim workspace update                                           # skips trade-imports-plants-prototype, updates every other repo
+tim workspace update                                           # skips every workspaceBranchSync: false repo, updates the rest
 tim workspace update --include trade-imports-plants-prototype  # names it explicitly, so it updates too
 tim workspace install --repo trade-imports-plants-prototype    # installs just this repo, using its own pinned npm version if `packageManager` differs from the one running
 ```
@@ -2273,7 +2445,9 @@ running setup again reports "already set up" rather than erroring.
 ### `tim prototype setup`
 
 Onboards a Claude Code session at the workspace root for a designer working
-on the plants prototype, in one idempotent command:
+on the plants prototype, in one idempotent command. The other `tim prototype`
+commands below work on the design prototype
+(`trade-imports-prototype`):
 
 ```bash
 tim prototype setup          # add the CLAUDE.local.md designer note, the upstream remote, install, and check Jira and Confluence readiness
@@ -2287,6 +2461,255 @@ blocks scoped to just `trade-imports-plants-prototype`, and reports
 Jira and Confluence auth readiness via the same probes `tim auth` uses — without
 failing the command when Jira isn't configured yet. It never touches Jira
 and never pushes.
+
+### `tim prototype snapshot` — a real journey at a commit as a content journey
+
+```bash
+tim prototype snapshot <journey> [--at <commit>]
+```
+
+Writes the real journey at a commit into the design prototype as an ordinary content journey: one page file per real page, in flow order, with its words, fields, options, mandatory flags, error messages and next page, then one custom page file, with no next page, for each page the tests rendered outside the flow. `<journey>` is a set id in `app/config/real-frontends.json`. The set's `name` there is written as both the journey's `name` and its card title; the take refuses a set with no name, naming the set and the key, before it writes anything.
+
+- The take first runs `tim capture` at the commit: the frontend's own test suite runs once, in a scratch copy of the commit where it installs the frontend, with tracing on. The registry gives each set the suite's script (`fitScript`), Playwright `projects` and `pagePath`; a set without them is refused. The traces are kept in `workareas/prototype-snapshots/traces/<journey>/<commit>/`. A finished capture of the commit there is read again rather than run again, so a take refused after its capture can be retried. It is read again only when its `manifest.json` records the same `fitScript` and `projects` the registry now gives the set, in any order. When they differ, or the manifest does not record them, the take removes that capture folder and runs the suite again, so traces from other tests never mix with the new ones. A failing suite still gives the traces it left, and the output says it failed.
+- The page source is read from a separate scratch checkout of the commit, deleted afterwards. The read installs nothing and resolves packages from the clone's own `node_modules`. A page whose source needs a package the clone has not installed is refused by name, and nothing is written.
+- A take of a frontend with hundreds of traces, such as live animals, needs a raised Node memory limit: set `NODE_OPTIONS=--max-old-space-size=16384`, or run `npm --prefix tim run tim --node-options=--max-old-space-size=16384 -- prototype snapshot <journey>`.
+- `--at` takes any commit the clone or origin has. Without it, the tip of the journey's branch (`main` when the registry names none).
+- The traces' submissions are joined to the pages. The last answer each question page was given goes in the journey's `preview.data`, as the engine stores it. When the traces took a page to more than one next page and each stored answer always led to the same one, the page gets one `next:` rule per answer, ahead of the flow order. A page whose walks split with no single answer deciding it keeps flow order. Each hub row's pages (from the page its link names to the next linked page, within one section) get a status key: the page's own answer or form key, or, for a page that stores nothing and a page a branch rule skips, a done key set by `set:` on the page's own entry and on the rule that skips it.
+- `snapshots/<journey>/snapshot.json` records the source (its frontend, set, commit, branch and the UTC time of the take, `takenAt`), the capture (its commit, folder, whether the suite passed and the gaps), a page map with copy keys, requirement ids, whether each page was seen rendered, whether each page was laid out from the tests (`laidOutFromTrace`), each laid-out page's status cells (the keys a hub row or the participant's dashboard tag counts, the state the page showed and the word for each state the tests showed), the blob id of each file written and the real rules the engine cannot say ("real rule not modelled"). It also holds each page's error states: the distinct lists of messages the tests' error summaries showed, each message with its copy key (none when no copy error holds it) and a picture of the state under `snapshots/<journey>/pictures/` when a frame of its page fits. Each distinct list of messages on a page is kept once, the first seen in trace order. The picture is the last screencast frame of the load's own page after the load and before that page's next document load or page-changing action, else none. A seen message no copy error holds is listed as a real rule not modelled too. Each page the tests rendered also keeps one picture, the frame of its last load that shows no error summary, by the same frame rule, named in the page's record entry (`picture`); a page with no fitting frame keeps none and the take logs it, and the summary counts the pages with a picture. A page the traces reached is seen rendered. A page they never reached is a gap and "not seen rendered". The page cards on the tools page show each page's picture and its error-state pictures.
+- A field whose name, label or options the template builds in code is recorded as "not read from source" and, when the tests never rendered it, its page is written as a custom page that shows what could be read.
+- After the flow pages the journey also holds each page the tests rendered that `flow.js` does not list: a page the set names an address for (such as the hub) and a page served under the page path (such as the pickers' add and edit pages). Each is a custom page with no `next:` that lists its links, and each is recorded as seen rendered. A page with no feature folder of its own keeps its text other than answers as sample view data, and its answers follow the participant like any laid-out page's. The take logs each page it finds, and one line for a page with no feature folder.
+- A page the tests rendered is laid out as the real page drew it: see [docs/repos/trade-imports-prototype.md](../docs/repos/trade-imports-prototype.md). Its answers become references to their questions, and its hub and dashboard statuses become status cells, so they follow the participant's own answers and show the sample until the first answer.
+- The take also reads the frontend's stub reference data (address book, countries, origin countries, ports of entry, transporters, document types and the set's commodities) and its own stylesheet and images from the extracted tree, by running the prototype's `npm run data:read-snapshot`. It writes the data to `app/data/<journey>/` and the compiled stylesheet and images to `app/assets/<journey>/`, and the record holds each reference list's path, the stylesheet, the images and the blob id of every file. A laid-out page that shows a whole list becomes a loop over the journey's own data, a text equal to a laid-out picker's label on a check answers page becomes a reference to that answer, and a group that shows part of a list stays sample data. The take is refused, and writes nothing, when the reader stops: for a value with no label in the page copy, a file both the frontend and the set write, or a stylesheet that imports a package the prototype does not have.
+- It refuses a journey the registry does not list and a journey that already exists in the prototype. No page is read-only: designers can change any page.
+- The prototype's Take a snapshot page (`/tools/snapshot`) runs this command.
+
+### `tim prototype words` — changed words as a copy patch
+
+```bash
+tim prototype words <journey> [--workarea <workarea>]
+```
+
+Compares each string on the journey's pages with the real copy at the commit
+the journey's record names, read with git from the real frontend's clone. It
+lists every changed string by its copy file and key, and writes the ones that
+sit on one plain English copy leaf as a patch for the real frontend, with the
+Welsh leaf marked `[Welsh needed]`.
+
+- Strings on a copy function, text no copy key holds, new words and two new texts for one key are listed for an engineer, and no patch is written for them.
+- A removed field and a view whose words changed are listed for a person.
+- With `--workarea`, the list and patch are written into the workarea under `sources/words/<journey>/` and the list is named as a source. Without it, nothing is written and the list is printed.
+- It refuses a journey with no record.
+
+### `tim prototype copy` — a journey copied to its own address
+
+```bash
+tim prototype copy <journey> <name>
+```
+
+Copies a journey as it stands now to its own address, with its own record that
+names the same source commit and the journey it was copied from. The copy's
+pages, views, data and assets are the journey's, byte for byte, under the new
+name. Use it to try a different version of a whole journey. A copy is never the
+newest snapshot of its frontend. A copy starts with no move reports and no
+real-changes report: the original's `moves/` and `real-changes/` folders stay
+with the original, and the copy's move page lists only the copy's own moves.
+
+It refuses a journey with no record, a name the design prototype already uses
+and a name whose folders exist, and writes nothing when it refuses. The
+prototype's tools page for a journey runs this command.
+
+### `tim prototype move` — a journey moved onto a newer commit
+
+```bash
+tim prototype move <journey> [--to <commit>]
+```
+
+Moves a journey that has a record onto a newer commit of its real frontend,
+keeping the designer's own words. `--to` defaults to the tip of the set's
+branch.
+
+It takes a fresh snapshot of the journey's set at the new commit, in memory,
+and merges it page by page and string by string. The base is what tim wrote at
+the recorded commit (read by blob id from the prototype's git), theirs is the
+fresh snapshot, and mine is the journey as the designer left it:
+
+- A page the designer did not change takes the new one.
+- A page only the designer changed stays as they left it.
+- Where both changed different strings of a page, engineering's strings are
+  taken and the designer's kept. Where both changed one string, the
+  designer's is kept and the move lists the clash with both versions, keep
+  mine and take theirs.
+- A page engineering removed that the designer changed is kept whole: its page
+  file, its custom view and its `journey.yaml` entry. The move lists it as gone
+  from the real journey.
+- A page the designer added is kept and joins the new flow after the page it
+  followed.
+- Every other file the record lists (pictures, `app/data/<journey>/`,
+  `app/assets/<journey>/` and `hooks.js`) is written from the new snapshot,
+  and deleted when the new snapshot no longer has it. A file the record does
+  not list is left alone.
+- A copy's `journey.yaml` goes through the same rewrite the copy applied, so it
+  keeps its own `id` and homepage variant. The copy reuses the capture of its
+  set.
+
+The record afterwards is the new snapshot's, so the next comparison reads it
+as its base.
+
+The journey and its record are written in one commit on the branch the
+design prototype has checked out. The commit has two parents: the commit the
+prototype was on, and a commit on no branch that holds the new snapshot, so git
+keeps the text the next comparison needs. Undo it with
+`git revert -m 1 HEAD`, or with a reset to `HEAD~1`. tim pushes nothing.
+
+A move removes the journey's real-changes report
+(`snapshots/<journey>/real-changes/`) in the move commit, and
+`git revert -m 1 HEAD` puts it back. A move refuses changes that are not
+committed in `snapshots/<journey>/`, so a real-changes report must be
+committed before a move.
+
+It refuses, before it writes anything, a journey with no record, a design
+prototype that is not a git checkout or has staged changes, a journey whose
+folders have changes that are not committed (it names the paths), a set that
+the design prototype's real frontends file gives no `fitScript`, `projects` or
+`pagePath`, which the capture of its test suite needs, a commit it cannot
+find, and the commit the journey is already at.
+
+A clash is any place where your version was kept over engineering's. The move
+lists each one, grouped by page, with both versions. `--json` gives the same
+list as `clashes`, each with its `pageId` (none for `journey.yaml`), its `path`,
+its `kind` and both versions. There are three kinds:
+
+- Both changed one string, a custom view or `journey.yaml`. Both versions are
+  listed, each with its two choices. Keep mine needs nothing run, because your
+  version is already in place. Take theirs is the exact `tim prototype
+take-theirs` command to run.
+- Engineering removed a field, an option or a page that you changed. It is
+  listed as gone from the real journey, with your version, and no choices.
+- You removed something that engineering changed. Your removal is kept and
+  engineering's version is listed. Taking theirs offers the command, except for
+  a whole page file you deleted: that is listed with no take theirs, because
+  taking it would write the page file back without its place in the flow.
+
+A page you added is kept as you wrote it and joins the new flow after the page
+it followed. The move puts its entry directly after that page's entry. Where
+your page followed a page that led to it, that page keeps leading to it with
+no clash. Where your page led on to the page the followed page led to at the
+recorded commit, it now leads on to the page the new flow gives that page. A
+page you added after pages engineering removed stays after the new flow's
+pages. The move lists each added page and the page it now follows as
+`joinedPages`. This joins only where engineering changed `journey.yaml` too.
+When it did not, your `journey.yaml` is kept byte for byte.
+
+The move works the Not built yet list out again, in the same commit. An item
+the new snapshot now has is Built: it leaves Not built yet and is listed under
+Built, when the new snapshot still has its page. An item for a removed page is
+Built once the new snapshot has removed that page too. An option on a field the
+new snapshot now lists as new is not Built. Each clash is listed under Built
+differently, with its page, its place, its kind and the requirement ids of its
+page. A clash stays on Not built yet too, because the real service does not
+have your words there. `--json` gives the list as `list`, with `file`, `items`,
+`built` and `builtDifferently`. The move needs the commit the journey is
+recorded at, in the clone or on origin, and refuses before it writes anything
+when neither has it. A copy moves on its own: moving a copy, or the journey it
+was copied from, leaves the other as it was.
+
+The move keeps a report in the same commit, in
+`snapshots/<journey>/moves/<id>/`. The id is the UTC day of the move, then the
+short from and to commits, such as `2026-12-16-1a2b3c4-5d6e7f8`. The folder
+holds `report.json` (what the prototype's move page reads), `report.md` (the
+same report to read in git or on GitHub) and a copy of the old and the new
+picture of each page the report holds, named `old-<picture>` and
+`new-<picture>`. The report holds the journey, both commits, when it moved, the
+page counts, the Not built yet counts, the clashes on `journey.yaml` and one
+entry for each page whose outcome is not unchanged and each page you added that
+the move joined. Each entry has its outcome, its clashes (each worded as the
+move words it, with its take theirs command), the page it now follows and its
+old and new picture. A page the tests did not render at a commit has no
+picture on that side. The pictures are kept inside the report because the next
+move overwrites the journey's own pictures. Undoing the move with `git revert
+-m 1 HEAD` removes the report. Where a second move on one day has the same from
+and to commits as an earlier one (A to B, B to A, A to B), the new report
+replaces the folder at that id, and git keeps the earlier one. `--json` gives
+the report as `report`, with its `id` and `folder`. The prototype shows each
+report at `/tools/journeys/<journey>/move`, with the old, the new and your page
+side by side. Your page there is drawn live, as it is now.
+
+### `tim prototype take-theirs` — engineering's version of one clash
+
+```bash
+tim prototype take-theirs <journey> <place...> [--page <page>]
+```
+
+Takes engineering's version of one place a move listed as a clash, in place of
+yours. The move prints the exact command, with each key quoted where a shell
+needs it. `<place...>` is one word for each step of the clash's `path`, such as
+`heading` or `fields arrivalDate label`. Leave `--page` out for a place in
+`journey.yaml`, such as `pages origin next`.
+
+It reads engineering's text of the file from the journey's record (the commit
+the journey is at), reads the value at the place and writes your file with that
+one value replaced, or put back where you removed it. Every other string stays
+as you have it. A place of `view` takes engineering's whole view, and `page`
+engineering's whole page file. It commits nothing: commit it yourself. Where
+your value already is engineering's it writes nothing and says so.
+
+It refuses, and writes nothing, a journey with no record, a page the record
+has no page file for, a place where engineering has no value, a view
+engineering has none of, and a page file you deleted. `--json` gives
+`{journey, page, path, wrote}`.
+
+### `tim prototype not-built-yet` — what the real service does not have yet
+
+```bash
+tim prototype not-built-yet <journey>
+```
+
+Writes `snapshots/<journey>/not-built-yet.json` beside the journey's record. It
+compares the journey's pages and views with the files tim wrote when it took
+or last moved the journey (read by blob id from the prototype's git) and with the real
+frontend's copy at the recorded commit (fetched with git). The list holds:
+
+- every new page, field and option
+- every changed string
+- every page or field removed, with a removed field marked for a person to check
+- every view whose words changed
+
+Each item carries the requirement ids of its real page. After a move the file
+also holds `lastMove`: the commits the move went from and to, its Built items
+and its Built differently entries. Running this command again keeps `lastMove`
+while the record still names the commit that move went to, and drops it
+otherwise. A copy of a journey has its own list against the same commit, and
+its own moves. The prototype's tools page for a journey
+shows the list and runs this command. `tim prototype handoff` carries the
+differences and requirement ids of a recorded journey into each page's state in real-pages.json and the prototype's handoff state.
+
+### `tim prototype real-changes` — what engineering changed since a snapshot
+
+```bash
+tim prototype real-changes <journey>
+```
+
+Works out what the real frontend changed between the journey's recorded
+commit and the tip of its branch, and how far behind the journey is. It moves
+nothing: the journey, its record and its list stay as they are.
+
+It writes `snapshots/<journey>/real-changes/report.json`, a `report.md` that
+says the same in words, and a picture of each changed page as it was at the
+recorded commit and as it is at the tip. The report holds:
+
+- when it was worked out, the branch, the recorded commit and the tip commit
+- how many commits behind the tip the recorded commit is
+- whether the order of the pages or their branching changed
+- each page that was added, removed or changed, with its items and requirement ids
+- how many pages did not change
+
+A journey that is up to date has a report with no pages. Working it out again
+replaces the earlier report. A move removes the report in its own commit, and
+a copy starts with none. It refuses a journey with no record, a record with no
+capture settings, a tip it cannot fetch and a recorded commit it cannot find,
+and writes nothing when it refuses. The prototype shows the report at
+`/tools/journeys/<journey>/real-changes`, and the journey's tools page says how
+many commits behind it is.
 
 ### `tim deps dependabot` — Dependabot config from the coupled package sets
 

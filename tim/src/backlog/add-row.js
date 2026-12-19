@@ -1,6 +1,6 @@
 import { TimError } from '../errors.js'
 import { insertRow } from './row-order.js'
-import { checkBacklog } from './shape.js'
+import { problemsIntroduced } from './shape.js'
 
 const isPlainObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -36,12 +36,12 @@ export const addRow = ({
   }
   const increments = insertRow(backlog.increments, row, { before, after })
   const updated = { ...backlog, increments }
-  const problemsOf = (candidate) =>
-    checkBacklog(candidate, schema, { readWorkareaBacklog }).problems
-  const existing = new Set(problemsOf(backlog))
-  const introduced = problemsOf(updated).filter(
-    (problem) => !existing.has(problem)
-  )
+  const introduced = problemsIntroduced({
+    before: backlog,
+    after: updated,
+    schema,
+    readWorkareaBacklog
+  })
   if (introduced.length) {
     throw new TimError(
       'LINT',

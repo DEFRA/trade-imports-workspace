@@ -10,12 +10,24 @@ const PAGE_LINE = /^\*\*Page\*\*: (\S+)$/
 
 const linesOf = (text) => text.split(/\r\n|\r|\n/)
 
-const frontendOf = (specPrefix) =>
-  ({
-    'live-animals': 'trade-imports-animals-frontend',
-    plants: 'trade-imports-plants-frontend',
-    ins: 'trade-imports-ins-frontend'
-  })[specPrefix] ?? null
+const FRONTEND_OF_SPEC_PREFIX = {
+  'live-animals': 'trade-imports-animals-frontend',
+  plants: 'trade-imports-plants-frontend',
+  ins: 'trade-imports-ins-frontend'
+}
+
+const frontendOf = (specPrefix) => FRONTEND_OF_SPEC_PREFIX[specPrefix] ?? null
+
+/**
+ * The spec prefix a frontend's pages are specified under.
+ *
+ * @param {string} repo - Such as trade-imports-plants-frontend
+ * @returns {string} Empty when the repo has no spec prefix
+ */
+export const specPrefixOfRepo = (repo) =>
+  Object.keys(FRONTEND_OF_SPEC_PREFIX).find(
+    (specPrefix) => FRONTEND_OF_SPEC_PREFIX[specPrefix] === repo
+  ) ?? ''
 
 const quotedField = (objectText, field) =>
   objectText.match(new RegExp(`\\b${field}:\\s*['"]([^'"]+)['"]`))?.[1]

@@ -1,16 +1,11 @@
-import { markWorkspaceRoot } from '../../test-support/workspace-marker.js'
-import { describe, test, expect, beforeEach, afterEach } from 'vitest'
+import { describe, test, expect } from 'vitest'
 import { execa } from 'execa'
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import {
-  mkdtempSync,
-  mkdirSync,
-  writeFileSync,
-  readFileSync,
-  rmSync
-} from 'node:fs'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { tmpdir } from 'node:os'
+  TIM_CLI_PATH,
+  useCliWorkspaceAndFixtures
+} from '../../test-support/tim-cli.js'
 import {
   PROTOTYPE_REPO,
   CLAUDE_LOCAL_MD,
@@ -22,9 +17,6 @@ import {
   createBareRepo,
   createFatClone
 } from '../../test-support/git-fixtures.js'
-
-const here = dirname(fileURLToPath(import.meta.url))
-const cliPath = join(here, '..', '..', 'cli.js')
 
 const fakeReadinessProbe = () =>
   Promise.resolve([
@@ -73,20 +65,7 @@ describe('removeDesignerNote', () => {
   })
 })
 
-let workspace
-let fixturesDir
-
-beforeEach(() => {
-  workspace = mkdtempSync(join(tmpdir(), 'tim-prototype-setup-'))
-  fixturesDir = mkdtempSync(join(tmpdir(), 'tim-prototype-setup-fixtures-'))
-  markWorkspaceRoot(workspace)
-  mkdirSync(join(workspace, 'repos'))
-})
-
-afterEach(() => {
-  rmSync(workspace, { recursive: true, force: true })
-  rmSync(fixturesDir, { recursive: true, force: true })
-})
+const folders = useCliWorkspaceAndFixtures('prototype-setup')
 
 const seedNpmPkg = (dir) => {
   mkdirSync(dir, { recursive: true })
@@ -108,29 +87,33 @@ const seedNpmPkg = (dir) => {
 
 describe('runPrototypeSetup', () => {
   test('writes the note and reports the prototype as not cloned when it has not been', async () => {
-    const result = await runPrototypeSetup(workspace, {
+    const result = await runPrototypeSetup(folders.workspace, {
       readinessProbe: fakeReadinessProbe
     })
 
     expect(result.ok).toBe(true)
     expect(result.note.changed).toBe(true)
-    expect(readFileSync(join(workspace, CLAUDE_LOCAL_MD), 'utf8')).toContain(
-      'tim:designer-note'
-    )
+    expect(
+      readFileSync(join(folders.workspace, CLAUDE_LOCAL_MD), 'utf8')
+    ).toContain('tim:designer-note')
     expect(result.upstream).toEqual({ exitCode: 0, action: 'not-cloned' })
     expect(result.install).toEqual([])
     expect(result.readiness).toEqual(await fakeReadinessProbe())
   })
 
   test('adds the upstream remote and installs when the prototype is cloned, then no-ops on a second run', async () => {
-    const { barePath } = await createBareRepo(fixturesDir, PROTOTYPE_REPO, {
-      withGhPages: false
-    })
-    const dir = join(workspace, 'repos', PROTOTYPE_REPO)
+    const { barePath } = await createBareRepo(
+      folders.fixturesDir,
+      PROTOTYPE_REPO,
+      {
+        withGhPages: false
+      }
+    )
+    const dir = join(folders.workspace, 'repos', PROTOTYPE_REPO)
     await createFatClone(barePath, dir)
     seedNpmPkg(dir)
 
-    const first = await runPrototypeSetup(workspace, {
+    const first = await runPrototypeSetup(folders.workspace, {
       readinessProbe: fakeReadinessProbe
     })
     expect(first.ok).toBe(true)
@@ -138,7 +121,7 @@ describe('runPrototypeSetup', () => {
     expect(first.install).toHaveLength(1)
     expect(first.install[0].ok).toBe(true)
 
-    const second = await runPrototypeSetup(workspace, {
+    const second = await runPrototypeSetup(folders.workspace, {
       readinessProbe: fakeReadinessProbe
     })
     expect(second.upstream.action).toBe('unchanged')
@@ -146,9 +129,11 @@ describe('runPrototypeSetup', () => {
   }, 60_000)
 
   test('--remove removes the note and leaves upstream/install/readiness untouched', async () => {
-    await runPrototypeSetup(workspace, { readinessProbe: fakeReadinessProbe })
+    await runPrototypeSetup(folders.workspace, {
+      readinessProbe: fakeReadinessProbe
+    })
 
-    const result = await runPrototypeSetup(workspace, {
+    const result = await runPrototypeSetup(folders.workspace, {
       remove: true,
       readinessProbe: fakeReadinessProbe
     })
@@ -158,25 +143,33 @@ describe('runPrototypeSetup', () => {
     expect(result.upstream).toBeNull()
     expect(result.install).toBeNull()
     expect(
-      readFileSync(join(workspace, CLAUDE_LOCAL_MD), 'utf8')
+      readFileSync(join(folders.workspace, CLAUDE_LOCAL_MD), 'utf8')
     ).not.toContain('tim:designer-note')
   })
 
   test('preserves other CLAUDE.local.md content that a designer already has', async () => {
     writeFileSync(
-      join(workspace, CLAUDE_LOCAL_MD),
+      join(folders.workspace, CLAUDE_LOCAL_MD),
       '# My local notes\n\nDo not touch this.\n'
     )
 
-    await runPrototypeSetup(workspace, { readinessProbe: fakeReadinessProbe })
-    const afterAdd = readFileSync(join(workspace, CLAUDE_LOCAL_MD), 'utf8')
+    await runPrototypeSetup(folders.workspace, {
+      readinessProbe: fakeReadinessProbe
+    })
+    const afterAdd = readFileSync(
+      join(folders.workspace, CLAUDE_LOCAL_MD),
+      'utf8'
+    )
     expect(afterAdd).toContain('Do not touch this.')
 
-    await runPrototypeSetup(workspace, {
+    await runPrototypeSetup(folders.workspace, {
       remove: true,
       readinessProbe: fakeReadinessProbe
     })
-    const afterRemove = readFileSync(join(workspace, CLAUDE_LOCAL_MD), 'utf8')
+    const afterRemove = readFileSync(
+      join(folders.workspace, CLAUDE_LOCAL_MD),
+      'utf8'
+    )
     expect(afterRemove).toContain('Do not touch this.')
     expect(afterRemove).not.toContain('tim:designer-note')
   })
@@ -186,7 +179,7 @@ describe('tim prototype setup --help', () => {
   test('describes --remove in plain English', async () => {
     const { stdout } = await execa(
       'node',
-      [cliPath, 'prototype', 'setup', '--help'],
+      [TIM_CLI_PATH, 'prototype', 'setup', '--help'],
       { reject: false }
     )
     expect(stdout).toContain('--remove')

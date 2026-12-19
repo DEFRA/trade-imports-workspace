@@ -572,10 +572,11 @@ that becomes a draft stops the rest of that run, and a person decides it.
 A repo deploys on merge when `DEFRA/cdp-app-deployments` has a file for it
 under `environments/dev/` and it is not in the list of repos deployed by
 hand below. Today that is every service repo in `repos.json`, the routing
-proxy and the plants prototype included, except `trade-imports-auth`.
-Each push to its `main` publishes an image, and CDP deploys it to dev. The dev services run one
-instance each and every deployment runs its family's e2e suites against
-them, so two deployments close together fail each other's runs.
+proxy and the plants prototype included, except the repos deployed by hand
+listed below. Each push to its `main` publishes an image, and CDP deploys
+it to dev. The dev services run one instance each and every deployment
+runs its family's e2e suites against them, so two deployments close
+together fail each other's runs.
 
 Across all of those repos, a job merges one pull request at a time. Before it
 merges the next one, in any of them, it waits for:
@@ -628,7 +629,8 @@ A repo deployed by hand has a file under `environments/dev/`, but CDP does
 not deploy it on merge: a person deploys it from the CDP Portal. A job
 treats it as a repo that does not deploy. It merges there on green, with no
 Publish, deployment or settle wait, and leaves it out of the cross-job
-check above: a missing deployment there is not a failure. The repos deployed by hand are:
+check above: a missing deployment there is not a failure. The repos
+deployed by hand are:
 
 - `trade-imports-auth`
 

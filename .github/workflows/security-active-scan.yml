@@ -152,12 +152,14 @@ jobs:
         if: always()
         run: rm -f zap-report/zap.log zap-report/security-scan.json zap-report/zap-log-run-start
 
-      - name: Write the compose logs into the report
+      # The first 10 MB keeps ZAP's start-up lines and stays small enough
+      # for staticrypt and GitHub Pages.
+      - name: Write the ZAP container log into the report
         if: always()
         run: |
           {
-            echo '<!doctype html><meta charset="utf-8"><title>docker compose logs</title><pre>'
-            docker compose -p trade-imports logs --no-color | sed -e 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+            echo '<!doctype html><meta charset="utf-8"><title>ZAP container log</title><pre>'
+            docker compose -p trade-imports logs --no-color zap | head -c 10M | sed -e 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
             echo '</pre>'
           } > zap-report/compose-log.html
 
@@ -169,6 +171,7 @@ jobs:
       # only artefact left unencrypted — a multi-file JS-bundle SPA, not a
       # single file, so it doesn't fit staticrypt's single-file wrapping.
       - name: Encrypt report with a password
+        id: encrypt
         if: always()
         env:
           STATICRYPT_PASSWORD: ${{ secrets.ZAP_REPORT_PASSWORD }}
@@ -190,7 +193,8 @@ jobs:
         run: echo "today=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
       - name: Deploy report to GitHub Pages
-        if: always()
+        id: deploy
+        if: always() && steps.encrypt.outcome == 'success'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -199,7 +203,7 @@ jobs:
           keep_files: true
 
       - name: Write report link to job summary
-        if: always()
+        if: always() && steps.deploy.outcome == 'success'
         run: |
           repo="${{ github.repository }}"
           owner="${repo%%/*}"

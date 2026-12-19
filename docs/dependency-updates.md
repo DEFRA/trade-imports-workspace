@@ -151,7 +151,9 @@ A set is packages that must move together.
     behind the others moves to their line the same way.
   - By hand: `tim deps node status`, then on one branch name in every repo
     behind, `tim deps node move --repo <repo> --to <tag> --npm <version>`
-    and `npm install` for the lockfile, under the npm `packageManager`
+    with the tag and npm from that repo's `to` (a repo already above the
+    target keeps its own Node and moves only its npm; leave `--to` out
+    when its `to.tag` is null), and `npm install` for the lockfile, under the npm `packageManager`
     names, tim first.
 
 ## Holds

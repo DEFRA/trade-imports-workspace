@@ -16,19 +16,25 @@ const statusOptionsSchema = z.object({
   workspace: z.string().optional()
 })
 
-const moveOptionsSchema = z.object({
-  repo: z
-    .string({ error: 'Give the repo to move with --repo.' })
-    .min(1, 'Give the repo to move with --repo.'),
-  to: z
-    .string({ error: 'Give the base image tag to move to with --to.' })
-    .min(1, 'Give the base image tag to move to with --to.'),
-  npm: z
-    .string()
-    .regex(/^\d+\.\d+\.\d+$/, 'Give --npm as a version, such as 11.21.0.')
-    .optional(),
-  workspace: z.string().optional()
-})
+const moveOptionsSchema = z
+  .object({
+    repo: z
+      .string({ error: 'Give the repo to move with --repo.' })
+      .min(1, 'Give the repo to move with --repo.'),
+    to: z
+      .string()
+      .min(1, 'Give the base image tag to move to with --to.')
+      .optional(),
+    npm: z
+      .string()
+      .regex(/^\d+\.\d+\.\d+$/, 'Give --npm as a version, such as 11.21.0.')
+      .optional(),
+    workspace: z.string().optional()
+  })
+  .refine(({ to, npm }) => Boolean(to ?? npm), {
+    message:
+      'Give the base image tag to move to with --to, the npm version with --npm, or both.'
+  })
 
 const collectRepo = (value, previous = []) => [...previous, value]
 
@@ -204,14 +210,18 @@ const registerMove = (node, { timVersion }) => {
       "Move one repo's Node pins, in its checkout, to a DEFRA base image tag: the Dockerfile ARG PARENT_VERSION, .nvmrc, engines.node, packageManager's npm with --npm, engines.npm when the npm major changes, a workflow's node-version and any Markdown line that names the repo's current Node version. Commits nothing."
     )
     .option('--repo <name>', 'The repo to move, or tim for the workspace')
-    .option('--to <tag>', 'The base image tag, such as 3.2.13-node26.15.1')
+    .option(
+      '--to <tag>',
+      'The base image tag, such as 3.2.13-node26.15.1. Leave it out to keep the repo on its Node and tag and move only npm'
+    )
     .option('--npm <version>', 'The npm version packageManager moves to')
     .addHelpText(
       'after',
-      '\nIt refuses a tag that any base image in the runtime of config/dependency-sets.json lacks on Docker Hub, and a pin in a form it cannot move, naming the file and line. A workflow node-version moves only when it names another major, or a full version. It does not regenerate package-lock.json: run npm install in the repo afterwards.\n' +
+      '\nGive --to, --npm or both. It refuses a tag that any base image in the runtime of config/dependency-sets.json lacks on Docker Hub, and a pin in a form it cannot move, naming the file and line. A workflow node-version moves only when it names another major, or a full version. It does not regenerate package-lock.json: run npm install in the repo afterwards.\n' +
         '\nExamples:\n' +
         '  tim deps node move --repo trade-imports-animals-frontend --to 3.2.13-node26.15.1 --npm 11.21.0\n' +
-        '  tim deps node move --repo tim --to 3.2.13-node26.15.1 --json'
+        '  tim deps node move --repo tim --to 3.2.13-node26.15.1 --json\n' +
+        '  tim deps node move --repo trade-imports-ins-tests --npm 11.21.3'
     )
     .action(
       makeRunAction({

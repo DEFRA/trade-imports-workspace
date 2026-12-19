@@ -250,7 +250,12 @@ does not exist.
 }
 ```
 
-A Node move's `targets` holds `node`, `image`, `tag` and `npm`, its
+A Node move's `targets` holds the `node`, `image`, `tag` and `npm` of
+the move's target (`result.target` for a `line` move), not each repo's
+own. A repo's entry records where that repo moves in its `moves`, from
+its row's `to`, such as `"Node 26.13.1 to 26.14.0"`, `"image 3.2.8 to
+3.2.12"` and `"npm 11.19.0 to 11.20.1"`, or only the npm line for a
+repo with `jump: npm`. Its
 `kind` is `line` (the current line), `older-line` (a security fix on a
 lower major), `catch-up` (a repo a major behind, to the current line) or
 `major` (a newer major), its `fromMajor` is the major its repos ran
@@ -709,15 +714,19 @@ Keep `result.target`, `result.security`, `result.olderLines`,
 with `jump: major` has `changelogs`. tim never moves a repo down: a repo
 on the target, or on a newer Node or image than it (one a security move
 already took inside the cooldown), is behind only with `jump: npm`, and
-its `to` keeps its own Node and tag. Every repo moves to its own `to`,
-never straight to `result.target`.
+its `to` keeps its own Node and tag. Its `to.npm` is the higher of
+`result.target.npm` and the npm its own Node bundles, so it is never
+below the npm the rest of the move takes. A repo with no image tag gets
+the newest tag that carries its Node, and `to.tag` is null when no base
+image carries it yet. Every repo moves to its own `to`, never straight
+to `result.target`.
 
 There are four kinds of Node move. Each has its own branch name, so no two
 moves share a branch:
 
 | Kind | Repos | Target | Policy | Branch |
 |---|---|---|---|---|
-| `line` | every row `behind` with a `jump` other than `major`, tim included when behind | each row's `to` (`result.target`, or its own Node for `jump: npm`) | `ci-is-enough` | `chore/EUDPA-802-node-<node>-image-<image>` of `result.target`, or `chore/EUDPA-802-npm-<npm>` when every row in it is `jump: npm` |
+| `line` | every row `behind` with a `jump` other than `major`, tim included when behind | each row's `to` (`result.target`, or its own Node for `jump: npm`) | `ci-is-enough` | `chore/EUDPA-802-node-<node>-image-<image>` of `result.target`, or `chore/EUDPA-802-npm-<npm>`, with the highest `to.npm` of its rows, when every row in it is `jump: npm` |
 | `older-line` | the rows on that `olderLines` entry's major whose `node` is below its target | `result.olderLines[].target` | `ci-is-enough` | `chore/EUDPA-802-node-<node>-image-<image>` (another Node, so another name) |
 | `catch-up` | the rows with `jump: major` from one major | `result.target` | `changelog-driven` | `chore/EUDPA-802-node-<node>-image-<image>-from-node<fromMajor>` |
 | `major` | every repo, tim included | `result.major` | `changelog-driven` | `chore/EUDPA-802-node-<node>-image-<image>-major` |
@@ -731,8 +740,9 @@ moves share a branch:
      digest line under "Waiting", naming the release, its major and the
      date it came out, or under "Needs you" once it has waited
      `flagAfterDays` days. Every run reads it again.
-   - A Node move in the state on the same major whose `targets.node` is
-     below the security target is superseded: close each of its open pull
+   - A Node move in the state on the same major whose `targets.node` (its
+     target's Node, see "State across runs") is below the security
+     target's Node is superseded: close each of its open pull
      requests with
      `gh pr close <number> --repo DEFRA/<repo> --delete-branch --comment "Superseded by the Node security move to <tag>."`,
      record `closed`, then start the security move. A `catch-up` move
@@ -790,9 +800,11 @@ moves share a branch:
 
 Then move each repo as step 8 does, **tim first**, with these changes:
 
-- Before tim moves, make the target the machine's Node, so tim and the
-  session run on a Node tim's new `engines.node` accepts:
-  `nvm install <node>`, then `nvm alias default <node>`. Each later Bash
+- Before tim moves to another Node, make tim's row's `to.node` the
+  machine's Node, so tim and the session run on a Node tim's new
+  `engines.node` accepts: `nvm install <node>`, then
+  `nvm alias default <node>`. Skip this when tim is not in the move, or
+  moves with `jump: npm`, which keeps its Node. Each later Bash
   call loads the profile, so it starts on that Node; check with
   `node --version`. If either fails, the move is `stopped` for every repo,
   with the message, and listed under "Needs you".
@@ -802,7 +814,10 @@ Then move each repo as step 8 does, **tim first**, with these changes:
   tim deps node move --repo <repo> --to <tag> --npm <npm> --json
   ```
 
-  with `<tag>` and `<npm>` from the repo row's `to`. `result.changed` lists every line it moved. Then regenerate the
+  with `<tag>` and `<npm>` from the repo row's `to`. When `to.tag` is
+  null (a repo with no image tag, on a Node no base image carries), leave
+  `--to` out: `tim deps node move --repo <repo> --npm <npm> --json` keeps
+  the repo's Node and moves only npm. `result.changed` lists every line it moved. Then regenerate the
   lockfile under the npm `packageManager` now names, not the one the Node
   bundles:
   `tim npm exec --repo <repo> -- exec --yes --package npm@<npm> -- npm install`.
@@ -817,9 +832,12 @@ Then move each repo as step 8 does, **tim first**, with these changes:
   "Test Docker Image Build", not locally: a nightly run starts no Docker.
 - Sub-step 5 stages every file `result.changed` names, and
   `package-lock.json`. The commit message is
-  `chore(EUDPA-802): move Node to <node> on base image <tag>`.
+  `chore(EUDPA-802): move Node to <node> on base image <tag>`, from the
+  repo row's `to`. For a repo with `jump: npm` it is
+  `chore(EUDPA-802): move npm to <npm> on Node <node>`.
 - The pull request title is the commit message. Its body names the Node,
-  image and npm moves, and, when `security` is set, its reason, such as
+  image and npm moves, or the npm move alone for a repo with `jump: npm`,
+  and, when `security` is set, its reason, such as
   "nodejs.org marks 26.15.0 as a security release, so it skips the
   cooldown".
 

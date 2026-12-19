@@ -2620,6 +2620,7 @@ tim deps node status
 tim deps node status --fetch --json
 tim deps node move --repo trade-imports-animals-frontend --to 3.2.13-node26.15.1 --npm 11.21.3
 tim deps node move --repo tim --to 3.2.13-node26.15.1 --json
+tim deps node move --repo trade-imports-ins-tests --npm 11.21.3
 ```
 
 The `node` set is the one set with a `runtime` in
@@ -2644,9 +2645,9 @@ them with these two commands.
 - A repo on an older Node or image release than the target is behind it,
   and its `to` is the target. A repo on the target, or on a newer Node or
   image than it, is never moved down. It is behind only on `npm`: below
-  the target's npm when it runs the target, or below the npm its own Node
-  bundles when it runs a newer one. Its `to` then keeps its own Node, on
-  its own tag (or, with no tag, the newest tag that carries its Node).
+  the higher of the target's npm and the npm its own Node bundles. Its
+  `to` then keeps its own Node, on its own tag (or, with no tag, the
+  newest tag that carries its Node, and null when no base image does).
 - `target` is the newest tag on the current line (the highest major any
   repo runs) that every base image has, whose Node release and image push
   are both older than `defaults.cooldownDays`. Its `npm` is the newest
@@ -2682,7 +2683,9 @@ version (CHANGELOG.md and Markdown in an `adr`, `adrs` or `analysis`
 folder aside, since those record the past) move to the target; `packageManager` moves to
 `--npm`, and `engines.npm` only when the npm major changes; a workflow
 `node-version` moves only when it names another major or a full version.
-Run `npm install` in the repo afterwards for its lockfile.
+Give `--to`, `--npm` or both. With `--npm` and no `--to`, the repo keeps
+its Node and tag and only npm moves. Run `npm install` in the repo
+afterwards for its lockfile.
 
 Tags come from Docker Hub (`DOCKER_HUB_URL` when set, else
 `https://hub.docker.com`), Node releases from `NODEJS_DIST_URL` when set,

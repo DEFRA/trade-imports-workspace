@@ -129,7 +129,7 @@ describe('#nodeSetState', () => {
     })
   })
 
-  test('Should keep a repo on a newer image than the installable target on its own tag, moving only its npm up to the npm its own Node bundles', async () => {
+  test('Should keep a repo on a newer image than the installable target on its own tag, moving only its npm up to the target npm', async () => {
     ;({ root } = await createNodeSetWorkspace({
       repoFiles: {
         Dockerfile: DOCKERFILE.replace(
@@ -152,7 +152,7 @@ describe('#nodeSetState', () => {
         npm: '11.19.0',
         behind: true,
         jump: 'npm',
-        to: { tag: '3.2.13-node26.15.1', node: '26.15.1', npm: '11.21.0' }
+        to: { tag: '3.2.13-node26.15.1', node: '26.15.1', npm: '11.21.3' }
       }
     })
   })

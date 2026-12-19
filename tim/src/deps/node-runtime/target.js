@@ -131,20 +131,21 @@ const runsOlderThan = (repo, target) => {
   return hasImageRelease(repo) && compareImageReleases(repo, target) < 0
 }
 
-const runsTarget = (repo, target) =>
-  semver.eq(repo.node, target.node) &&
-  (!hasImageRelease(repo) || semver.eq(repo.image, target.image))
-
 const bundledNpmOf = (nodeReleases, node) =>
   nodeReleases.find(({ version }) => version === node)?.npm ?? null
 
-const npmFloorOf = ({ repo, target, nodeReleases }) =>
-  runsTarget(repo, target) ? target.npm : bundledNpmOf(nodeReleases, repo.node)
+const npmFloorOf = ({ repo, target, nodeReleases }) => {
+  const floors = [target.npm, bundledNpmOf(nodeReleases, repo.node)].filter(
+    Boolean
+  )
+  return floors.length > 0 ? highestOf(floors) : null
+}
 
-const tagCarryingNodeOf = (repo, imageReleases) =>
-  repo.tag ??
-  newestOf(imageReleases.filter(({ node }) => node === repo.node))?.tag ??
-  null
+const tagCarryingNodeOf = (repo, imageReleases) => {
+  if (repo.tag) return repo.tag
+  const carrying = imageReleases.filter(({ node }) => node === repo.node)
+  return carrying.length > 0 ? newestOf(carrying).tag : null
+}
 
 const upToDate = (repo) => ({
   ...repo,
@@ -314,8 +315,9 @@ const olderLinesOf = ({ line, ...request }) =>
  * A repo on an older Node or image release than the target is `behind`,
  * and its `to` is the target. A repo on the target, or above it, is never
  * moved down: it is `behind` with `jump: npm` only when its npm is below
- * the target's npm (on the target) or below the npm its own Node bundles
- * (above it), and its `to` keeps its own Node, with a tag that carries it.
+ * the higher of the target's npm and the npm its own Node bundles. Its `to`
+ * keeps its own Node and tag; a repo with no tag gets the newest tag that
+ * carries its Node, and `to.tag` is null when no base image carries it.
  *
  * @param {object} args
  * @param {{repo: string, read: boolean, node: string|null, tag: string|null, image: string|null, npm: string|null}[]} args.repos

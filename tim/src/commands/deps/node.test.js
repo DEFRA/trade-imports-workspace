@@ -171,7 +171,7 @@ describe('tim deps node move', () => {
     })
   })
 
-  test('Should refuse a move with no tag as a usage error', async () => {
+  test('Should refuse a move with neither a tag nor an npm version as a usage error', async () => {
     ;({ root } = await createNodeSetWorkspace())
 
     const run = await runTimInWorkspace(root, [
@@ -184,7 +184,8 @@ describe('tim deps node move', () => {
 
     expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
       exitCode: 2,
-      stderr: 'Give the base image tag to move to with --to.'
+      stderr:
+        'Give the base image tag to move to with --to, the npm version with --npm, or both.'
     })
   })
 })

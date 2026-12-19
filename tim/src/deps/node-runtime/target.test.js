@@ -342,7 +342,7 @@ describe('#nodeSetTarget', () => {
     })
   })
 
-  test('Should move a repo on a newer Node than the target only to the npm its own Node bundles, on its own tag', () => {
+  test("Should move a repo on a newer Node than the target only to the target's npm when it is above the npm its own Node bundles, on its own tag", () => {
     const { repos } = targetFor({
       repos: [
         repoOn('trade-imports-animals-frontend', '26.15.1', {
@@ -359,7 +359,7 @@ describe('#nodeSetTarget', () => {
       behind: true,
       jump: 'npm',
       policy: 'ci-is-enough',
-      to: { tag: '3.2.13-node26.15.1', node: '26.15.1', npm: '11.21.0' }
+      to: { tag: '3.2.13-node26.15.1', node: '26.15.1', npm: '11.21.3' }
     })
   })
 
@@ -382,7 +382,25 @@ describe('#nodeSetTarget', () => {
     })
   })
 
-  test('Should leave a repo on the target Node but a newer image release up to date', () => {
+  test('Should give a repo with no image tag, on a Node no base image carries, an npm move with no tag', () => {
+    const { repos } = targetFor({
+      repos: [
+        repoOn('trade-imports-performance-tests', '26.16.0', {
+          tag: null,
+          npm: '11.19.0'
+        })
+      ],
+      nodeReleases: [NODE_26_13_1, NODE_26_14_0, NODE_26_16_0]
+    })
+
+    expect(repos[0]).toMatchObject({
+      behind: true,
+      jump: 'npm',
+      to: { tag: null, node: '26.16.0', npm: '11.22.0' }
+    })
+  })
+
+  test("Should move a repo on the target Node but a newer image release only to the target's npm, on its own tag", () => {
     const { repos } = targetFor({
       repos: [
         repoOn('trade-imports-animals-frontend', '26.14.0', {
@@ -392,7 +410,45 @@ describe('#nodeSetTarget', () => {
       ]
     })
 
-    expect(repos[0]).toMatchObject({ behind: false, jump: null, to: null })
+    expect(repos[0]).toMatchObject({
+      behind: true,
+      jump: 'npm',
+      to: { tag: '3.2.13-node26.14.0', node: '26.14.0', npm: '11.20.1' }
+    })
+  })
+
+  test('Should move a repo on a newer Node than a security release target only to the npm its own Node bundles, on its own tag', () => {
+    const { target, repos } = targetFor({
+      repos: [
+        repoOn('trade-imports-animals-frontend', '26.13.1'),
+        repoOn('trade-imports-ins-frontend', '26.16.0', {
+          tag: '3.2.14-node26.16.0',
+          npm: '11.21.0'
+        })
+      ],
+      imageReleases: [IMAGE_26_13_1, IMAGE_26_14_0, IMAGE_26_15_1],
+      nodeReleases: [
+        NODE_26_13_1,
+        NODE_26_14_0,
+        NODE_26_15_0,
+        NODE_26_15_1,
+        NODE_26_16_0
+      ]
+    })
+
+    expect({
+      target: target.tag,
+      skipsCooldown: target.skipsCooldown,
+      repo: repos[1]
+    }).toMatchObject({
+      target: '3.2.13-node26.15.1',
+      skipsCooldown: true,
+      repo: {
+        behind: true,
+        jump: 'npm',
+        to: { tag: '3.2.14-node26.16.0', node: '26.16.0', npm: '11.22.0' }
+      }
+    })
   })
 
   test('Should move a repo on the target tag with an older npm to the target npm on the same tag', () => {

@@ -38,7 +38,7 @@ Page objects, flows and domain data follow the same split, under `page-objects/`
 | Outbound | SQS (Floci in the compose stack) | `adapters/queue/sqs-client.ts` | Seeds a message straight onto a queue, such as the gateway's dead-letter queue |
 | Outbound | Dataverse / PIMS Dynamics | `dataverse-client.ts`, `animals-dynamics-client.ts` | The `@dynamics` tests (`ANIMALS_DYNAMICS_URL`, `DATAVERSE_TENANT_ID`, `DATAVERSE_CLIENT_ID`, `DATAVERSE_CLIENT_SECRET`) |
 | Inbound | workspace `e2e-tests.yml` | Docker image `defradigital/trade-imports-ins-tests` | PR checks; the suites and tags each repo runs come from `config/e2e-tests-pr-scope.json`. This repo's own `workspace-e2e-tests.yml` calls it once "Publish Branch Image" completes |
-| Inbound | workspace `security-active-scan.yml` | Docker image | ZAP active scan. This repo's `scheduled-security-active-scan.yml` calls it at 01:00 UTC on weekdays, and on dispatch |
+| Inbound | workspace `security-scans.yml` | Docker image | ZAP passive and active scans, in parallel. This repo's `scheduled-security-scans.yml` calls it at 01:00 UTC on weekdays, and on dispatch |
 
 ## Stack
 

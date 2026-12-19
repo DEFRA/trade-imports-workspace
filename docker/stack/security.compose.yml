@@ -42,14 +42,11 @@ services:
       interval: 5s
       retries: 10
       start_period: 30s
-    # Shell entrypoint so the set-up below can run before zap.sh. zap.sh
-    # passes only -Xmx through to the JVM; it reads other JVM options from
-    # the first line of .ZAP_JVM.properties.
+    # Shell entrypoint so the set-up below can run before zap.sh.
     entrypoint: ['/bin/sh', '-c']
     command:
       - |
         mkdir -p /home/zap/.ZAP
-        echo '-XX:MaxRAMPercentage=50.0' > /home/zap/.ZAP/.ZAP_JVM.properties
         : > /zap/wrk/zap-report/zap.log
         ln -sfn /zap/wrk/zap-report/zap.log /home/zap/.ZAP/zap.log
         exec zap.sh -daemon -silent -host 0.0.0.0 -port ${ZAP_PORT:-9095} \

@@ -855,7 +855,8 @@ This is the lockfile-only refresh in "A mechanical change" and
 - the `ecosystem` is `NPM` and `firstPatchedVersion` is set
 - `vulnerableManifestPath` is `package-lock.json` in a service repo, or
   `tim/package-lock.json` in the workspace: the folder the refresh runs
-  in. Any other manifest has no committed lockfile to refresh, so the digest lists it
+  in. Any other manifest has no committed lockfile to refresh, so the
+  digest lists it
 - `dependabotUpdate.pullRequest` is empty, or its `state` is not `OPEN`
 - `createdAt` is more than a day ago, or `dependabotUpdate.error` is set,
   so Dependabot has had its turn

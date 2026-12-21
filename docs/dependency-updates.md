@@ -16,8 +16,7 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
   daily, Maven weekly, and GitHub Actions. Do not edit a repo's
   `.github/dependabot.yml` by hand. Generate it with
   `tim deps dependabot <repo> --write`, and check it with `--check`. In
-  this workspace it covers `tim` and the onboarding deck generator
-  (`docs/onboarding/generator`).
+  this workspace it covers `tim`.
 - **Dependabot security updates** are a repo setting, on in every repo but the plants prototype. When
   an alert opens, Dependabot raises a pull request that moves the package
   the alert is about to its fixed version, transitive dependencies

@@ -635,7 +635,7 @@ Publish, deployment or settle wait, and leaves it out of the cross-job
 check above: a missing deployment there is not a failure. The repos
 deployed by hand are:
 
-- `trade-imports-auth`
+- none today
 
 When a person moves one of them to deploy on merge, they remove it from
 this list in a reviewed pull request.

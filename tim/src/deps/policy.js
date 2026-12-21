@@ -80,7 +80,85 @@ const heldPolicy = ({ package: packageName, versions, since, reason }, to) => ({
 const isZeroMinor = (from, jump) =>
   jump === 'minor' && semver.major(from.core) === 0
 
-const policyOfJump = ({ packageName, from, to, jump, set, majorPolicy }) => {
+const INSTALLED_PATH = 'node_modules/'
+
+const rangeIn = (entry, fields, packageName) =>
+  fields.map((field) => entry[field]?.[packageName]).find(Boolean)
+
+const installedNameOf = (path) =>
+  path.slice(path.lastIndexOf(INSTALLED_PATH) + INSTALLED_PATH.length)
+
+const isNamedByProject = (entries, packageName) =>
+  entries.some(
+    ([path, entry]) =>
+      !path.includes(INSTALLED_PATH) &&
+      rangeIn(
+        entry,
+        [
+          'dependencies',
+          'devDependencies',
+          'optionalDependencies',
+          'peerDependencies'
+        ],
+        packageName
+      )
+  )
+
+/**
+ * The installed packages that declare a range for a package, from a
+ * `package-lock.json`, each with the range it declares. Null when a
+ * project in the lockfile (its root or a workspace) names the package
+ * itself, or when no installed package depends on it.
+ *
+ * @param {{packages?: Record<string, object>}|null} lockfile - A parsed `package-lock.json`, lockfile version 2 or 3
+ * @param {string} packageName
+ * @returns {{package: string, range: string}[]|null}
+ */
+export const parentRangesOf = (lockfile, packageName) => {
+  const entries = Object.entries(lockfile?.packages ?? {})
+  if (isNamedByProject(entries, packageName)) return null
+  const parents = entries
+    .filter(([path]) => path.includes(INSTALLED_PATH))
+    .map(([path, entry]) => ({
+      package: installedNameOf(path),
+      range: rangeIn(
+        entry,
+        ['dependencies', 'optionalDependencies', 'peerDependencies'],
+        packageName
+      )
+    }))
+    .filter(({ range }) => range)
+  return parents.length > 0 ? parents : null
+}
+
+const describeParents = (parents) =>
+  parents.map(({ package: name, range }) => `${name} (${range})`).join(', ')
+
+const transitiveMajorPolicy = ({ packageName, from, to, parents }) => {
+  const refusing = parents.filter(
+    ({ range }) => !semver.satisfies(to.core, range)
+  )
+  if (refusing.length > 0) {
+    return {
+      policy: CHANGELOG_DRIVEN,
+      reason: `${from.text} to ${to.text} is a major upgrade of ${packageName}, which no package.json in the repo names, but ${describeParents(refusing)} does not accept ${to.text}.`
+    }
+  }
+  return {
+    policy: CI_IS_ENOUGH,
+    reason: `${from.text} to ${to.text} is a major upgrade of ${packageName}, which no package.json in the repo names, and every package that depends on it already accepts ${to.text}: ${describeParents(parents)}.`
+  }
+}
+
+const policyOfJump = ({
+  packageName,
+  from,
+  to,
+  jump,
+  set,
+  majorPolicy,
+  parents
+}) => {
   if (jump === 'prerelease') {
     return {
       policy: CHANGELOG_DRIVEN,
@@ -92,6 +170,9 @@ const policyOfJump = ({ packageName, from, to, jump, set, majorPolicy }) => {
       policy: CHANGELOG_DRIVEN,
       reason: `${from.text} to ${to.text} moves Spring Cloud from the ${trainOf(from)} release train to ${trainOf(to)}. Each train is a new set of Spring Cloud projects, so read its release notes before you merge it.`
     }
+  }
+  if (jump === 'major' && parents) {
+    return transitiveMajorPolicy({ packageName, from, to, parents })
   }
   if (jump === 'major') {
     return {
@@ -123,7 +204,10 @@ const policyOfJump = ({ packageName, from, to, jump, set, majorPolicy }) => {
  * target, a step to another Spring Cloud release train (such as 2025.0 to
  * 2025.1) and a 0.x minor are `changelog-driven`, a major takes
  * `defaults.majorPolicy`, anything else takes its set's policy, and a
- * package in no set is `ci-is-enough`.
+ * package in no set is `ci-is-enough`. A major of a package that only
+ * other packages depend on, given as `parents`, is `ci-is-enough` when
+ * every parent's range accepts the target, and `changelog-driven` when
+ * one does not.
  *
  * @param {object} args
  * @param {{defaults: {majorPolicy: string}, sets: object[], holds: object[]}} args.dependencySets - From `loadDependencySets`
@@ -131,6 +215,7 @@ const policyOfJump = ({ packageName, from, to, jump, set, majorPolicy }) => {
  * @param {string} args.from - An exact version, with or without a leading v: semver, a four-part Maven version such as 5.9.0.7382, or an action's major such as v4
  * @param {string} args.to - An exact version later than `from`
  * @param {string} [args.repo] - Only the holds covering this repo count; every hold counts when it is left out
+ * @param {{package: string, range: string}[]|null} [args.parents] - From `parentRangesOf`, for a package no project in the repo names
  * @returns {{package: string, from: string, to: string, jump: 'major'|'minor'|'patch'|'prerelease', set: string|null, scope: string|null, hold: object|null, policy: 'ci-is-enough'|'changelog-driven'|'held', reason: string}}
  * @throws {TimError} USAGE when a version is not exact, or `to` is not later than `from`
  */
@@ -139,7 +224,8 @@ export const mergePolicyFor = ({
   packageName,
   from,
   to,
-  repo
+  repo,
+  parents = null
 }) => {
   const fromVersion = exactVersion('--from', from)
   const toVersion = exactVersion('--to', to)
@@ -165,7 +251,8 @@ export const mergePolicyFor = ({
         to: toVersion,
         jump,
         set,
-        majorPolicy: dependencySets.defaults.majorPolicy
+        majorPolicy: dependencySets.defaults.majorPolicy,
+        parents
       })
   return {
     package: packageName,

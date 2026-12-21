@@ -13,6 +13,8 @@ import {
   DOCKERFILE,
   NODE_SET_REPO,
   PACKAGE_JSON,
+  REPO_FILES,
+  UPSTREAM_SYNCED_REPO,
   createNodeSetWorkspace
 } from '../../test-support/node-set-workspace.js'
 import { nodeSetOf, nodeSetState } from './state.js'
@@ -41,8 +43,37 @@ const stateOf = (request = {}) =>
     ...request
   })
 
-const standingOf = ({ repo, read, node, tag, npm, behind, jump, policy }) => ({
+const nodeSetExcluding = (exclude) => {
+  const dependencySets = fixtureDependencySets()
+  return {
+    ...dependencySets,
+    sets: dependencySets.sets.map((set) =>
+      set.runtime
+        ? {
+            ...set,
+            runtime: {
+              ...set.runtime,
+              repos: { ...set.runtime.repos, exclude }
+            }
+          }
+        : set
+    )
+  }
+}
+
+const standingOf = ({
   repo,
+  upstream,
+  read,
+  node,
+  tag,
+  npm,
+  behind,
+  jump,
+  policy
+}) => ({
+  repo,
+  upstream,
   read,
   node,
   tag,
@@ -53,8 +84,10 @@ const standingOf = ({ repo, read, node, tag, npm, behind, jump, policy }) => ({
 })
 
 describe('#nodeSetState', () => {
-  test('Should read each repo in scope at the ref and say how far behind the security target it is', async () => {
-    ;({ root } = await createNodeSetWorkspace())
+  test('Should read every Node repo and tim at the ref, upstream-synced and unflagged repos included, and say how far behind the security target each is', async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      otherRepos: { [UPSTREAM_SYNCED_REPO]: REPO_FILES }
+    }))
     answerNodeSetNetwork(mockPool)
 
     const state = await stateOf()
@@ -62,6 +95,7 @@ describe('#nodeSetState', () => {
     expect(state.repos.map(standingOf)).toEqual([
       {
         repo: 'tim',
+        upstream: null,
         read: true,
         node: '26.13.1',
         tag: null,
@@ -72,6 +106,29 @@ describe('#nodeSetState', () => {
       },
       {
         repo: NODE_SET_REPO,
+        upstream: null,
+        read: true,
+        node: '26.13.1',
+        tag: '3.2.8-node26.13.1',
+        npm: '11.19.0',
+        behind: true,
+        jump: 'minor',
+        policy: 'ci-is-enough'
+      },
+      {
+        repo: 'trade-imports-plants-frontend',
+        upstream: null,
+        read: false,
+        node: null,
+        tag: null,
+        npm: null,
+        behind: false,
+        jump: null,
+        policy: null
+      },
+      {
+        repo: UPSTREAM_SYNCED_REPO,
+        upstream: 'trade-imports-plants-frontend',
         read: true,
         node: '26.13.1',
         tag: '3.2.8-node26.13.1',
@@ -80,6 +137,21 @@ describe('#nodeSetState', () => {
         jump: 'minor',
         policy: 'ci-is-enough'
       }
+    ])
+  })
+
+  test('Should leave out a Node repo the runtime excludes', async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      dependencySets: nodeSetExcluding(['trade-imports-plants-frontend'])
+    }))
+    answerNodeSetNetwork(mockPool)
+
+    const { repos } = await stateOf()
+
+    expect(repos.map(({ repo }) => repo)).toEqual([
+      'tim',
+      NODE_SET_REPO,
+      UPSTREAM_SYNCED_REPO
     ])
   })
 
@@ -167,6 +239,7 @@ describe('#nodeSetState', () => {
     expect(repos.map(standingOf)).toEqual([
       {
         repo: NODE_SET_REPO,
+        upstream: null,
         read: false,
         node: null,
         tag: null,
@@ -191,6 +264,7 @@ describe('#nodeSetState', () => {
       repos: [
         {
           repo: NODE_SET_REPO,
+          upstream: null,
           read: true,
           node: '24.22.3',
           tag: null,
@@ -203,12 +277,16 @@ describe('#nodeSetState', () => {
     })
   })
 
-  test('Should refuse a repo out of scope for the dependency sets', async () => {
+  test('Should refuse a repo the Node set does not cover, naming the Node set', async () => {
     ;({ root } = await createNodeSetWorkspace())
 
     await expect(
       stateOf({ repos: ['trade-imports-animals-backend'] })
-    ).rejects.toMatchObject({ code: 'USAGE' })
+    ).rejects.toMatchObject({
+      code: 'USAGE',
+      message:
+        'trade-imports-animals-backend is not in scope for the Node set. Repos in scope: tim, trade-imports-animals-frontend, trade-imports-plants-frontend, trade-imports-plants-prototype.'
+    })
   })
 })
 

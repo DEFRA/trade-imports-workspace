@@ -1,11 +1,12 @@
 import { existsSync } from 'node:fs'
+import { upstreamOf } from '../../constants/repos.js'
 import { TimError } from '../../errors.js'
 import { fetchOrigin } from '../../git/fetch-origin.js'
 import {
   DEPENDENCY_SETS_FILE,
   assertReposInScope,
   loadDependencySets,
-  reposInScope
+  stackReposInScope
 } from '../dependency-sets.js'
 import { installableCutoff, publishedVersionsOf } from '../versions.js'
 import {
@@ -37,6 +38,17 @@ export const nodeSetOf = ({ sets }) => {
 }
 
 /**
+ * The repos the Node set covers: every repo in `repos.json` on
+ * `runtime.repos.stack`, plus `include`, less `exclude`, sorted by name.
+ *
+ * @param {string} workspaceRoot
+ * @param {{runtime: {repos: {stack: string, include: string[], exclude: string[]}}}} set - From `nodeSetOf`
+ * @returns {string[]}
+ */
+export const nodeSetReposOf = (workspaceRoot, { runtime }) =>
+  stackReposInScope(workspaceRoot, runtime.repos)
+
+/**
  * The tags of each Docker Hub image the set's runtime names, in its order.
  *
  * @param {{tags: (namespace: string, repository: string) => Promise<object[]>}} dockerHub - From `createDockerHubClient`
@@ -51,8 +63,9 @@ export const tagsOfEachImage = (dockerHub, images) =>
     })
   )
 
-const unreadRepo = (repo, fetchedEntry) => ({
+const unreadRepo = (repo, upstream, fetchedEntry) => ({
   repo,
+  upstream,
   read: false,
   ...fetchedEntry,
   node: null,
@@ -65,18 +78,20 @@ const unreadRepo = (repo, fetchedEntry) => ({
 
 const readRepoAt = async ({ workspaceRoot, repo, ref, fetch, imageTagOf }) => {
   const { folder, holdsPins } = nodePinScopeOf(workspaceRoot, repo)
+  const upstream = upstreamOf(workspaceRoot, repo)
   const cloned = existsSync(folder)
   const fetchedEntry = fetch
     ? { fetched: cloned && (await fetchOrigin(folder)) }
     : {}
-  if (!cloned) return unreadRepo(repo, fetchedEntry)
+  if (!cloned) return unreadRepo(repo, upstream, fetchedEntry)
   const pins = await readNodePins({
     source: pinSourceAt(folder, ref),
     holdsPins
   })
-  if (pins.length === 0) return unreadRepo(repo, fetchedEntry)
+  if (pins.length === 0) return unreadRepo(repo, upstream, fetchedEntry)
   return {
     repo,
+    upstream,
     read: true,
     ...fetchedEntry,
     ...currentNodeOf(pins, imageTagOf),
@@ -99,15 +114,17 @@ const installableNpmVersions = async (npm, cutoff) =>
  * The state of the Node set: the Node, base image tag and npm each repo
  * pins at a ref, and the move `nodeSetTarget` gives from Docker Hub's tags
  * of the base images, the nodejs.org release index and the npm registry.
- * It reads every repo in scope, so the current line and the target are the
- * same whichever `repos` it reports. With `fetch`, each checkout in scope
- * fetches origin first; a repo whose fetch
- * fails is still read, from its local ref, and marked `fetched: false`. A
- * repo with no checkout, or no pin at the ref, is `read: false`.
+ * It reads every repo `nodeSetReposOf` gives, so the current line and the
+ * target are the same whichever `repos` it reports. With `fetch`, each
+ * checkout in scope fetches origin first; a repo whose fetch fails is still
+ * read, from its local ref, and marked `fetched: false`. A repo with no
+ * checkout, or no pin at the ref, is `read: false`. Each repo's `upstream`
+ * is the repo it takes its pins from when it syncs, as `repos.json` names
+ * it, or null.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
- * @param {string[]} [args.repos] - The repos to report. Defaults to every repo in scope for the dependency sets
+ * @param {string[]} [args.repos] - The repos to report. Defaults to every repo the Node set covers
  * @param {string} args.ref
  * @param {boolean} [args.fetch]
  * @param {{tags: Function}} args.dockerHub - From `createDockerHubClient`
@@ -129,8 +146,8 @@ export const nodeSetState = async ({
 }) => {
   const dependencySets = loadDependencySets(workspaceRoot)
   const set = nodeSetOf(dependencySets)
-  const inScope = reposInScope(workspaceRoot, dependencySets)
-  if (repos) assertReposInScope(repos, inScope)
+  const inScope = nodeSetReposOf(workspaceRoot, set)
+  if (repos) assertReposInScope(repos, inScope, 'node')
   const imageTagOf = imageTagParser(set.runtime.tagPattern)
   const { cooldownDays } = dependencySets.defaults
   const repoStates = await readEachRepo(inScope, {

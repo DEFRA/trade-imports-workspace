@@ -127,15 +127,17 @@ const scheduleSchema = z
 
 const cooldownDaysSchema = z.number().int().min(0).max(90)
 
+const stackReposSchema = z
+  .object({
+    stack: z.string().min(1),
+    include: z.array(z.string().min(1)),
+    exclude: z.array(z.string().min(1))
+  })
+  .strict()
+
 const mavenSchema = z
   .object({
-    repos: z
-      .object({
-        stack: z.string().min(1),
-        include: z.array(z.string().min(1)),
-        exclude: z.array(z.string().min(1))
-      })
-      .strict(),
+    repos: stackReposSchema,
     dependabot: z
       .object({
         schedule: scheduleSchema,
@@ -181,7 +183,8 @@ const runtimeSchema = z
       .number()
       .int()
       .positive('must be a whole number of days above 0'),
-    securityReleasesSkipCooldown: z.boolean()
+    securityReleasesSkipCooldown: z.boolean(),
+    repos: stackReposSchema
   })
   .strict()
 
@@ -314,15 +317,6 @@ export const writeHolds = (workspaceRoot, holds) => {
   writeFileSync(path, prettierJson(updated))
 }
 
-/**
- * The repos the sets apply to: every repo in `repos.json` whose flag named
- * by `defaults.repos.fromReposJson` is true, plus `include`, less `exclude`,
- * sorted by name.
- *
- * @param {string} workspaceRoot
- * @param {{defaults: {repos: {fromReposJson: string, include: string[], exclude: string[]}}}} dependencySets
- * @returns {string[]}
- */
 const manifestReposOf = (workspaceRoot) =>
   readJson(join(workspaceRoot, 'repos.json'), 'repos.json').repos
 
@@ -333,6 +327,15 @@ const pickedRepoNames = (manifestRepos, picks, { include, exclude }) => {
     .sort()
 }
 
+/**
+ * The repos the sets apply to: every repo in `repos.json` whose flag named
+ * by `defaults.repos.fromReposJson` is true, plus `include`, less `exclude`,
+ * sorted by name.
+ *
+ * @param {string} workspaceRoot
+ * @param {{defaults: {repos: {fromReposJson: string, include: string[], exclude: string[]}}}} dependencySets
+ * @returns {string[]}
+ */
 export const reposInScope = (workspaceRoot, { defaults }) =>
   pickedRepoNames(
     manifestReposOf(workspaceRoot),
@@ -341,20 +344,29 @@ export const reposInScope = (workspaceRoot, { defaults }) =>
   )
 
 /**
- * The repos whose Dependabot config updates Maven: every repo in
- * `repos.json` whose `stack` is `maven.repos.stack`, plus `include`, less
- * `exclude`, sorted by name.
+ * Every repo in `repos.json` whose `stack` is `repos.stack`, plus
+ * `include`, less `exclude`, sorted by name.
+ *
+ * @param {string} workspaceRoot
+ * @param {{stack: string, include: string[], exclude: string[]}} repos
+ * @returns {string[]}
+ */
+export const stackReposInScope = (workspaceRoot, repos) =>
+  pickedRepoNames(
+    manifestReposOf(workspaceRoot),
+    (repo) => repo.stack === repos.stack,
+    repos
+  )
+
+/**
+ * The repos whose Dependabot config updates Maven.
  *
  * @param {string} workspaceRoot
  * @param {{maven: {repos: {stack: string, include: string[], exclude: string[]}}}} dependencySets
  * @returns {string[]}
  */
 export const mavenReposInScope = (workspaceRoot, { maven }) =>
-  pickedRepoNames(
-    manifestReposOf(workspaceRoot),
-    (repo) => repo.stack === maven.repos.stack,
-    maven.repos
-  )
+  stackReposInScope(workspaceRoot, maven.repos)
 
 /**
  * The repos a hold may cover, for each package manager.
@@ -370,7 +382,8 @@ export const holdScopesOf = (workspaceRoot, dependencySets) => ({
 
 const SCOPE_NAMES = {
   npm: 'the dependency sets',
-  maven: 'Maven updates'
+  maven: 'Maven updates',
+  node: 'the Node set'
 }
 
 const outOfScopeMessage = (repos, inScope, scopeName = SCOPE_NAMES.npm) => {
@@ -390,11 +403,12 @@ const reposOutOfScopeMessage = (entry, scopes) => {
 
 /**
  * @param {string[]} repos
- * @param {string[]} inScope - From `reposInScope`
+ * @param {string[]} inScope - The repos in the scope `scope` names
+ * @param {'npm'|'maven'|'node'} [scope] - The scope the refusal names
  * @throws {TimError} USAGE naming each repo that is not in scope
  */
-export const assertReposInScope = (repos, inScope) => {
-  const message = outOfScopeMessage(repos, inScope)
+export const assertReposInScope = (repos, inScope, scope = 'npm') => {
+  const message = outOfScopeMessage(repos, inScope, SCOPE_NAMES[scope])
   if (message) throw new TimError('USAGE', message)
 }
 

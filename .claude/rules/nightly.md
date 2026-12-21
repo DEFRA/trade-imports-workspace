@@ -380,8 +380,10 @@ Dependabot has two features. Version updates, set by each repo's
 generated `.github/dependabot.yml`, move the packages a repo names
 directly. Security updates, a repo setting, move the package an open
 alert is about to its fixed version, transitive dependencies included.
-The setting is on in every repo but the plants prototype, which takes its
-dependencies through its upstream sync.
+The setting is on in every repo but the two prototypes. The plants
+prototype takes its dependencies through its upstream sync.
+`trade-imports-prototype` has it off, so its alerts get no security pull
+request.
 `gh api repos/DEFRA/<repo>/automated-security-fixes` reads it. A security pull request always targets `main`, and
 Dependabot opens at most 10 at once in a repo.
 
@@ -470,10 +472,20 @@ Each package has a policy in `config/dependency-sets.json`. A package with
 none is `ci-is-enough` for a minor or patch, and `changelog-driven` for a
 major.
 
+A major of a transitive npm dependency is the exception. When no
+`package.json` in the repo names the package, and every package that
+depends on it already declares a range that accepts the new major, the
+code that calls it has said it works with that major, so the move is
+`ci-is-enough`. When one parent's range does not accept it, the move stays
+`changelog-driven`. `tim deps policy <package> --from <old> --to <new>
+--repo <repo> --ref <ref>` reads the parents' ranges from the repo's
+`package-lock.json` at `<ref>`: for a Dependabot pull request, its branch,
+`origin/<headRefName>`. `result.parents` lists each parent with its range.
+
 | Policy | Covers | A job merges when |
 |---|---|---|
-| `ci-is-enough` | minors and patches of most packages | every change was mechanical and every CI check is green, "E2E Tests" included |
-| `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
+| `ci-is-enough` | minors and patches of most packages, and a major of a transitive npm dependency every parent's range accepts | every change was mechanical and every CI check is green, "E2E Tests" included |
+| `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every other major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
 
 The Node set takes its policy from `tim deps node status`, not
 `tim deps policy`. A move inside one Node major, or to a newer image release
@@ -621,9 +633,10 @@ earlier digest, so it does not stop this window's merges.
 
 A repo with no file under `environments/dev/` does not deploy on merge, so a
 job merges there on green without waiting: this workspace (tim),
-`trade-imports-ins-tests`, `trade-imports-performance-tests` and
-`trade-imports-schemas`. The tests repo publishes the test-suite image CDP
-runs, but CDP does not deploy it as a service.
+`trade-imports-ins-tests`, `trade-imports-performance-tests`,
+`trade-imports-prototype` and `trade-imports-schemas`. The tests repo
+publishes the test-suite image CDP runs, but CDP does not deploy it as a
+service.
 
 A repo deployed by hand has a file under `environments/dev/`, but CDP does
 not deploy it on merge: a person deploys it from the CDP Portal. A job
@@ -632,7 +645,7 @@ Publish, deployment or settle wait, and leaves it out of the cross-job
 check above: a missing deployment there is not a failure. The repos
 deployed by hand are:
 
-- `trade-imports-auth`
+- none today
 
 When a person moves one of them to deploy on merge, they remove it from
 this list in a reviewed pull request.

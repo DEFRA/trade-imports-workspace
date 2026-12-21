@@ -86,7 +86,7 @@ describe('tim workspace reset CLI', () => {
       { reject: false }
     )
     const withoutPayload = JSON.parse(withoutInclude.stdout.trim())
-    expect(withoutPayload.skipped).toEqual([exempt])
+    expect(withoutPayload.skipped).toEqual(exemptRepos)
     expect(withoutPayload.result.some((r) => r.repo === exempt)).toBe(false)
 
     const withInclude = await execa(
@@ -105,7 +105,9 @@ describe('tim workspace reset CLI', () => {
       { reject: false }
     )
     const withPayload = JSON.parse(withInclude.stdout.trim())
-    expect(withPayload.skipped).toEqual([])
+    expect(withPayload.skipped).toEqual(
+      exemptRepos.filter((repo) => repo !== exempt)
+    )
     expect(withPayload.result.some((r) => r.repo === exempt)).toBe(true)
   })
 

@@ -150,7 +150,9 @@ A set is packages that must move together.
     behind the others moves to their line the same way.
   - By hand: `tim deps node status`, then on one branch name in every repo
     behind, `tim deps node move --repo <repo> --to <tag> --npm <version>`
-    and `npm install` for the lockfile, under the npm `packageManager`
+    with the tag and npm from that repo's `to` (a repo already above the
+    target keeps its own Node and moves only its npm; leave `--to` out
+    when its `to.tag` is null), and `npm install` for the lockfile, under the npm `packageManager`
     names, tim first.
 
 ## Holds
@@ -209,13 +211,15 @@ who approved it, when and why.
   Delete the branch only after the merge. The plants prototype takes merge
   commits only (`--merge`).
 - **A repo that deploys** (one with a file under `environments/dev/` in
-  `DEFRA/cdp-app-deployments`, which is every service repo) deploys to dev
-  on each merge. Merge one pull request at a time across all of them.
-  Before the next merge, wait for the Publish run to go green, the dev
-  deployment to appear, and 20 minutes more for the deployment's test runs.
+  `DEFRA/cdp-app-deployments` and not on the list of repos deployed by
+  hand in [`nightly.md`](../.claude/rules/nightly.md) "One merge at a
+  time in a repo that deploys") deploys to dev on each merge. Merge one
+  pull request at a time across all of them. Before the next merge, wait
+  for the Publish run to go green, the dev deployment to appear, and 20
+  minutes more for the deployment's test runs.
 - **A repo that does not deploy** (this workspace, `trade-imports-ins-tests`,
-  `trade-imports-performance-tests`, `trade-imports-schemas`) merges on
-  green with no wait.
+  `trade-imports-performance-tests`, `trade-imports-schemas`, and every
+  repo on that list) merges on green with no wait.
 
 ## Doing it by hand
 

@@ -155,11 +155,11 @@ the bypass — see [`--exclude` (`-e`) labels](#--exclude--e-labels).
 |---|---|
 | Run the full stack from published Dockerhub images | `tim docker up` (no flags) |
 | Pull a published branch tag for one or more repos | `tim docker up -b feat/X` |
-| Edit source and see changes (Node + Java backend/stub/reference-data hot-reload) | `tim docker dev` |
+| Edit source and see changes (the services [`--dev` caveats](#--dev-caveats) lists hot-reload) | `tim docker dev` |
 | Run the stack as a performance target (stubs at their SLA latency) | `tim docker up --perf`, or `tim docker perf` to also take the lease |
 | Run one repo-backed service natively from your IDE, rest in docker | `tim docker up -e backend` |
 | Run a whole tier natively (e.g. backend on the host, mongo + frontend in docker) | `tim docker up --profile frontend --profile infrastructure --profile database` |
-| Pick up a Java `pom.xml`/dependency change under `--dev` (source edits hot-reload automatically) | `tim docker bounce-backend` for the backend, `tim docker service rebuild <service>` for any other service, or `tim docker dev` for all of them |
+| Pick up a Java `pom.xml`/dependency change under `--dev` (source edits hot-reload in the backend, stub, reference-data, address-book, ins-backend and plants-backend; the gateway needs a restart and the auth service a rebuild, see [`--dev` caveats](#--dev-caveats)) | `tim docker bounce-backend` for the backend, `tim docker service rebuild <service>` for any other service, or `tim docker dev` for all of them |
 
 `--branch` and `--dev` are mutually exclusive (hard error). The other flags
 compose freely, and `--perf` composes with every other flag.
@@ -595,6 +595,9 @@ directory, for the same reason).
   loop, so source edits are only picked up on a container restart. Wiring it to
   the same `docker/dev-run.sh` pattern is a follow-up (out of scope for the
   three services above).
+- Java auth service (`trade-imports-auth`): built from its `development`
+  target with no source mount and no reload, so every edit needs
+  `tim docker service rebuild trade-imports-auth`.
 
 ### Template caching in `--dev`
 

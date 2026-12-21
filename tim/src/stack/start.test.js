@@ -40,8 +40,7 @@ const isComposeCall =
     args[0] === 'compose' &&
     words.every((word) => args.includes(word))
 
-/** The service names a `docker compose up` call ends with, sorted. */
-const servicesOf = (upArgs) =>
+const sortedUpServicesOf = (upArgs) =>
   upArgs.filter((arg, index) => index > upArgs.lastIndexOf('always')).sort()
 
 const profilesOf = (composeCallArgs) =>
@@ -241,7 +240,7 @@ describe('tim docker up', () => {
 
       expect({
         exitCode: run.exitCode,
-        started: servicesOf(stackUp)
+        started: sortedUpServicesOf(stackUp)
       }).toEqual({ exitCode: 0, started: expected })
     }
   )
@@ -254,7 +253,7 @@ describe('tim docker up', () => {
       '--domain',
       'animals'
     ])
-    const started = servicesOf(run.sequence.at(-1).args)
+    const started = sortedUpServicesOf(run.sequence.at(-1).args)
 
     expect({
       count: started.length,
@@ -324,7 +323,7 @@ describe('tim docker up', () => {
 
     expect({
       profiles: profilesOf(stackUp),
-      chain: servicesOf(stackUp).filter((service) =>
+      chain: sortedUpServicesOf(stackUp).filter((service) =>
         ['mssql', 'servicebus-emulator', 'toxiproxy'].includes(service)
       )
     }).toEqual({
@@ -341,12 +340,12 @@ describe('tim docker up', () => {
   })
 
   test.each([
-    [['--with', 'idm', '--with', 'auth'], 'with', true],
-    [['--with', 'idm'], 'without', false],
-    [[], 'without', false]
+    { profileArgs: ['--with', 'idm', '--with', 'auth'], startsAuth: true },
+    { profileArgs: ['--with', 'idm'], startsAuth: false },
+    { profileArgs: [], startsAuth: false }
   ])(
-    'Should build nothing and bring the stack up without --build when started with %j, %s the auth service',
-    async (profileArgs, _withOrWithout, startsAuth) => {
+    'Should build nothing and bring the stack up without --build when started with $profileArgs, starting the auth service: $startsAuth',
+    async ({ profileArgs, startsAuth }) => {
       const run = await recordTimStackRun(['up', ...profileArgs])
       const builds = run.sequence.filter(({ args }) => args.includes('build'))
       const ups = run.sequence.filter(isComposeCall('up', '--wait'))
@@ -355,7 +354,9 @@ describe('tim docker up', () => {
         exitCode: run.exitCode,
         builds: builds.length,
         anUpBuilds: ups.some(({ args }) => args.includes('--build')),
-        startsAuth: servicesOf(ups.at(-1).args).includes('trade-imports-auth')
+        startsAuth: sortedUpServicesOf(ups.at(-1).args).includes(
+          'trade-imports-auth'
+        )
       }).toEqual({
         exitCode: 0,
         builds: 0,
@@ -383,7 +384,9 @@ describe('tim docker up', () => {
 
       expect({
         exitCode: run.exitCode,
-        startsAuth: servicesOf(stackUp.args).includes('trade-imports-auth'),
+        startsAuth: sortedUpServicesOf(stackUp.args).includes(
+          'trade-imports-auth'
+        ),
         authTag: stackUp.env.TRADE_IMPORTS_AUTH
       }).toEqual({ exitCode: 0, startsAuth: true, authTag })
     }
@@ -422,7 +425,7 @@ describe('tim docker up', () => {
       exitCode: run.exitCode,
       authLine: /^ {2}auth: +built \(source\)$/m.test(run.stdout),
       upBuilds: stackUp.includes('--build'),
-      startsAuth: servicesOf(stackUp).includes('trade-imports-auth')
+      startsAuth: sortedUpServicesOf(stackUp).includes('trade-imports-auth')
     }).toEqual({
       exitCode: 0,
       authLine: true,
@@ -433,7 +436,7 @@ describe('tim docker up', () => {
 
   test('Should bring up redis once beside the IDM stub when started with --with idm', async () => {
     const run = await recordTimStackRun(['up', '--with', 'idm'])
-    const upServices = servicesOf(run.sequence.at(-1).args)
+    const upServices = sortedUpServicesOf(run.sequence.at(-1).args)
 
     expect({
       exitCode: run.exitCode,

@@ -165,7 +165,7 @@ This is a bug in what the spike built, not a design choice: the spike has not ad
   - It runs on pull requests in ins-frontend, the routing proxy, trade-imports-auth, ins-administration, the tests repo and the workspace.
   - It passed on 18 December (ins-tests run 50310335327; auth run 50309653381).
   - The proxy's `workflow_run` caller works since the merge (proxy run 50310577716, 18 December).
-- The stack still builds the auth service from `repos/`, although `defradigital/trade-imports-auth:0.1.0` is now published. The auth service could join the stack's default services.
+- Done in EUDPA-922: the stack pulls the published image, `defradigital/trade-imports-auth`; it still starts only with `--with auth`.
 
 ## The session assertion
 
@@ -317,7 +317,7 @@ Each is a Task under EUDPA-59 that relates to EUDPA-879.
 | Ticket | Title | Scope | From proposals |
 |---|---|---|---|
 | [EUDPA-921](https://eaflood.atlassian.net/browse/EUDPA-921) | Serve INS pages correctly behind the routing proxy | Put assets and links under the forwarded path in ins-frontend and ins-administration, and check the pages in a browser through the proxy | 4 |
-| [EUDPA-922](https://eaflood.atlassian.net/browse/EUDPA-922) | Pull trade-imports-auth's published image in the stack | Add it to the stack's default services, with the `--branch` probe | 13 |
+| [EUDPA-922](https://eaflood.atlassian.net/browse/EUDPA-922) | Pull trade-imports-auth's published image in the stack | Pull its published image, with the `--branch` probe and `-e auth`; it stays opt-in | 13 |
 | [EUDPA-923](https://eaflood.atlassian.net/browse/EUDPA-923) | Harden trade-imports-auth | Accept older sealing key versions for opening and document how to rotate, so a key change signs nobody out. Add a test that fails if the session check reads from a secondary | 5, 6 |
 | [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) | Structured logging for trade-imports-auth | Give sign-ins and session checks named log events with fixed fields (event, outcome, reason, trace id), then metrics, a dashboard and alerts | 7 |
 | [EUDPA-925](https://eaflood.atlassian.net/browse/EUDPA-925) | Sign out of INS | Build a sign-out that ends both the INS session and IDM's session, and add its diagram | 10 |

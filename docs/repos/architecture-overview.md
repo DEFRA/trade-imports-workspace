@@ -183,8 +183,8 @@ Each item says whether it is intended, planned, or an unresolved gap.
   design team, and its page is thin. Do not treat it as a copy of the plants
   frontend for architecture purposes.
 - **`trade-imports-prototype`: a design tool, not a service.** It runs the
-  content-driven Prototype Kit, with the real frontends in stub mode behind
-  it at pinned commits. Nothing in the stack calls it, and it calls no
+  content-driven Prototype Kit, and runs neither real frontend. Nothing in
+  the stack calls it, and it calls no
   backend.
 - **Unused Mongo config in `trade-imports-stub` and `reference-data`: template
   leftover.** No code uses it, and it can be ignored.

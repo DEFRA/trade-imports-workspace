@@ -4,7 +4,9 @@
 
 ## Purpose
 
-The design prototype for the trade imports services. It is the [GOV.UK Prototype Kit](https://prototype-kit.service.gov.uk/docs/) on the CDP prototype template, with a content engine: each journey is Markdown pages and a `journey.yaml` flow under `content/`. Behind its password it also runs the real plants and animals frontends in stub mode, each pinned at a commit, so a designer can put a content-driven journey next to the real one.
+The design prototype for the trade imports services. It is the [GOV.UK Prototype Kit](https://prototype-kit.service.gov.uk/docs/) on the CDP prototype template, with a content engine: each journey is Markdown pages and a `journey.yaml` flow under `content/`. It also holds the Heroku prototype (`defra-design/GB-notification-service`), lifted in as one hand-coded journey, and a record of each real journey under `snapshots/`, so a designer can put a content-driven journey next to what is built.
+
+This page describes the repo as it is on `feat/NO_JIRA-design-prototype`, which replaces `main` once it merges. Until then `main` still runs the real plants and animals frontends behind the prototype at pinned commits (`overlays/`), with a second Node runtime for them in its `Dockerfile`.
 
 It is a different repo from `trade-imports-plants-prototype`, which is a copy of `trade-imports-plants-frontend` kept in step by an upstream sync. See [`trade-imports-plants-prototype.md`](trade-imports-plants-prototype.md).
 
@@ -13,14 +15,15 @@ It is a different repo from `trade-imports-plants-prototype`, which is a copy of
 Owns:
 
 - The content engine in `app/` and the journeys in `content/`, with a designer guide in `DESIGNERS.md` and the engine's own notes in `content/README.md`.
-- The overlays in `overlays/` (today `germinal-products`, `high-risk-plants` and `live-animals`): each pins a real frontend at a commit. `npm run overlay:new -- <set>` writes or re-pins one.
-- The scripts that prepare, start and proxy to each pinned frontend (`scripts/launch.js`, `scripts/prepare-real-frontends.js`), and the hand-off tools (`handoff:manifest`, `handoff:tags`, `handoff:snapshots`).
+- The lifted Heroku journey and its lift record, `heroku.json`. `npm run lift:heroku` copies it in again from a clone at the recorded commit, and `npm run heroku-data:prepare` fetches Heroku's postcode files at that commit.
+- The journey records in `snapshots/`, which `npm run data:read-snapshot` reads from a frontend tree.
+- The walkthroughs (`npm run walkthrough`), which walk every journey and build the demo page served at `/walkthroughs`, and the hand-off tools (`handoff:manifest`, `handoff:tags`, `handoff:frozen-copies`).
 - Its own `Dockerfile`, `package.json`, `package-lock.json` and CI workflows.
 
 Does NOT own:
 
 - The engine's source of truth. `app/` comes from `DEFRA/content-driven-prototype`, outside this workspace, and `npm run sync:upstream` takes its changes. `upstream.json` records the commit last taken and the paths the sync leaves alone.
-- The real frontends it runs. Each overlay runs `trade-imports-plants-frontend` or `trade-imports-animals-frontend` at its pinned commit, in stub mode, unchanged.
+- The real frontends. It runs neither of them: a journey record is read from a frontend tree, not served from it.
 - Any real data. Every journey, answer and notification it holds is prototype data.
 
 ## Integrations
@@ -28,20 +31,20 @@ Does NOT own:
 | Direction | System | Mechanism | Purpose |
 |-----------|--------|-----------|---------|
 | Inbound | DEFRA/content-driven-prototype | `npm run sync:upstream`, a three-way merge from the commit `upstream.json` records | Takes the content engine's changes. It is not a repo in `repos.json`, so this repo has no `upstream` there |
-| Outbound | trade-imports-plants-frontend, trade-imports-animals-frontend | Each overlay's pinned commit, fetched, installed and built by `real-frontends:prepare`, then started in stub mode on a loopback port; paths under the overlay's base pass through to it | Shows the real journey behind the prototype password |
-| None | Docker stack, backends, Defra ID | — | Not part of the stack (`dockerStack: null` in `repos.json`). The real frontends run in stub mode, so nothing behind them is called |
+| Inbound | defra-design/GB-notification-service | `npm run lift:heroku` and `npm run heroku-data:prepare`, at the commit `heroku.json` records | The lifted Heroku journey and its postcode files |
+| None | Docker stack, backends, Defra ID | — | Not part of the stack (`dockerStack: null` in `repos.json`). Nothing in the stack calls it, and it calls no backend |
 
 ## Stack
 
-- **Runtime:** Node.js and npm, pinned in the repo (`.nvmrc`, and `ARG PARENT_VERSION` in the `Dockerfile`). The Node set covers it: `tim deps node status` reads those pins, and `tim deps node move` moves them. The `Dockerfile` also pins the Node the real frontends run on in the image, in two lines tim does not read: `ARG FRONTEND_NODE_VERSION` and `ARG FRONTEND_PARENT_VERSION`, whose image release (`3.2.8` in `3.2.8-node${FRONTEND_NODE_VERSION}`) is written out. Move both by hand to the tag in `trade-imports-plants-frontend`'s `ARG PARENT_VERSION` (`3.2.13-node26.15.1` today). Locally each overlay's frontend runs on the Node its own `.nvmrc` names, downloaded into `.real-frontends/node/`.
+- **Runtime:** one Node.js and npm, pinned in the repo (`.nvmrc`, and `ARG PARENT_VERSION` in the `Dockerfile`, used by both image stages). The Node set covers it: `tim deps node status` reads those pins, and `tim deps node move` moves them.
 - **Web framework:** GOV.UK Prototype Kit (Express), govuk-frontend, markdown-it.
-- **Tests:** Vitest for the engine (`npm test`), Playwright for the pages (`test:fit`, `test:base`, `test:image`, `test:production`).
+- **Tests:** Vitest for the engine (`npm test`), Playwright for the pages (`test:fit`, `test:production`, `test:image`).
 - **CI:** `.github/workflows/check-pull-request.yml`. The `main` ruleset requires its `Run Pull Request Checks` check (`config/main-branch-rules.json`).
 - **Dependencies:** its own `.github/dependabot.yml`. `npmUpgradeDefault` is false in `repos.json`, so the dependency sets, `tim deps dependabot` and `tim deps drift` leave it out.
 
 ## Infrastructure dependencies
 
-None. `git` and network access are needed once, on the first `npm run dev`, to fetch each pinned frontend and its Node.
+None. `npm run heroku-data:prepare` and the Docker build need network access to github.com, to fetch Heroku's postcode files.
 
 ## How to run
 
@@ -49,9 +52,7 @@ Standalone, never on the workspace stack. `workspaceBranchSync` is false in `rep
 
 ```bash
 npm --prefix repos/trade-imports-prototype install
-npm --prefix repos/trade-imports-prototype run dev           # each pinned real frontend, then the prototype on http://localhost:3000
-npm --prefix repos/trade-imports-prototype run dev:kit-only  # the prototype alone, with no real frontends
-npm --prefix repos/trade-imports-prototype test              # the engine's unit tests
+npm --prefix repos/trade-imports-prototype run heroku-data:prepare   # once: Heroku's postcode files
+npm --prefix repos/trade-imports-prototype run dev                   # the prototype on http://localhost:3000
+npm --prefix repos/trade-imports-prototype test                      # the engine's unit tests
 ```
-
-The first `npm run dev` prepares each pin (fetch, `npm ci`, build), which takes several minutes.

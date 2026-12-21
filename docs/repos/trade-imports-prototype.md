@@ -4,7 +4,11 @@
 
 ## Purpose
 
-The design prototype: the repo designers work in to make and trial design changes. It is cloned at `repos/trade-imports-prototype`.
+The design prototype for the trade imports services: the repo designers work in to make and trial design changes. It is cloned at `repos/trade-imports-prototype`. It is the [GOV.UK Prototype Kit](https://prototype-kit.service.gov.uk/docs/) on the CDP prototype template, with a content engine: each journey is Markdown pages and a `journey.yaml` flow under `content/`. It also holds the Heroku prototype (`defra-design/GB-notification-service`), lifted in as one hand-coded journey, and a record of each real journey under `snapshots/`, so a designer can put a content-driven journey next to what is built.
+
+This page describes the repo as it is on `feat/NO_JIRA-design-prototype`, which replaces `main` once it merges. Until then `main` still runs the real plants and animals frontends behind the prototype at pinned commits (`overlays/`), with a second Node runtime for them in its `Dockerfile`. That runtime's pins, `FRONTEND_NODE_VERSION` and `FRONTEND_PARENT_VERSION`, are outside the Node set: `tim deps node status` does not read them and no nightly job moves them. Until the branch lands, a person moves them by hand to the Node the pinned overlay commits run, and re-pins the overlays when that Node is vulnerable.
+
+It is a different repo from `trade-imports-plants-prototype`, which is a copy of `trade-imports-plants-frontend` kept in step by an upstream sync. See [`trade-imports-plants-prototype.md`](trade-imports-plants-prototype.md).
 
 ## Responsibilities
 
@@ -12,19 +16,29 @@ Owns:
 
 - The `content/` folder: the designers' words, markdown page files and `journey.yaml`.
 - A journey's own custom templates, hooks and plain Kit pages.
-- The engine, tools, tests, CI and dependencies that run the prototype.
-- The lifted Heroku journey (`/heroku`): `npm run lift:heroku` copied it from `defra-design/GB-notification-service`, and `heroku.json` and `docs/heroku-lift.md` in the prototype record its commit and every difference from Heroku. Heroku is frozen at that commit and the lift is not run again to follow it. `npm run walkthrough -- --compare` checks each converted journey against its lifted version, and a person settles the pages that fail on the wall at `/tools/conversion-check`.
+- The engine, tools, tests, CI and dependencies that run the prototype: the content engine in `app/`, with a designer guide in `DESIGNERS.md` and the engine's own notes in `content/README.md`, and its own `Dockerfile`, `package.json`, `package-lock.json` and CI workflows.
+- The lifted Heroku journey (`/heroku`): `npm run lift:heroku` copied it from `defra-design/GB-notification-service`, and `heroku.json` and `docs/heroku-lift.md` in the prototype record its commit and every difference from Heroku. Heroku is frozen at that commit and the lift is not run again to follow it; `npm run lift:heroku` only copies it in again from a clone at the recorded commit, and `npm run heroku-data:prepare` fetches Heroku's postcode files at that commit. `npm run walkthrough -- --compare` checks each converted journey against its lifted version, and a person settles the pages that fail on the wall at `/tools/conversion-check`.
 - Sign-in to dashboard (`/sign-in-to-dashboard`) is a content journey on the converted layout that calls nothing of the lift. It signs in through the shared mock One Login, Government Gateway and Defra ID registration pages (`content/shared/defra-id/`, from `DEFRA/nrf-prototypes`).
 - Cross-journey dashboard (`/cross-journey-dashboard`) is a content journey on the converted layout, with its words in `content/` and hooks in `app/lib/<id>/` over the shared converted-heroku modules. It calls nothing of the lift. Controls for actions not built yet open the lifted version at `/cross-journey`.
 - Converted journeys on the `converted-heroku` layout: the intro and checker pages, Heroku's index of versions and the root version's notification pages (`/heroku-first-notification`) are content journeys. They call nothing of the lift, and their words are in `content/`.
+- The journey records in `snapshots/`, which `npm run data:read-snapshot` reads from a frontend tree.
+- The walkthroughs (`npm run walkthrough`), which walk every journey and build the demo page served at `/walkthroughs`, and the hand-off tools (`handoff:manifest`, `handoff:tags`, `handoff:frozen-copies`).
 
 Does NOT own:
 
-- Any real service behaviour. The prototype runs no real frontend and is not a system of record for anything.
+- Any real service behaviour. The prototype runs no real frontend and is not a system of record for anything: a journey record is read from a frontend tree, not served from it.
+- The engine's source of truth. `app/` comes from `DEFRA/content-driven-prototype`, outside this workspace, and `npm run sync:upstream` takes its changes. `upstream.json` records the commit last taken and the paths the sync leaves alone.
+- Any real data. Every journey, answer and notification it holds is prototype data.
 
 ## Integrations
 
-None. The prototype is one Kit app behind one password, and it calls no real service.
+The prototype is one Kit app behind one password, and it calls no real service.
+
+| Direction | System | Mechanism | Purpose |
+|-----------|--------|-----------|---------|
+| Inbound | DEFRA/content-driven-prototype | `npm run sync:upstream`, a three-way merge from the commit `upstream.json` records | Takes the content engine's changes. It is not a repo in `repos.json`, so this repo has no `upstream` there |
+| Inbound | defra-design/GB-notification-service | `npm run lift:heroku` and `npm run heroku-data:prepare`, at the commit `heroku.json` records | The lifted Heroku journey and its postcode files |
+| None | Docker stack, backends, Defra ID | — | Not part of the stack (`dockerStack: null` in `repos.json`). Nothing in the stack calls it, and it calls no backend |
 
 ## Taken pages and snapshots
 
@@ -49,12 +63,31 @@ The commands and their refusals are in the [`tim prototype snapshot` section of 
 
 A Node.js GOV.UK Prototype Kit with CDP running capabilities, built on `DEFRA/cdp-node-prototype-template`. It runs the engine from `DEFRA/content-driven-prototype`, with its extensions in their own files and the commit taken recorded, so later upstream changes can be taken.
 
+- **Runtime:** one Node.js and npm, pinned in the repo (`.nvmrc`, and `ARG PARENT_VERSION` in the `Dockerfile`, used by both image stages). The Node set covers it: `tim deps node status` reads those pins, and `tim deps node move` moves them.
+- **Web framework:** GOV.UK Prototype Kit (Express), govuk-frontend, markdown-it.
+- **Tests:** Vitest for the engine (`npm test`), Playwright for the pages (`test:fit`, `test:production`, `test:image`).
+- **CI:** `.github/workflows/check-pull-request.yml`. The `main` ruleset requires its `Run Pull Request Checks` check (`config/main-branch-rules.json`).
+- **Dependencies:** its own `.github/dependabot.yml`. `npmUpgradeDefault` is false in `repos.json`, so the dependency sets, `tim deps dependabot` and `tim deps drift` leave it out.
+
+## Infrastructure dependencies
+
+None. `npm run heroku-data:prepare` and the Docker build need network access to github.com, to fetch Heroku's postcode files.
+
 ## How to run
 
+Standalone, never on the workspace stack.
+
 - It is not in the Docker stack (`dockerStack: null` in `repos.json`) and has no branch-tagged image.
-- `workspaceBranchSync: false` keeps `tim workspace reset|branch|update` away from it unless it is named.
+- `workspaceBranchSync: false` keeps `tim workspace reset|branch|update` away from it unless `--include trade-imports-prototype` names it.
 - It is not in the default npm upgrade sweep (`npmUpgradeDefault: false`).
 - A nightly job never changes its `content/` folder.
+
+```bash
+npm --prefix repos/trade-imports-prototype install
+npm --prefix repos/trade-imports-prototype run heroku-data:prepare   # once: Heroku's postcode files
+npm --prefix repos/trade-imports-prototype run dev                   # the prototype on http://localhost:3000
+npm --prefix repos/trade-imports-prototype test                      # the engine's unit tests
+```
 
 ## Deploying (CDP)
 

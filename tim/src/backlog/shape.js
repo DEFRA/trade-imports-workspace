@@ -486,7 +486,9 @@ const ROW_TEXT_FIELDS = ['title', 'detail', 'criteria', 'addCriteria']
 const STILL_TO_BUILD = ['todo', 'blocked']
 
 const refuseChangingRowNotStillToBuild = (row, changes) => {
-  const textChanged = ROW_TEXT_FIELDS.some((field) => changes[field] !== undefined)
+  const textChanged = ROW_TEXT_FIELDS.some(
+    (field) => changes[field] !== undefined
+  )
   if (!textChanged || STILL_TO_BUILD.includes(row.status)) return
   throw new TimError(
     'USAGE',

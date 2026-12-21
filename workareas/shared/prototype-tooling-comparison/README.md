@@ -78,3 +78,8 @@ Points 10 to 21 describe the plan before the build-now ruling. Where they mentio
 | `notes/ours-tooling.md` | Working notes: the workspace prototype skill, its workflows and tim commands |
 
 Paths in this table are under `trade-imports-workspace/workareas/shared/prototype-tooling-comparison/`.
+
+## Rules for the prototype branch
+
+- **Node pins (bdb14ad):** keep `.nvmrc` at `v26.15.1`, the Dockerfile's `PARENT_VERSION` at `3.2.13-node26.15.1` and the README's Node line at `>= v26`. Pull `feat/NO_JIRA-design-prototype` before every push.
+- **Merging `main` after PR #13 lands:** take this branch's side of the frontend-runtime files #13 touched (the Dockerfile `FRONTEND_*` args, `overlays/`, `app/lib/real-journeys/`). This branch removes that runtime. Keep the Node pins above either way.

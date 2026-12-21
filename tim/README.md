@@ -3133,12 +3133,21 @@ to it), from `config/dependency-sets.json`, in this order:
    hold's range by its numbers only, so `3.0.0-M1` counts as `3.0.0`.
 2. A prerelease target, or a minor of a 0.x version, is
    `changelog-driven`.
-3. A major takes `defaults.majorPolicy`, whatever the package's set says.
-4. Anything else takes the policy of the set the package is in, or
+3. With `--repo`, a major of an npm package that no `package.json` in the
+   repo names is `ci-is-enough` when every package that depends on it
+   declares a range that accepts the target, and `changelog-driven` when
+   one does not. tim reads those ranges from the repo's
+   `package-lock.json` at `--ref` (default `origin/main`), such as a
+   Dependabot pull request's branch.
+4. Any other major takes `defaults.majorPolicy`, whatever the package's
+   set says.
+5. Anything else takes the policy of the set the package is in, or
    `ci-is-enough` when it is in none.
 
 `--json` gives `{package, from, to, jump, set, scope, hold, policy,
-reason}`, where `hold` is the hold that applies, or null.
+reason, parents}`, where `hold` is the hold that applies, or null, and
+`parents` lists each package that depends on a package no `package.json`
+names, with the range it declares, or is null.
 
 Versions may be semver, four-part Maven versions such as `5.9.0.7382`
 (the fourth part is a patch), Maven qualifiers such as `.Final` or

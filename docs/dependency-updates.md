@@ -84,8 +84,8 @@ says which one an upgrade takes.
 
 | Policy | Covers | Merge when |
 |---|---|---|
-| `ci-is-enough` | minors and patches of most packages | every check is green, "E2E Tests" included |
-| `changelog-driven` | govuk-frontend at every version, every major, 0.x minors, prereleases and Spring Cloud release-train steps | every check is green and every row of the evidence table is clean |
+| `ci-is-enough` | minors and patches of most packages, and a major of a transitive npm dependency that every parent's declared range already accepts | every check is green, "E2E Tests" included |
+| `changelog-driven` | govuk-frontend at every version, every other major, 0.x minors, prereleases and Spring Cloud release-train steps | every check is green and every row of the evidence table is clean |
 | `held` | a version a hold covers | do not move to it |
 
 A changelog-driven pull request carries an evidence table, with a row for

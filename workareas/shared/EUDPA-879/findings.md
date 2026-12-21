@@ -21,7 +21,7 @@ All of it is merged to `main` and works in the workspace stack, in CI, in CDP de
 - The session assertion is not built. Current team thinking is that backends authenticate the calling frontend with a CDP service token and do no user authentication of their own, and that the permissions service is unlikely to be built. If so, the diagrams' assertion and permissions steps likely need changing.
 - Signing out of INS will have to end IDM's own sign-in too. Otherwise the user is signed straight back in without seeing a page.
 - Changing the session sealing key today signs every user out.
-- A known bug, not yet fixed: pages served through the routing proxy render without their stylesheets and scripts, which the browser fetches from the proxy instead of the service.
+- A known bug, not yet fixed: pages served through the routing proxy render without their stylesheets and scripts, which the browser fetches from the proxy instead of the service. It will be fixed in its own follow-up ticket, [EUDPA-921](https://eaflood.atlassian.net/browse/EUDPA-921) (see [Follow-up work](#follow-up-work)).
 - Nobody has measured what the session check costs on each page load.
 
 ## Answers to the ticket's questions
@@ -131,7 +131,7 @@ Confluence is generated from these files. Rows marked **Question** or **Decided*
 | **Rotating the sealing key signs everyone out.** The cookie carries a key version, but the sealer accepts only the current one | auth `session/SessionSealer.java` | Accept a list of older key versions for opening |
 | **No test holds the session check to the primary.** The integration test runs on a single-node MongoDB, so it cannot show replication lag. A change back to the default read would pass every test | auth `SessionCheckIT` | Add a guard, for example a test on the read preference used |
 | **The session check's cost is not measured** | No figure recorded | Measure it in dev with structured logs, and with k6 in `trade-imports-performance-tests` |
-| **The auth service logs in ECS format, but its sign-in and session-check lines are free text.** Every sign-in and page load depends on it. The team needs events for sign-ins begun, completed and refused, session checks passed and refused, and how long the IDM and MongoDB calls take. No event may contain a token, cookie or session key | Raised in dev, 18 December | Logging first, metrics and alerts later (decided 18 December). EUDPA-808 may cover the logging half. Its own ticket, or part of the move onto the new flow? |
+| **The auth service logs in ECS format, but its sign-in and session-check lines are free text.** Every sign-in and page load depends on it. The team needs events for sign-ins begun, completed and refused, session checks passed and refused, and how long the IDM and MongoDB calls take. No event may contain a token, cookie or session key | Raised in dev, 18 December | Logging first, metrics and alerts later (decided 18 December). EUDPA-808 may cover the logging half. Its own ticket, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) (decided 21 December, see [Follow-up work](#follow-up-work)) |
 | **The stub has no static list of accounts.** In CDP it starts empty, and accounts are loaded by hand in each environment. The stub can already seed from `SEED_FILE_PATH`, but the image carries no file | `trade-imports-idm-stub` Dockerfile (`INCLUDE_DEV_DATA`); `cdp-app-config` sets no `SEED_FILE_PATH` | Build one list into the image, one list per environment, or keep loading by hand? Should the stack's `docker/stack/idm/accounts.json` be that list? Who owns it? |
 | **Signing in from the stub-users page lands on the proxy's home page.** The front door sends a user with no return path to `/`, which the proxy does not forward yet | ins-frontend `next-sign-in.js`; proxy `forwarding/index.js` | Goes away once the dashboard sits behind the proxy |
 | **Moving test to real IDM** needs IDM to register the auth service's client and redirect URIs. Then it needs the portal secret and the cpdev config: `IDM_POLICY=b2c_1a_cui_cpdev_signupsignin`, the discovery URL, the client id and the service id | CDP's outbound proxy already allows cpdev IDM in dev and test | Outside the spike. Real cpdev IDM has not been tried through the auth service |
@@ -290,6 +290,8 @@ Each takes well under a millisecond (estimated, not measured). Each backend inst
 
 ## Open questions for the team
 
+On 21 December 2026 most of these moved to the team conversations in [team-conversations.md](team-conversations.md): questions 1, 2 and 9 to conversation 1, question 3 to conversations 1 and 4, question 4 to conversations 2, 3 and 4, question 5 to conversation 5 and question 8 to conversation 4. Questions 6 and 7 are now tickets, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) and [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926) (see [Follow-up work](#follow-up-work)).
+
 1. **201 or 200** for begin and complete sign-in? (Scenario 0 steps 7 and 16)
 2. **A restarted sign-in:** should it keep the return path, and how should a loop on repeated IDM errors be stopped? (Scenario 0 refused callbacks)
 3. **The `lastSeenAt` rule:** kept for now (decided 17 December). When should it be revisited? (Scenario 1 step 6)
@@ -299,27 +301,52 @@ Each takes well under a millisecond (estimated, not measured). Each backend inst
    - Do administrators sign in through IDM or Entra ID, and which roles mean "admin"? The auth service only knows IDM today.
    - Should `lastSeenAt` move less often, or with a lower write concern? Measure the session check's cost first.
 5. **A static list of accounts for the stub:** build one into the image, one per environment, or keep loading by hand? Should it be the stack's list? Who owns it? (For the INS teams table)
-6. **Structured logging for the auth service:** its own ticket before the move onto the new flow, or part of it? Which events matter most? Does EUDPA-808 already cover it? (For the INS teams table)
-7. **Moving test to real IDM:** when, once IDM registers the client and redirect URIs?
+6. **Structured logging for the auth service:** its own ticket, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924), decided 21 December (see [Follow-up work](#follow-up-work)). Still open: which events matter most, and does EUDPA-808 already cover it?
+7. **Moving test to real IDM:** its own ticket, [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926), decided 21 December (see [Follow-up work](#follow-up-work)). It can start once IDM registers the client and redirect URIs.
 8. **The stub in perf-test:** deploy it there, and when?
 9. **ADR-EUDP-009** ("Where INS Holds a User's Session", `docs/systems/EUDP/Architecture and Development/ADR/ADR-EUDP-009-ins-session-management.md` in `DEFRA/trade-imports-documentation`) is still Proposed. The spike built its Option B. Do these findings confirm it, or does it need changing? Check its sign-out wording against the sign-out finding in particular.
 
 ## Follow-up work
 
-These tickets are proposed and not raised yet. Raising them is the ticket's last open acceptance criterion.
+On 21 December 2026 the team lead reviewed the 13 follow-ups the spike proposed, numbered at the end of this section. Seven become six tickets, with 5 and 6 merged into one. The other six go to the team as five conversations, with 8 and 12 taken together. The six tickets were raised the same day, which met the spike's last open acceptance criterion.
 
-| Proposed title | Scope |
-|---|---|
-| Agree the differences between the INS auth diagrams and the code | Go through each row of "Where the code and the diagrams differ" with the diagrams' owners, decide whether the diagram or the code changes, then make those changes in `trade-imports-documentation` and the services |
-| Agree how backends learn who is acting | Confirm backends trust the CDP service token and do no user authentication, agree what the frontend tells them about the user, and update the diagrams' assertion and permissions steps |
-| Move ins-administration onto the INS session | Replace its Defra ID sign-in with one hapi auth scheme that uses the session check, and call backends with the CDP service token |
-| Serve INS pages correctly behind the routing proxy | Put assets and links under the forwarded path in ins-frontend and ins-administration, and check the pages in a browser through the proxy |
-| Rotate the session sealing key without signing users out | Accept older key versions for opening, and document how to rotate |
-| Guard the session check's read from the primary | Add a test that fails if the session check reads from a secondary |
-| Structured logging for trade-imports-auth | Give sign-ins and session checks named log events with fixed fields (event, outcome, reason, trace id), then metrics, a dashboard and alerts |
-| Measure the session check's cost | Get timings in dev from the logs, and add a k6 scenario in `trade-imports-performance-tests` |
-| A static account list for trade-imports-idm-stub | Seed every environment from a checked-in list at start-up |
-| Sign out of INS | Build a sign-out that ends both the INS session and IDM's session, and add its diagram |
-| Test against real IDM in CDP test | Get the IDM client and redirect URIs, set the secrets and cpdev config, then check the picker and multi-organisation behaviour |
-| Deploy trade-imports-idm-stub to perf-test | Run it with more than one instance |
-| Pull trade-imports-auth's published image in the stack | Add it to the stack's default services, with the `--branch` probe |
+### Tickets raised
+
+Each is a Task under EUDPA-59 that relates to EUDPA-879.
+
+| Ticket | Title | Scope | From proposals |
+|---|---|---|---|
+| [EUDPA-921](https://eaflood.atlassian.net/browse/EUDPA-921) | Serve INS pages correctly behind the routing proxy | Put assets and links under the forwarded path in ins-frontend and ins-administration, and check the pages in a browser through the proxy | 4 |
+| [EUDPA-922](https://eaflood.atlassian.net/browse/EUDPA-922) | Pull trade-imports-auth's published image in the stack | Add it to the stack's default services, with the `--branch` probe | 13 |
+| [EUDPA-923](https://eaflood.atlassian.net/browse/EUDPA-923) | Harden trade-imports-auth | Accept older sealing key versions for opening and document how to rotate, so a key change signs nobody out. Add a test that fails if the session check reads from a secondary | 5, 6 |
+| [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) | Structured logging for trade-imports-auth | Give sign-ins and session checks named log events with fixed fields (event, outcome, reason, trace id), then metrics, a dashboard and alerts | 7 |
+| [EUDPA-925](https://eaflood.atlassian.net/browse/EUDPA-925) | Sign out of INS | Build a sign-out that ends both the INS session and IDM's session, and add its diagram | 10 |
+| [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926) | Test against real IDM in CDP test | Get the IDM client and redirect URIs, set the secrets and cpdev config, then check the picker and multi-organisation behaviour | 11 |
+
+Logging (7) and measuring the session check's cost (8) are kept apart on purpose. Logging helps functional testing and is needed soon. Measuring the cost belongs to performance testing, which comes later.
+
+### Conversations for the team
+
+These are not tickets. Each is written up in [team-conversations.md](team-conversations.md) in this folder.
+
+- Agree the differences between the INS auth diagrams and the code (1)
+- Agree how backends learn who is acting (2)
+- Move ins-administration onto the INS session (3). This is separate work, and may not use the IDM client and user sign-in the spike built. It depends on whether administrators sign in through IDM or Entra ID
+- When and how to start performance testing INS auth (8 and 12): measuring the session check's cost, and deploying trade-imports-idm-stub to perf-test. No performance testing has been done yet
+- A static account list for trade-imports-idm-stub (9): who owns it, and whether it is one list in the image, one per environment, or still loaded by hand
+
+The proposals, by number:
+
+1. Agree the differences between the INS auth diagrams and the code
+2. Agree how backends learn who is acting
+3. Move ins-administration onto the INS session
+4. Serve INS pages correctly behind the routing proxy
+5. Rotate the session sealing key without signing users out
+6. Guard the session check's read from the primary
+7. Structured logging for trade-imports-auth
+8. Measure the session check's cost
+9. A static account list for trade-imports-idm-stub
+10. Sign out of INS
+11. Test against real IDM in CDP test
+12. Deploy trade-imports-idm-stub to perf-test
+13. Pull trade-imports-auth's published image in the stack

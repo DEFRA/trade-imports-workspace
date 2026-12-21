@@ -184,8 +184,7 @@ Each item says whether it is intended, planned, or an unresolved gap.
   frontend for architecture purposes.
 - **`trade-imports-prototype`: a design tool, not a service.** It runs the
   content-driven Prototype Kit, and runs neither real frontend. Nothing in
-  the stack calls it, and it calls no
-  backend.
+  the stack calls it, and it calls no backend.
 - **Unused Mongo config in `trade-imports-stub` and `reference-data`: template
   leftover.** No code uses it, and it can be ignored.
 - **The Node frontends share no package: intended.** `animals-frontend`,

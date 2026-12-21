@@ -634,8 +634,9 @@ earlier digest, so it does not stop this window's merges.
 A repo with no file under `environments/dev/` does not deploy on merge, so a
 job merges there on green without waiting: this workspace (tim),
 `trade-imports-ins-tests`, `trade-imports-performance-tests`,
-`trade-imports-prototype` and `trade-imports-schemas`. The tests repo publishes the test-suite image CDP
-runs, but CDP does not deploy it as a service.
+`trade-imports-prototype` and `trade-imports-schemas`. The tests repo
+publishes the test-suite image CDP runs, but CDP does not deploy it as a
+service.
 
 A repo deployed by hand has a file under `environments/dev/`, but CDP does
 not deploy it on merge: a person deploys it from the CDP Portal. A job

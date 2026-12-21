@@ -6,7 +6,7 @@
 
 The design prototype for the trade imports services. It is the [GOV.UK Prototype Kit](https://prototype-kit.service.gov.uk/docs/) on the CDP prototype template, with a content engine: each journey is Markdown pages and a `journey.yaml` flow under `content/`. It also holds the Heroku prototype (`defra-design/GB-notification-service`), lifted in as one hand-coded journey, and a record of each real journey under `snapshots/`, so a designer can put a content-driven journey next to what is built.
 
-This page describes the repo as it is on `feat/NO_JIRA-design-prototype`, which replaces `main` once it merges. Until then `main` still runs the real plants and animals frontends behind the prototype at pinned commits (`overlays/`), with a second Node runtime for them in its `Dockerfile`.
+This page describes the repo as it is on `feat/NO_JIRA-design-prototype`, which replaces `main` once it merges. Until then `main` still runs the real plants and animals frontends behind the prototype at pinned commits (`overlays/`), with a second Node runtime for them in its `Dockerfile`. That runtime's pins, `FRONTEND_NODE_VERSION` and `FRONTEND_PARENT_VERSION`, are outside the Node set: `tim deps node status` does not read them and no nightly job moves them. Until the branch lands, a person moves them by hand to the Node the pinned overlay commits run, and re-pins the overlays when that Node is vulnerable.
 
 It is a different repo from `trade-imports-plants-prototype`, which is a copy of `trade-imports-plants-frontend` kept in step by an upstream sync. See [`trade-imports-plants-prototype.md`](trade-imports-plants-prototype.md).
 

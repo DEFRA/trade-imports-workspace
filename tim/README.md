@@ -2806,7 +2806,8 @@ tim nightly window --json --margin 80   # and are at least 80 minutes of it left
 `check` passes when `SONAR_TOKEN` is set, `ANTHROPIC_API_KEY` is not,
 `workareas/nightly/STOP` is absent, `config/nightly-jobs.json` is valid (its
 `window` included) and the
-workspace and every cloned repo are clean. Changes under the workspace's
+workspace and every cloned repo are clean, and every repo in the Node set has a
+checkout. Changes under the workspace's
 `workareas/`, tracked or untracked, do not count. `--fetch` fetches origin in each
 first. It lists every job with the `cronPrompt` to register, which starts
 `[nightly:<name>]`. It exits 0 when ready and 3 when not. It checks nothing on

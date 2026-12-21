@@ -33,7 +33,7 @@ Does NOT own:
 
 ## Stack
 
-- **Runtime:** Node.js and npm, pinned in the repo (`.nvmrc`, and `ARG PARENT_VERSION` in the `Dockerfile`). The Node set covers it: `tim deps node status` reads those pins, and `tim deps node move` moves them. The `Dockerfile` also pins the Node the real frontends run on in the image, as `ARG FRONTEND_NODE_VERSION`, which tim does not read: move it by hand to the Node `trade-imports-plants-frontend` runs. Locally each overlay's frontend runs on the Node its own `.nvmrc` names, downloaded into `.real-frontends/node/`.
+- **Runtime:** Node.js and npm, pinned in the repo (`.nvmrc`, and `ARG PARENT_VERSION` in the `Dockerfile`). The Node set covers it: `tim deps node status` reads those pins, and `tim deps node move` moves them. The `Dockerfile` also pins the Node the real frontends run on in the image, in two lines tim does not read: `ARG FRONTEND_NODE_VERSION` and `ARG FRONTEND_PARENT_VERSION`, whose image release (`3.2.8` in `3.2.8-node${FRONTEND_NODE_VERSION}`) is written out. Move both by hand to the tag in `trade-imports-plants-frontend`'s `ARG PARENT_VERSION` (`3.2.13-node26.15.1` today). Locally each overlay's frontend runs on the Node its own `.nvmrc` names, downloaded into `.real-frontends/node/`.
 - **Web framework:** GOV.UK Prototype Kit (Express), govuk-frontend, markdown-it.
 - **Tests:** Vitest for the engine (`npm test`), Playwright for the pages (`test:fit`, `test:base`, `test:image`, `test:production`).
 - **CI:** `.github/workflows/check-pull-request.yml`. The `main` ruleset requires its `Run Pull Request Checks` check (`config/main-branch-rules.json`).

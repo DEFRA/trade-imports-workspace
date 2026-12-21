@@ -380,8 +380,10 @@ Dependabot has two features. Version updates, set by each repo's
 generated `.github/dependabot.yml`, move the packages a repo names
 directly. Security updates, a repo setting, move the package an open
 alert is about to its fixed version, transitive dependencies included.
-The setting is on in every repo but the plants prototype, which takes its
-dependencies through its upstream sync.
+The setting is on in every repo but the two prototypes. The plants
+prototype takes its dependencies through its upstream sync.
+`trade-imports-prototype` has it off, so its alerts get no security pull
+request.
 `gh api repos/DEFRA/<repo>/automated-security-fixes` reads it. A security pull request always targets `main`, and
 Dependabot opens at most 10 at once in a repo.
 
@@ -631,8 +633,8 @@ earlier digest, so it does not stop this window's merges.
 
 A repo with no file under `environments/dev/` does not deploy on merge, so a
 job merges there on green without waiting: this workspace (tim),
-`trade-imports-ins-tests`, `trade-imports-performance-tests` and
-`trade-imports-schemas`. The tests repo publishes the test-suite image CDP
+`trade-imports-ins-tests`, `trade-imports-performance-tests`,
+`trade-imports-prototype` and `trade-imports-schemas`. The tests repo publishes the test-suite image CDP
 runs, but CDP does not deploy it as a service.
 
 A repo deployed by hand has a file under `environments/dev/`, but CDP does

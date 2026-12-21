@@ -727,6 +727,18 @@ next syncs. Leave it out of every move below: no branch, no pull request.
 While it is `behind`, one digest line under "Waiting" names it, its Node
 and its upstream. Once its upstream has merged the move, a sync takes it.
 
+`trade-imports-prototype` pins a second Node in its `Dockerfile`, for the
+real frontends it runs: `ARG FRONTEND_NODE_VERSION` and
+`ARG FRONTEND_PARENT_VERSION`. `tim deps node status` does not read them
+and `tim deps node move` does not move them, so leave them as they are.
+Every run, read them with
+`grep -n "^ARG FRONTEND_" repos/trade-imports-prototype/Dockerfile` and
+compare the tag they make with the `tag` of the
+`trade-imports-plants-frontend` row. While they are behind it, one digest
+line under "Needs you" names both tags: a person moves them, as
+[`docs/repos/trade-imports-prototype.md`](../../../docs/repos/trade-imports-prototype.md)
+says.
+
 There are four kinds of Node move. Each has its own branch name, so no two
 moves share a branch:
 

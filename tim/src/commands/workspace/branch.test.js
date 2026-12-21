@@ -10,6 +10,7 @@ import { bundledRoster, timWorkspaceRoot } from '../../test-support/roster.js'
 
 const { repos: REPOS } = bundledRoster
 const isSynced = (repo) => isWorkspaceBranchSynced(timWorkspaceRoot, repo)
+const exemptRepos = REPOS.filter((repo) => !isSynced(repo))
 
 const here = dirname(fileURLToPath(import.meta.url))
 const cliPath = join(here, '..', '..', 'cli.js')
@@ -295,19 +296,19 @@ describe('workspace branch', () => {
 
   test('excludes a workspace-branch-sync-exempt repo from the report, and lists it as skipped', async () => {
     await seedWorkspace()
-    const exempt = REPOS.find((repo) => !isSynced(repo))
+    const exempt = exemptRepos[0]
 
     const { stdout, exitCode } = await runCli(workspace, ['--json'])
 
     expect(exitCode).toBe(0)
     const payload = JSON.parse(stdout.trim())
     expect(byRepo(payload)[exempt]).toBeUndefined()
-    expect(payload.result.skipped).toEqual([exempt])
+    expect(payload.result.skipped).toEqual(exemptRepos)
   }, 60_000)
 
   test('reports a workspace-branch-sync-exempt repo when --include names it', async () => {
     await seedWorkspace()
-    const exempt = REPOS.find((repo) => !isSynced(repo))
+    const exempt = exemptRepos[0]
 
     const { stdout, exitCode } = await runCli(workspace, [
       '--include',
@@ -318,7 +319,9 @@ describe('workspace branch', () => {
     expect(exitCode).toBe(0)
     const payload = JSON.parse(stdout.trim())
     expect(byRepo(payload)[exempt]).toMatchObject({ cloned: false })
-    expect(payload.result.skipped).toEqual([])
+    expect(payload.result.skipped).toEqual(
+      exemptRepos.filter((repo) => repo !== exempt)
+    )
   }, 60_000)
 
   test('exits with a usage error for an unresolvable workspace', async () => {

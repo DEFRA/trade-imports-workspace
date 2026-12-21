@@ -1,6 +1,6 @@
 ---
 name: nightly-start
-description: 'Start, or restart, the scheduled nightly maintenance jobs in an ordinary Claude Code session that the person opens at the workspace root over SSH with Remote Control on, and leaves open: check the session is ready (SONAR_TOKEN set, no ANTHROPIC_API_KEY, gh signed in, tim on PATH, the kill switch off, every checkout clean outside workareas/), check a test push notification reaches the phone, fetch every repo, delete the nightly crons this session registered before, then register every job config/nightly-jobs.json turns on as a recurring session cron, report when each runs next and when they all expire, and offer to run one job now so the person can watch it work. Run it when the session starts and again every 7 days, because recurring crons expire after 7 days. Triggers: "/nightly-start", "start the nightly jobs", "restart the nightly jobs", "register the nightly crons". NOT for running a nightly job by hand (run that job''s own skill), NOT for changing what a job may do (edit .claude/rules/nightly.md), and NOT for adding a job or changing its schedule (edit config/nightly-jobs.json, then run this).'
+description: 'Start, or restart, the scheduled nightly maintenance jobs in an ordinary Claude Code session that the person opens at the workspace root over SSH with Remote Control on, and leaves open: check the session is ready (SONAR_TOKEN set, no ANTHROPIC_API_KEY, gh signed in, tim on PATH, the kill switch off, every checkout clean outside workareas/, every repo in the Node set cloned), check a test push notification reaches the phone, fetch every repo, delete the nightly crons this session registered before, then register every job config/nightly-jobs.json turns on as a recurring session cron, report when each runs next and when they all expire, and offer to run one job now so the person can watch it work. Run it when the session starts and again every 7 days, because recurring crons expire after 7 days. Triggers: "/nightly-start", "start the nightly jobs", "restart the nightly jobs", "register the nightly crons". NOT for running a nightly job by hand (run that job''s own skill), NOT for changing what a job may do (edit .claude/rules/nightly.md), and NOT for adding a job or changing its schedule (edit config/nightly-jobs.json, then run this).'
 ---
 
 The nightly jobs run in an ordinary interactive Claude Code session on an
@@ -65,6 +65,7 @@ then checks:
 | `stop-file` | `workareas/nightly/STOP` exists |
 | `jobs-config` | `config/nightly-jobs.json` is missing or invalid, its `window` included |
 | `clean-checkouts` | the workspace or a cloned repo has uncommitted changes. Changes under the workspace's `workareas/`, tracked or untracked, do not count |
+| `node-set-checkouts` | a repo in the Node set (`tim deps node status`) has no checkout, so the cross-repo-sets job would hold back every Node move but a security move. Clone it with `tim workspace setup` |
 | `fetch` | fetching origin failed in the workspace or a repo |
 
 If `result.ready` is false, print each check whose `ok` is false, with its

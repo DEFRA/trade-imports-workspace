@@ -10,7 +10,9 @@ import {
   nodeSetClients
 } from '../../test-support/node-set-network.js'
 import {
+  DOCKERFILE,
   NODE_SET_REPO,
+  PACKAGE_JSON,
   createNodeSetWorkspace
 } from '../../test-support/node-set-workspace.js'
 import { nodeSetOf, nodeSetState } from './state.js'
@@ -124,6 +126,34 @@ describe('#nodeSetState', () => {
     }).toEqual({
       tag: '3.2.8-node26.13.1',
       waitingForImage: { node: '26.15.1', since: '2026-12-09' }
+    })
+  })
+
+  test('Should keep a repo on a newer image than the installable target on its own tag, moving only its npm up to the target npm', async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      repoFiles: {
+        Dockerfile: DOCKERFILE.replace(
+          '3.2.8-node26.13.1',
+          '3.2.13-node26.15.1'
+        ),
+        '.nvmrc': 'v26.15.1\n',
+        'package.json': PACKAGE_JSON.replace('>=26.13.1', '>=26.15.1')
+      }
+    }))
+    answerNodeSetNetwork(mockPool, { developmentTags: ['3.2.8-node26.13.1'] })
+
+    const { target, repos } = await stateOf({ repos: [NODE_SET_REPO] })
+
+    expect({ target: target.tag, repo: repos[0] }).toMatchObject({
+      target: '3.2.8-node26.13.1',
+      repo: {
+        node: '26.15.1',
+        tag: '3.2.13-node26.15.1',
+        npm: '11.19.0',
+        behind: true,
+        jump: 'npm',
+        to: { tag: '3.2.13-node26.15.1', node: '26.15.1', npm: '11.21.3' }
+      }
     })
   })
 

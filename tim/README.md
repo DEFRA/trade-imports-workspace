@@ -2620,6 +2620,7 @@ tim deps node status
 tim deps node status --fetch --json
 tim deps node move --repo trade-imports-animals-frontend --to 3.2.13-node26.15.1 --npm 11.21.3
 tim deps node move --repo tim --to 3.2.13-node26.15.1 --json
+tim deps node move --repo trade-imports-ins-tests --npm 11.21.3
 ```
 
 The `node` set is the one set with a `runtime` in
@@ -2638,7 +2639,15 @@ them with these two commands.
   else the `engines.node` floor), its image tag, its npm, whether its pins
   agree (`consistent`), and whether it is `behind` the target, by which
   `jump` (`major`, `minor`, `patch`, `image` or `npm`) and under which
-  `policy`. A repo with no checkout, or no pin at the ref, is `read: false`.
+  `policy`, and `to`: the `{tag, node, npm}` to move it to (null when it
+  is up to date). A repo with no checkout, or no pin at the ref, is
+  `read: false`.
+- A repo on an older Node or image release than the target is behind it,
+  and its `to` is the target. A repo on the target, or on a newer Node or
+  image than it, is never moved down. It is behind only on `npm`: below
+  the higher of the target's npm and the npm its own Node bundles. Its
+  `to` then keeps its own Node, on its own tag (or, with no tag, the
+  newest tag that carries its Node, and null when no base image does).
 - `target` is the newest tag on the current line (the highest major any
   repo runs) that every base image has, whose Node release and image push
   are both older than `defaults.cooldownDays`. Its `npm` is the newest
@@ -2674,7 +2683,9 @@ version (CHANGELOG.md and Markdown in an `adr`, `adrs` or `analysis`
 folder aside, since those record the past) move to the target; `packageManager` moves to
 `--npm`, and `engines.npm` only when the npm major changes; a workflow
 `node-version` moves only when it names another major or a full version.
-Run `npm install` in the repo afterwards for its lockfile.
+Give `--to`, `--npm` or both. With `--npm` and no `--to`, the repo keeps
+its Node and tag and only npm moves. Run `npm install` in the repo
+afterwards for its lockfile.
 
 Tags come from Docker Hub (`DOCKER_HUB_URL` when set, else
 `https://hub.docker.com`), Node releases from `NODEJS_DIST_URL` when set,

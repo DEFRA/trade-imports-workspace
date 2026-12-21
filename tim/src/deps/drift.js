@@ -102,7 +102,14 @@ const fileAt = async (folder, ref, file) => {
   return result.exitCode === 0 ? result.stdout : null
 }
 
-const lockfileAt = async (folder, ref) => {
+/**
+ * The parsed `package-lock.json` of a checkout at a git ref.
+ *
+ * @param {string} folder - A git checkout
+ * @param {string} ref - Such as `origin/main`
+ * @returns {Promise<object|null>} Null when the ref has no `package-lock.json`
+ */
+export const lockfileAt = async (folder, ref) => {
   const text = await fileAt(folder, ref, 'package-lock.json')
   return text === null ? null : JSON.parse(text)
 }

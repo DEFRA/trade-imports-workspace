@@ -121,43 +121,87 @@ const jumpOf = (repo, target, line) => {
   if (semver.lt(repo.node, target.node)) {
     return semver.diff(repo.node, target.node)
   }
-  if (repo.tag && repo.tag !== target.tag) return 'image'
-  return 'npm'
+  return 'image'
 }
 
-const isBehindOn = (repo, target) => {
+const hasImageRelease = (repo) => Boolean(repo.tag && semver.valid(repo.image))
+
+const runsOlderThan = (repo, target) => {
   if (semver.lt(repo.node, target.node)) return true
-  if (repo.tag && repo.image && semver.valid(repo.image)) {
-    if (compareImageReleases(repo, target) < 0) return true
-  }
-  return Boolean(repo.npm && target.npm && semver.lt(repo.npm, target.npm))
+  return hasImageRelease(repo) && compareImageReleases(repo, target) < 0
+}
+
+const bundledNpmOf = (nodeReleases, node) =>
+  nodeReleases.find(({ version }) => version === node)?.npm ?? null
+
+const npmFloorOf = ({ repo, target, nodeReleases }) => {
+  const floors = [target.npm, bundledNpmOf(nodeReleases, repo.node)].filter(
+    Boolean
+  )
+  return floors.length > 0 ? highestOf(floors) : null
+}
+
+const tagCarryingNodeOf = (repo, imageReleases) => {
+  if (repo.tag) return repo.tag
+  const carrying = imageReleases.filter(({ node }) => node === repo.node)
+  return carrying.length > 0 ? newestOf(carrying).tag : null
 }
 
 const upToDate = (repo) => ({
   ...repo,
   behind: false,
   jump: null,
-  policy: null
+  policy: null,
+  to: null
 })
 
-const withStanding =
-  ({ target, line, setPolicy, runtime }) =>
-  (repo) => {
-    if (!repo.read || !repo.node || !target || !isBehindOn(repo, target)) {
-      return upToDate(repo)
+const runtimeStanding = ({ repo, target, line, setPolicy, runtime }) => {
+  const jump = jumpOf(repo, target, line)
+  const to = { tag: target.tag, node: target.node, npm: target.npm }
+  if (jump === 'major') {
+    return {
+      ...repo,
+      behind: true,
+      jump,
+      policy: runtime.majorPolicy,
+      to,
+      changelogs: changelogsAfter(majorOf(repo.node), line)
     }
-    const jump = jumpOf(repo, target, line)
-    if (jump === 'major') {
-      return {
-        ...repo,
-        behind: true,
-        jump,
-        policy: runtime.majorPolicy,
-        changelogs: changelogsAfter(majorOf(repo.node), line)
-      }
-    }
-    return { ...repo, behind: true, jump, policy: setPolicy }
   }
+  return { ...repo, behind: true, jump, policy: setPolicy, to }
+}
+
+const npmStanding = ({
+  repo,
+  target,
+  setPolicy,
+  imageReleases,
+  nodeReleases
+}) => {
+  const npmFloor = npmFloorOf({ repo, target, nodeReleases })
+  if (!repo.npm || !npmFloor || semver.gte(repo.npm, npmFloor)) {
+    return upToDate(repo)
+  }
+  return {
+    ...repo,
+    behind: true,
+    jump: 'npm',
+    policy: setPolicy,
+    to: {
+      tag: tagCarryingNodeOf(repo, imageReleases),
+      node: repo.node,
+      npm: npmFloor
+    }
+  }
+}
+
+const withStanding = (request) => (repo) => {
+  if (!repo.read || !repo.node || !request.target) return upToDate(repo)
+  if (runsOlderThan(repo, request.target)) {
+    return runtimeStanding({ ...request, repo })
+  }
+  return npmStanding({ ...request, repo })
+}
 
 const targetFrom = ({
   chosen,
@@ -268,6 +312,13 @@ const olderLinesOf = ({ line, ...request }) =>
  * while none does. A newer even major that nodejs.org marks LTS, with an
  * image, is `major`, with the `changelogs` it crosses: never the target.
  *
+ * A repo on an older Node or image release than the target is `behind`,
+ * and its `to` is the target. A repo on the target, or above it, is never
+ * moved down: it is `behind` with `jump: npm` only when its npm is below
+ * the higher of the target's npm and the npm its own Node bundles. Its `to`
+ * keeps its own Node and tag; a repo with no tag gets the newest tag that
+ * carries its Node, and `to.tag` is null when no base image carries it.
+ *
  * @param {object} args
  * @param {{repo: string, read: boolean, node: string|null, tag: string|null, image: string|null, npm: string|null}[]} args.repos
  * @param {object[]} args.imageReleases - From `baseImageReleases`
@@ -325,6 +376,15 @@ export const nodeSetTarget = ({
       isPast,
       cooldownDays
     }),
-    repos: repos.map(withStanding({ target, line, setPolicy, runtime }))
+    repos: repos.map(
+      withStanding({
+        target,
+        line,
+        setPolicy,
+        runtime,
+        imageReleases,
+        nodeReleases
+      })
+    )
   }
 }

@@ -47,9 +47,10 @@ const behindText = ({ jump, policy, to }) =>
     : `behind: ${jump}, ${policy}`
 
 const standingNote = (repoState) => {
-  const { behind, consistent } = repoState
+  const { behind, consistent, upstream } = repoState
   const notes = [
     behind ? behindText(repoState) : 'up to date',
+    behind && upstream ? `moves when it syncs from ${upstream}` : null,
     consistent ? null : 'its pins disagree'
   ]
   return notes.filter(Boolean).join(', ')
@@ -166,7 +167,7 @@ const registerStatus = (node, { timVersion }) => {
     )
     .option(
       '--repo <name>',
-      'Report only this repo. Give it again for more. Without it, every repo in scope for the dependency sets, tim included. tim still reads every repo in scope, so the current line and the target do not change.',
+      'Report only this repo. Give it again for more. Without it, every repo the Node set covers, tim included. tim still reads every repo the set covers, so the current line and the target do not change.',
       collectRepo
     )
     .option('--ref <ref>', 'The git ref to read each repo at', 'origin/main')
@@ -176,7 +177,7 @@ const registerStatus = (node, { timVersion }) => {
     )
     .addHelpText(
       'after',
-      "\nIt reads each repo's Dockerfile ARG PARENT_VERSION, .nvmrc, package.json engines and packageManager, and GitHub workflow node-version. tim is the workspace: tim/package.json and the workspace's own workflows.\n" +
+      "\nThe Node set covers every repo in repos.json on the stack runtime.repos names in config/dependency-sets.json, plus its include, less its exclude. It reads each repo's Dockerfile ARG PARENT_VERSION, .nvmrc, package.json engines and packageManager, and GitHub workflow node-version. tim is the workspace: tim/package.json and the workspace's own workflows. A repo with an upstream in repos.json takes its pins from that repo when it syncs: its upstream names it, and tim deps node move refuses it.\n" +
         '\nThe current line is the highest Node major any repo runs. The target is the newest tag on that line that every base image in the runtime of config/dependency-sets.json has, whose Node release and image push are both older than defaults.cooldownDays. A Node release nodejs.org marks as a security release skips the cooldown when runtime.securityReleasesSkipCooldown is true: result.security names it, the target is installable now, and result.security.waitingForImage says when no base image carries it yet. A repo on a lower major moves under runtime.majorPolicy, and its changelogs name every Node changelog to read. The to of each repo is the tag, Node and npm to move it to. A repo on the target, or on a newer Node or image, is never moved down: it is behind only on npm, and its to keeps its own Node. result.olderLines lists each lower major with a security release newer than a repo on it, and the image on that major that carries the fix. result.major is a newer even major nodejs.org marks LTS that has a base image: it is never the target.\n' +
         '\nTags come from Docker Hub (DOCKER_HUB_URL when set, else https://hub.docker.com), Node releases from NODEJS_DIST_URL when set, else https://nodejs.org/dist, and npm releases from the npm registry.\n' +
         '\nExamples:\n' +
@@ -217,7 +218,7 @@ const registerMove = (node, { timVersion }) => {
     .option('--npm <version>', 'The npm version packageManager moves to')
     .addHelpText(
       'after',
-      '\nGive --to, --npm or both. It refuses a tag that any base image in the runtime of config/dependency-sets.json lacks on Docker Hub, and a pin in a form it cannot move, naming the file and line. A workflow node-version moves only when it names another major, or a full version. It does not regenerate package-lock.json: run npm install in the repo afterwards.\n' +
+      '\nGive --to, --npm or both. It refuses a repo with an upstream in repos.json, which takes its pins from that repo when it syncs. It refuses a tag that any base image in the runtime of config/dependency-sets.json lacks on Docker Hub, and a pin in a form it cannot move, naming the file and line. A workflow node-version moves only when it names another major, or a full version. It does not regenerate package-lock.json: run npm install in the repo afterwards.\n' +
         '\nExamples:\n' +
         '  tim deps node move --repo trade-imports-animals-frontend --to 3.2.13-node26.15.1 --npm 11.21.0\n' +
         '  tim deps node move --repo tim --to 3.2.13-node26.15.1 --json\n' +

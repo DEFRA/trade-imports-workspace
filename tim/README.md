@@ -2384,6 +2384,7 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | `sets[].runtime.parkedMajorFlagAfterDays`     | Whole days a parked Node major move waits before the digest lists it under "Needs you". `tim deps node status` reports it in `policy`                                        |
 | `sets[].runtime.majorPolicy`                  | The policy a move to another Node major follows, such as `changelog-driven`                                                                                                  |
 | `sets[].runtime.securityReleasesSkipCooldown` | `true`: a release nodejs.org marks as a security release is a target whatever its age                                                                                        |
+| `sets[].runtime.repos`                        | The repos the Node set covers: every repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`. Independent of `defaults.repos`                          |
 | `holds[].package`                             | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
 | `holds[].versions`                            | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
 | `holds[].repos`                               | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
@@ -2628,8 +2629,13 @@ The `node` set is the one set with a `runtime` in
 Dependabot moves none of them, and the nightly cross-repo-sets job moves
 them with these two commands.
 
-`status` reads each repo in scope at `--ref` (`origin/main` by default;
-`--fetch` fetches first) and changes nothing:
+The set covers the repos `runtime.repos` picks: every repo on the `node`
+stack, and tim. That is wider than `defaults.repos`, the scope of the
+other sets, so a repo the npm upgrades leave out, such as either
+prototype, still has its Node read.
+
+`status` reads each repo the set covers at `--ref` (`origin/main` by
+default; `--fetch` fetches first) and changes nothing:
 
 - Pins: each Dockerfile `ARG PARENT_VERSION`, `.nvmrc`, `package.json`
   `engines.node`, `engines.npm` and `packageManager`, and each GitHub
@@ -2641,7 +2647,9 @@ them with these two commands.
   `jump` (`major`, `minor`, `patch`, `image` or `npm`) and under which
   `policy`, and `to`: the `{tag, node, npm}` to move it to (null when it
   is up to date). A repo with no checkout, or no pin at the ref, is
-  `read: false`.
+  `read: false`. `upstream` is the repo it takes its pins from when it
+  syncs, as `repos.json` names it, or null: such a repo moves when it
+  next syncs, never by `move`.
 - A repo on an older Node or image release than the target is behind it,
   and its `to` is the target. A repo on the target, or on a newer Node or
   image than it, is never moved down. It is behind only on `npm`: below
@@ -2676,8 +2684,9 @@ repos}`. `policy` carries `runtime.parkedMajorFlagAfterDays`, the days a
   parked major move waits before the digest lists it under "Needs you".
 
 `move` writes one repo's pins in its checkout as it is on disk and commits
-nothing. It refuses a tag any base image lacks, and a pin in a form it
-cannot move, naming the file and line. `.nvmrc`, `engines.node`,
+nothing. It refuses a repo with an `upstream` in `repos.json`, a tag any
+base image lacks, and a pin in a form it cannot move, naming the file and
+line. `.nvmrc`, `engines.node`,
 `ARG PARENT_VERSION` and each Markdown line naming the repo's current Node
 version (CHANGELOG.md and Markdown in an `adr`, `adrs` or `analysis`
 folder aside, since those record the past) move to the target; `packageManager` moves to
@@ -2710,12 +2719,21 @@ to it), from `config/dependency-sets.json`, in this order:
    hold's range by its numbers only, so `3.0.0-M1` counts as `3.0.0`.
 2. A prerelease target, or a minor of a 0.x version, is
    `changelog-driven`.
-3. A major takes `defaults.majorPolicy`, whatever the package's set says.
-4. Anything else takes the policy of the set the package is in, or
+3. With `--repo`, a major of an npm package that no `package.json` in the
+   repo names is `ci-is-enough` when every package that depends on it
+   declares a range that accepts the target, and `changelog-driven` when
+   one does not. tim reads those ranges from the repo's
+   `package-lock.json` at `--ref` (default `origin/main`), such as a
+   Dependabot pull request's branch.
+4. Any other major takes `defaults.majorPolicy`, whatever the package's
+   set says.
+5. Anything else takes the policy of the set the package is in, or
    `ci-is-enough` when it is in none.
 
 `--json` gives `{package, from, to, jump, set, scope, hold, policy,
-reason}`, where `hold` is the hold that applies, or null.
+reason, parents}`, where `hold` is the hold that applies, or null, and
+`parents` lists each package that depends on a package no `package.json`
+names, with the range it declares, or is null.
 
 Versions may be semver, four-part Maven versions such as `5.9.0.7382`
 (the fourth part is a patch), Maven qualifiers such as `.Final` or
@@ -2788,7 +2806,8 @@ tim nightly window --json --margin 80   # and are at least 80 minutes of it left
 `check` passes when `SONAR_TOKEN` is set, `ANTHROPIC_API_KEY` is not,
 `workareas/nightly/STOP` is absent, `config/nightly-jobs.json` is valid (its
 `window` included) and the
-workspace and every cloned repo are clean. Changes under the workspace's
+workspace and every cloned repo are clean, and every repo in the Node set has a
+checkout. Changes under the workspace's
 `workareas/`, tracked or untracked, do not count. `--fetch` fetches origin in each
 first. It lists every job with the `cronPrompt` to register, which starts
 `[nightly:<name>]`. It exits 0 when ready and 3 when not. It checks nothing on

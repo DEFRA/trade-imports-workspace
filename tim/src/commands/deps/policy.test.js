@@ -1,5 +1,6 @@
 import { describe, test, expect, afterEach } from 'vitest'
-import { rmSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { z } from 'zod'
 import { renderPolicyText } from './policy.js'
 import { runTimInWorkspace, envelopeOf } from '../../test-support/tim-cli.js'
@@ -9,6 +10,24 @@ import {
   createDepsWorkspace,
   fixtureDependencySetsHolding
 } from '../../test-support/deps-workspace.js'
+import {
+  BRANCH,
+  commitAll,
+  createRepoOnBranchFromMain
+} from '../../test-support/branched-repo.js'
+import { depsCheckoutPath } from '../../deps/checkout.js'
+
+const FRONTEND = 'trade-imports-animals-frontend'
+
+const lockfileWithGlobAsking = (range) =>
+  JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { devDependencies: { glob: '^11.0.0' } },
+      'node_modules/glob': { dependencies: { minimatch: range } },
+      'node_modules/minimatch': { version: '10.2.6' }
+    }
+  })
 
 const envelopeSchema = z.object({
   ok: z.literal(true),
@@ -23,7 +42,10 @@ const envelopeSchema = z.object({
       scope: z.enum(['repo', 'cross-repo']).nullable(),
       hold: holdSchema.nullable(),
       policy: z.enum(['ci-is-enough', 'changelog-driven', 'held']),
-      reason: z.string()
+      reason: z.string(),
+      parents: z
+        .array(z.object({ package: z.string(), range: z.string() }).strict())
+        .nullable()
     })
     .strict()
 })
@@ -85,6 +107,67 @@ describe('tim deps policy', () => {
       })
     }
   )
+
+  test.each([
+    ['^10.0.0 || ^11.0.0', 'ci-is-enough'],
+    ['^10.0.0', 'changelog-driven']
+  ])(
+    'Should read the parents of a package no package.json names from the lockfile on origin/main, giving glob asking for %s %s',
+    async (range, expected) => {
+      root = createDepsWorkspace()
+      await createRepoOnBranchFromMain(depsCheckoutPath(root, FRONTEND), {
+        'package.json': '{}',
+        'package-lock.json': lockfileWithGlobAsking(range)
+      })
+
+      const run = await runPolicy(
+        'minimatch',
+        '--from',
+        '10.2.6',
+        '--to',
+        '11.0.18',
+        '--repo',
+        FRONTEND
+      )
+
+      const { policy, parents } = envelopeSchema.parse(envelopeOf(run)).result
+      expect({ exitCode: run.exitCode, policy, parents }).toEqual({
+        exitCode: 0,
+        policy: expected,
+        parents: [{ package: 'glob', range }]
+      })
+    }
+  )
+
+  test('Should read the lockfile at the ref --ref names', async () => {
+    root = createDepsWorkspace()
+    const checkout = depsCheckoutPath(root, FRONTEND)
+    await createRepoOnBranchFromMain(checkout, {
+      'package.json': '{}',
+      'package-lock.json': lockfileWithGlobAsking('^10.0.0')
+    })
+    writeFileSync(
+      join(checkout, 'package-lock.json'),
+      lockfileWithGlobAsking('^11.0.0')
+    )
+    await commitAll(checkout, 'glob 11')
+
+    const run = await runPolicy(
+      'minimatch',
+      '--from',
+      '10.2.6',
+      '--to',
+      '11.0.18',
+      '--repo',
+      FRONTEND,
+      '--ref',
+      BRANCH
+    )
+
+    expect(envelopeSchema.parse(envelopeOf(run)).result.policy).toBe(
+      'ci-is-enough'
+    )
+  })
 
   test('Should refuse a missing --to as a usage error', async () => {
     root = createDepsWorkspace()

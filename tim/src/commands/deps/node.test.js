@@ -130,7 +130,9 @@ describe('tim deps node status', () => {
       target: ['3.2.12-node26.14.0', '11.20.0'],
       repos: [
         ['tim', true, 'minor'],
-        [NODE_SET_REPO, true, 'minor']
+        [NODE_SET_REPO, true, 'minor'],
+        ['trade-imports-plants-frontend', false, null],
+        ['trade-imports-plants-prototype', false, null]
       ]
     })
   })
@@ -239,6 +241,35 @@ describe('#renderNodeStatusText', () => {
         'Security: 26.15.0 (nodejs.org marks 26.15.0 as a security release).',
         'Major: no newer LTS major with a base image.'
       ].join('\n')
+    )
+  })
+
+  test('Should print the repo a repo behind syncs its pins from', () => {
+    const text = renderNodeStatusText({
+      ref: 'origin/main',
+      line: 26,
+      repos: [
+        {
+          repo: 'trade-imports-plants-prototype',
+          upstream: 'trade-imports-plants-frontend',
+          read: true,
+          node: '26.13.1',
+          tag: '3.2.8-node26.13.1',
+          npm: '11.19.0',
+          consistent: true,
+          behind: true,
+          jump: 'minor',
+          policy: 'ci-is-enough'
+        }
+      ],
+      target: null,
+      security: null,
+      olderLines: [],
+      major: null
+    })
+
+    expect(text.split('\n')[1]).toBe(
+      'trade-imports-plants-prototype: Node 26.13.1, image 3.2.8-node26.13.1, npm 11.19.0; behind: minor, ci-is-enough, moves when it syncs from trade-imports-plants-frontend'
     )
   })
 

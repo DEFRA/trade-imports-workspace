@@ -160,9 +160,10 @@ services:
       - NOTIFICATION_SQS_QUEUE_URL=http://host.docker.internal:4566/000000000000/trade_imports_animals_eu_notifications_ins_backend.fifo
       - LOG_LEVEL=INFO
       # Points the address lookup's whole federated-credential chain at trade-imports-stub's
-      # simulators: the address API, the OAuth token and STS. APP_AWS_STS_ENDPOINT_OVERRIDE is deliberately
-      # NOT a sub-path: the AWS SDK always POSTs GetWebIdentityToken to the root of the endpoint
-      # override, so the STS simulator gets its own dedicated port (see stubs.compose.yml).
+      # simulators: the address API, the OAuth token and STS. APP_AWS_STS_ENDPOINT_OVERRIDE is
+      # deliberately NOT a sub-path: the AWS SDK always POSTs GetWebIdentityToken to the root of
+      # the endpoint override, so the STS simulator gets its own dedicated port (see
+      # stubs.compose.yml).
       - ADDRESS_LOOKUP_API_URL=http://host.docker.internal:8087/simulator/address-lookup/v2.1/addresses
       - ADDRESS_LOOKUP_OAUTH_TOKEN_URL=http://host.docker.internal:8087/simulator/entra/11111111-1111-1111-1111-111111111111/oauth2/v2.0/token
       - APP_AWS_STS_ENDPOINT_OVERRIDE=http://host.docker.internal:8098

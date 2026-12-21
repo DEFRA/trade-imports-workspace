@@ -155,7 +155,7 @@ the bypass — see [`--exclude` (`-e`) labels](#--exclude--e-labels).
 |---|---|
 | Run the full stack from published Dockerhub images | `tim docker up` (no flags) |
 | Pull a published branch tag for one or more repos | `tim docker up -b feat/X` |
-| Edit source and see changes (the services [`--dev` caveats](#--dev-caveats) lists hot-reload) | `tim docker dev` |
+| Edit source and see changes (the services the [`--dev` caveats](#--dev-caveats) list as hot-reloading) | `tim docker dev` |
 | Run the stack as a performance target (stubs at their SLA latency) | `tim docker up --perf`, or `tim docker perf` to also take the lease |
 | Run one repo-backed service natively from your IDE, rest in docker | `tim docker up -e backend` |
 | Run a whole tier natively (e.g. backend on the host, mongo + frontend in docker) | `tim docker up --profile frontend --profile infrastructure --profile database` |
@@ -593,8 +593,7 @@ directory, for the same reason).
     jar, so the published `development`/`production` images never carry it.
 - Java gateway: has a `dev-run` stage with a source mount but no recompile
   loop, so source edits are only picked up on a container restart. Wiring it to
-  the same `docker/dev-run.sh` pattern is a follow-up (out of scope for the
-  three services above).
+  the same `docker/dev-run.sh` pattern is a follow-up.
 - Java auth service (`trade-imports-auth`): built from its `development`
   target with no source mount and no reload, so every edit needs
   `tim docker service rebuild trade-imports-auth`.

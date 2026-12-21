@@ -17,7 +17,7 @@ const dependabotTargetOf = (repo, ecosystem) => {
     return {
       path: join('.github', 'dependabot.yml'),
       directories: {
-        npm: [`/${WORKSPACE_NPM_PROJECT}`, '/docs/onboarding/generator'],
+        npm: `/${WORKSPACE_NPM_PROJECT}`,
         actions: ['/', '/.github/actions/*']
       }
     }

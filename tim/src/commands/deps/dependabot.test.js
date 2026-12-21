@@ -82,7 +82,7 @@ describe('tim deps dependabot', () => {
     })
   })
 
-  test("Should write tim's config at the workspace root, with npm updates for tim and the onboarding generator, and pass --check after it", async () => {
+  test("Should write tim's config at the workspace root, with npm updates for tim, and pass --check after it", async () => {
     root = createDepsWorkspace({ cloned: ['tim'] })
     const runForTim = (...args) =>
       runTimInWorkspace(root, ['deps', 'dependabot', 'tim', ...args, '--json'])
@@ -92,14 +92,14 @@ describe('tim deps dependabot', () => {
 
     expect({
       path: written.result.path,
-      npmDirectories: yaml
+      npmDirectory: yaml
         .load(readFileSync(join(root, '.github', 'dependabot.yml'), 'utf8'))
         .updates.find((update) => update['package-ecosystem'] === 'npm')
-        .directories,
+        .directory,
       checkExitCode: checked.exitCode
     }).toEqual({
       path: join('.github', 'dependabot.yml'),
-      npmDirectories: ['/tim', '/docs/onboarding/generator'],
+      npmDirectory: '/tim',
       checkExitCode: 0
     })
   })

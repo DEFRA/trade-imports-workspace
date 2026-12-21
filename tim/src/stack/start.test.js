@@ -341,35 +341,95 @@ describe('tim docker up', () => {
   })
 
   test.each([
-    [
-      'build the auth service alone',
-      ['--with', 'idm', '--with', 'auth'],
-      [['trade-imports-auth']]
-    ],
-    ['build nothing', ['--with', 'idm'], []],
-    ['build nothing', [], []]
+    [['--with', 'idm', '--with', 'auth'], 'with', true],
+    [['--with', 'idm'], 'without', false],
+    [[], 'without', false]
   ])(
-    'Should %s, then bring the stack up without --build, when started with %j',
-    async (_outcome, profileArgs, builtServices) => {
+    'Should build nothing and bring the stack up without --build when started with %j, %s the auth service',
+    async (profileArgs, _withOrWithout, startsAuth) => {
       const run = await recordTimStackRun(['up', ...profileArgs])
       const builds = run.sequence.filter(({ args }) => args.includes('build'))
       const ups = run.sequence.filter(isComposeCall('up', '--wait'))
 
       expect({
         exitCode: run.exitCode,
-        builtServices: builds.map(({ args }) =>
-          args.slice(args.indexOf('build') + 1)
-        ),
-        reachedUp: ups.length > 0,
-        anUpBuilds: ups.some(({ args }) => args.includes('--build'))
+        builds: builds.length,
+        anUpBuilds: ups.some(({ args }) => args.includes('--build')),
+        startsAuth: servicesOf(ups.at(-1).args).includes('trade-imports-auth')
       }).toEqual({
         exitCode: 0,
-        builtServices,
-        reachedUp: true,
-        anUpBuilds: false
+        builds: 0,
+        anUpBuilds: false,
+        startsAuth
       })
     }
   )
+
+  test.each([
+    [
+      'its branch tag',
+      'feat-x',
+      { 'defradigital/trade-imports-auth:feat-x': 'auth-one' }
+    ],
+    ['no branch tag, so latest,', undefined, {}]
+  ])(
+    'Should give the auth service %s when Dockerhub holds %j',
+    async (_outcome, authTag, manifests) => {
+      const run = await recordTimStackRun(
+        ['up', '--branch', 'feat/x', '--with', 'idm', '--with', 'auth'],
+        { fake: { manifests } }
+      )
+      const stackUp = run.sequence.at(-1)
+
+      expect({
+        exitCode: run.exitCode,
+        startsAuth: servicesOf(stackUp.args).includes('trade-imports-auth'),
+        authTag: stackUp.env.TRADE_IMPORTS_AUTH
+      }).toEqual({ exitCode: 0, startsAuth: true, authTag })
+    }
+  )
+
+  test.each([
+    [['--with', 'idm', '--with', 'auth', '-e', 'auth']],
+    [['-e', 'auth']]
+  ])(
+    'Should leave the auth service out of the stack when started with %j',
+    async (args) => {
+      const run = await recordTimStackRun(['up', ...args])
+      const ups = run.sequence.filter(isComposeCall('up', '--wait'))
+
+      expect({
+        exitCode: run.exitCode,
+        authLine: /^ {2}auth: +excluded$/m.test(run.stdout),
+        startsAuth: ups.some(({ args: upArgs }) =>
+          upArgs.includes('trade-imports-auth')
+        )
+      }).toEqual({ exitCode: 0, authLine: true, startsAuth: false })
+    }
+  )
+
+  test('Should build the auth service from source and bring it up with --build when dev is started with --with idm --with auth', async () => {
+    const run = await recordTimStackRun([
+      'dev',
+      '--with',
+      'idm',
+      '--with',
+      'auth'
+    ])
+    const stackUp = run.sequence.at(-1).args
+
+    expect({
+      exitCode: run.exitCode,
+      authLine: /^ {2}auth: +built \(source\)$/m.test(run.stdout),
+      upBuilds: stackUp.includes('--build'),
+      startsAuth: servicesOf(stackUp).includes('trade-imports-auth')
+    }).toEqual({
+      exitCode: 0,
+      authLine: true,
+      upBuilds: true,
+      startsAuth: true
+    })
+  })
 
   test('Should bring up redis once beside the IDM stub when started with --with idm', async () => {
     const run = await recordTimStackRun(['up', '--with', 'idm'])

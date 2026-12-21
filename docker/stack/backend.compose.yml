@@ -212,14 +212,7 @@ services:
     ports:
       - '8091:8091'
   trade-imports-auth:
-    # Its own profile, so the idm profile stays the IDM stub and its Redis, which
-    # the IDM contract tests start without this repo checked out. Start both together.
     profiles: [auth]
-    # No published image yet, so it is built from repos/trade-imports-auth. tim
-    # builds this profile's services before every start (LOCAL_BUILD_PROFILES).
-    build:
-      context: ../../repos/trade-imports-auth
-      target: production
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -252,6 +245,7 @@ services:
       start_period: 30s
       test: ['CMD', 'curl', '-f', 'http://localhost:8092/health']
       timeout: 5s
+    image: defradigital/trade-imports-auth:${TRADE_IMPORTS_AUTH:-latest}
     mem_limit: 1g
     ports:
       - '8092:8092'

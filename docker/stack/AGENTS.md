@@ -121,11 +121,11 @@ name anchor. `tim docker up` `-f`-stacks all of them automatically.
 | `stubs.compose.yml` | `trade-imports-defra-id-stub`, `trade-imports-stub` | `stubs` |
 | `stubs.compose.yml` | `trade-imports-idm-stub` (:3200), the IDM stub | `idm` (opt-in, see below) |
 | `backend.compose.yml` | `trade-imports-animals-backend`, `trade-imports-dynamics-gateway`, `trade-imports-reference-data`, `trade-imports-address-book`, `trade-imports-ins-backend`, `trade-imports-plants-backend` | `backend` |
-| `backend.compose.yml` | `trade-imports-auth` (:8092), the INS auth service, built from `repos/trade-imports-auth` | `auth` (opt-in, see below) |
+| `backend.compose.yml` | `trade-imports-auth` (:8092), the INS auth service | `auth` (opt-in, see below) |
 | `frontend.compose.yml` | `trade-imports-animals-frontend`, `trade-imports-ins-administration`, `trade-imports-ins-frontend`, `trade-imports-routing-proxy`, `trade-imports-plants-frontend`, `animals-frontend-nginx` | `frontend` |
 | `security.compose.yml` | `zap` (OWASP ZAP daemon for the tests repo's `security`/`security:active` Playwright profiles) | `security` (opt-in, see below) |
 | `monitoring.compose.yml` | `prometheus` (:9090), `grafana` (:3030) — local view of Micrometer meters | `monitoring` (opt-in, see below) |
-| `dev.compose.yml` (--dev only) | build/target/volumes overlay for the locally-built services — every repo-backed service except `trade-imports-defra-id-stub`, which always runs from its published image. `trade-imports-idm-stub` is built only when the `idm` profile runs | — |
+| `dev.compose.yml` (--dev only) | build/target/volumes overlay for the locally-built services — every repo-backed service except `trade-imports-defra-id-stub`, which always runs from its published image. `trade-imports-idm-stub` is built only when the `idm` profile runs, and `trade-imports-auth` only when the `auth` profile runs, with no source mounted, so a change to it needs a rebuild | — |
 | `perf.compose.yml` (--perf only) | sets `STUB_LATENCY_PROFILE=${STUB_PROFILE:-sla}` on `trade-imports-stub` and `trade-imports-defra-id-stub` | — |
 
 ## The nginx sidecar in front of the animals frontend
@@ -400,14 +400,16 @@ beside `--domain`. `--profile idm --profile
 auth` instead starts only those two, and leaves every other container as it
 is: a front door from an earlier start keeps running its old image.
 
-- **Built from your clone.** It has no published image yet, so it is built
-  from `repos/trade-imports-auth`. Every `tim docker up` that names
-  `--profile auth` builds that profile's services first (`LOCAL_BUILD_PROFILES`
-  in `tim/src/stack/definition.js`), so it runs your clone's current code; the
-  IDM stub is pulled, or built under `--dev`, as above. A plain
-  `docker compose up` does not rebuild it. Clone it with `tim workspace setup`.
-- **Its own profile, not `idm`.** The IDM contract test workflows start the
-  `idm` profile without this repo checked out.
+- **Image or source.** `tim docker up` pulls
+  `defradigital/trade-imports-auth`: with `--branch`, the branch tag when the
+  auth repo has published one, else `latest`. A pull request's "Publish
+  Branch Image" run publishes its branch tag. `tim docker dev --with idm
+  --with auth` builds it from `repos/trade-imports-auth` instead. Nothing is
+  mounted and nothing reloads it, so after an edit run
+  `tim docker service rebuild trade-imports-auth`. To run it from your IDE,
+  leave it out with `-e auth`.
+- **Its own profile, not `idm`.** The IDM contract tests start only the IDM
+  stub and Redis, and need no auth service or Mongo.
 - **The chain.** The browser opens `http://localhost:3004/auth/next/sign-in`
   on the routing proxy, which forwards `/auth/next/*` to ins-frontend. The
   front door asks the auth service to begin a sign-in, and sends the browser

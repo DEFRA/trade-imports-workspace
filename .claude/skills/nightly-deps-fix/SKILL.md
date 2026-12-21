@@ -381,9 +381,11 @@ gh api repos/DEFRA/cdp-app-deployments/contents/environments/dev/public --jq '.[
 gh api repos/DEFRA/cdp-app-deployments/contents/environments/dev/protected --jq '.[].name'
 ```
 
-A repo with a `<repo>.json` in either folder deploys. Note which folder,
-because step 6 reads its commits. Every other repo merges on green
-straight away.
+A repo with a `<repo>.json` in either folder deploys, unless `nightly.md`
+"One merge at a time in a repo that deploys" lists it as deployed by hand.
+Note which folder, because step 6 reads its commits. Every other repo,
+those deployed by hand included, merges on green straight away, and the
+cross-job check leaves it out.
 
 For each repo that deploys, read
 [`docs/testing/e2e-tests-cdp.md`](../../../docs/testing/e2e-tests-cdp.md)

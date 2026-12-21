@@ -210,13 +210,15 @@ who approved it, when and why.
   Delete the branch only after the merge. The plants prototype takes merge
   commits only (`--merge`).
 - **A repo that deploys** (one with a file under `environments/dev/` in
-  `DEFRA/cdp-app-deployments`, which is every service repo) deploys to dev
-  on each merge. Merge one pull request at a time across all of them.
-  Before the next merge, wait for the Publish run to go green, the dev
-  deployment to appear, and 20 minutes more for the deployment's test runs.
+  `DEFRA/cdp-app-deployments` and not on the list of repos deployed by
+  hand in [`nightly.md`](../.claude/rules/nightly.md) "One merge at a
+  time in a repo that deploys") deploys to dev on each merge. Merge one
+  pull request at a time across all of them. Before the next merge, wait
+  for the Publish run to go green, the dev deployment to appear, and 20
+  minutes more for the deployment's test runs.
 - **A repo that does not deploy** (this workspace, `trade-imports-ins-tests`,
-  `trade-imports-performance-tests`, `trade-imports-schemas`) merges on
-  green with no wait.
+  `trade-imports-performance-tests`, `trade-imports-schemas`, and every
+  repo on that list) merges on green with no wait.
 
 ## Doing it by hand
 

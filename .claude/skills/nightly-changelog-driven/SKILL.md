@@ -6,7 +6,10 @@ description: 'The nightly changelog-driven job: inside the out-of-hours window t
 govuk-frontend at any version, and every major, 0.x minor and prerelease
 of any package, is `changelog-driven`: green CI is needed but not enough,
 and every changelog item between the old version and the new one needs a
-clean evidence row. This job does that work out of hours, one upgrade
+clean evidence row. A major of a transitive npm dependency, one no
+`package.json` in the repo names, is the exception when every parent's
+declared range already accepts it: that is `ci-is-enough`, and deps-fix
+takes it. This job does that work out of hours, one upgrade
 after another, so a person only sees the rows that need them.
 
 It runs under [`.claude/rules/nightly.md`](../../rules/nightly.md). That
@@ -59,6 +62,7 @@ someone else:
 | Package | Owner |
 |---|---|
 | govuk-frontend, at any version, Dependabot's security updates included | This job, every repo behind on it, on one branch name |
+| A major of a transitive npm dependency that every parent's declared range already accepts (`ci-is-enough`) | deps-fix |
 | An npm major, 0.x minor or prerelease, on its own or inside a Dependabot group | This job, repo by repo. When the package is in a `scope: "repo"` set in `config/dependency-sets.json` (eslint, vitest), the whole set moves together |
 | A Maven major, 0.x minor, prerelease or release-train step in a Java service, on its own, inside a Dependabot group, or one Dependabot cannot see | This job, repo by repo. The Java services are the repos `tim deps drift --maven` reads: `maven.repos` in `config/dependency-sets.json` |
 | A version a hold covers (`held`) | Nobody: it waits on its hold. deps-fix re-checks holds |
@@ -724,14 +728,18 @@ List the candidates.
 
 2. **Changelog-driven Dependabot pull requests.** For each repo, as
    [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 4 lists and
-   reads them (`Bumps` and `Updates` lines), classify each package:
+   reads them (`Bumps` and `Updates` lines), classify each package against
+   the pull request's own lockfile, after `git -C repos/<repo> fetch
+   origin`:
 
    ```bash
-   tim deps policy <package> --from <old> --to <new> --repo <repo> --json
+   tim deps policy <package> --from <old> --to <new> --repo <repo> --ref origin/<headRefName> --json
    ```
 
    Keep each package whose `result.policy` is `changelog-driven`, with the
-   pull request it came from. When the pull request is a group, note the
+   pull request it came from. Leave a transitive major that comes back
+   `ci-is-enough` (every parent in `result.parents` accepts it) to
+   deps-fix. When the pull request is a group, note the
    group's link and its `ci-is-enough` members.
 
 3. **Majors Dependabot has not raised.**

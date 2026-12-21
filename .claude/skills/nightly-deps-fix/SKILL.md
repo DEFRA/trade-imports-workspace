@@ -1,13 +1,16 @@
 ---
 name: nightly-deps-fix
-description: 'The nightly deps-fix job: work the open ci-is-enough Dependabot and nightly pull requests in every repo in repos.json and DEFRA/trade-imports-workspace until none is left or the out-of-hours window closes, as tim nightly window says. It takes Dependabot security pull requests first, and merges the green ones under the merge policy (one at a time across the repos that deploy, and there only while the window has 80 minutes left), fixes the red ones on Dependabot''s branch with mechanical changes only through one fixer subagent per repo, holds back the one package that breaks a group, writes and merges the allowlist entries a red Security audit needs (until the fix clears the npm cooldown, or 7 days at a time when no fix can be taken), takes allowlisted fixes once installable, refreshes a lockfile to take an alert''s fix Dependabot raised no pull request for, re-checks each hold, and appends a "## deps-fix" section to the window''s digest. Triggers: "[nightly:deps-fix]", "run the nightly deps-fix", "run deps-fix". NOT for govuk-frontend or any major (the changelog-driven job), NOT for a set that moves across repos, such as Playwright, or Node with its DEFRA base image and the npm packageManager names (the cross-repo-sets job), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly deps-fix job: work the open ci-is-enough Dependabot and nightly pull requests in every repo in repos.json and DEFRA/trade-imports-workspace until none is left or the out-of-hours window closes, as tim nightly window says. It takes Dependabot security pull requests first, and merges the green ones under the merge policy (one at a time across the repos that deploy, and there only while the window has 80 minutes left), fixes the red ones on Dependabot''s branch with mechanical changes only through one fixer subagent per repo, holds back the one package that breaks a group, writes and merges the allowlist entries a red Security audit needs (until the fix clears the npm cooldown, or 7 days at a time when no fix can be taken), takes allowlisted fixes once installable, refreshes a lockfile to take an alert''s fix Dependabot raised no pull request for, re-checks each hold, and appends a "## deps-fix" section to the window''s digest. Triggers: "[nightly:deps-fix]", "run the nightly deps-fix", "run deps-fix". NOT for govuk-frontend or a major (the changelog-driven job), except a major of a transitive npm dependency that every parent''s declared range already accepts, which is ci-is-enough, NOT for a set that moves across repos, such as Playwright, or Node with its DEFRA base image and the npm packageManager names (the cross-repo-sets job), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 Dependabot raises a pull request for every minor and patch, and most of
 them need nothing but a merge. This job does that work out of hours, so a
 person only sees the ones that need a decision. It takes the `ci-is-enough`
 pull requests only. Majors and govuk-frontend are `changelog-driven`, and
-another job owns them.
+another job owns them. A major of a transitive npm dependency, one no
+`package.json` in the repo names, is the exception: when every parent's
+declared range already accepts it, it is `ci-is-enough` and this job takes
+it.
 
 It runs under [`.claude/rules/nightly.md`](../../rules/nightly.md). That
 file says what a job may and may never do, how a nightly pull request is
@@ -457,12 +460,20 @@ into a pull request, a commit or the report.
 
 Read the packages a Dependabot pull request moves from its body: one
 `Bumps <package> from <old> to <new>` line, or a line
-`Updates <package> from <old> to <new>` for each package of a group. For
-each package:
+`Updates <package> from <old> to <new>` for each package of a group. Fetch
+the repo's checkout (`git -C repos/<repo> fetch origin`), read the pull
+request's `headRefName` and, for each package:
 
 ```bash
-tim deps policy <package> --from <old> --to <new> --repo <repo> --json
+tim deps policy <package> --from <old> --to <new> --repo <repo> --ref origin/<headRefName> --json
 ```
+
+`--ref` makes tim read the parents' ranges from the pull request's own
+lockfile. A major of a package no `package.json` in the repo names comes
+back `ci-is-enough` when every parent in `result.parents` accepts it, and
+this job takes it like any other `ci-is-enough` package (see "Merge
+policy" in `nightly.md`). Note the parents and their ranges in its digest
+line.
 
 A GitHub Actions pull request is classified the same way, by the action's
 name.

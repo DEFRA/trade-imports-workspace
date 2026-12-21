@@ -470,10 +470,20 @@ Each package has a policy in `config/dependency-sets.json`. A package with
 none is `ci-is-enough` for a minor or patch, and `changelog-driven` for a
 major.
 
+A major of a transitive npm dependency is the exception. When no
+`package.json` in the repo names the package, and every package that
+depends on it already declares a range that accepts the new major, the
+code that calls it has said it works with that major, so the move is
+`ci-is-enough`. When one parent's range does not accept it, the move stays
+`changelog-driven`. `tim deps policy <package> --from <old> --to <new>
+--repo <repo> --ref <ref>` reads the parents' ranges from the repo's
+`package-lock.json` at `<ref>`: for a Dependabot pull request, its branch,
+`origin/<headRefName>`. `result.parents` lists each parent with its range.
+
 | Policy | Covers | A job merges when |
 |---|---|---|
-| `ci-is-enough` | minors and patches of most packages | every change was mechanical and every CI check is green, "E2E Tests" included |
-| `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
+| `ci-is-enough` | minors and patches of most packages, and a major of a transitive npm dependency every parent's range accepts | every change was mechanical and every CI check is green, "E2E Tests" included |
+| `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every other major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
 
 The Node set takes its policy from `tim deps node status`, not
 `tim deps policy`. A move inside one Node major, or to a newer image release

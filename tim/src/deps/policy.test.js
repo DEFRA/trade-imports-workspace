@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { mergePolicyFor, setOfPackage } from './policy.js'
+import { mergePolicyFor, parentRangesOf, setOfPackage } from './policy.js'
 import {
   AXE_HOLD,
   SPRINGDOC_HOLD,
@@ -325,6 +325,97 @@ describe('#mergePolicyFor', () => {
           '--to must be a later version than --from. You gave 4.17.21 to 4.17.21.'
       })
     )
+  })
+})
+
+describe('#mergePolicyFor with the parents of a package no project names', () => {
+  const transitivePolicyOf = (parents) =>
+    mergePolicyFor({
+      dependencySets: fixtureDependencySets(),
+      packageName: 'minimatch',
+      from: '10.2.6',
+      to: '11.0.18',
+      parents
+    })
+
+  test('Should make a major ci-is-enough when every parent accepts the target, naming each parent', () => {
+    const { policy, reason } = transitivePolicyOf([
+      { package: 'glob', range: '^10.0.0 || ^11.0.0' },
+      { package: '@typescript-eslint/typescript-estree', range: '>=10' }
+    ])
+
+    expect({ policy, reason }).toEqual({
+      policy: 'ci-is-enough',
+      reason:
+        '10.2.6 to 11.0.18 is a major upgrade of minimatch, which no package.json in the repo names, and every package that depends on it already accepts 11.0.18: glob (^10.0.0 || ^11.0.0), @typescript-eslint/typescript-estree (>=10).'
+    })
+  })
+
+  test('Should make a major changelog-driven when one parent does not accept the target, naming that parent', () => {
+    const { policy, reason } = transitivePolicyOf([
+      { package: 'glob', range: '^11.0.0' },
+      { package: 'testcontainers', range: '^9.0.0' }
+    ])
+
+    expect({ policy, reason }).toEqual({
+      policy: 'changelog-driven',
+      reason:
+        '10.2.6 to 11.0.18 is a major upgrade of minimatch, which no package.json in the repo names, but testcontainers (^9.0.0) does not accept 11.0.18.'
+    })
+  })
+
+  test('Should leave a minor to its usual policy whatever the parents accept', () => {
+    const { policy } = mergePolicyFor({
+      dependencySets: fixtureDependencySets(),
+      packageName: 'minimatch',
+      from: '10.2.6',
+      to: '10.3.0',
+      parents: [{ package: 'glob', range: '^9.0.0' }]
+    })
+
+    expect(policy).toBe('ci-is-enough')
+  })
+})
+
+describe('#parentRangesOf', () => {
+  test('Should give each installed package that depends on the package, with its range', () => {
+    const lockfile = {
+      packages: {
+        '': { devDependencies: { eslint: '^9.0.0' } },
+        'node_modules/glob': { dependencies: { minimatch: '^11.0.0' } },
+        'node_modules/eslint/node_modules/@eslint/config-array': {
+          peerDependencies: { minimatch: '>=10' }
+        },
+        'node_modules/minimatch': { version: '11.0.18' }
+      }
+    }
+
+    expect(parentRangesOf(lockfile, 'minimatch')).toEqual([
+      { package: 'glob', range: '^11.0.0' },
+      { package: '@eslint/config-array', range: '>=10' }
+    ])
+  })
+
+  test.each([
+    ['the root project', ''],
+    ['a workspace', 'packages/tools']
+  ])('Should give null when %s names the package', (_, projectPath) => {
+    const lockfile = {
+      packages: {
+        [projectPath]: { devDependencies: { minimatch: '^11.0.0' } },
+        'node_modules/glob': { dependencies: { minimatch: '^11.0.0' } }
+      }
+    }
+
+    expect(parentRangesOf(lockfile, 'minimatch')).toBeNull()
+  })
+
+  test('Should give null when no installed package depends on the package', () => {
+    expect(parentRangesOf({ packages: { '': {} } }, 'minimatch')).toBeNull()
+  })
+
+  test('Should give null for a missing lockfile', () => {
+    expect(parentRangesOf(null, 'minimatch')).toBeNull()
   })
 })
 

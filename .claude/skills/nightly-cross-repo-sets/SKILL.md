@@ -57,7 +57,7 @@ The sets whose `scope` is `cross-repo` in `config/dependency-sets.json`:
 | `govuk-frontend` | The changelog-driven job |
 | `node` (no npm members: the Dockerfile `ARG PARENT_VERSION`, `.nvmrc`, `engines`, the npm `packageManager` names, setup-node's `node-version` and Markdown mentions) | This job, in every repo `tim deps node status` lists as behind, tim included. Step 8 "The Node set" |
 | A set member a hold covers (`held` in the drift) | Nobody: the set waits on its hold. One digest line |
-| Anything in `trade-imports-plants-prototype` | Nobody: it takes every dependency through `sync:upstream`. `tim deps drift` leaves it out already |
+| Anything in `trade-imports-plants-prototype` | Nobody: it takes every dependency, its Node pins included, through `sync:upstream`. `tim deps drift` leaves it out. `tim deps node status` lists it with `upstream` set, and `tim deps node move` refuses it (step 8 "The Node set") |
 
 The `playwright` set is `ci-is-enough`, so a move inside one major merges
 on green CI. A Playwright major, or a new 0.x minor of `@playwright/cli`,
@@ -720,6 +720,12 @@ below the npm the rest of the move takes. A repo with no image tag gets
 the newest tag that carries its Node, and `to.tag` is null when no base
 image carries it yet. Every repo moves to its own `to`, never straight
 to `result.target`.
+
+A row whose `upstream` is set (today `trade-imports-plants-prototype`,
+from `trade-imports-plants-frontend`) takes its pins from that repo when it
+next syncs. Leave it out of every move below: no branch, no pull request.
+While it is `behind`, one digest line under "Waiting" names it, its Node
+and its upstream. Once its upstream has merged the move, a sync takes it.
 
 There are four kinds of Node move. Each has its own branch name, so no two
 moves share a branch:

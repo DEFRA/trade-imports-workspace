@@ -57,7 +57,7 @@ describe('#loadDependencySets', () => {
     ])
   })
 
-  test('Should read the runtime of the node set: its images, tag pattern and major policy', () => {
+  test('Should read the runtime of the node set: its images, tag pattern, major policy and repos', () => {
     root = createDepsWorkspace()
 
     const { sets } = loadDependencySets(root)
@@ -68,7 +68,8 @@ describe('#loadDependencySets', () => {
         '^(?<image>\\d+\\.\\d+\\.\\d+)-node(?<node>\\d+\\.\\d+\\.\\d+)$',
       parkedMajorFlagAfterDays: 60,
       majorPolicy: 'changelog-driven',
-      securityReleasesSkipCooldown: true
+      securityReleasesSkipCooldown: true,
+      repos: { stack: 'node', include: ['tim'], exclude: [] }
     })
   })
 
@@ -95,6 +96,11 @@ describe('#loadDependencySets', () => {
       'a parked major flag of no days',
       (runtime) => ({ ...runtime, parkedMajorFlagAfterDays: 0 }),
       'sets.4.runtime.parkedMajorFlagAfterDays must be a whole number of days above 0'
+    ],
+    [
+      'no repos',
+      ({ repos, ...runtime }) => runtime,
+      'sets.4.runtime.repos Invalid input: expected object, received undefined'
     ],
     [
       'a field it does not know',

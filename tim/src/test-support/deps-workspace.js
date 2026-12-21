@@ -105,9 +105,15 @@ const REPOS_JSON = {
       npmUpgradeDefault: false
     },
     {
-      name: 'trade-imports-plants-prototype',
+      name: 'trade-imports-plants-frontend',
       stack: 'node',
       npmUpgradeDefault: false
+    },
+    {
+      name: 'trade-imports-plants-prototype',
+      stack: 'node',
+      npmUpgradeDefault: false,
+      upstream: 'trade-imports-plants-frontend'
     }
   ]
 }

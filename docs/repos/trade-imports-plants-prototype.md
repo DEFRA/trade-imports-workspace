@@ -43,7 +43,7 @@ gh api repos/DEFRA/trade-imports-plants-prototype -q '{allow_squash_merge,allow_
 
 ## Stack
 
-- **Runtime:** Node.js and npm versions are pinned in the repo itself (`.nvmrc`, `engines` and `packageManager` in `package.json`), taken from `trade-imports-plants-frontend` by `sync:upstream` — install only with `tim workspace install --repo trade-imports-plants-prototype`, never a bare `npm install`/`npm ci`.
+- **Runtime:** Node.js and npm versions are pinned in the repo itself (`.nvmrc`, `engines` and `packageManager` in `package.json`), taken from `trade-imports-plants-frontend` by `sync:upstream`. `tim deps node status` lists the prototype with `upstream: trade-imports-plants-frontend`, and `tim deps node move` refuses it: it moves to a new Node when the next sync takes the frontend's move. Install only with `tim workspace install --repo trade-imports-plants-prototype`, never a bare `npm install`/`npm ci`.
 - **Web framework:** Hapi (Nunjucks via Vision, Yar sessions, Crumb CSRF), govuk-frontend, the same build toolchain (webpack, Sass) as `trade-imports-plants-frontend`. The prototype-owned `webpack.prototype.config.js` wraps the real `webpack.config.js`, unedited, and adds one `release-<id>` entry per design release that has `assets/`. `build:frontend` and `frontend:watch` run webpack with it.
 - **Port:** 3103 (`src/config/config.js`; `PORT` env var), its real twin's (`trade-imports-plants-frontend`, 3003) plus 100, so both can run side by side on one machine. `DEFRA_ID_REDIRECT_URL` and `DEFRA_ID_SIGN_OUT_REDIRECT_URL` default to `http://localhost:3103/auth/...`, not 3003; they only matter if someone sets `STUB_MODE=false`, which no supported run does.
 

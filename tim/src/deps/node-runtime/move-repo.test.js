@@ -11,6 +11,8 @@ import {
 } from '../../test-support/node-set-network.js'
 import {
   NODE_SET_REPO,
+  REPO_FILES,
+  UPSTREAM_SYNCED_REPO,
   createNodeSetWorkspace
 } from '../../test-support/node-set-workspace.js'
 import { moveRepoNodePins } from './move-repo.js'
@@ -80,6 +82,42 @@ describe('#moveRepoNodePins', () => {
     ])
   })
 
+  test('Should move only the npm pins, keeping the Node and tag, when given npm and no tag', async () => {
+    let repoPath
+    ;({ root, repoPath } = await createNodeSetWorkspace())
+
+    const moved = await moveTo(undefined, { npm: '11.21.3' })
+
+    expect({
+      from: moved.from,
+      to: moved.to,
+      changed: moved.changed,
+      nvmrc: readFileSync(join(repoPath, '.nvmrc'), 'utf8')
+    }).toEqual({
+      from: { node: '26.13.1', tag: '3.2.8-node26.13.1', npm: '11.19.0' },
+      to: { node: '26.13.1', tag: '3.2.8-node26.13.1', npm: '11.21.3' },
+      changed: [
+        {
+          file: 'package.json',
+          line: 7,
+          from: '  "packageManager": "npm@11.19.0",',
+          to: '  "packageManager": "npm@11.21.3",'
+        }
+      ],
+      nvmrc: 'v26.13.1\n'
+    })
+  })
+
+  test('Should refuse a move given neither a tag nor an npm version', async () => {
+    ;({ root } = await createNodeSetWorkspace())
+
+    await expect(moveTo(undefined)).rejects.toMatchObject({
+      code: 'USAGE',
+      message:
+        'Give the base image tag to move to with --to, the npm version with --npm, or both.'
+    })
+  })
+
   test('Should refuse a tag one base image lacks', async () => {
     ;({ root } = await createNodeSetWorkspace())
     answerNodeSetNetwork(mockPool, { developmentTags: ['3.2.8-node26.13.1'] })
@@ -89,6 +127,43 @@ describe('#moveRepoNodePins', () => {
       message:
         'Docker Hub has no 3.2.13-node26.15.1 tag for defradigital/node-development. Move to a tag every base image has.'
     })
+  })
+
+  test('Should move a Node repo the dependency sets leave out', async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      otherRepos: { 'trade-imports-plants-frontend': REPO_FILES }
+    }))
+    answerNodeSetNetwork(mockPool)
+
+    await moveTo('3.2.13-node26.15.1', {
+      repo: 'trade-imports-plants-frontend'
+    })
+
+    expect(
+      readFileSync(
+        join(root, 'repos', 'trade-imports-plants-frontend', '.nvmrc'),
+        'utf8'
+      )
+    ).toBe('v26.15.1\n')
+  })
+
+  test('Should refuse a repo that takes its pins from its upstream, leaving its pins as they were', async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      otherRepos: { [UPSTREAM_SYNCED_REPO]: REPO_FILES }
+    }))
+
+    const refusal = moveTo('3.2.13-node26.15.1', {
+      repo: UPSTREAM_SYNCED_REPO
+    })
+
+    await expect(refusal).rejects.toMatchObject({
+      code: 'USAGE',
+      message:
+        'trade-imports-plants-prototype takes its Node pins from trade-imports-plants-frontend when it syncs. Move trade-imports-plants-frontend, then sync trade-imports-plants-prototype from it.'
+    })
+    expect(
+      readFileSync(join(root, 'repos', UPSTREAM_SYNCED_REPO, '.nvmrc'), 'utf8')
+    ).toBe('v26.13.1\n')
   })
 
   test("Should refuse a tag the set's tag pattern does not read", async () => {

@@ -204,6 +204,11 @@ A job may only make mechanical changes. A mechanical change is one of:
   audit fails on" says
 - removing an audit allowlist entry with `tim npm audit remove`, in the
   change that takes the fix
+- a lockfile-only refresh: `npm update <package>` for a package that is
+  only in `package-lock.json`, so the lockfile takes an open Dependabot
+  alert's fixed version within the ranges its parents declare, for an alert
+  Dependabot has raised no pull request for (see "Dependabot security
+  updates"). Nothing but `package-lock.json` changes
 - merging `main` into a nightly branch whose only conflicts are in
   `package.json` and `package-lock.json`, or in `pom.xml` lines the
   branch did not move: keeping `main`'s side of every line the branch did
@@ -329,6 +334,14 @@ until the job can take the fix:
 | The fix is published but inside the cooldown | `--until-installable`. It expires on the day after the day the fix becomes installable: a fix installable on 7 December gives 8 December |
 | No fixed release, or a parent package pins the vulnerable range | `--expiry-days 7`, with `--blocked-by "<parent> pins <range>"` when a fixed release exists. The job renews it for 7 days more each time it is about to expire, while the fix still cannot be taken |
 
+tim's Security audit is the `security-audit` step of tim CI, with its
+allowlist in `tim/audit-ci.jsonc`. It runs on every workspace pull
+request, so an advisory there turns them all red. The job takes it
+through every step below, in this workspace, in its own run rather than
+a fixer, with `--repo trade-imports-workspace --repo-path tim` on each
+`tim npm audit` command and `npm --prefix tim run security-audit` as the
+audit script.
+
 1. In each affected repo, on one branch name such as
    `chore/EUDPA-802-audit-allow-cross-spawn`, it:
    1. creates the branch from `origin/main`
@@ -360,6 +373,55 @@ until the job can take the fix:
    ... --expiry-days 7` on `chore/EUDPA-802-audit-renew-<package>`, merged on
    green. When a fix can be taken but taking it fails, the job renews for 7
    days with `--blocked-by` naming why, and lists it under "Needs you".
+
+## Dependabot security updates
+
+Dependabot has two features. Version updates, set by each repo's
+generated `.github/dependabot.yml`, move the packages a repo names
+directly. Security updates, a repo setting, move the package an open
+alert is about to its fixed version, transitive dependencies included.
+The setting is on in every repo but the two prototypes. The plants
+prototype takes its dependencies through its upstream sync.
+`trade-imports-prototype` has it off, so its alerts get no security pull
+request.
+`gh api repos/DEFRA/<repo>/automated-security-fixes` reads it. A security pull request always targets `main`, and
+Dependabot opens at most 10 at once in a repo.
+
+What the generated config does to a security update:
+
+- An `ignore` entry that names `update-types` does not apply to security
+  updates. Each cross-repo set member's entry names every version update
+  type, so a security pull request for a set member still comes.
+- An `ignore` entry that names `versions` does apply. A hold blocks every
+  security fix inside its range: Dependabot raises no pull request and
+  records an error on the alert. A fix released below the held range is not
+  blocked.
+- An `allow` entry does apply: GitHub's options reference marks it as
+  one that changes security updates, so `dependency-type: direct` would
+  stop every security pull request for a transitive dependency. The
+  generated config has no `allow`. Version updates still move only the
+  dependencies a manifest names, which is Dependabot's default.
+- `cooldown`, `groups` with `applies-to: version-updates`,
+  `open-pull-requests-limit` and `schedule` do not apply to security
+  updates. npm's `min-release-age` does
+  not either, so a security pull request can move a package to a release
+  younger than `defaults.cooldownDays`.
+
+How each security fix reaches `main`:
+
+| The alert is on | Route |
+|---|---|
+| Any other package, with a Dependabot security pull request | The deps-fix job takes it before every version update in its queue, under the merge policy: `ci-is-enough`, unless `tim deps policy` says `changelog-driven` (a major), which leaves it for the changelog-driven job. An npm pull request merges only once each release it moves to was published more than `defaults.cooldownDays` days ago. Until then it is `waiting`, and the Security audit allowlist covers a red audit as "An advisory the Security audit fails on" says |
+| A cross-repo set member | The set's own move takes it: the job that moves the set moves it to its newest installable release in every repo, which reaches the fix once the fix is past the cooldown. A Node security release does not wait out the cooldown (see "A Node security release"). Never merge the one-repo security pull request: Dependabot closes it once the move merges. The digest lists the alert under "Needs you" until then |
+| A held package, fixed only inside the held range | No pull request comes. The digest lists the alert under "Needs you": a person lifts or narrows the hold, or takes the fix another way. The deps-fix job's hold re-check tries each new release, the fixed one included |
+| A transitive npm package with no Dependabot pull request | The deps-fix job refreshes the lockfile, a mechanical change (see "A mechanical change"), on one branch name across the repos, when the fixed version is within its parents' ranges. A parent that pins a vulnerable range is "When to stop" |
+| A Maven dependency whose version a BOM or parent manages, a renamed artifact, or an advisory with no fixed version | Not mechanical. The digest lists it under "Needs you" with its age |
+
+The digest shows every repo's open alerts as counts by severity, with the
+oldest alert's age. An alert with a fixed version, open more than 7 days
+with no pull request, goes under "Needs you" with its repo and link only.
+The public report holds those counts, and never one alert's package,
+severity, advisory summary or fixed version (see "The report").
 
 ## A Node security release
 
@@ -410,10 +472,20 @@ Each package has a policy in `config/dependency-sets.json`. A package with
 none is `ci-is-enough` for a minor or patch, and `changelog-driven` for a
 major.
 
+A major of a transitive npm dependency is the exception. When no
+`package.json` in the repo names the package, and every package that
+depends on it already declares a range that accepts the new major, the
+code that calls it has said it works with that major, so the move is
+`ci-is-enough`. When one parent's range does not accept it, the move stays
+`changelog-driven`. `tim deps policy <package> --from <old> --to <new>
+--repo <repo> --ref <ref>` reads the parents' ranges from the repo's
+`package-lock.json` at `<ref>`: for a Dependabot pull request, its branch,
+`origin/<headRefName>`. `result.parents` lists each parent with its range.
+
 | Policy | Covers | A job merges when |
 |---|---|---|
-| `ci-is-enough` | minors and patches of most packages | every change was mechanical and every CI check is green, "E2E Tests" included |
-| `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
+| `ci-is-enough` | minors and patches of most packages, and a major of a transitive npm dependency every parent's range accepts | every change was mechanical and every CI check is green, "E2E Tests" included |
+| `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every other major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
 
 The Node set takes its policy from `tim deps node status`, not
 `tim deps policy`. A move inside one Node major, or to a newer image release
@@ -510,11 +582,13 @@ that becomes a draft stops the rest of that run, and a person decides it.
 ### One merge at a time in a repo that deploys
 
 A repo deploys on merge when `DEFRA/cdp-app-deployments` has a file for it
-under `environments/dev/`. Today that is every service repo in `repos.json`,
-the routing proxy and the plants prototype included. Each push to its `main`
-publishes an image, and CDP deploys it to dev. The dev services run one
-instance each and every deployment runs its family's e2e suites against
-them, so two deployments close together fail each other's runs.
+under `environments/dev/` and it is not in the list of repos deployed by
+hand below. Today that is every service repo in `repos.json`, the routing
+proxy and the plants prototype included, except the repos deployed by hand
+listed below. Each push to its `main` publishes an image, and CDP deploys
+it to dev. The dev services run one instance each and every deployment
+runs its family's e2e suites against them, so two deployments close
+together fail each other's runs.
 
 Across all of those repos, a job merges one pull request at a time. Before it
 merges the next one, in any of them, it waits for:
@@ -559,9 +633,22 @@ earlier digest, so it does not stop this window's merges.
 
 A repo with no file under `environments/dev/` does not deploy on merge, so a
 job merges there on green without waiting: this workspace (tim),
-`trade-imports-ins-tests`, `trade-imports-performance-tests` and
-`trade-imports-schemas`. The tests repo publishes the test-suite image CDP
-runs, but CDP does not deploy it as a service.
+`trade-imports-ins-tests`, `trade-imports-performance-tests`,
+`trade-imports-prototype` and `trade-imports-schemas`. The tests repo
+publishes the test-suite image CDP runs, but CDP does not deploy it as a
+service.
+
+A repo deployed by hand has a file under `environments/dev/`, but CDP does
+not deploy it on merge: a person deploys it from the CDP Portal. A job
+treats it as a repo that does not deploy. It merges there on green, with no
+Publish, deployment or settle wait, and leaves it out of the cross-job
+check above: a missing deployment there is not a failure. The repos
+deployed by hand are:
+
+- none today
+
+When a person moves one of them to deploy on merge, they remove it from
+this list in a reviewed pull request.
 
 ## Red tests
 
@@ -609,6 +696,12 @@ note a run writes when the kill switch is on goes the same way.
 
 - Playwright 1.65: @playwright/test is ready, playwright-core is not.
 
+## Security alerts
+
+| Repo | Critical | High | Moderate | Low | Oldest |
+|---|---|---|---|---|---|
+| routing-proxy | 0 | 2 | 5 | 4 | 36 days |
+
 ## deps-fix, Tuesday 21:13
 
 What the job did, one line per pull request, with its link and outcome.
@@ -635,7 +728,8 @@ morning's report:
   a repo's admins. So the report gives an alert only as its repo, its link
   and what a person decides: never the package, severity, advisory summary
   or fixed-in version. Those stay in the digest file, which is not
-  committed.
+  committed. Each repo's alert counts by severity, and its oldest alert's
+  age, are in both.
 - It is Markdown, so GitHub shows it formatted. Each job's run section is
   folded under its own `<details>` block.
 - `main` takes no direct push, so the report goes through a pull request

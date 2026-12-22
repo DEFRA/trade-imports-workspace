@@ -161,11 +161,7 @@ const npmUpdate = (repo, npmDirectory, { defaults, sets, holds }) => [
   '',
   ...scheduleLines(defaults.dependabot.schedule),
   '',
-  `    versioning-strategy: ${defaults.dependabot.versioningStrategy}`,
-  '',
-  '    allow:',
-  '      # Include direct package.json updates',
-  '      - dependency-type: direct'
+  `    versioning-strategy: ${defaults.dependabot.versioningStrategy}`
 ]
 
 const blankLineBetween = (...blocks) =>
@@ -233,12 +229,7 @@ const mavenUpdate = (repo, mavenDirectory, { maven, holds }) =>
     maven.dependabot.cooldownDays === undefined
       ? []
       : cooldownLines(maven.dependabot.cooldownDays),
-    scheduleLines(maven.dependabot.schedule),
-    [
-      '    allow:',
-      '      # Include direct pom.xml updates',
-      '      - dependency-type: direct'
-    ]
+    scheduleLines(maven.dependabot.schedule)
   )
 
 const updatesOf = (repo, ecosystem, directories, dependencySets) =>

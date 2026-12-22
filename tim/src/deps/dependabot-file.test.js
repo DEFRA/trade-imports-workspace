@@ -268,7 +268,10 @@ describe('#syncDependabotConfig', () => {
       onDisk: renderDependabotConfig({
         repo: 'tim',
         dependencySets: fixtureDependencySets(),
-        directories: { npm: '/tim', actions: ['/', '/.github/actions/*'] }
+        directories: {
+          npm: '/tim',
+          actions: ['/', '/.github/actions/*']
+        }
       })
     })
   })

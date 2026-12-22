@@ -1,28 +1,31 @@
-name: Security Active Scan
+name: Security Scans
 
 on:
   workflow_call:
 
 jobs:
-  # Single job, not e2e-tests.yml's shard/merge/deploy split: the
-  # report-publish and prune steps must run after the scan step, on the
-  # same runner, which a separate job would need extra wiring for.
-  # Sharding the scan itself is a bigger question than wiring, though:
-  # matrix shards are isolated runners with no shared networking, so each
-  # would need its own ZAP instance seeing only a fraction of the traffic
-  # — a scan-coverage risk (findings only surfacing once the full site
-  # tree is built in one session), not just a report-merging one. Worth
-  # investigating later, not assumed safe.
-  scan-and-publish:
+  # One runner, stack and ZAP session per profile, each scanning the whole
+  # site: a shard's ZAP would see only part of the traffic.
+  scan:
+    name: Scan (${{ matrix.profile }})
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     env:
       TIM_NO_AUTO_PULL: '1'
     permissions:
-      contents: write
-    concurrency:
-      group: pages-${{ github.repository }}
-      cancel-in-progress: false
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: security
+            folder: security-passive
+            leave-out-opt-in-tags: 'true'
+            spec-args: --timeout=60000
+          - profile: security:active
+            folder: security-active
+            leave-out-opt-in-tags: 'false'
+            spec-args: --grep @active --timeout=60000
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -102,38 +105,39 @@ jobs:
           docker run --rm \
             --network host \
             --user root \
-            -e PROFILE=security:active \
+            -e PROFILE=${{ matrix.profile }} \
+            -v ${{ github.workspace }}/zap-report:/app/zap-report \
             --entrypoint npm \
             defradigital/trade-imports-ins-tests:latest \
             run _zap_prime_context
 
-      - name: Run Playwright traffic-generation tests (@active)
-        id: active_specs
+      - name: Run Playwright traffic-generation tests (${{ matrix.profile }})
+        id: specs
+        env:
+          SPEC_ARGS: ${{ matrix.spec-args }}
         run: |
+          read -ra spec_args <<< "$SPEC_ARGS"
           docker run --rm \
             --network host \
             --user root \
-            -e PROFILE=security:active \
+            -e PROFILE=${{ matrix.profile }} \
+            -e LEAVE_OUT_OPT_IN_TAGS=${{ matrix.leave-out-opt-in-tags }} \
             -v ${{ github.workspace }}/zap-report:/app/zap-report \
             -v ${{ github.workspace }}/playwright-report:/app/playwright-report \
             --entrypoint npm \
             defradigital/trade-imports-ins-tests:latest \
-            run _test_docker_compose -- --grep '@active' --timeout=60000
+            run _test_docker_compose -- "${spec_args[@]}"
 
-      # always(): a real Playwright failure here still fails the job overall
-      # (this step's own exit code does that) but the gate should still run
-      # against whatever ZAP saw, the same way e2e-tests.yml still publishes
-      # its report on a failing run rather than skipping straight to teardown.
-      # PLAYWRIGHT_OUTCOME lets the report flag itself as partial rather than
-      # reading as a full clean scan when that traffic was cut short.
+      # always(): the gate reads whatever ZAP saw, even when the specs
+      # failed. PLAYWRIGHT_OUTCOME marks the report partial then.
       - name: ZAP run and gate
         if: always()
         run: |
           docker run --rm \
             --network host \
             --user root \
-            -e PROFILE=security:active \
-            -e PLAYWRIGHT_OUTCOME=${{ steps.active_specs.outcome }} \
+            -e PROFILE=${{ matrix.profile }} \
+            -e PLAYWRIGHT_OUTCOME=${{ steps.specs.outcome }} \
             -v ${{ github.workspace }}/zap-report:/app/zap-report \
             -v ${{ github.workspace }}/playwright-report:/app/playwright-report \
             --entrypoint npm \
@@ -148,8 +152,20 @@ jobs:
       # wrapped, so both are removed rather than published as unguarded
       # copies.
       - name: Remove the unwrapped log and JSON report
+        id: remove
         if: always()
-        run: rm -f zap-report/zap.log zap-report/security-scan.json
+        run: rm -f zap-report/zap.log zap-report/security-scan.json zap-report/zap-log-run-start
+
+      # The first 10 MB keeps ZAP's start-up lines and stays small enough
+      # for staticrypt and GitHub Pages.
+      - name: Write the ZAP container log into the report
+        if: always()
+        run: |
+          {
+            echo '<!doctype html><meta charset="utf-8"><title>ZAP container log</title><pre>'
+            docker compose -p trade-imports logs --no-color zap | head -c 10M | sed -e 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g'
+            echo '</pre>'
+          } > zap-report/zap-container-log.html
 
       # The tests repo's Pages site is public with no access-restriction
       # option, and a DAST report is more sensitive than the existing
@@ -159,6 +175,7 @@ jobs:
       # only artefact left unencrypted — a multi-file JS-bundle SPA, not a
       # single file, so it doesn't fit staticrypt's single-file wrapping.
       - name: Encrypt report with a password
+        id: encrypt
         if: always()
         env:
           STATICRYPT_PASSWORD: ${{ secrets.ZAP_REPORT_PASSWORD }}
@@ -166,35 +183,94 @@ jobs:
           npx --yes staticrypt \
             zap-report/index.html zap-report/security-scan.html \
             zap-report/security-scan-json.html zap-report/zap-log.html \
+            zap-report/zap-container-log.html \
             -d zap-report-encrypted --short --config false
           mv zap-report-encrypted/index.html zap-report/index.html
           mv zap-report-encrypted/security-scan.html zap-report/security-scan.html
           mv zap-report-encrypted/security-scan-json.html zap-report/security-scan-json.html
           mv zap-report-encrypted/zap-log.html zap-report/zap-log.html
+          mv zap-report-encrypted/zap-container-log.html zap-report/zap-container-log.html
 
+      - name: Upload encrypted report
+        if: always() && steps.remove.outcome == 'success' && steps.encrypt.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-report-${{ matrix.folder }}
+          path: zap-report/
+          retention-days: 14
+
+  publish:
+    needs: scan
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: pages-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
       - name: Resolve report date
         id: date
-        if: always()
         run: echo "today=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
-      - name: Deploy report to GitHub Pages
-        if: always()
+      # skip-decompress and unzip: the action's own extractor can end an
+      # entry early on a zip held inside the artifact, such as a trace.
+      - name: Download encrypted reports
+        uses: actions/download-artifact@v8
+        with:
+          pattern: zap-report-*
+          path: artifacts/
+          skip-decompress: true
+
+      # Several artifacts download to artifacts/<name>/; a lone one
+      # downloads to artifacts/<name>.zip.
+      - name: Unpack each report into its dated folder
+        id: unpack
+        env:
+          TODAY: ${{ steps.date.outputs.today }}
+        run: |
+          shopt -s nullglob
+          folders=()
+          unpack_report() {
+            local zip="$1" artifact="$2"
+            local folder="${artifact#zap-report-}"
+            mkdir -p "site/${folder}/${TODAY}"
+            unzip -q "$zip" -d "site/${folder}/${TODAY}"
+            folders+=("$folder")
+          }
+          for zip in artifacts/*/*.zip; do
+            unpack_report "$zip" "$(basename "$(dirname "$zip")")"
+          done
+          for zip in artifacts/*.zip; do
+            unpack_report "$zip" "$(basename "$zip" .zip)"
+          done
+          echo "folders=${folders[*]}" >> "$GITHUB_OUTPUT"
+          echo "Reports to publish: ${folders[*]:-none}"
+
+      - name: Deploy reports to GitHub Pages
+        id: deploy
+        if: steps.unpack.outputs.folders != ''
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./zap-report
-          destination_dir: security-active/${{ steps.date.outputs.today }}
+          publish_dir: ./site
           keep_files: true
 
-      - name: Write report link to job summary
-        if: always()
+      - name: Write report links to job summary
+        if: steps.deploy.outcome == 'success'
+        env:
+          FOLDERS: ${{ steps.unpack.outputs.folders }}
+          TODAY: ${{ steps.date.outputs.today }}
         run: |
           repo="${{ github.repository }}"
           owner="${repo%%/*}"
           name="${repo##*/}"
           owner_lc="$(echo "$owner" | tr '[:upper:]' '[:lower:]')"
-          url="https://${owner_lc}.github.io/${name}/security-active/${{ steps.date.outputs.today }}/"
-          echo "🔒 [Security scan report]($url)" >> "$GITHUB_STEP_SUMMARY"
+          for folder in $FOLDERS; do
+            url="https://${owner_lc}.github.io/${name}/${folder}/${TODAY}/"
+            echo "🔒 [${folder} report]($url)" >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Checkout gh-pages for pruning
         if: always()
@@ -204,13 +280,9 @@ jobs:
           fetch-depth: 1
           path: gh-pages-checkout
 
-      # Age-based, not e2e-tests.yml's PR-keep-list pruning (cleanup-e2e-reports.yml):
-      # a nightly scan has no PR/branch dimension, just a date. Runs as a step
-      # here rather than a separate job so it deterministically checks out
-      # gh-pages after the deploy step above has pushed to it — otherwise its
-      # orphan-reset force-push could revert the report this same run just
-      # published.
-      - name: Prune security-active reports older than 7 days
+      # After the deploy, in the same job, so the orphan reset below
+      # starts from a checkout that already holds this run's reports.
+      - name: Prune security reports older than 7 days
         if: always()
         working-directory: gh-pages-checkout
         run: |
@@ -218,7 +290,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           cutoff=$(date -u -d '7 days ago' +%Y-%m-%d)
           changed=false
-          for dir in security-active/*/; do
+          for dir in security-passive/*/ security-active/*/; do
             [ -d "$dir" ] || continue
             report_date=$(basename "$dir")
             if [[ "$report_date" < "$cutoff" ]]; then
@@ -234,13 +306,10 @@ jobs:
             read_tip="$(git rev-parse HEAD)"
             git checkout --orphan _orphan
             git add -A
-            git commit -m "chore: prune security-active reports older than 7 days" --allow-empty
+            git commit -m "chore: prune security reports older than 7 days" --allow-empty
             git branch -D gh-pages
             git branch -m gh-pages
             git push --force-with-lease="gh-pages:${read_tip}" origin gh-pages
           else
-            echo "No security-active reports to prune"
+            echo "No security reports to prune"
           fi
-
-      # No teardown step: the runner is ephemeral and takes every container,
-      # network and volume with it when the job ends.

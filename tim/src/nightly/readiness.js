@@ -2,6 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { repoPath, rosterOf } from '../constants/repos.js'
 import { isTimError } from '../errors.js'
+import { depsCheckoutPath } from '../deps/checkout.js'
+import { loadDependencySets } from '../deps/dependency-sets.js'
+import { nodeSetOf, nodeSetReposOf } from '../deps/node-runtime/state.js'
 import { readRepoStates } from '../commands/workspace/repo-state.js'
 import { readNightlyRegistry, NIGHTLY_JOBS_FILE } from './jobs.js'
 
@@ -135,6 +138,32 @@ const fetchCheck = (states) => {
       }
 }
 
+const nodeSetReposWithNoCheckout = (workspaceRoot) =>
+  nodeSetReposOf(
+    workspaceRoot,
+    nodeSetOf(loadDependencySets(workspaceRoot))
+  ).filter((repo) => !existsSync(depsCheckoutPath(workspaceRoot, repo)))
+
+const nodeSetCheckoutsCheck = (workspaceRoot) => {
+  try {
+    const missing = nodeSetReposWithNoCheckout(workspaceRoot)
+    return missing.length === 0
+      ? {
+          name: 'node-set-checkouts',
+          ok: true,
+          detail: 'Every repo in the Node set has a checkout'
+        }
+      : {
+          name: 'node-set-checkouts',
+          ok: false,
+          detail: `No checkout of: ${missing.join(', ')}. Every Node move but a security move waits for it. Run tim workspace setup to clone it.`
+        }
+  } catch (error) {
+    if (!isTimError(error)) throw error
+    return { name: 'node-set-checkouts', ok: false, detail: error.message }
+  }
+}
+
 const repoSummaryOf = ({ key, cloned, branch = null, dirty = false }) => ({
   key,
   cloned,
@@ -145,8 +174,8 @@ const repoSummaryOf = ({ key, cloned, branch = null, dirty = false }) => ({
 /**
  * Whether this session is ready to run the nightly jobs unattended, from
  * checks that need no GitHub: SONAR_TOKEN set, ANTHROPIC_API_KEY not set, the
- * stop file absent, `config/nightly-jobs.json` valid, and the workspace and every cloned repo
- * clean. Changes under the workspace's `workareas/`, tracked or untracked,
+ * stop file absent, `config/nightly-jobs.json` valid, the workspace and every cloned repo
+ * clean, and a checkout of every repo in the Node set. Changes under the workspace's `workareas/`, tracked or untracked,
  * do not count, and the workspace's entry in `repos` leaves them out too.
  * With `fetch`, each fetches origin first and a failed fetch fails the check.
  *
@@ -172,6 +201,7 @@ export const checkNightlyReadiness = async (
     stopFileCheck(readStopFile(workspaceRoot)),
     jobsCheck,
     cleanCheckoutsCheck(states),
+    nodeSetCheckoutsCheck(workspaceRoot),
     ...(fetch ? [fetchCheck(states)] : [])
   ]
   return {

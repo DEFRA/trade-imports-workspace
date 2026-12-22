@@ -41,8 +41,7 @@ concurrency:
 
 jobs:
   # What every other job runs against: the branch and its image tag, the
-  # workspace and auth service refs, the tests image, and whether the @idm
-  # specs run.
+  # workspace ref, the tests image, and whether the @idm specs run.
   resolve:
     if: >
       github.event_name == 'workflow_dispatch' ||
@@ -55,7 +54,6 @@ jobs:
       branch: ${{ steps.branch.outputs.name }}
       tag: ${{ steps.branch.outputs.tag }}
       workspace-ref: ${{ steps.refs.outputs.workspace }}
-      auth-ref: ${{ steps.refs.outputs.auth }}
       tests-tag: ${{ steps.tests-image.outputs.tests-tag }}
       idm: ${{ steps.idm.outputs.idm }}
     steps:
@@ -72,24 +70,20 @@ jobs:
           echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve the workspace and auth service refs
+      - name: Resolve the workspace ref
         id: refs
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED: ${{ steps.branch.outputs.name }}
         run: |
           ref_enc=$(printf 'heads/%s' "$REQUESTED" | jq -sRr @uri)
-          for output_and_repo in workspace:trade-imports-workspace auth:trade-imports-auth; do
-            output="${output_and_repo%%:*}"
-            repo="${output_and_repo#*:}"
-            if gh api "repos/DEFRA/${repo}/git/ref/${ref_enc}" >/dev/null 2>&1; then
-              echo "${output}=${REQUESTED}" >> "$GITHUB_OUTPUT"
-              echo "${repo} ref: ${REQUESTED}"
-            else
-              echo "${output}=main" >> "$GITHUB_OUTPUT"
-              echo "${repo} ref: main (no branch ${REQUESTED})"
-            fi
-          done
+          if gh api "repos/DEFRA/trade-imports-workspace/git/ref/${ref_enc}" >/dev/null 2>&1; then
+            echo "workspace=${REQUESTED}" >> "$GITHUB_OUTPUT"
+            echo "Workspace ref: ${REQUESTED}"
+          else
+            echo "workspace=main" >> "$GITHUB_OUTPUT"
+            echo "Workspace ref: main (no branch ${REQUESTED})"
+          fi
 
       - name: Resolve the tests image
         id: tests-image
@@ -352,15 +346,6 @@ jobs:
       - name: Install tim
         working-directory: tim
         run: npm ci
-
-      # The auth service publishes no image until its main does, so the auth
-      # profile builds it from repos/trade-imports-auth.
-      - name: Checkout the auth service
-        uses: actions/checkout@v7
-        with:
-          repository: DEFRA/trade-imports-auth
-          ref: ${{ needs.resolve.outputs.auth-ref }}
-          path: repos/trade-imports-auth
 
       - name: Start stack
         env:

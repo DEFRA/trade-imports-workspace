@@ -1,7 +1,8 @@
 import { describe, test, expect } from 'vitest'
-import { writeFileSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  NIGHTLY_ROSTER,
   commitWorkspaceFile,
   createNightlyRepo,
   createNightlyWorkspace,
@@ -14,6 +15,12 @@ import {
 import { checkNightlyReadiness, readStopFile } from './readiness.js'
 
 const readyEnv = { SONAR_TOKEN: 'sonar-test-token' }
+
+const NODE_REPO = {
+  name: 'trade-imports-prototype',
+  stack: 'node',
+  npmUpgradeDefault: false
+}
 
 const checkNamed = (readiness, name) =>
   readiness.checks.find((check) => check.name === name)
@@ -30,7 +37,8 @@ describe('#checkNightlyReadiness', () => {
       { name: 'no-anthropic-api-key', ok: true },
       { name: 'stop-file', ok: true },
       { name: 'jobs-config', ok: true },
-      { name: 'clean-checkouts', ok: true }
+      { name: 'clean-checkouts', ok: true },
+      { name: 'node-set-checkouts', ok: true }
     ])
   })
 
@@ -218,6 +226,50 @@ describe('#checkNightlyReadiness', () => {
       name: 'clean-checkouts',
       ok: false,
       detail: 'Uncommitted changes in: trade-imports-stub'
+    })
+  })
+
+  test('Should name a repo in the Node set that has no checkout', async () => {
+    const root = await createNightlyWorkspace([nightlyJob()], {
+      roster: [...NIGHTLY_ROSTER, NODE_REPO]
+    })
+
+    const readiness = await checkNightlyReadiness(root, { env: readyEnv })
+
+    expect(readiness.ready).toBe(false)
+    expect(checkNamed(readiness, 'node-set-checkouts')).toEqual({
+      name: 'node-set-checkouts',
+      ok: false,
+      detail:
+        'No checkout of: trade-imports-prototype. Every Node move but a security move waits for it. Run tim workspace setup to clone it.'
+    })
+  })
+
+  test('Should pass the node-set-checkouts check once every repo in the Node set is cloned', async () => {
+    const root = await createNightlyWorkspace([nightlyJob()], {
+      roster: [...NIGHTLY_ROSTER, NODE_REPO]
+    })
+    await createNightlyRepo(root, NODE_REPO.name)
+
+    const readiness = await checkNightlyReadiness(root, { env: readyEnv })
+
+    expect(checkNamed(readiness, 'node-set-checkouts')).toEqual({
+      name: 'node-set-checkouts',
+      ok: true,
+      detail: 'Every repo in the Node set has a checkout'
+    })
+  })
+
+  test('Should fail the node-set-checkouts check when the dependency sets are missing', async () => {
+    const root = await createNightlyWorkspace()
+    rmSync(join(root, 'config', 'dependency-sets.json'))
+
+    const readiness = await checkNightlyReadiness(root, { env: readyEnv })
+
+    expect(checkNamed(readiness, 'node-set-checkouts')).toEqual({
+      name: 'node-set-checkouts',
+      ok: false,
+      detail: expect.stringContaining('config/dependency-sets.json')
     })
   })
 

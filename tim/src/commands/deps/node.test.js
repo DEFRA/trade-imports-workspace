@@ -130,7 +130,9 @@ describe('tim deps node status', () => {
       target: ['3.2.12-node26.14.0', '11.20.0'],
       repos: [
         ['tim', true, 'minor'],
-        [NODE_SET_REPO, true, 'minor']
+        [NODE_SET_REPO, true, 'minor'],
+        ['trade-imports-plants-frontend', false, null],
+        ['trade-imports-plants-prototype', false, null]
       ]
     })
   })
@@ -171,7 +173,7 @@ describe('tim deps node move', () => {
     })
   })
 
-  test('Should refuse a move with no tag as a usage error', async () => {
+  test('Should refuse a move with neither a tag nor an npm version as a usage error', async () => {
     ;({ root } = await createNodeSetWorkspace())
 
     const run = await runTimInWorkspace(root, [
@@ -184,7 +186,8 @@ describe('tim deps node move', () => {
 
     expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
       exitCode: 2,
-      stderr: 'Give the base image tag to move to with --to.'
+      stderr:
+        'Give the base image tag to move to with --to, the npm version with --npm, or both.'
     })
   })
 })
@@ -238,6 +241,64 @@ describe('#renderNodeStatusText', () => {
         'Security: 26.15.0 (nodejs.org marks 26.15.0 as a security release).',
         'Major: no newer LTS major with a base image.'
       ].join('\n')
+    )
+  })
+
+  test('Should print the repo a repo behind syncs its pins from', () => {
+    const text = renderNodeStatusText({
+      ref: 'origin/main',
+      line: 26,
+      repos: [
+        {
+          repo: 'trade-imports-plants-prototype',
+          upstream: 'trade-imports-plants-frontend',
+          read: true,
+          node: '26.13.1',
+          tag: '3.2.8-node26.13.1',
+          npm: '11.19.0',
+          consistent: true,
+          behind: true,
+          jump: 'minor',
+          policy: 'ci-is-enough'
+        }
+      ],
+      target: null,
+      security: null,
+      olderLines: [],
+      major: null
+    })
+
+    expect(text.split('\n')[1]).toBe(
+      'trade-imports-plants-prototype: Node 26.13.1, image 3.2.8-node26.13.1, npm 11.19.0; behind: minor, ci-is-enough, moves when it syncs from trade-imports-plants-frontend'
+    )
+  })
+
+  test('Should print the npm and Node a repo behind only on npm moves to', () => {
+    const text = renderNodeStatusText({
+      ref: 'origin/main',
+      line: 26,
+      repos: [
+        {
+          repo: 'trade-imports-animals-frontend',
+          read: true,
+          node: '26.15.1',
+          tag: '3.2.13-node26.15.1',
+          npm: '11.19.0',
+          consistent: true,
+          behind: true,
+          jump: 'npm',
+          policy: 'ci-is-enough',
+          to: { tag: '3.2.13-node26.15.1', node: '26.15.1', npm: '11.21.0' }
+        }
+      ],
+      target: null,
+      security: null,
+      olderLines: [],
+      major: null
+    })
+
+    expect(text.split('\n')[1]).toBe(
+      'trade-imports-animals-frontend: Node 26.15.1, image 3.2.13-node26.15.1, npm 11.19.0; behind: npm, ci-is-enough, to npm 11.21.0 on Node 26.15.1'
     )
   })
 

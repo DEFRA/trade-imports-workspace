@@ -45,6 +45,11 @@ export const SERVICES = [
     tagVariable: 'TRADE_IMPORTS_IDM_STUB'
   },
   {
+    label: 'auth',
+    composeName: 'trade-imports-auth',
+    tagVariable: 'TRADE_IMPORTS_AUTH'
+  },
+  {
     label: 'reference-data',
     composeName: 'trade-imports-reference-data',
     tagVariable: 'TRADE_IMPORTS_REFERENCE_DATA'
@@ -123,9 +128,6 @@ export const ALL_PROFILES = [
 
 /** Profiles that start only when named. */
 export const OPT_IN_PROFILES = ['security', 'monitoring', 'idm', 'auth']
-
-/** Opt-in profiles whose services are built from a clone under `repos/`, so every start builds them. */
-export const LOCAL_BUILD_PROFILES = ['auth']
 
 /** The values STUB_PROFILE may take in a performance run. */
 export const STUB_LATENCY_PROFILES = ['zero-delay', 'sla']

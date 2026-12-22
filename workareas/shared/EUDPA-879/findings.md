@@ -1,230 +1,352 @@
-# EUDPA-879: findings so far
+# INS auth: what building Scenarios 0 and 1 found (EUDPA-879)
 
-Issues and unknowns the spike has flushed out of the INS auth sequence
-diagrams, collected for the findings note. Each says where it was found.
+Written 18 December 2026. For the owners of the INS auth sequence diagrams, the CDP platform team and the INS teams who will build the real sign-in flow.
 
-## For the diagrams' owners
+## Summary
 
-- **201 with no Location.** Scenario 0 steps 7 and 16 answer 201 Created, but
-  neither the round trip nor the session can be fetched, so there is no
-  Location to give. The REST guide pairs 201 with a Location. Keep 201, or
-  answer 200? (Review item auth #52.)
-- **Reading a session just after sign-in.** The CDP template reads MongoDB from
-  secondaries (`MONGO_READ_PREFERENCE:secondary`). The first page load after
-  sign-in can reach the session check before the new session reaches a
-  secondary, and be refused as `session-unknown`. The session check reads the
-  session from the primary. The diagrams don't say which reads must see the
-  latest write. (Step 4.1.)
-- **The session assertion.** Step 4 decided the session check answers the
-  session's fields only. The assertion's format, how it is signed and how a
-  backend checks it are still to design. (Step 4 decision 1.)
+The spike built the INS auth sequence diagrams for Scenario 0 ("John signs in") and Scenario 1 ("a page load on a live session") to find what they get wrong or leave out. It built:
+- a new Java auth service, `trade-imports-auth`, which is the only OpenID Connect client of IDM. It is modelled on trade-imports-address-book and checks ID tokens with nimbus-jose-jwt, not Spring's OAuth2 client
+- a sign-in front door in ins-frontend under `/auth/next/*`
+- forwarding in the routing proxy, which no longer signs anyone in itself
+- a hidden session page in ins-administration at `/next/session`
+- an INS-owned copy of the IDM stub, `trade-imports-idm-stub`
 
-- **A page under a forwarded prefix links to the wrong place.** Through the
-  routing proxy, ins-administration's session page is at
-  `/administration/next/session`. Its stylesheets, scripts and navigation links
-  are root paths such as `/public/...` and `/`, which the browser asks the proxy
-  for, not ins-administration. A service behind a prefix has to build every
-  URL it writes from `X-Forwarded-Prefix`, or the proxy has to forward its
-  assets too. Scenario 0 step 2 has the proxy set the prefix for a journey but
-  doesn't say who uses it, beyond the return path. (Step 4.3.)
+All of it is merged to `main` and works in the workspace stack, in CI, in CDP dev and in CDP test. Luke Skywalker, the test user, signs in through the stub, and the page shows his name, his organisation (Rebels) and his role (Notifier). The headline findings:
 
-- **The browser's `Sec-Fetch-*` can't be passed on under its own names.**
-  Scenario 1 step 5 has the journey frontend pass on the browser's
-  `Sec-Fetch-*` headers. A Node service's `fetch` sets `Sec-Fetch-Mode: cors`
-  for its own request, whatever it is given, so the auth service never saw a
-  navigation and no page load moved `lastSeenAt`. Built: the browser's values
-  travel as `Ins-Browser-Fetch-Site`, `-Mode` and `-Dest`, beside
-  `Ins-Browser-Accept`. That also stops the auth service mistaking a caller's
-  own fetch metadata for the browser's. Found by the e2e spec; a test against
-  a real local server now holds the client to it. (Step 4.5.)
-- **A reload after sign-in never counts as the user's own page load.** A
-  reload repeats the original navigation's `Sec-Fetch-Site`. The page the user
-  lands on after sign-in was reached by redirects from IDM, so it is
-  `same-site` on the stack and `cross-site` against real IDM, and every reload
-  of it stays that way. Only a link within INS (`same-origin`) or a typed URL
-  or bookmark (`none`) moves `lastSeenAt`. A user who signs in and only
-  reloads that page reaches the 30-minute idle point while active. Is that
-  acceptable, or should the rule count `same-site`, or count any navigation to
-  a document? (Step 4.5.) **Decided (team, 17 December):** keep the
-  rule as it is for now; whether to rework it is a later decision.
-- **Losing the session cookie doesn't ask the user to sign in again.** IDM
-  still holds its own sign-in, so the sign-in round trip completes without a
-  login page and the user gets a new INS session. The acceptance criterion
-  "deleting the cookie sends Luke back to sign-in" holds, but he never sees
-  it. Signing out of INS will need to end IDM's sign-in too, or it signs
-  straight back in. (Step 4.5.)
+- The code and the diagrams differ in about 30 places, each to discuss with the diagrams' owners. The biggest are:
+  - a fifth refused callback the diagrams don't show
+  - the browser's `Sec-Fetch-*` headers, which the code passes on under new names
+  - a session read the code sends to the MongoDB primary
+  - a forwarded prefix the code needs on every URL a service writes, not just the return path
+- The session assertion is not built. Current team thinking is that backends authenticate the calling frontend with a CDP service token and do no user authentication of their own, and that the permissions service is unlikely to be built. If so, the diagrams' assertion and permissions steps likely need changing.
+- Signing out of INS will have to end IDM's own sign-in too. Otherwise the user is signed straight back in without seeing a page.
+- Changing the session sealing key today signs every user out.
+- A known bug, not yet fixed: pages served through the routing proxy render without their stylesheets and scripts, which the browser fetches from the proxy instead of the service. It will be fixed in its own follow-up ticket, [EUDPA-921](https://eaflood.atlassian.net/browse/EUDPA-921) (see [Follow-up work](#follow-up-work)).
+- Nobody has measured what the session check costs on each page load.
 
-## Costs to know
+## Answers to the ticket's questions
 
-- **IDM's discovery document and key set** are fetched over the network.
-  The auth service caches them for `idm.metadata-cache-ttl` (5 minutes), and
-  refetches the key set once when a token names a key it doesn't hold, so a
-  key rotation does not refuse sign-ins.
-
-## Running it in CDP dev and test
-
-Checked 15 December, by reading `cdp-app-config`, `cdp-app-deployments`
-and CDP's documentation. Nothing below has been tried in CDP yet.
-
-### Where things stand
-
-| Service | dev | test |
+| Question | Answer | Evidence |
 |---|---|---|
-| trade-imports-auth | Config file empty; not deployed | Same |
-| IDM stub (`trade-imports-idm-stub`) | Repo made; not yet deployed | Same |
-| routing proxy | Deployed; no forwarding settings, so it forwards nothing | Same |
-| ins-frontend | `/auth/next` off: no `TRADE_IMPORTS_AUTH_URL` or `INS_PUBLIC_BASE_URL` | Same |
-| ins-administration | `/next/session` off: same two settings unset | Same |
+| Where else does the IDM stub differ from real IDM in cpdev? | Answered in part: see [Where the IDM stub differs](#where-the-idm-stub-differs-from-real-idm). Still open: the organisation picker, `forceReselection` and how several organisations behave against real cpdev. Testing these needs cpdev test accounts with two organisations, which need `defra.dev` email addresses | EUDPA-855 findings (`workareas/shared/EUDPA-855-idm-contract-tests/findings.md` in trade-imports-workspace) |
+| Can the IDM stub run in CDP dev and perf-test, and who owns it? | Dev and test: yes, proven on 18 December. Ownership: INS owns `trade-imports-idm-stub` (decided 16 December), because IDM are unlikely to deploy a stub to CDP. The IDM contract tests compare our copy with real IDM, not with the IDM team's stub. Perf-test: not deployed yet. Who owns its list of test accounts is open | `cdp-app-deployments`: stub 0.1.0 in dev and test |
+| What format does the session assertion take, how is it signed, and how does a backend check it? | Not built, and may not be needed: current thinking is that backends trust the calling frontend's CDP service token and do not check the user. See [The session assertion](#the-session-assertion), which keeps a signed-JWT option on record | auth `session/SessionCheckResponse.java` returns no assertion |
+| How is the session key sealed into the cookie, and where does the sealing key live? | See [How the session key is sealed](#how-the-session-key-is-sealed) | auth `session/SessionSealer.java`, `application.yml` |
+| Do `__Host-` cookies work through the routing proxy on `localhost`, in the stack and in CI? | Yes, and on the proxy's `cdp-int` host in CDP dev and test too | ins-frontend `src/server/auth/next-sign-in.js` (`hostCookie`); ins-tests `tests/ins/e2e/features/auth-next-sign-in.spec.ts`; ins-tests CI run 50310335327, job `e2e / idm` |
+| Does building the return path from `X-Forwarded-Prefix` hold up, and does the configured hostname stop a redirect to another domain? | Yes to both. But the return path is not the only URL that needs the prefix: stylesheets, scripts and links need it too | ins-administration `src/server/routes/next-session/controller.js`; e2e "Luke opens the session page with no session, signs in, and lands back on it…" (`auth-next-sign-in.spec.ts`) |
+| What must change on an admin route so it trusts the assertion instead of its own cookie session? | `/next/session` shows what is needed for the session check. The full list of changes is proposed in [What must change on an admin route](#what-must-change-on-an-admin-route) | ins-administration `controller.js`, `common/clients/auth-client.js` |
+| What does the assertion call cost on every page load? | Not measured. From the code: one HTTP call to the auth service, one AES-GCM open, one SHA-256 hash and one read from the MongoDB primary. On the user's own page loads, also one write with `majority` write concern | auth `SessionCheckService.java`, `application.yml` |
+| What page does John see after `sign-in-unknown` and `sign-in-refused`? | No page. The front door clears the binding cookie and restarts sign-in. If IDM still holds his sign-in, he is signed in again with no page in between. He lands on the dashboard, because the restart carries no return path | ins-frontend `next-sign-in.js` (`restartRefusedSignIn`); e2e "Refused callbacks" |
+| Is the assumption about the session store right? | Yes, with one correction: the session check must read from the MongoDB primary. See [The session store](#the-session-store) | auth `ExpiryIndexes.java`, `SessionCheckService.java` |
 
-So merging the spike changes nothing in CDP: every new route stays off until
-its settings are set.
+### How the session key is sealed
 
-### What signing in through real IDM (cpdev) needs
+- The session key is a random value. The store keeps only its SHA-256 hash.
+- The cookie carries `<key version>.<Base64url(IV, ciphertext, tag)>`.
+- It is sealed with AES-256-GCM and a 12-byte random IV. The key version is included as associated data, so it is checked with the rest of the value.
+- The sealing key is `SESSION_SEALING_KEY`: 32 bytes in Base64, with no default. In CDP it is a portal secret, different in each environment.
+- Rotating the key signs everyone out (see the findings below).
 
-1. **An IDM client for the auth service in cpdev**, with two redirect URIs,
-   `https://trade-imports-routing-proxy.{dev,test}.cdp-int.defra.cloud/auth/next/callback`.
-   That gives the client id, the client secret and INS's IDM service id. It
-   may already exist; we think not. The IDM team registers it, and that may
-   take time. Adding the two redirect URIs to ins-frontend's existing IDM
-   client would be quicker, but a client of the auth service's own is cleaner.
-2. **Secrets in the CDP portal, per environment:** `IDM_CLIENT_SECRET`, and
-   `SESSION_SEALING_KEY` (32 random bytes in Base64, different in each).
-3. **The code merged** (workspace #429 first, then idm-stub #1 straight
-   after, then auth #1 before ins-frontend #142), and **trade-imports-auth
-   deployed** for the first time, with a MongoDB. The workspace goes first
-   because the stub's workflows call its reusable workflow and action
-   inputs. Until the stub merges, `latest` of the stub does not exist, so a
-   run from `main` that starts the opt-in `idm` profile (the `@idm` job, the
-   IDM contract tests) fails; nothing in the default stack needs it.
-4. **Config** in `cdp-app-config`, prepared as `cdp-app-config.diff` beside
-   this file (CDP's repos are written by people, not agents):
-   - trade-imports-auth: `IDM_DISCOVERY_URL` and `IDM_POLICY`
-     (`b2c_1a_cui_cpdev_signupsignin`), `IDM_CLIENT_ID`, `IDM_SERVICE_ID`,
-     `IDM_REDIRECT_URL`
-   - ins-frontend and ins-administration: `TRADE_IMPORTS_AUTH_URL`,
-     `INS_PUBLIC_BASE_URL` (the routing proxy's address)
-   - routing proxy: `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL`,
-     `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL`
-5. **Redeploy** ins-frontend, ins-administration and the routing proxy, then
-   sign in at the proxy's `/auth/next/sign-in` and open
-   `/administration/next/session`.
+### The session store
 
-### What needs no change
+The ticket assumed the session store is MongoDB with TTL indexes, and that the service checks every expiry itself. **This holds, with one correction.**
 
-- **Reaching IDM:** CDP's default outbound-proxy list has carried cpdev IDM
-  (`your-account.cpdev.cui.defra.gov.uk`, `dcidmtest.b2clogin.com`) in dev
-  and test since December 2025, and the auth service sends its calls through
-  `HTTP_PROXY`.
-- **The proxy calling other services' internal URLs:** CDP routes
-  `*.cdp-int.defra.cloud` directly (`NO_PROXY`), and the proxy drops the
-  browser's `Host` header, so CDP routes each forwarded request to its
-  service. This answers the plan's open question on paper; the first
-  deployment proves it.
+- Round trips and sessions sit in one MongoDB database, each with a TTL index on `deleteAt`. The service checks the round trip's 10 minutes, the 30-minute idle point and `absoluteExpiresAt` itself, so no step relies on when TTL deletion runs.
+- **Correction:** CDP's template reads from MongoDB secondaries. The first page load after sign-in can reach a secondary before the new session does, and be refused. The session check therefore reads from the primary, and writes use `majority`.
+- No CDP limit got in the way of MongoDB for the auth service. Only the stub, a public frontend, had to use Redis. Latency is not measured, so there is no evidence for or against Redis on speed.
 
-### Options, for the team
+### Where the IDM stub differs from real IDM
 
-| Option | What it takes | What it costs |
+The EUDPA-855 findings list most differences: login and the pages before it, the access token's lifetime, the `aal` claim, the token response's `scope`, the extra token fields and ID token claims, and `login_hint`. The ticket's tech notes list policy names, an opaque access token, PKCE required, no picker and `forceReselection` ignored. This spike found these as well:
+
+| Difference | Real IDM (cpdev) | Stub |
 |---|---|---|
-| **Real IDM in dev and test** | The steps above | Waits on the IDM team registering a client; may block us |
-| **The IDM stub in dev and test** | Deploying the stub as a CDP service (analysed below), then the same steps with stub values | A service of our own to build and keep; any number of test users, no `defra.dev` accounts; not real IDM in test |
-| **Leave it off in dev and test for now** | Nothing | The spike is proven only in the workspace stack and CI; dev and test show nothing until a later ticket |
+| A `relationshipId` the user does not have | Not known | Accepted, from its source (not run): the token's `currentRelationshipId` is that id, with no `relationships` or roles. The auth service refuses this as `sign-in-inconsistent` |
+| Issuer and hosts | Fixed hosts: the issuer, authorize and token endpoints on `dcidmtest.b2clogin.com`, the end-session endpoint on `your-account.cpdev.cui.defra.gov.uk` | Endpoints follow the host the request used, but `issuer` is fixed. So the auth service needs a separate browser-facing origin (`IDM_BROWSER_FACING_ORIGIN`) |
+| Storage | Not applicable | Our copy uses Redis, because a CDP frontend service cannot have MongoDB |
 
-Asked of the IDM team as Q11 (the stub in CDP); the follow-up to use the
-stub in dev is EUDPA-895.
+## Where the code and the diagrams differ
 
-### Deploying the IDM stub as a CDP service
+Each row is a place where what the spike built differs from the diagrams, or where the diagrams leave something out. None of them is agreed yet. For each, the diagrams' owners and the team decide what is right: change the diagram, change the code, or keep both as they are and record why. The "What the spike built" column says what the code does today and, where the spike suggests one, a change to the diagram to consider. It is not a list of changes to make.
 
-Checked 15 December, by reading `DEFRA/customer-identity-performance-stub`,
-`cdp-app-config`, `cdp-app-deployments` and our own two stubs. Nothing has
-been tried in CDP.
+The diagrams live in `DEFRA/trade-imports-documentation`:
+- Mermaid sources: `architecture/roadmap/eudp/import-notification-service/ins-auth/mmd/`
+- pages: `docs/systems/EUDP/Architecture and Development/INS - Imports Notification Service/INS Auth/`
 
-**The stub on 15 December (superseded below).** The IDM team's repo, public, under the Open Government
-Licence. Its code was on `develop` (the stack pinned `bd74cc0`); `main` held
-only an initial commit. It had no publish workflow and no published image,
-which is why the stack built it from GitHub. It was built for Azure
-(MongoDB, Cosmos DB, DocumentDB), not from CDP's template.
+Confluence is generated from these files. Rows marked **Question** or **Decided** already carry a question for the diagrams' owners or a decision the team has taken.
 
-**Precedent.** We already run two stubs of our own as CDP services:
-`trade-imports-defra-id-stub` (public zone, so browsers reach its sign-in
-page) and `trade-imports-stub` (protected zone). A new one follows the same
-path: create it in the CDP portal from the Node frontend template, which
-makes the DEFRA repo, its publish workflow and the empty `cdp-app-config`
-and `cdp-app-deployments` entries.
+| Scenario | Step | The diagram says | What the spike built, and a change to consider | Why |
+|---|---|---|---|---|
+| 0 | Starting state | Neither IDM's nor Government Gateway's session is live | Keep, and add a variant where IDM's session is still live: steps 9 and 10 then complete with no login or picker page | This happens after a lost cookie or a restarted refusal, and would happen after a sign-out of INS alone |
+| 0 | 2 | The proxy sets `X-Forwarded-Prefix` and forwards the rest of the path | The proxy strips the prefix and sets `X-Forwarded-Prefix`. It sets none for `/auth/*`. The service must build every URL it writes (assets, links and return path) from the prefix, or the proxy must forward its assets too | Pages behind a prefix render without their stylesheets and scripts, a bug the spike has not fixed yet (routing proxy `src/server/routes/forwarding/index.js`) |
+| 0 | 3 | The return path is built from the prefix, path and query | Keep. Add: a prefix that is not a plain path is ignored and logged | ins-administration `next-session/controller.js` |
+| 0 | 6 | The front door accepts the return path | Add the refusal: an unsafe return path, or one under `/auth`, is replaced by the dashboard `/` and logged. Add that begin can also carry `relationshipId` and `forceReselection` | ins-frontend `next-sign-in.js` |
+| 0 | 7 | `201` with IDM's address and the binding value | **Question:** keep 201, or answer 200? Nothing can be fetched, so there is no `Location` to send, and the REST guide pairs 201 with `Location`. Add `bindingExpiresAt`. Add the refusal `502 idm-unavailable`. Add that the round trip stores the binding value's hash | auth `signin/SignInController.java` (`@ResponseStatus(CREATED)`); no GET route exists |
+| 0 | 8 | Sets the binding cookie | Name it `__Host-ins-signin-binding`, with `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` and `Max-Age` until the round trip expires | ins-frontend `hostCookie` |
+| 0 | 9 | `state`, nonce, PKCE, `offline_access`, `response_mode=query` | Add `scope=openid offline_access <clientId>`, `p=<policy>` (set for each environment), `serviceId`, `code_challenge_method=S256`, and `relationshipId` or `forceReselection` when asked for | auth `AuthorizeRequest.java` |
+| 0 | 14 | Consumes the round trip, checks the binding, exchanges the code | Give the order the code uses: find-and-delete by `state`, the expiry check, the binding hash compared in constant time, IDM's `error`, then the code exchange. Add that discovery and keys are cached for 5 minutes, and keys are fetched again once for an unknown key id | auth `SignInService`, `idm/IdmKeys.java` |
+| 0 | 15 | ID token and refresh token | Add the access token, which the service never decodes. Add that a refresh token comes only because `offline_access` is asked for | — |
+| 0 | 16 | `201` with the sealed value and the return path | Same 201 or 200 question as step 7. Add `sessionAbsoluteExpiresAt`. Add the check that `currentRelationshipId` is one of the token's `relationships`, or else `422 sign-in-inconsistent`. Roles kept are those with status 3 at `currentRelationshipId`. The record is written with `majority` | auth `RoleGrant.java` |
+| 0 | 17 | Sets the session cookie and redirects | Add: the return path is checked again first. The cookie is `__Host-ins-session` with the same attributes, and `Max-Age` until `absoluteExpiresAt` | ins-frontend `completeSignInFor` |
+| 0 | End state | `sessionKey` written | The record stores `sessionKeyHash` as its id. Only the cookie carries the key, sealed | auth `Session.java` |
+| 0 | End state | `activeOrganisation` | `organisationId` and `organisationName`, plus a new `currentRelationshipId` row | auth `Session.java` |
+| 0 | End state | `idToken`, `refreshToken`, `csrfSecret` and `actingForOrganisation` written | Not built (no refresh, no forms, no delegation). Mark them not yet proven | — |
+| 0 | End state | Round trip consumed | Add that it holds the binding value's hash, not the value | — |
+| 0 | Refused callbacks | Four cases | Add a fifth, `sign-in-inconsistent`, for a token whose `currentRelationshipId` is not in its `relationships`. The auth service answers 422, and the front door shows a 401 "unable to sign in" page. The auth service logs it at error, as IDM's fault | auth `RoleGrant.java` |
+| 0 | Refused callbacks | — | Add `idm-unavailable`: 502, the round trip used up, and a 500 page from the front door. Add an ID token that fails validation: `422 sign-in-refused`. Add a callback with no `state` or a malformed one: the front door restarts sign-in without calling the auth service | auth `SignInService`; ins-frontend `next-sign-in.js` |
+| 0 | Refused callbacks | "The page John sees after the other refusals is not yet specified" | No page. Sign-in restarts with no return path, and the binding cookie is cleared. **Question:** should the return path survive the restart, and how should a loop be stopped if IDM keeps answering with an error? (not tested) | ins-frontend `restartRefusedSignIn` |
+| 0 | `access-refused` | Refusal page | Add the status, 403, and that the binding cookie is cleared. Note that the stub ignores `forceReselection` | ins-frontend `showAccessRefused` |
+| 1 | Starting state | John's two approved roles | One role at each organisation, or keep two and note that the spike proved only one | Ticket scope |
+| 1 | 2 | The proxy forwards with the cookie | Add that the proxy strips the prefix and sets `X-Forwarded-Prefix`, as in Scenario 0 step 2 | — |
+| 1 | 5 | `Ins-Session-Token`, `Sec-Fetch-*`, `Ins-Browser-Accept` | `POST /sessions/checks` with `Ins-Session-Token`, `Ins-Browser-Fetch-Site`, `Ins-Browser-Fetch-Mode`, `Ins-Browser-Fetch-Dest` and `Ins-Browser-Accept`, with a deadline set by the caller | A Node service's `fetch` sets its own `Sec-Fetch-*`, overwriting the browser's (auth `SessionCheckController.java`; ins-administration `auth-client.real.test.js`) |
+| 1 | 6, the read | Loads the record from the store | Loads it **from the primary**. Say in the diagrams which reads must see the latest write | CDP reads from secondaries by default (auth `application.yml`, `MONGO_READ_PREFERENCE:secondary`) |
+| 1 | 6, `lastSeenAt` | "The page load is John's own" | State the rule. A page load is the user's own when `Fetch-Mode` is `navigate`, `Fetch-Dest` is `document`, `Fetch-Site` is `none` or `same-origin`, and `Accept` includes `text/html`. Note that reloading the page reached from IDM never counts: a reload repeats the original `Sec-Fetch-Site`, which is `same-site` or `cross-site` after IDM's redirect, so a user who only reloads that page reaches the idle point while still active. **Decided 17 December:** keep the rule for now and revisit it later | auth `session/BrowserRequest.java`; e2e `auth-next-sign-in.spec.ts` |
+| 1 | 6, response | `displayName`, organisation, roles, `csrfSecret` and an assertion | Built: `displayName`, `organisationId`, `organisationName`, `roles` and `lastSeenAt`. `csrfSecret` and the assertion are not built | auth `SessionCheckResponse.java` |
+| 1 | 6, refresh | Confirmation current, so no refresh | Keep, and mark it unproven | No refresh was built |
+| 1 | New refusal branch | — | Add `401 session-unknown` and `401 session-expired`. The frontend then redirects to sign-in with the return path. Any other answer, or no answer by the deadline, gives a 500 | auth `SessionCheckService` |
+| 1 | 6 to 8, assertion | The assertion is addressed to every backend, and the backend "checks" it | Not built. **Question:** current thinking is that a backend trusts the calling frontend's CDP service token and does not check the user. If agreed, these steps change to the service token, plus however the frontend tells the backend who is acting | Not built; see [Current thinking](#current-thinking-18-december) |
+| 1 | 8 and 9, permissions | The backend asks the permissions service what the user may do | Left out of the spike, as the ticket scoped. **Question:** current thinking is that the permissions service is unlikely to be built. If agreed, these steps come out | Ticket scope; current thinking |
+| 1 | 11 | Renders the page | Add `Cache-Control: no-store` | ins-administration controller |
+| New | Sign-out | In neither diagram | Add a sign-out scenario that ends IDM's session too. Losing the session cookie does not ask the user to sign in again, because IDM still holds its own sign-in. In cpdev the end-session endpoint is on `your-account.cpdev.cui.defra.gov.uk` | e2e "Losing the session cookie sends Luke through sign-in again…"; no sign-out route exists |
 
-**What it needs as a CDP service:**
+## Findings by who acts on them
 
-| Need | How |
-|---|---|
-| Public zone | Browsers sign in on its own page, so it is a frontend-type service, as the Defra ID stub is |
-| One address for browser and auth service | `PUBLIC_URL=https://<stub>.<env>.cdp-int.defra.cloud`. Browser and auth service use the same host, so no issuer rewrite. The auth service reaches it directly (`NO_PROXY`) |
-| MongoDB | Requested in the portal. Holds accounts, sessions and grants |
-| `ADMIN_API_KEY` | Portal secret. The stub refuses to start without it |
-| `OIDC_CLIENTS` | Portal secret, since it holds the client secret: `trade-imports-auth` with redirect URI `https://trade-imports-routing-proxy.<env>.cdp-int.defra.cloud/auth/next/callback` |
-| `SIGNING_KEY` | Portal secret. Without it each instance and each restart signs with a new key. The auth service refetches keys on an unknown key id, but two instances would still disagree |
-| Test accounts | Through the Admin API once deployed, or baked into the image (`INCLUDE_DEV_DATA`). Accounts live in Mongo, so they survive redeploys |
+### For the platform (CDP)
 
-**What stops a plain wrapper of the upstream image:**
-
-1. **MongoDB settings.** CDP gives a service `MONGO_URI` and the CA it must
-   trust as `TRUSTSTORE_CDP_ROOT_CA` (the auth service reads both). The stub
-   reads `MONGO_URL` and loads no CDP certificates. To check: whether CDP's
-   connection string uses AWS IAM sign-in, which needs a driver package the
-   stub does not have.
-2. **Health check.** CDP checks `/health`; the stub answers only
-   `/health/live` and `/health/ready`. Its image's own `HEALTHCHECK` never
-   exits (Q10).
-3. **Outbound proxy and template wiring.** None needed for its own work, but
-   CDP's logging format and metrics are absent. Probably acceptable for a stub.
-
-**Ways to do it:**
-
-| Way | What it takes | Trade-off |
+| Finding | Evidence | Decision or question |
 |---|---|---|
-| **The IDM team deploys it** (Q11) | Their change; we set config | Least for us; waits on them, as the real client does |
-| **Fix upstream, then wrap** | A pull request to the stub adding `MONGO_URI`, the CDP CA and `/health`. Then an INS CDP repo whose Dockerfile builds the stub at a pinned commit, as the stack does | One stub version for stack and CDP; depends on the IDM team accepting the change |
-| **Fork into an INS CDP repo** | Copy the stub (OGL allows it) into a template-made repo and add the CDP wiring there | Quickest under our control; we drift from upstream and must sync IDM's token changes by hand |
+| **A public service can call another public service's internal URL.** The routing proxy reaches ins-frontend and ins-administration on their `cdp-int` URLs | Proven in dev and test, 18 December; proxy `forwarding/index.js` | Answered |
+| **The auth service reaches a `cdp-int` service through CDP's outbound proxy**, which routes `*.cdp-int.defra.cloud` internally. The auth service sets one global proxy and does not read `NO_PROXY` | auth `configuration/ProxyConfig.java`; sign-in proven in dev and test | None. Worth adding to CDP's docs |
+| **A frontend service gets Redis and no MongoDB, and browsers cannot reach a backend's protected zone.** So a stub with a login page had to move to Redis | `trade-imports-idm-stub` README, "What this copy changes" | None |
+| **CDP keeps Redis but does not back it up.** Accounts loaded by hand into the stub are lost if Redis is replaced | CDP's Redis documentation | See the static account list finding below |
+| **A service gets its secrets only when it starts.** ins-frontend's stub-users page failed with a 401 until it was redeployed after `IDM_STUB_ADMIN_API_KEY` was added | Observed in dev | Add secrets before the deployment that needs them |
+| **The Java startup banner and a Commons Logging warning show as errors**, because they go to stderr | Observed in dev | Harmless. Part of the structured logging item |
+| **Does CDP give a service its own AWS KMS signing key?** | Not checked | Open, but only matters if backends must check a signed assertion, which is not the current thinking |
 
-**Then, for the auth service in that environment:**
-`IDM_DISCOVERY_URL=https://<stub>.<env>.cdp-int.defra.cloud/b2c_1a_signupsignin/.well-known/openid-configuration`,
-`IDM_POLICY=b2c_1a_signupsignin`, the client id and secret from
-`OIDC_CLIENTS`, and the service id the seeded accounts carry. The rest of
-`cdp-app-config.diff` is unchanged.
+### For the INS teams building the real flow
 
-**Rough size.** Portal creation and secrets: under a day. The upstream fix
-or fork wiring and a first deploy: two to three days, most of it CDP
-first-deploy friction (Mongo TLS, health). Every step is shared with
-EUDPA-895, so doing it now does that ticket too.
+| Finding | Evidence | Decision or question |
+|---|---|---|
+| **Bug, not yet fixed: pages served through the proxy render without their stylesheets and scripts.** Real use needs them styled and working. See [Unstyled pages behind the proxy](#unstyled-pages-behind-the-proxy) | Seen on the stack and in CDP dev and test, 18 December. ins-frontend `src/config/config.js` (`assetPath`), `webpack.config.js` (`publicPath`), `_govuk-frontend.scss`; ins-administration `config/nunjucks/context/context.js`, `layouts/page.njk`; proxy `plugins/serve-static-files.js`. The e2e specs check content, not styling, so none of them caught it | Fix it: see that section |
+| **Rotating the sealing key signs everyone out.** The cookie carries a key version, but the sealer accepts only the current one | auth `session/SessionSealer.java` | Accept a list of older key versions for opening |
+| **No test holds the session check to the primary.** The integration test runs on a single-node MongoDB, so it cannot show replication lag. A change back to the default read would pass every test | auth `SessionCheckIT` | Add a guard, for example a test on the read preference used |
+| **The session check's cost is not measured** | No figure recorded | Measure it in dev with structured logs, and with k6 in `trade-imports-performance-tests` |
+| **The auth service logs in ECS format, but its sign-in and session-check lines are free text.** Every sign-in and page load depends on it. The team needs events for sign-ins begun, completed and refused, session checks passed and refused, and how long the IDM and MongoDB calls take. No event may contain a token, cookie or session key | Raised in dev, 18 December | Logging first, metrics and alerts later (decided 18 December). EUDPA-808 may cover the logging half. Its own ticket, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) (decided 21 December, see [Follow-up work](#follow-up-work)) |
+| **The stub has no static list of accounts.** In CDP it starts empty, and accounts are loaded by hand in each environment. The stub can already seed from `SEED_FILE_PATH`, but the image carries no file | `trade-imports-idm-stub` Dockerfile (`INCLUDE_DEV_DATA`); `cdp-app-config` sets no `SEED_FILE_PATH` | Build one list into the image, one list per environment, or keep loading by hand? Should the stack's `docker/stack/idm/accounts.json` be that list? Who owns it? |
+| **Signing in from the stub-users page lands on the proxy's home page.** The front door sends a user with no return path to `/`, which the proxy does not forward yet | ins-frontend `next-sign-in.js`; proxy `forwarding/index.js` | Goes away once the dashboard sits behind the proxy |
+| **Moving test to real IDM** needs IDM to register the auth service's client and redirect URIs. Then it needs the portal secret and the cpdev config: `IDM_POLICY=b2c_1a_cui_cpdev_signupsignin`, the discovery URL, the client id and the service id | CDP's outbound proxy already allows cpdev IDM in dev and test | Outside the spike. Real cpdev IDM has not been tried through the auth service |
 
-**Open.** Who owns a stub service once deployed; whether the IDM team
-objects to a copy of their stub running in CDP; and whether test should
-use real IDM even if dev uses the stub.
+#### Unstyled pages behind the proxy
 
-**Leaning (15 December, to discuss with the team):** copy the stub into an
-INS CDP repo as a stopgap while we wait for the IDM team to register our
-client or deploy the stub, then retire the copy once either lands.
+This is a bug in what the spike built, not a design choice: the spike has not addressed it yet. The pages work, but have no styles or scripts.
 
-**Idea to discuss (16 December):** grow the IDM copy inside
-`trade-imports-defra-id-stub` rather than a new service, since the Defra ID
-half is what gets thrown away once services move to the new auth pattern.
-Steps: check CDP Mongo for a frontend service and oidc-provider on Node 26;
-copy the IDM stub into `src/idm/` with its upstream commit recorded and a
-small CDP patch; serve it at upstream paths (only `GET /` clashes); point the
-stack's `idm` service at it; keep it in sync with ins-frontend's IDM contract
-tests; delete the Defra ID half later. Would widen EUDPA-895 to dev and test.
+**What happens:**
+- Every page asks for its assets under `/public/...` at the root. The proxy answers those requests from its own build, not the service's.
+- This affects ins-administration's `/next/session` (at `/administration/next/session` through the proxy) and ins-frontend's access-refused, unable-to-sign-in and stub-users pages.
+- The sign-in redirects and return paths are built on `INS_PUBLIC_BASE_URL`, so they work.
 
-**Decided (16 December, team):** IDM are unlikely to deploy a stub to CDP,
-so ours will be long-lived. A new CDP service, `trade-imports-idm-stub`,
-holds a copy of the IDM stub we use (`customer-identity-performance-stub`
-at `bd74cc0`). It serves local, CI, dev and test at first. Test moves to
-real IDM once IDM registers our redirect URIs; that move is outside the
-spike. `trade-imports-defra-id-stub` is left as it is.
+**Fixes:** each service serves its assets under a path the proxy forwards to it, and writes every URL with its public prefix.
+- **ins-frontend:**
+  - set `ASSET_PATH=/auth/next/public`
+  - make the webpack `publicPath` and the font path relative
+  - update the CSRF skip for the new asset path
+- **ins-administration**, either:
+  - have the proxy forward its assets, and add the prefix to `assetPath`, `serviceUrl` and the navigation links, or
+  - have the proxy stop stripping the prefix
 
-**Built (16 December):** CDP gives a frontend service Redis and no MongoDB,
-and a backend's protected zone is out of the browser's reach, so the copy
-keeps its data in Redis instead of MongoDB. The MongoDB rows above describe
-the IDM team's stub, not ours. It requires a shared `SIGNING_KEY` and
-`OIDC_COOKIE_KEYS` on CDP's cluster Redis, so more than one instance can
-run, and a test signs in across two instances on every build. The stack,
-CI and the IDM contract tests now run it. See
-[`DEFRA/trade-imports-idm-stub`](https://github.com/DEFRA/trade-imports-idm-stub)
-and `docs/repos/trade-imports-idm-stub.md`.
+### Known limits of the spike only
+
+- No refresh, `csrfSecret`, delegation, sign-out or permissions service.
+- No CDP service tokens, so the auth service does not check who is calling it. Calls go through one helper that would add the token.
+- One role per organisation.
+- Dev and test use the stub, not real IDM. The picker and `forceReselection` cannot be shown against the stub.
+- CDP runs one stub instance (`instanceCount: 1`). Running more than one is proven only by the stub's own two-instance test, which runs on every build.
+- The `@idm` CI job reports results but does not block merges until the flow leaves `/auth/next`.
+  - It runs on pull requests in ins-frontend, the routing proxy, trade-imports-auth, ins-administration, the tests repo and the workspace.
+  - It passed on 18 December (ins-tests run 50310335327; auth run 50309653381).
+  - The proxy's `workflow_run` caller works since the merge (proxy run 50310577716, 18 December).
+- Done in EUDPA-922: the stack pulls the published image, `defradigital/trade-imports-auth`; it still starts only with `--with auth`.
+
+## The session assertion
+
+In the diagrams, the session assertion is a signed statement of who the user is (identity, organisation, roles). After the session check, the journey frontend passes it to each backend it calls, and each backend checks it before trusting the user. Scenario 1 also has backends ask a permissions service what the user may do.
+
+### Current thinking (18 December)
+
+The team's current thinking differs from the diagrams:
+- A backend authenticates the calling frontend with a CDP service token (from AWS STS), and otherwise does no authentication of its own. It does not check who the user is.
+- The permissions service is unlikely to be built.
+
+If that holds, the diagrams' session assertion and permissions steps (Scenario 1 steps 6 to 9) likely need changing, and a backend learns who is acting from the frontend it already trusts. What it then needs to be told, and how, is still to agree. The option below stays as a record, in case backends must ever check the user themselves.
+
+### What is built
+
+`trade-imports-auth` has `POST /sessions/checks`. It takes `Ins-Session-Token` and the `Ins-Browser-Fetch-*` and `Ins-Browser-Accept` headers. On each call it:
+1. opens the sealed value
+2. hashes the session key
+3. reads the record from the MongoDB primary
+4. checks the idle point (30 minutes) and `absoluteExpiresAt` (8 hours)
+5. on the user's own page load, moves `lastSeenAt` on with one `findAndModify`
+
+It answers 200 with `displayName`, `organisationId`, `organisationName`, `roles` and `lastSeenAt`. Otherwise it answers 401 `session-unknown` or 401 `session-expired`.
+
+ins-administration's `/next/session` is its only caller. Nothing is passed on to a backend.
+
+The rest of ins-administration still signs in through Defra ID with `@hapi/bell`. It tells backends who is acting with a plain `User-Id` header and a shared secret, `Trade-Imports-Animals-Admin-Secret`.
+
+### An option, if backends must check the user
+
+**Not the current thinking (see above), and none of it is built or tried.** Kept so the trade-off is on record.
+
+**Format.** A short-lived JWT, signed by the auth service:
+- algorithm ES256 (P-256), with `kid` set
+- `typ: ins-session+jwt`, so it cannot be mistaken for an IDM ID token or a service token
+
+**Claims:**
+- `iss`: the auth service, set for each environment
+- `aud`: the backends it is addressed to
+- `sub`: IDM's subject
+- `sid`: `sessionRef`, never the session key
+- `iat`, `nbf`, `exp` and `jti`
+- `provider`
+- `org`, with `id` and `name`
+- `actingFor`, empty for now
+- `roles`
+- `auth_time`
+- `name`, only if a backend's audit trail needs it
+
+The assertion never carries the session key, the sealed cookie value, `csrfSecret` or IDM's tokens.
+
+**Lifetime.** 60 seconds, never refreshed.
+- The frontend gets a new assertion with each session check, once per browser request.
+- The frontend never keeps an assertion beyond that request.
+- Backends allow 30 seconds of clock skew.
+
+**Signing key.**
+- One EC private key per environment, as a CDP portal secret: `SESSION_ASSERTION_SIGNING_KEY` and its id.
+- The auth service publishes the public keys at `GET /.well-known/jwks.json` on its internal URL.
+
+**Rotation, with nobody signed out:**
+1. Publish the new key beside the old one.
+2. Wait for the backends' key caches to expire.
+3. Sign with the new key.
+4. Stop publishing the old key.
+
+A backend that meets an unknown `kid` fetches the keys again once, as the auth service already does for IDM. The same setting (the current key plus older keys still accepted) would also fix the sealing key gap.
+
+**How a backend checks it:**
+- Java: Spring's `NimbusJwtDecoder` with the JWKS URL. Node: `jose`.
+- Accept ES256 only. Check `typ`, `iss`, `aud`, `exp`, `nbf` and the required claims.
+- A filter puts the checked user on the request. Controllers never take the user from a header or the body.
+- A missing or invalid assertion gives 401 `session-assertion-invalid`.
+- A role that does not allow the action gives 403.
+- No call to the auth service per request. The key set is fetched once every 5 minutes.
+
+**Passing it on:**
+- The session check's 200 response gains `sessionAssertion`, `sessionAssertionExpiresAt` and `csrfSecret`.
+- The frontend sends the assertion unchanged in `Ins-Session-Assertion` on each backend call.
+- The frontend never sends it to the browser, and never logs or caches it.
+- The sealed cookie value never goes past the frontend.
+
+**Audience:**
+- Later, the auth service will map the caller's service token to that caller's backends.
+- Until service tokens arrive, one of two options:
+  - one shared audience, `ins-backends`, or
+  - the frontend names its backends, from a list the auth service accepts. This keeps the backends' `aud` checks meaningful.
+
+**Added cost:**
+- one signature in the auth service per check
+- one local check in each backend call
+
+Each takes well under a millisecond (estimated, not measured). Each backend instance also fetches the keys once every 5 minutes. There is no extra network round trip.
+
+**Options considered:**
+
+| Option | For | Against |
+|---|---|---|
+| Signed JWT checked locally (proposed) | No auth call per backend call; a frontend cannot forge a user; standard libraries | Revocation lags by up to the lifetime; keys and a JWKS endpoint to run |
+| Opaque value that each backend looks up | Instant revocation | An auth call for every backend call |
+| Plain headers, trusted because of the service token | Simplest | A faulty frontend can act as anyone. This is today's `User-Id` model |
+| HMAC with a shared secret | Fast | Every backend can create assertions; rotation touches every service |
+| Pass the sealed cookie value on | No new format | Every backend needs the sealing key and the store |
+
+### What must change on an admin route
+
+**This is a proposal, written to the current thinking above. None of it is built.**
+
+1. **A new hapi auth scheme, made the default.** It does what `/next/session` does now:
+   - read `__Host-ins-session`
+   - call the session check
+   - with no cookie or a 401, redirect to sign-in with the prefixed return path
+   - put the user, organisation, roles (as hapi `scope`), assertion and `csrfSecret` on `request.auth.credentials`
+2. **Remove the app's own sign-in:** the `@hapi/bell` and `@hapi/cookie` strategies, the token refresh, the placeholder permissions and `/auth/*`. Sign-out moves to the front door and must end IDM's session.
+3. **Take who is acting from `sub`.** The `'test-user-id'` fallback goes.
+4. **Call backends with the CDP service token.**
+   - Under current thinking, backend calls carry the frontend's CDP service token in place of the shared secret, and each backend checks that token, not the user. In animals-backend, that replaces `AdminSecretFilter`; plants-backend and the dead-letter queue backend change the same way.
+   - How the frontend tells a backend who is acting (today a plain `User-Id` header) is still to agree. If backends ever had to check the user, this step would send the signed assertion instead.
+5. **Protect forms** against forgery with protection tied to the session, from `csrfSecret`, or keep crumb for now.
+6. **Build every URL the app writes under its prefix** (see the unstyled pages finding).
+7. **Run the old and new sign-in side by side** behind a setting, then switch. The existing `/auth/*` e2e tests must keep passing until the switch.
+
+## Open questions for the team
+
+On 21 December 2026 most of these moved to the team conversations in [team-conversations.md](team-conversations.md): questions 1, 2 and 9 to conversation 1, question 3 to conversations 1 and 4, question 4 to conversations 2, 3 and 4, question 5 to conversation 5 and question 8 to conversation 4. Questions 6 and 7 are now tickets, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) and [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926) (see [Follow-up work](#follow-up-work)).
+
+1. **201 or 200** for begin and complete sign-in? (Scenario 0 steps 7 and 16)
+2. **A restarted sign-in:** should it keep the return path, and how should a loop on repeated IDM errors be stopped? (Scenario 0 refused callbacks)
+3. **The `lastSeenAt` rule:** kept for now (decided 17 December). When should it be revisited? (Scenario 1 step 6)
+4. **The session assertion and permissions** (see [Current thinking](#current-thinking-18-december)):
+   - Confirm that backends trust the calling frontend's CDP service token and do no user authentication, and that the permissions service won't be built. Then change the diagrams' assertion and permissions steps to match.
+   - How does a frontend tell a backend who is acting, for its audit trail? What does the backend need: `sub`, the organisation, roles? Does `sub` count as personal data in logs?
+   - Do administrators sign in through IDM or Entra ID, and which roles mean "admin"? The auth service only knows IDM today.
+   - Should `lastSeenAt` move less often, or with a lower write concern? Measure the session check's cost first.
+5. **A static list of accounts for the stub:** build one into the image, one per environment, or keep loading by hand? Should it be the stack's list? Who owns it? (For the INS teams table)
+6. **Structured logging for the auth service:** its own ticket, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924), decided 21 December (see [Follow-up work](#follow-up-work)). Still open: which events matter most, and does EUDPA-808 already cover it?
+7. **Moving test to real IDM:** its own ticket, [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926), decided 21 December (see [Follow-up work](#follow-up-work)). It can start once IDM registers the client and redirect URIs.
+8. **The stub in perf-test:** deploy it there, and when?
+9. **ADR-EUDP-009** ("Where INS Holds a User's Session", `docs/systems/EUDP/Architecture and Development/ADR/ADR-EUDP-009-ins-session-management.md` in `DEFRA/trade-imports-documentation`) is still Proposed. The spike built its Option B. Do these findings confirm it, or does it need changing? Check its sign-out wording against the sign-out finding in particular.
+
+## Follow-up work
+
+On 21 December 2026 the team lead reviewed the 13 follow-ups the spike proposed, numbered at the end of this section. Seven become six tickets, with 5 and 6 merged into one. The other six go to the team as five conversations, with 8 and 12 taken together. The six tickets were raised the same day, which met the spike's last open acceptance criterion.
+
+### Tickets raised
+
+Each is a Task under EUDPA-59 that relates to EUDPA-879.
+
+| Ticket | Title | Scope | From proposals |
+|---|---|---|---|
+| [EUDPA-921](https://eaflood.atlassian.net/browse/EUDPA-921) | Serve INS pages correctly behind the routing proxy | Put assets and links under the forwarded path in ins-frontend and ins-administration, and check the pages in a browser through the proxy | 4 |
+| [EUDPA-922](https://eaflood.atlassian.net/browse/EUDPA-922) | Pull trade-imports-auth's published image in the stack | Pull its published image, with the `--branch` probe and `-e auth`; it stays opt-in | 13 |
+| [EUDPA-923](https://eaflood.atlassian.net/browse/EUDPA-923) | Harden trade-imports-auth | Accept older sealing key versions for opening and document how to rotate, so a key change signs nobody out. Add a test that fails if the session check reads from a secondary | 5, 6 |
+| [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) | Structured logging for trade-imports-auth | Give sign-ins and session checks named log events with fixed fields (event, outcome, reason, trace id), then metrics, a dashboard and alerts | 7 |
+| [EUDPA-925](https://eaflood.atlassian.net/browse/EUDPA-925) | Sign out of INS | Build a sign-out that ends both the INS session and IDM's session, and add its diagram | 10 |
+| [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926) | Test against real IDM in CDP test | Get the IDM client and redirect URIs, set the secrets and cpdev config, then check the picker and multi-organisation behaviour | 11 |
+
+Logging (7) and measuring the session check's cost (8) are kept apart on purpose. Logging helps functional testing and is needed soon. Measuring the cost belongs to performance testing, which comes later.
+
+### Conversations for the team
+
+These are not tickets. Each is written up in [team-conversations.md](team-conversations.md) in this folder.
+
+- Agree the differences between the INS auth diagrams and the code (1)
+- Agree how backends learn who is acting (2)
+- Move ins-administration onto the INS session (3). This is separate work, and may not use the IDM client and user sign-in the spike built. It depends on whether administrators sign in through IDM or Entra ID
+- When and how to start performance testing INS auth (8 and 12): measuring the session check's cost, and deploying trade-imports-idm-stub to perf-test. No performance testing has been done yet
+- A static account list for trade-imports-idm-stub (9): who owns it, and whether it is one list in the image, one per environment, or still loaded by hand
+
+The proposals, by number:
+
+1. Agree the differences between the INS auth diagrams and the code
+2. Agree how backends learn who is acting
+3. Move ins-administration onto the INS session
+4. Serve INS pages correctly behind the routing proxy
+5. Rotate the session sealing key without signing users out
+6. Guard the session check's read from the primary
+7. Structured logging for trade-imports-auth
+8. Measure the session check's cost
+9. A static account list for trade-imports-idm-stub
+10. Sign out of INS
+11. Test against real IDM in CDP test
+12. Deploy trade-imports-idm-stub to perf-test
+13. Pull trade-imports-auth's published image in the stack

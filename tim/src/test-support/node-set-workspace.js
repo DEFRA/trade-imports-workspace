@@ -1,7 +1,7 @@
 import { execa } from 'execa'
 import { join } from 'node:path'
 import { commitAll, git, writeFiles } from './branched-repo.js'
-import { createDepsWorkspace } from './deps-workspace.js'
+import { createDepsWorkspace, fixtureDependencySets } from './deps-workspace.js'
 
 export const NODE_SET_REPO = 'trade-imports-animals-frontend'
 
@@ -103,6 +103,8 @@ const commitOnMain = async (folder, files) => {
   await git(folder, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
 }
 
+export const UPSTREAM_SYNCED_REPO = 'trade-imports-plants-prototype'
+
 /**
  * A temporary deps workspace whose root is a git repo holding tim's Node
  * pins, and whose `repos/trade-imports-animals-frontend` is a git repo
@@ -111,14 +113,21 @@ const commitOnMain = async (folder, files) => {
  *
  * @param {object} [options]
  * @param {Record<string, string>} [options.repoFiles] - Contents by path, in place of the frontend's
+ * @param {Record<string, Record<string, string>>} [options.otherRepos] - Contents by path of each further repo under `repos/`, by name
+ * @param {object} [options.dependencySets] - In place of the fixture dependency sets
  * @returns {Promise<{root: string, repoPath: string}>}
  */
 export const createNodeSetWorkspace = async ({
-  repoFiles = REPO_FILES
+  repoFiles = REPO_FILES,
+  otherRepos = {},
+  dependencySets = fixtureDependencySets()
 } = {}) => {
-  const root = createDepsWorkspace({ cloned: [] })
+  const root = createDepsWorkspace({ dependencySets, cloned: [] })
   const repoPath = join(root, 'repos', NODE_SET_REPO)
   await commitOnMain(repoPath, repoFiles)
+  for (const [repo, files] of Object.entries(otherRepos)) {
+    await commitOnMain(join(root, 'repos', repo), files)
+  }
   await commitOnMain(root, { ...WORKSPACE_FILES, '.gitignore': 'repos/\n' })
   return { root, repoPath }
 }

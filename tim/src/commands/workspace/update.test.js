@@ -69,12 +69,14 @@ describe('tim workspace update CLI', () => {
 
     const without = await runUpdate()
     const withoutPayload = JSON.parse(without.stdout.trim())
-    expect(withoutPayload.skipped).toEqual([exempt])
+    expect(withoutPayload.skipped).toEqual(exemptRepos)
     expect(withoutPayload.result.some((r) => r.repo === exempt)).toBe(false)
 
     const withIncluded = await runUpdate(['--include', exempt])
     const withPayload = JSON.parse(withIncluded.stdout.trim())
-    expect(withPayload.skipped).toEqual([])
+    expect(withPayload.skipped).toEqual(
+      exemptRepos.filter((repo) => repo !== exempt)
+    )
     expect(withPayload.result.some((r) => r.repo === exempt)).toBe(true)
   }, 30_000)
 

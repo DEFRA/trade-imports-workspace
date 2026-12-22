@@ -309,9 +309,8 @@ tim docker up --profile idm
 It keeps its accounts in memory, loaded from the seed list its image carries,
 and its sign-in sessions and auth contexts in the stack's Redis, under the
 `trade-imports-idm-stub:` key prefix. It waits for Redis to be healthy before
-it starts. Redis is in
-the `idm` profile as well as `infrastructure`, so `--profile idm` alone starts
-both.
+it starts. Redis is in the `idm` profile as well as `infrastructure`, so
+`--profile idm` alone starts both.
 
 - **Image or source.** `tim docker up` pulls
   `defradigital/trade-imports-idm-stub`: with `--branch`, the branch tag when

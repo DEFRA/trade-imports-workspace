@@ -234,11 +234,11 @@ return switch (result) {
 };
 
 // Nested destructuring
-record Address(String city, String country) {}
-record Person(String name, Address address) {}
+record Country(String code, String name) {}
+record Port(String code, Country country) {}
 
-if (person instanceof Person(var name, Address(var city, _))) {
-    log.info("Person {} lives in {}", name, city);
+if (port instanceof Port(var code, Country(var countryCode, _))) {
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of("portCode", code, "countryCode", countryCode)).log("Port found");
 }
 ```
 
@@ -390,7 +390,7 @@ getNotification(ref).ifPresent(n -> auditService.log(n));
 // Execute with or-else action (Java 9)
 getNotification(ref).ifPresentOrElse(
         n -> auditService.log(n),
-        () -> log.warn("Notification not found: {}", ref));
+        () -> LogFields.withReference(log.atWarn(), ref).log("Notification not found"));
 ```
 
 **Anti-patterns:**
@@ -542,7 +542,7 @@ Notification n = Notification.builder()
 | `(String) obj` without instanceof | Pattern matching `instanceof String s` |
 | `new ArrayList<String>()` | `new ArrayList<>()` (diamond) |
 | Raw type `List list` | `List<Notification>` |
-| `"Hello " + name` in log | `log.info("Hello {}", name)` |
+| `"Hello " + name` in log | a fixed message with the value in a mapped field, `LogFields.withUserId(log.atInfo(), userId).log("Greeted user")` |
 | `if (x == null)` everywhere | `Optional<T>` or `@NonNull` |
 | `@Autowired` field injection | Constructor injection + `@RequiredArgsConstructor` |
 | `RestTemplate` | `RestClient` |
@@ -658,7 +658,7 @@ Javadoc goes only on an API contract (a springdoc-published controller method, o
 |-----------|------|
 | Package structure | Feature-based (`notification/`, `audit/`, `config/`) |
 | DI style | Constructor via `@RequiredArgsConstructor` |
-| Logging | `@Slf4j` (Lombok), parameterised `{}` syntax; what to log is in [`spring-boot.md` §15](spring-boot.md#what-to-log) |
+| Logging | `@Slf4j` (Lombok), fixed message text; which field holds which context is in [`../logging.md`](../logging.md) and how to write it in [`spring-boot.md` §15](spring-boot.md#what-to-log) |
 | DTOs | Records |
 | Mutable entities | `@Data` + `@Builder` (Lombok) |
 | Immutable value objects | Records or `@Value` (Lombok) |

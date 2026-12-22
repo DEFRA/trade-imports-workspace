@@ -437,7 +437,7 @@ describe('#extractPointers', () => {
 })
 
 describe('the pointers of the live rule files', () => {
-  test('node.md gives code-quality.md, five Topic-dir files, pino-logging.md, then jsdoc.md, then BEST_PRACTICES.md', () => {
+  test('node.md gives code-quality.md, five Topic-dir files, logging.md, pino-logging.md, then jsdoc.md, then BEST_PRACTICES.md', () => {
     const rule = loadRule({
       workspaceRoot: realWorkspaceRoot,
       ruleAbsPath: join(realWorkspaceRoot, '.claude', 'rules', 'node.md'),
@@ -451,13 +451,14 @@ describe('the pointers of the live rule files', () => {
       'docs/best-practices/node/govuk-frontend.md',
       'docs/best-practices/node/nunjucks.md',
       'docs/best-practices/node/testing/frontend.md',
+      'docs/best-practices/logging.md',
       'docs/best-practices/node/pino-logging.md',
       'docs/best-practices/doc-comments/jsdoc.md',
       'docs/best-practices/doc-comments/BEST_PRACTICES.md'
     ])
   })
 
-  test('java.md gives code-quality.md, its Topic-dir files, then javadoc.md, then BEST_PRACTICES.md', () => {
+  test('java.md gives code-quality.md, its Topic-dir files, logging.md, then javadoc.md, then BEST_PRACTICES.md', () => {
     const rule = loadRule({
       workspaceRoot: realWorkspaceRoot,
       ruleAbsPath: join(realWorkspaceRoot, '.claude', 'rules', 'java.md'),
@@ -473,6 +474,7 @@ describe('the pointers of the live rule files', () => {
       'docs/best-practices/java/openapi-springdoc.md',
       'docs/best-practices/java/testing/unit.md',
       'docs/best-practices/java/testing/integration.md',
+      'docs/best-practices/logging.md',
       'docs/best-practices/doc-comments/javadoc.md',
       'docs/best-practices/doc-comments/BEST_PRACTICES.md'
     ])

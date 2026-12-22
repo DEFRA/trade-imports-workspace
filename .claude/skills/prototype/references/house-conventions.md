@@ -121,7 +121,7 @@ before trusting it.
 
 ### Logging
 
-- `docs/best-practices/node/pino-logging.md`
+- `docs/best-practices/logging.md` first, then `docs/best-practices/node/pino-logging.md`
   — a prototype-owned service's `client.js` proposes the real logging shape
   even though the stub itself rarely logs.
 

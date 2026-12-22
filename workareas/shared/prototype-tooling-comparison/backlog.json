@@ -2336,7 +2336,7 @@
       "dependsOn": [
         "inc-034"
       ],
-      "status": "todo",
+      "status": "done",
       "kind": "chore",
       "repos": [
         "designproto"
@@ -2361,19 +2361,6 @@
         "ATTEMPT FAILED: 1 import-notification page failed on text (plan 6.2, page Changing a private transporter step 2): Heroku-side postcode defect, criterion 5 not met until a person accepts it at /tools/conversion-check; steps not named; no merge aborted (none in progress); local commits none; patches and unresolved paths at logs/inc-038-preserve-designproto.staged.patch and logs/inc-038-preserve-designproto.status.txt; stash stash@{0} failed-inc-038 in repos/trade-imports-prototype; workspace stash stash@{0} failed-inc-038-workspace",
         "Next attempt's target: the row is built and the gate is green (unit 1082, FIT 656); the find-address section walk now passes. Run the ladder once to commit it. Four side-by-side text failures are known Heroku-side defects waiting for Sam on the wall at /tools/conversion-check, and do not count against this row: 'Changing a private transporter' step 2 (Heroku's edit form splits the address text on commas, app/routes/heroku.js getTransporterEditForm, and adds ', United Kingdom'; the converted page is correct), the service updates page's 'Unread (undefined)', and view-template's trailing commas in the two other pairs. Do not repair them, and do not write a wall decision. Any other side-by-side failure still fails the row. Plan check 5.8's grep is too broad; judge its hits by hand."
       ],
-      "attempt": {
-        "stage": "ladder",
-        "reason": "ladder-red",
-        "at": "2026-12-22T01:08:48Z",
-        "planReviewed": true,
-        "work": {
-          "kind": "patches",
-          "stashBranch": "feat/NO_JIRA-design-prototype",
-          "files": [
-            "logs/inc-038-preserve-designproto.staged.patch"
-          ]
-        }
-      },
       "openQuestions": [
         "For the designer: on the private change transporter page the name field is labelled \"Name\" but its error says \"Enter a name or organisation name\". The lifted design sets both: app/views/heroku/design-release-2.1/transporter-edit.html:56 labels the field `\"Name\" if isPrivate else \"Name or organisation name\"`, and app/routes/heroku.js:3946 gives every type \"Enter a name or organisation name\". The page file copies both (content/import-notification/pages/change-transporter.md:9 nameLabel: Name, :29 name: Enter a name or organisation name). GOV.UK error message guidance wants the error to use the label's words (https://design-system.service.gov.uk/components/error-message/). Keep \"Enter a name or organisation name\" on the private page, or change it to \"Enter a name\"?",
         "For the designer: the \"Find out how to transport animals in connection with an economic activity (opens in a new tab)\" link has two addresses in the newest Heroku version. app/views/heroku/design-release-2.1/transporter-type.html:57 links to the clean https://www.gov.uk/guidance/animal-welfare-in-transport#transporting-animals-in-connection-with-an-economic-activity, while transporter.html:59 and transporter-add-commercial-redesign.html:66 add a Google Analytics `?_gl=1*7jtiw*_ga*...` linker token from one browser session. The page files copy both: content/import-notification/pages/transporter-type.md:15 is clean, transporter.md:14 and transporter-add-commercial.md:66 carry `_gl`. Use the clean address on every page, or keep each lifted page's address so the side-by-side check matches word for word?",
@@ -2382,6 +2369,14 @@
         "For the designer: the \"contact HMRC\" and \"Find out about call charges\" links on the notification submitted page open in a new tab, but their words do not say so. Design source: app/views/heroku/design-release-2.1/notification-submitted.html:79 `target=\"_blank\">contact HMRC</a>` and :82 `target=\"_blank\">Find out about call charges</a>`. Code copies the bare words: content/import-notification/pages/notification-submitted.md:37 hmrcText and :39 callChargesText. Elsewhere the same design warns: transporter-add-commercial.md:66 \"(opens in a new tab)\". GOV.UK guidance: https://design-system.service.gov.uk/styles/links/#opening-links-in-a-new-tab. Options: (a) add \"(opens in new tab)\" to both link texts, (b) open them in the same tab, or (c) keep the newest Heroku version words so the side-by-side check matches word for word? (Raised by the inc-038 review, design finding on notification-submitted.md:37.)",
         "For the designer: the transporter type choice has two sets of labels. The add transporter page takes its options from the lifted data app/lib/heroku/lifted/data/transporter-types.js:6-10 (\"Private transporter\" and \"Commercial\", Commercial hint \"This can only be a commercial transporter from Northern Ireland.\"), copied in content/import-notification/pages/transporter-add.md:9-13. The transporter type question, app/views/heroku/design-release-2.1/transporter-type.html:76-86, uses \"Commercial\" and \"Private\" with different hints, copied in content/import-notification/pages/transporter-type.md:17-22. GOV.UK style asks for consistent words for one thing: https://www.gov.uk/guidance/style-guide/a-to-z-of-gov-uk-style. Options: use \"Private\" and \"Commercial\" on both pages, use \"Private transporter\" and \"Commercial transporter\" on both, or keep each page as the newest Heroku version has it? (Raised by the inc-038 review, design finding on transporter-add.md:9.)",
         "For the designer: two pages say \"an health certificate\". Design source: app/views/heroku/design-release-2.1/upload-documents.html:39 \"You must attach an health certificate...\" and what-are-you-importing.html:49 \"...goods that do not need an health certificate.\". Code copies both word for word: content/import-notification/pages/upload-documents.md:7 and what-are-you-importing.md:6-8. The GOV.UK style guide follows standard English, which uses \"a health certificate\": https://www.gov.uk/guidance/style-guide/a-to-z-of-gov-uk-style. Options: change both pages to \"a health certificate\" and accept the text difference on the side-by-side wall, or keep the newest Heroku version wording? (Raised by the inc-038 review, design finding on upload-documents.md:7.)"
+      ],
+      "commit": "bec0037",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-prototype/pull/5",
+          "repo": "trade-imports-prototype",
+          "number": 5
+        }
       ]
     },
     {

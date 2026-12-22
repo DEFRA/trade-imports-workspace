@@ -26,15 +26,16 @@ in Redis.
   password, and has no organisation picker. `relationshipId` on the authorise
   request picks the current organisation.
 - The accounts and their relationships, roles and claims, held in memory by
-  each instance, and the Admin API that writes them (`/admin/accounts`, with
-  the `api-key` header). An account written through the Admin API reaches only
-  the instance that answered, and is gone when it restarts.
+  each instance, and the Admin API that reads them (`GET /admin/accounts`,
+  with the `api-key` header). Accounts come only from the seed list; nothing
+  changes them while the stub runs.
 - The seed list, `data/accounts.json`, in every image. Each instance loads it
   from `SEED_FILE_PATH`, which defaults to that file, at start-up, before it
   connects to Redis. It refuses to start when the file cannot be read, is not
   a JSON array, or holds two accounts sharing a sub, email, contactId or
   uniqueReference. Anyone adds an account by changing the file in a pull
-  request to the stub.
+  request to the stub. It holds trade-imports-ins-frontend's IDM contract
+  test users, whose expected claims live in that repo.
 
 **Does not own**
 - Real identity. It is not an identity provider and must not be used in place
@@ -48,7 +49,7 @@ in Redis.
 |-----------|--------|-----------|---------|
 | Inbound | trade-imports-auth | OpenID Connect (browser redirects, then server-side discovery, keys and the code exchange) | Sign-in. In the stack its `IDM_DISCOVERY_URL` is `http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration` |
 | Inbound | trade-imports-ins-frontend | HTTP: the Admin API (`IDM_STUB_ADMIN_URL`) | The stub users page lists each user and organisation the stub holds |
-| Inbound | trade-imports-ins-frontend's IDM contract tests | OpenID Connect over HTTP, and the Admin API | Check the stub signs users in the way real IDM does |
+| Inbound | trade-imports-ins-frontend's IDM contract tests | OpenID Connect over HTTP | Check the stub signs its seeded users in the way real IDM does |
 | Inbound | trade-imports-ins-tests `@idm` specs | Browser sign-in through the routing proxy | End-to-end sign-in through the INS auth service |
 | Outbound | Redis | ioredis | oidc-provider's interactions, sessions, grants, codes and tokens, and the auth contexts |
 

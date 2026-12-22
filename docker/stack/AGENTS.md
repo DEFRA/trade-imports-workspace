@@ -353,15 +353,16 @@ it starts. Redis is in the `idm` profile as well as `infrastructure`, so
   CRN, with no password. Discovery is at
   `http://localhost:3200/b2c_1a_signupsignin/.well-known/openid-configuration`
   (the stub knows only the `b2c_1a_signupsignin`, `…alt` and `…sfi` policies).
-- **The Admin API** is at `/admin/accounts`, with header
-  `api-key: stack-idm-admin-key`.
+- **The Admin API** reads accounts only, at `GET /admin/accounts`, with
+  header `api-key: stack-idm-admin-key`.
 
 ### Test users
 
 The stub loads its users from the seed list in its image,
 `data/accounts.json` in `trade-imports-idm-stub`, every time it starts. To
-add or change a user, change that file in a pull request to the stub. An
-account written through the Admin API lasts until the stub restarts.
+add or change a user, change that file in a pull request to the stub. It
+holds Luke Skywalker and the five `ins-contract.*@example.test` users
+trade-imports-ins-frontend's IDM contract tests sign in.
 
 Test users are Star Wars characters, so people remember who belongs where.
 Luke Skywalker plays the part John Doe plays in the INS auth scenario pages:

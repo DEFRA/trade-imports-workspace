@@ -22,9 +22,9 @@ The system MUST move a notification through Draft, Submitted, Amend, and Deleted
 - **WHEN** it is soft-deleted again
 - **THEN** it remains Deleted and the repeat delete does not error
 
-### Requirement: Copying an unchanged notification produces a new, independent draft, carrying the source's trade answers and leaving its shipment answers to be given again
+### Requirement: Copying an unchanged notification produces a new, independent draft that keeps only some of the source's answers
 **ID**: REQ-LIFECYCLE-002
-The system MUST create a distinct new draft notification each time an unchanged notification is copied, of the source's submitted version, and MUST leave the original unchanged. The copy MUST carry the source's origin of the import, its internal reference number, the commodity and its species, the main reason for import and its follow-ups, the additional animal details, and the parties and the CPH number. The copy MUST leave to be given again the numbers of animals and packages, the animal identifiers, the arrival, the transit countries, the transporter and the documents. Both the source and the copy MUST remain separately listed afterwards. If the notification has changed since the user last saw it, the system MUST create no notification at all.
+The system MUST create a distinct new draft notification each time an unchanged notification is copied, of the source's submitted version, and MUST leave the original unchanged. The copy MUST keep the source's country of origin, commodity code, species and common name, main reason for import, purpose in the internal market, what the animals are certified for, means of transport to the port of entry, place of origin, consignor, consignee, importer and place of destination. The copy MUST clear whether the consignment has a region of origin code, the region of origin code, the internal reference number, the destination country, the port of exit, the exit date, the numbers of animals and packages, the animal identifiers, the permanent addresses, whether the consignment contains unweaned animals, the port of entry, the arrival date, the transport identification, the transport document reference, the countries the consignment travels through, the transporter, the documents and the CPH number. Both the source and the copy MUST remain separately listed afterwards. If the notification has changed since the user last saw it, the system MUST create no notification at all.
 
 #### Scenario: Copying a notification twice produces two distinct drafts
 **ID**: SCN-LIFECYCLE-002-A
@@ -33,21 +33,26 @@ The system MUST create a distinct new draft notification each time an unchanged 
 - **THEN** two new notifications are created, each with its own reference number, both in Draft status
 - **AND** the original notification is unchanged by either copy
 
-#### Scenario: A copy carries over the source's trade answers
+#### Scenario: A copy shows the source's kept answers
 **ID**: SCN-LIFECYCLE-002-B
-- **GIVEN** a notification has its trade answers given: the origin of the import, the commodity, the main reason for import, the additional animal details, and the parties
-- **WHEN** it is copied
-- **THEN** the new draft's origin, commodity, import reason, additional details and addresses tasks show as Complete
-- **AND** each shows the source's answer, the internal reference number included
-- **AND** both the source and the copy are listed separately afterwards
-
-#### Scenario: A copy leaves the source's shipment answers to be given again
-**ID**: SCN-LIFECYCLE-002-C
 - **GIVEN** a fully answered notification
 - **WHEN** it is copied
-- **THEN** the new draft's commodity details, identification details, arrival details, transport details and upload documents tasks show as To do
+- **THEN** the new draft's commodities and main import reason tasks show as Complete
+- **AND** the copy shows the source's country of origin, commodity and species, main reason for import and purpose in the internal market, what the animals are certified for, means of transport to the port of entry, and parties
+- **AND** both the source and the copy are listed separately afterwards
+
+#### Scenario: A copy clears the source's other answers
+**ID**: SCN-LIFECYCLE-002-C
+- **GIVEN** a fully answered notification for a commodity that takes a CPH number and an unweaned animals answer, travelling to the port of entry by road
+- **WHEN** it is copied
+- **THEN** the new draft's origin, additional details, consignment addresses, commodity details, identification details, arrival details, transport details and upload documents tasks show as To do
+- **AND** the origin page has no answer chosen for whether the consignment has a region of origin code, and a blank internal reference number
+- **AND** the additional details page has no answer chosen for whether the consignment contains unweaned animals
+- **AND** the arrival details page has a blank port of entry, arrival date, transport identification and transport document reference
+- **AND** the consignment addresses page offers to add a CPH number
 - **AND** its running total of animals reads 0, and its running total of packages reads 0
-- **AND** no transit countries task is shown
+- **AND** the transit countries task shows as To do and opens with no country chosen
+- **AND** where the source gave a destination country, a port of exit or an exit date, the copy holds none of them
 
 #### Scenario: Copying a notification being amended copies its submitted version
 **ID**: SCN-LIFECYCLE-002-D

@@ -186,7 +186,7 @@ Every repo protects `main` with one repository ruleset, `Protect main branch`. I
 - A pull request taken out of draft can stay blocked with "E2E Tests: Expected — Waiting for status to be reported" while `E2E Tests` has passed on its head, and `gh api graphql` lists the check as required and passed. A re-run of `Publish Branch Image`, which posts a fresh `E2E Tests`, does not clear it. An empty commit does (`git commit --allow-empty`, then push): the required checks then report on a new head. Seen on `trade-imports-ins-frontend` #130.
 - A pull request opened with `GITHUB_TOKEN` (the plants prototype's upstream sync) starts no workflows, so its required checks never report.
 
-**Changing the rule.** Edit `config/main-branch-rules.json` first, then apply it with `gh api -X PUT repos/DEFRA/<repo>/rulesets/<id>`. Check the result with `gh api repos/DEFRA/<repo>/rules/branches/main`. Keep **Update branch** turned on (`allow_update_branch`) in every repo.
+**Changing the rule.** Edit `config/main-branch-rules.json` first, then apply it with `gh api -X PUT repos/DEFRA/<repo>/rulesets/<id>`. A repo with no ruleset yet gets one with `gh api -X POST repos/DEFRA/<repo>/rulesets`, its body copied from a sibling's ruleset with the repo's own checks from the config. Check the result with `gh api repos/DEFRA/<repo>/rules/branches/main`. Keep **Update branch** turned on (`allow_update_branch`) in every repo.
 
 ---
 

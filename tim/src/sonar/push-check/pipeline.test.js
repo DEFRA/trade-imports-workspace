@@ -17,7 +17,9 @@ import {
   BRANCH,
   FAKE_TOKEN,
   PROJECT_KEY,
+  addOriginAhead,
   caseEnv,
+  commitAt,
   checkCases,
   createRepo,
   stageFakeTools
@@ -96,6 +98,32 @@ describe('#runPushCheck', () => {
       scannerCall: `sonar-scanner -Dsonar.token=${FAKE_TOKEN} -Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=defra -Dsonar.projectKey=${PROJECT_KEY} -Dsonar.qualitygate.wait=true -Dsonar.pullrequest.key=7 -Dsonar.pullrequest.branch=${BRANCH} -Dsonar.pullrequest.base=develop @ <HOME>/service`,
       askedSonarCloud: false
     })
+  })
+
+  test("brings the local main up to origin's main before analysing the branch", async () => {
+    serveSonarPullRequests(mockPool, {})
+    const refs = {}
+    const testCase = {
+      name: 'origin ahead of the local main',
+      arrange: async (repo) => {
+        refs.originMain = await addOriginAhead(repo)
+      }
+    }
+
+    await recordTimCase(testCase, async (paths) => {
+      const env = caseEnv(paths, testCase)
+      const stderr = collectedText()
+      const { exitCode } = await runPushCheck({
+        dir: paths.repo,
+        env,
+        token: env.SONAR_TOKEN,
+        writeError: stderr.write
+      })
+      refs.localMainAfter = await commitAt(paths.repo, 'refs/heads/main')
+      return { exitCode, stderr: stderr.text() }
+    })
+
+    expect(refs.localMainAfter).toBe(refs.originMain)
   })
 
   test('checks the branch, and says why, when SonarCloud cannot be asked', async () => {

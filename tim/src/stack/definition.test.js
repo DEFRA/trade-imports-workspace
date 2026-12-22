@@ -3,10 +3,12 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { loadYaml } from '../utils/yaml.js'
 import { composeArgs } from './compose.js'
 import {
   ALL_PROFILES,
   CORE_SERVICES,
+  DEV_COMPOSE_FILE,
   DOMAIN_NAMES,
   OPT_IN_PROFILES,
   SERVICES,
@@ -33,6 +35,19 @@ describe('the stack definition matches the compose files', () => {
     ).map(({ label }) => label)
 
     expect(servicesWithoutTheirImage).toEqual([])
+  })
+
+  test('Should build every service but the Defra ID stub from its clone under repos/ in the dev overlay', () => {
+    const { services: overlay } = loadYaml(
+      readFileSync(join(stackDir(workspaceRoot), DEV_COMPOSE_FILE), 'utf8')
+    )
+
+    const servicesWithoutTheirBuild = SERVICES.filter(
+      ({ composeName }) =>
+        overlay[composeName]?.build?.context !== `../../repos/${composeName}`
+    ).map(({ label }) => label)
+
+    expect(servicesWithoutTheirBuild).toEqual(['defra-id-stub'])
   })
 
   const dockerComposeAnswers = async () => {

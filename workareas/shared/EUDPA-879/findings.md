@@ -29,7 +29,7 @@ All of it is merged to `main` and works in the workspace stack, in CI, in CDP de
 | Question | Answer | Evidence |
 |---|---|---|
 | Where else does the IDM stub differ from real IDM in cpdev? | Answered in part: see [Where the IDM stub differs](#where-the-idm-stub-differs-from-real-idm). Still open: the organisation picker, `forceReselection` and how several organisations behave against real cpdev. Testing these needs cpdev test accounts with two organisations, which need `defra.dev` email addresses | EUDPA-855 findings (`workareas/shared/EUDPA-855-idm-contract-tests/findings.md` in trade-imports-workspace) |
-| Can the IDM stub run in CDP dev and perf-test, and who owns it? | Dev and test: yes, proven on 18 December. Ownership: INS owns `trade-imports-idm-stub` (decided 16 December), because IDM are unlikely to deploy a stub to CDP. The IDM contract tests compare our copy with real IDM, not with the IDM team's stub. Perf-test: not deployed yet. Who owns its list of test accounts is open | `cdp-app-deployments`: stub 0.1.0 in dev and test |
+| Can the IDM stub run in CDP dev and perf-test, and who owns it? | Dev and test: yes, proven on 18 December. Ownership: INS owns `trade-imports-idm-stub` (decided 16 December), because IDM are unlikely to deploy a stub to CDP. The IDM contract tests compare our copy with real IDM, not with the IDM team's stub. Perf-test: not deployed yet. Its accounts move to a checked-in seed list held in memory (decided 22 December, [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927)); who owns the list is open | `cdp-app-deployments`: stub 0.1.0 in dev and test |
 | What format does the session assertion take, how is it signed, and how does a backend check it? | Not built, and may not be needed: current thinking is that backends trust the calling frontend's CDP service token and do not check the user. See [The session assertion](#the-session-assertion), which keeps a signed-JWT option on record | auth `session/SessionCheckResponse.java` returns no assertion |
 | How is the session key sealed into the cookie, and where does the sealing key live? | See [How the session key is sealed](#how-the-session-key-is-sealed) | auth `session/SessionSealer.java`, `application.yml` |
 | Do `__Host-` cookies work through the routing proxy on `localhost`, in the stack and in CI? | Yes, and on the proxy's `cdp-int` host in CDP dev and test too | ins-frontend `src/server/auth/next-sign-in.js` (`hostCookie`); ins-tests `tests/ins/e2e/features/auth-next-sign-in.spec.ts`; ins-tests CI run 50310335327, job `e2e / idm` |
@@ -118,7 +118,7 @@ Confluence is generated from these files. Rows marked **Question** or **Decided*
 | **A public service can call another public service's internal URL.** The routing proxy reaches ins-frontend and ins-administration on their `cdp-int` URLs | Proven in dev and test, 18 December; proxy `forwarding/index.js` | Answered |
 | **The auth service reaches a `cdp-int` service through CDP's outbound proxy**, which routes `*.cdp-int.defra.cloud` internally. The auth service sets one global proxy and does not read `NO_PROXY` | auth `configuration/ProxyConfig.java`; sign-in proven in dev and test | None. Worth adding to CDP's docs |
 | **A frontend service gets Redis and no MongoDB, and browsers cannot reach a backend's protected zone.** So a stub with a login page had to move to Redis | `trade-imports-idm-stub` README, "What this copy changes" | None |
-| **CDP keeps Redis but does not back it up.** Accounts loaded by hand into the stub are lost if Redis is replaced | CDP's Redis documentation | See the static account list finding below |
+| **CDP keeps Redis but does not back it up, and Redis on CDP is not permanent storage.** Accounts loaded by hand into the stub are lost when Redis drops its keys. On 22 December Luke's account was gone in dev and test: the stub refused his sign-in with "Enter a valid email address or CRN", which it shows when it finds no account | CDP's Redis documentation; observed in dev and test, 22 December; stub `src/handlers/interaction.js` (`submitLogin`) | Decided 22 December: the stub keeps its accounts in memory, loaded from a checked-in seed list. Its own ticket, [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927) (see the static account list finding below) |
 | **A service gets its secrets only when it starts.** ins-frontend's stub-users page failed with a 401 until it was redeployed after `IDM_STUB_ADMIN_API_KEY` was added | Observed in dev | Add secrets before the deployment that needs them |
 | **The Java startup banner and a Commons Logging warning show as errors**, because they go to stderr | Observed in dev | Harmless. Part of the structured logging item |
 | **Does CDP give a service its own AWS KMS signing key?** | Not checked | Open, but only matters if backends must check a signed assertion, which is not the current thinking |
@@ -132,7 +132,7 @@ Confluence is generated from these files. Rows marked **Question** or **Decided*
 | **No test holds the session check to the primary.** The integration test runs on a single-node MongoDB, so it cannot show replication lag. A change back to the default read would pass every test | auth `SessionCheckIT` | Add a guard, for example a test on the read preference used |
 | **The session check's cost is not measured** | No figure recorded | Measure it in dev with structured logs, and with k6 in `trade-imports-performance-tests` |
 | **The auth service logs in ECS format, but its sign-in and session-check lines are free text.** Every sign-in and page load depends on it. The team needs events for sign-ins begun, completed and refused, session checks passed and refused, and how long the IDM and MongoDB calls take. No event may contain a token, cookie or session key | Raised in dev, 18 December | Logging first, metrics and alerts later (decided 18 December). EUDPA-808 may cover the logging half. Its own ticket, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) (decided 21 December, see [Follow-up work](#follow-up-work)) |
-| **The stub has no static list of accounts.** In CDP it starts empty, and accounts are loaded by hand in each environment. The stub can already seed from `SEED_FILE_PATH`, but the image carries no file | `trade-imports-idm-stub` Dockerfile (`INCLUDE_DEV_DATA`); `cdp-app-config` sets no `SEED_FILE_PATH` | Build one list into the image, one list per environment, or keep loading by hand? Should the stack's `docker/stack/idm/accounts.json` be that list? Who owns it? |
+| **The stub has no static list of accounts.** In CDP it starts empty, and accounts are loaded by hand in each environment. The stub can already seed from `SEED_FILE_PATH`, but the image carries no file | `trade-imports-idm-stub` Dockerfile (`INCLUDE_DEV_DATA`); `cdp-app-config` sets no `SEED_FILE_PATH`. On 22 December Luke's account was gone in dev and test, and his sign-in was refused as no account, because Redis on CDP is not permanent storage | **Decided 22 December:** the stub keeps its accounts in memory, loaded at start-up from a checked-in seed list, not in Redis. Redis stays for sessions, grants and tokens, which are fine to lose. Its own ticket, [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927). Still open, and noted in the ticket: one list for every environment or one per environment, and who owns it |
 | **Signing in from the stub-users page lands on the proxy's home page.** The front door sends a user with no return path to `/`, which the proxy does not forward yet | ins-frontend `next-sign-in.js`; proxy `forwarding/index.js` | Goes away once the dashboard sits behind the proxy |
 | **Moving test to real IDM** needs IDM to register the auth service's client and redirect URIs. Then it needs the portal secret and the cpdev config: `IDM_POLICY=b2c_1a_cui_cpdev_signupsignin`, the discovery URL, the client id and the service id | CDP's outbound proxy already allows cpdev IDM in dev and test | Outside the spike. Real cpdev IDM has not been tried through the auth service |
 
@@ -165,7 +165,7 @@ This is a bug in what the spike built, not a design choice: the spike has not ad
   - It runs on pull requests in ins-frontend, the routing proxy, trade-imports-auth, ins-administration, the tests repo and the workspace.
   - It passed on 18 December (ins-tests run 50310335327; auth run 50309653381).
   - The proxy's `workflow_run` caller works since the merge (proxy run 50310577716, 18 December).
-- The stack still builds the auth service from `repos/`, although `defradigital/trade-imports-auth:0.1.0` is now published. The auth service could join the stack's default services.
+- Done in EUDPA-922: the stack pulls the published image, `defradigital/trade-imports-auth`; it still starts only with `--with auth`.
 
 ## The session assertion
 
@@ -290,7 +290,7 @@ Each takes well under a millisecond (estimated, not measured). Each backend inst
 
 ## Open questions for the team
 
-On 21 December 2026 most of these moved to the team conversations in [team-conversations.md](team-conversations.md): questions 1, 2 and 9 to conversation 1, question 3 to conversations 1 and 4, question 4 to conversations 2, 3 and 4, question 5 to conversation 5 and question 8 to conversation 4. Questions 6 and 7 are now tickets, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) and [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926) (see [Follow-up work](#follow-up-work)).
+On 21 December 2026 most of these moved to the team conversations in [team-conversations.md](team-conversations.md): questions 1, 2 and 9 to conversation 1, question 3 to conversations 1 and 4, question 4 to conversations 2, 3 and 4, question 5 to conversation 5 and question 8 to conversation 4. On 22 December question 5 was decided and became a ticket, [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927), so conversation 5 is closed. Questions 6 and 7 are now tickets, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) and [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926) (see [Follow-up work](#follow-up-work)).
 
 1. **201 or 200** for begin and complete sign-in? (Scenario 0 steps 7 and 16)
 2. **A restarted sign-in:** should it keep the return path, and how should a loop on repeated IDM errors be stopped? (Scenario 0 refused callbacks)
@@ -300,7 +300,7 @@ On 21 December 2026 most of these moved to the team conversations in [team-conve
    - How does a frontend tell a backend who is acting, for its audit trail? What does the backend need: `sub`, the organisation, roles? Does `sub` count as personal data in logs?
    - Do administrators sign in through IDM or Entra ID, and which roles mean "admin"? The auth service only knows IDM today.
    - Should `lastSeenAt` move less often, or with a lower write concern? Measure the session check's cost first.
-5. **A static list of accounts for the stub:** build one into the image, one per environment, or keep loading by hand? Should it be the stack's list? Who owns it? (For the INS teams table)
+5. **A static list of accounts for the stub:** decided 22 December, after Redis dropped Luke's account in dev and test. The stub keeps its accounts in memory, loaded from a checked-in seed list. Its own ticket, [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927) (see [Follow-up work](#follow-up-work)). Still open, and noted in the ticket: one list for every environment or one per environment, and who owns it.
 6. **Structured logging for the auth service:** its own ticket, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924), decided 21 December (see [Follow-up work](#follow-up-work)). Still open: which events matter most, and does EUDPA-808 already cover it?
 7. **Moving test to real IDM:** its own ticket, [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926), decided 21 December (see [Follow-up work](#follow-up-work)). It can start once IDM registers the client and redirect URIs.
 8. **The stub in perf-test:** deploy it there, and when?
@@ -308,7 +308,7 @@ On 21 December 2026 most of these moved to the team conversations in [team-conve
 
 ## Follow-up work
 
-On 21 December 2026 the team lead reviewed the 13 follow-ups the spike proposed, numbered at the end of this section. Seven become six tickets, with 5 and 6 merged into one. The other six go to the team as five conversations, with 8 and 12 taken together. The six tickets were raised the same day, which met the spike's last open acceptance criterion.
+On 21 December 2026 the team lead reviewed the 13 follow-ups the spike proposed, numbered at the end of this section. Seven become six tickets, with 5 and 6 merged into one. The other six go to the team as five conversations, with 8 and 12 taken together. The six tickets were raised the same day, which met the spike's last open acceptance criterion. On 22 December the team lead decided proposal 9, the stub's account list (conversation 5), so it became a seventh ticket.
 
 ### Tickets raised
 
@@ -317,11 +317,12 @@ Each is a Task under EUDPA-59 that relates to EUDPA-879.
 | Ticket | Title | Scope | From proposals |
 |---|---|---|---|
 | [EUDPA-921](https://eaflood.atlassian.net/browse/EUDPA-921) | Serve INS pages correctly behind the routing proxy | Put assets and links under the forwarded path in ins-frontend and ins-administration, and check the pages in a browser through the proxy | 4 |
-| [EUDPA-922](https://eaflood.atlassian.net/browse/EUDPA-922) | Pull trade-imports-auth's published image in the stack | Add it to the stack's default services, with the `--branch` probe | 13 |
+| [EUDPA-922](https://eaflood.atlassian.net/browse/EUDPA-922) | Pull trade-imports-auth's published image in the stack | Pull its published image, with the `--branch` probe and `-e auth`; it stays opt-in | 13 |
 | [EUDPA-923](https://eaflood.atlassian.net/browse/EUDPA-923) | Harden trade-imports-auth | Accept older sealing key versions for opening and document how to rotate, so a key change signs nobody out. Add a test that fails if the session check reads from a secondary | 5, 6 |
 | [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924) | Structured logging for trade-imports-auth | Give sign-ins and session checks named log events with fixed fields (event, outcome, reason, trace id), then metrics, a dashboard and alerts | 7 |
 | [EUDPA-925](https://eaflood.atlassian.net/browse/EUDPA-925) | Sign out of INS | Build a sign-out that ends both the INS session and IDM's session, and add its diagram | 10 |
 | [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926) | Test against real IDM in CDP test | Get the IDM client and redirect URIs, set the secrets and cpdev config, then check the picker and multi-organisation behaviour | 11 |
+| [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927) | Keep trade-imports-idm-stub's accounts in memory | Load the stub's accounts at start-up from a checked-in seed list, not Redis, so CDP never loses them. Decide what happens to accounts added at run time, change the stub's two-instance test, and stop telling people to load accounts by hand. Still open: one list or one per environment, and who owns it | 9 |
 
 Logging (7) and measuring the session check's cost (8) are kept apart on purpose. Logging helps functional testing and is needed soon. Measuring the cost belongs to performance testing, which comes later.
 
@@ -333,7 +334,6 @@ These are not tickets. Each is written up in [team-conversations.md](team-conver
 - Agree how backends learn who is acting (2)
 - Move ins-administration onto the INS session (3). This is separate work, and may not use the IDM client and user sign-in the spike built. It depends on whether administrators sign in through IDM or Entra ID
 - When and how to start performance testing INS auth (8 and 12): measuring the session check's cost, and deploying trade-imports-idm-stub to perf-test. No performance testing has been done yet
-- A static account list for trade-imports-idm-stub (9): who owns it, and whether it is one list in the image, one per environment, or still loaded by hand
 
 The proposals, by number:
 

@@ -738,8 +738,9 @@ const HOUSE_RULES = `**Comments**
 **Logging and errors**
 
 - Every branch that changes an outcome (refusal, redirect, retry, fallback, state switch) logs once, with the ids support searches by. A user's own input error shown back on the form is not one: do not log it. Another service refusing what this one accepted is: log it at warn.
-- Log the throwable (Java) or \`{ err }\` (pino), never only its message. Bad: \`log.warn("Retryable error, message left for retry: {}", classified.getMessage())\`. Good: \`log.warn("Retryable error, message {} left for retry", messageId, classified)\`.
-- No request or response bodies at INFO.
+- The message is fixed text. Put each piece of context in the field \`docs/best-practices/logging.md\` maps for it, and a value no field holds in \`tenant.message\`. Bad: \`log.warn("Message {} left for retry", messageId)\`. Good: a fixed "Message left for retry" with the message id in \`tenant.message\`.
+- Log the throwable (Java) or \`{ err }\` (pino), never only its message, unless the failure is rethrown and logged in full where it is handled: then the line that rethrows it carries only \`error.type\` and \`error.message\` (\`docs/best-practices/java/spring-boot.md\` §15). Bad: \`log.atWarn().addKeyValue(LogFields.ERROR_MESSAGE, classified.getMessage()).log("Retryable error, message left for retry")\`. Good: \`LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("messageId", messageId)).setCause(classified).log("Retryable error, message left for retry")\`.
+- No personal or sensitive data, bodies included, in any field at any level, apart from the excerpt \`docs/best-practices/logging.md\` Rule 6 allows.
 - No empty catch. \`.catch(() => undefined)\` hides the failure it swallows.`
 // <<< house-rules
 

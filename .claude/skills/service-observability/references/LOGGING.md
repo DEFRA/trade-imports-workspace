@@ -14,16 +14,19 @@ Write it where the call is recorded, in `ExternalCallRecorder`, so every
 measured call has one. It does not depend on `aws.emf.enabled`.
 
 ```
-External call mdm/get-countries success in 2 ms
+External call succeeded
+External call failed
+External call completed
 ```
 
-The message is
-`External call <dependency>/<operation> <outcome> in <ms> ms`. A Node line may name the call's interface id in brackets
-after the operation,
-`External call defra-id/jwks (SYN-12) success in 3 ms` (`NODE.md` →
-"Dependency layer").
+The message is fixed text. A Java service logs `External call succeeded` for a
+successful call and `External call failed` for a failed one. A Node service
+logs `External call completed` for both. The call's dependency, operation and outcome
+are in `event.action` and `event.outcome`, its duration in `event.duration`,
+and a Node line's interface id, such as `SYN-12` on a Defra ID call, in
+`tenant.message` as `interfaceId SYN-12` (`NODE.md` → "Dependency layer").
 
-This table is the one list of the line's fields, for both languages:
+This table lists the external-call line's fields, for both languages:
 
 | Field                       | Value                                                                                      | Written by                        | Example                             |
 | --------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- | ----------------------------------- |
@@ -52,29 +55,20 @@ proven on reference-data, below). For a Node service it is
 
 ### Every other line
 
-Every other line a deployed service writes follows the table below
-([CDP's logging JSON schema](https://github.com/DEFRA/cdp-documentation/blob/main/how-to/logging-json-schema.md)
-allows no other top-level field, and drops one without an error): a
-line beside the external-call line, such as a refusal
-(`Backend refused request`) or a retry warning, and a page's own lines,
-such as a refusal, a redirect or a fallback.
-
-| Value                                     | Where it goes                                                                                                                       |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| The error                                 | `err` (Node) or the throwable (Java), written as `error.type`, `error.message` and `error.code`. On a refusal line `error.code` holds the refusal's code from the answer's body, such as `STALE_CONCURRENCY_TOKEN`; never the status. An `err` that is not an Error is written as `error.message` |
-| The dependency, the operation, the status | `error.message`: a refusal's message is `<dependency> refused to <action>: <status> <status text>` (`NODE.md` → "Dependency layer") |
-| The status, on a line whose error is not the refusal | `http.response.status_code`, as on the external-call line: the `Backend refusal code could not be read` line, whose error is the body's parse error, and the error page's `Request failed` line |
-| The journey id                            | `event.reference`, a string of at most 256 characters. A line about two journeys, such as a copy, names the one the user acted on here and the other in the message |
-| Why a request was refused or redirected, as a fixed code such as `not-found` | `event.reason`, a string of at most 256 characters                                                     |
-| An upload's id and status                 | `cdp-uploader.uploadId` and `cdp-uploader.uploadStatus`                                                                              |
-| The address a connection went to          | `server.address`, as `<host>:<port>`                                                                                                 |
-| A URL the service called                  | `url.full`, with no query string                                                                                                     |
-| Anything else                             | The message, as `<name> <value>` after the fixed text, such as `Answer refused, page shown again for partyId consignor, errorCodes party` (`messageNaming` in `src/server/common/helpers/logging/message-naming.js` in both frontends) |
+Every other line a deployed service writes, such as a refusal
+(`Backend refused request`), a retry warning or a page's own redirect or
+fallback, puts each value in the field
+[`docs/best-practices/logging.md`](../../../../docs/best-practices/logging.md)
+maps. That guide is the one list of which field holds which context.
 
 The Node frontends put each value in its field through one helper, in
-`src/server/common/helpers/logging/log-fields.js`: `journeyEventFields`
-(the journey id and the reason), `responseStatusFields` and, in
-animals-frontend, `uploadFields`.
+`src/server/common/helpers/logging/log-fields.js`: `eventFields`
+(the reference and the reason; [`pino-logging.md`](../../../../docs/best-practices/node/pino-logging.md)
+§4 says which key each service takes), `responseStatusFields`,
+`tenantFields` (the organisation and every other value) and `userFields`.
+`backendFetch`'s connection retry warning is the exception: it names the
+call in `event.action` through `externalCallAction`
+(`external-call-metrics.js`).
 
 Never give these lines `event.category` `external-call` or
 `event.outcome`. Those make a line an external-call line, and the
@@ -100,16 +94,16 @@ Which lines write each failure's stack:
 
 | Failure                                   | The line that writes `err`                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A refusal: the dependency answered not ok | animals- and plants-frontend: the refusal line where it is raised (`send.js`), which marks the error as logged. The error page's `Request failed` line and the save fallback line leave `err` off a marked error, through `errFieldUnlessLogged` (`src/server/common/helpers/logging/logged-error.js`). ins-frontend has no refusal line: `requestDependency` throws the `RefusedCallError` unlogged, and the caller that handles it logs it |
+| A refusal: the dependency answered not ok | animals- and plants-frontend: the refusal line where it is raised (`send.js`), which marks the error as logged. The error page's `Request failed` line and the save fallback line leave `err` off a marked error, through the already-logged mark on `src/server/common/helpers/logging/logged-error.js`. ins-frontend has no refusal line: `requestDependency` throws the `RefusedCallError` unlogged, and the caller that handles it logs it |
 | A call that threw                         | Java: the caller that handles the error, once; the external-call line writes only `error.type` and `error.message`. Node: the external-call line, which passes `err` and so writes `error.stack_trace` with its causes (`NODE.md` → "The log line"). The caller that handles the error writes it again today                                                                                                                                 |
 
-In the Node frontends a test fails when a line it writes holds a field
-off the schema, or a value of the wrong type for one:
-`recordEcsLogLines` and `recordingLogger` in
-`src/server/common/test-helpers/ecs-log-lines.js` check every line they
-record against the schema's fields. `ECS_PLATFORM_FIELDS` there lists
-the fields the ECS format adds to every line, and the check lets them
-through, though `event.dataset`, one of them, is not on CDP's schema.
+In every Node service, `recordCdpCheckedLines` and
+`cdpCheckedRecordingLogger` in `ecs-log-lines.js`
+(`src/server/common/test-helpers/` in the frontends, `test-helpers/` in
+ins-administration and routing-proxy) run each line they
+record through `@defra/cdp-log-pipeline`. The test fails when the
+pipeline does not index the line, or the line loses a field outside the
+exceptions `docs/best-practices/logging.md` lists.
 
 `[UNPROVEN]` that `event.reference` reaches dev OpenSearch. Check a
 refusal line there by its journey id before relying on it.
@@ -124,19 +118,16 @@ dropped:  "event.category":"external-call", "event.duration":"2882625"
 kept:     "event":{"category":"external-call","duration":2882625}
 ```
 
-It drops the flat form without any error. Do not set these fields
-through the MDC. `logback-ecs-encoder` (1.6.0) writes every MDC entry
-as a flat key with a string value, so CDP drops them all.
+It drops the flat form without any error.
 
-Two pieces, the first in address-book and the second in animals-backend
-(address-book's encoder still has the guard step 2 leaves out):
+Two pieces, the first in address-book and the second in animals-backend:
 
 1. **Set the fields as SLF4J key-value pairs**, with the duration as a
-   `long`. A successful call logs at INFO. A failed call logs at WARN,
-   with the cause's class name and message as `error.type` and
-   `error.message`, and no stack trace. The cause is not attached: the
-   exception is rethrown, and the handler that receives it logs its
-   stack trace once.
+   `long`. A successful call logs at INFO. A failed call logs at WARN
+   and carries the cause's class name as `error.type` and its message,
+   when it has one, as `error.message`, with no throwable attached. The
+   exception is rethrown, and the code that handles it logs its stack
+   trace once.
 
    ```java
    LoggingEventBuilder line =
@@ -146,28 +137,55 @@ Two pieces, the first in address-book and the second in animals-backend
            .addKeyValue("event.outcome", outcome)
            .addKeyValue("event.duration", elapsed.toNanos());
    if (cause != null) {
-     line.addKeyValue("error.type", cause.getClass().getName())
-         .addKeyValue("error.message", cause.getMessage());
+     line.addKeyValue("error.type", cause.getClass().getName());
+     if (cause.getMessage() != null) {
+       line.addKeyValue("error.message", cause.getMessage());
+     }
    }
-   line.log("External call {} {} in {} ms", action, outcome, elapsed.toMillis());
+   line.log("failure".equals(outcome) ? "External call failed" : "External call succeeded");
    ```
 
-2. **Copy animals-backend's `EcsEventEncoder`** into the service's `logging` package and name it
-   as the CONSOLE appender's encoder in `logback-spring.xml`, in place of
-   `co.elastic.logging.logback.EcsEncoder`. It extends the ECS encoder
-   and overrides its `addCustomFields` hook to write the line's `event.*`
-   key-value pairs as one nested `event` object, with a `Number` written
-   as a JSON number and a non-finite one as a string. It writes the
-   line's `error.*` key-value pairs as flat top-level fields, with no
-   stack trace. It has no case for a line carrying both `error.*`
-   key-value pairs and a throwable: the external-call line never
-   attaches its cause (step 1), so no line reaches one. Do not add a
-   guard for it. The ECS encoder ignores key-value pairs, so none is
-   written twice. A line with no `event.*` or `error.*` key-value pairs
-   comes out exactly as the ECS encoder writes it.
+2. **Give the service an `EcsEventEncoder`.** All six Java backends
+   already have one in their `logging` package. Each names it as the
+   CONSOLE appender's encoder in `logback-console-appender.xml`, in place
+   of `co.elastic.logging.logback.EcsEncoder`. Its `logback-spring.xml`
+   includes that file, and so does the `logback-integration-test.xml` its
+   integration tests run with.
 
-`trace.id` stays in the MDC, where the request filter puts it. It
-reaches OpenSearch flat.
+   A service without one copies these from animals-backend, with the
+   package names changed to its own:
+
+   - `EcsEventEncoder`, into its `logging` package
+   - `src/main/resources/logback-common.xml` and
+     `logback-console-appender.xml`, with `logback-spring.xml` including
+     both. Keep the service's own health-check filter on the CONSOLE
+     appender.
+   - `src/test/resources/logback-integration-test.xml` and the
+     `logback-ecs-file-appender.xml` it includes
+   - the `logging.config: classpath:logback-integration-test.xml` line in
+     `src/test/resources/application-integration-test.yml`
+
+   The encoder extends the ECS encoder and overrides its `addCustomFields`
+   hook. It nests the key-value pairs and MDC keys under each prefix
+   [`logging.md`](../../../../docs/best-practices/logging.md) → "What the
+   Java check cannot see" lists, `log.logger`,
+   `process.thread.name`, `error.code` and the service name as
+   `event.dataset`. It writes a `Number` as a JSON number. `log.level`,
+   `error.type`, `error.message` and `error.stack_trace` stay flat. Its
+   class Javadoc states the full contract: what it nests, what stays flat,
+   and the fields it leaves off a line with only a status-manager warning
+   ([`logging.md`](../../../../docs/best-practices/logging.md) → "What the
+   Java check cannot see"). Every field it writes must be one CDP keeps:
+   [`logging.md`](../../../../docs/best-practices/logging.md) lists them.
+
+   Animals-backend, address-book, dynamics-gateway, ins-backend and
+   plants-backend set `http.response.status_code` through
+   `RequestTracingFilter`, on the line that logs the finished request.
+   Reference-data's `RequestTracingFilter` does not set it. Reference-data
+   writes the status only on its external-call failure line, in
+   `ExternalCallRecorder`, as a key-value pair under the fixed message
+   "External call failed". `[UNPROVEN]` until the field is seen in dev
+   OpenSearch.
 
 ### What was learned on reference-data
 
@@ -181,11 +199,11 @@ reaches OpenSearch flat.
   the lines, and Grafana's "Slowest dependency calls" panel shows them sorted by `event.duration` as a
   number. `[UNPROVEN]` that CDP's "Log Ingestion Errors" alert stays
   quiet for the service.
-- **One flat `event.*` key is left on every line.** The ECS encoder
-  (1.6.0) always writes `"event.dataset":"<service>"` flat, so the call
-  line holds that flat key and the nested `event` object side by side.
-  CDP indexes the line with the mix (the nested fields arrive), but if
-  "Log Ingestion Errors" fires, this is the first suspect.
+- **The ECS encoder writes `event.dataset` flat.** Left to itself it
+  writes `"event.dataset":"<service>"` beside the nested `event` object.
+  `EcsEventEncoder` writes it inside `event` instead. CDP's pipeline drops
+  `event.dataset` in either form, so the log check allows the nested
+  `event/dataset`.
 - **The first tests passed while the fields were being dropped.** They
   read the MDC on the captured log event, not the JSON the encoder
   writes. Test the encoded JSON (see Tests).
@@ -196,31 +214,19 @@ reaches OpenSearch flat.
   line reaches OpenSearch with `event.outcome:failure` and no reason.
   `[UNPROVEN]` Check a failure line in dev OpenSearch before relying on
   the reason.
-- **No Java service writes `http.response.status_code` yet.** When a
-  call throws, the line carries `error.type` and `error.message`. A
-  call that returns a failure status with no exception has only
-  `event.outcome:failure` among its fields. Reference-data names the status in the
-  message,
-  `External call <action> failure in <ms> ms with status 503`, and
-  also sets `http.response.status_code` as a key-value pair,
-  but its `EcsEventEncoder` writes only `event.*` pairs, so the field
-  never reaches the JSON. A Java service that wants the field sets the
-  pair and extends its copy of `EcsEventEncoder` to write `http.*`
-  pairs, nested or flat as CDP's ECS list takes them, with a test of
-  the encoded JSON. `[UNPROVEN]` until the field is seen in dev
-  OpenSearch.
 
 ### Tests
 
 | Test                                                                                                                                                                                                         | Proves                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Encoder unit test (animals-backend's `EcsEventEncoderTest`): log through a real logger, then `encoder.encode(event)` and parse the JSON                                                                      | The `event.*` key-value pairs nested in an `event` object with the prefix stripped, and an integral duration a JSON integer; a throwable's ECS `error.type`, `error.message` and `error.stack_trace` still written after the `event` object; `error.*` key-value pairs written as top-level fields with no stack trace, and `event.*` pairs not flattened beside them; a line with no `event.*` or `error.*` key-value pairs byte-for-byte the ECS encoder's; strings escaped; a null value as JSON `null`; a non-finite `Double` or `Float` as a string |
+| Encoder unit test (animals-backend's `EcsEventEncoderTest`): log through a real logger, then `encoder.encode(event)` and parse the JSON                                                                      | The nested prefixes (`event.*`, `tenant.*` and the rest) from both the MDC and key-value pairs, and an integral duration a JSON integer; `log.level` and `error.type`, `error.message` and `error.stack_trace` flat; `error.code` nested; strings escaped; a null value as JSON `null`; a non-finite `Double` or `Float` as a string |
 | Unit test with a capturing log appender, a successful call (address-book's `ExternalCallRecorderTest`)                                                                                                       | One INFO line per call, with the four `event.*` key-value pairs, the duration a `Long`, and no throwable                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Unit test with a capturing log appender, a failed call (address-book's `ExternalCallRecorderTest`)                                                                                                           | One WARN line per call, with `event.outcome` `failure`, `error.type` and `error.message` from the cause, and no throwable                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | Integration test (address-book's `ExternalCallRecorderIT`) capturing stdout with `testsupport/CapturedConsole` around a real request or command, then parsing the console line with the given `event.action` | A successful insert, sent with `x-cdp-request-id`, writes a line with `trace.id` and the nested `event` object with an integral duration. A failed find writes a line with `event.outcome` `failure`, `error.type` and `error.message`, and no `error.stack_trace`                                                                                                                                                                                                                                                                                       |
 
-The integration test is the one that fails if `logback-spring.xml` is
-left on the plain ECS encoder. The unit tests alone would still pass.
+The integration test is the one that fails if
+`logback-console-appender.xml` is left on the plain ECS encoder. The
+unit tests alone would still pass.
 
 `CapturedLogs` in address-book's `testsupport` is the helper to copy,
 or extend the service's own log-capturing helper the same way. Its

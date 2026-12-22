@@ -13,7 +13,9 @@ It is our long-lived copy of the IDM team's stub,
 [DEFRA/customer-identity-performance-stub](https://github.com/DEFRA/customer-identity-performance-stub),
 at commit `bd74cc0`. The IDM team are not expected to run their stub in CDP,
 so we run this one as a CDP service. CDP gives a frontend service Redis, not
-MongoDB, so the copy keeps its data in Redis.
+MongoDB, so the copy holds its accounts in memory, loaded from a seed list in
+its image, and keeps sign-in sessions, grants, codes, tokens and auth contexts
+in Redis.
 
 ## Responsibilities
 
@@ -23,10 +25,16 @@ MongoDB, so the copy keeps its data in Redis.
 - The sign-in page, which asks only for an email address or CRN, with no
   password, and has no organisation picker. `relationshipId` on the authorise
   request picks the current organisation.
-- The accounts and their relationships, roles and claims, and the Admin API
-  that writes them (`/admin/accounts`, with the `api-key` header).
-- Seeding accounts from `SEED_FILE_PATH` at start-up. An account already held,
-  matched by `sub`, is left as it is.
+- The accounts and their relationships, roles and claims, held in memory by
+  each instance, and the Admin API that writes them (`/admin/accounts`, with
+  the `api-key` header). An account written through the Admin API reaches only
+  the instance that answered, and is gone when it restarts.
+- The seed list, `data/accounts.json`, in every image. Each instance loads it
+  from `SEED_FILE_PATH`, which defaults to that file, at start-up, before it
+  connects to Redis. It refuses to start when the file cannot be read, is not
+  a JSON array, or holds two accounts sharing a sub, email, contactId or
+  uniqueReference. Anyone adds an account by changing the file in a pull
+  request to the stub.
 
 **Does not own**
 - Real identity. It is not an identity provider and must not be used in place
@@ -42,23 +50,23 @@ MongoDB, so the copy keeps its data in Redis.
 | Inbound | trade-imports-ins-frontend | HTTP: the Admin API (`IDM_STUB_ADMIN_URL`) | The stub users page lists each user and organisation the stub holds |
 | Inbound | trade-imports-ins-frontend's IDM contract tests | OpenID Connect over HTTP, and the Admin API | Check the stub signs users in the way real IDM does |
 | Inbound | trade-imports-ins-tests `@idm` specs | Browser sign-in through the routing proxy | End-to-end sign-in through the INS auth service |
-| Outbound | Redis | ioredis | oidc-provider's sessions, grants, codes and tokens, the accounts and the auth contexts |
+| Outbound | Redis | ioredis | oidc-provider's interactions, sessions, grants, codes and tokens, and the auth contexts |
 
 ## Stack
 
 - **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc`, `engines` and the Docker parent image `defradigital/node`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
 - **Framework:** Hapi 21, `oidc-provider` 9, Nunjucks and govuk-frontend views
 - **Logging:** pino
-- **Tests:** Node's test runner. The unit tests run against a Redis that
-  Testcontainers starts; the integration tests start Redis and two stub
-  instances that share it
+- **Tests:** Node's test runner. The Redis adapter and auth context unit tests
+  run against a Redis that Testcontainers starts; the integration tests start
+  Redis and two stub instances that share it
 - **Lint:** ESLint (neostandard)
 
 ## Infrastructure dependencies
 
 | Dependency | Purpose |
 |-----------|---------|
-| Redis | All its data. A single Redis locally (`USE_SINGLE_INSTANCE_CACHE=true`), a cluster in CDP |
+| Redis | Sign-in sessions, grants, codes, tokens and auth contexts, shared by every instance. Not accounts. A single Redis locally (`USE_SINGLE_INSTANCE_CACHE=true`), a cluster in CDP |
 
 ## Pull request checks
 
@@ -94,8 +102,9 @@ docker compose up --build    # port 3000
 ```
 
 From source: `npm ci`, `npm run build`, `docker compose up -d redis`, then
-`npm run dev` with `ADMIN_API_KEY`, `SEED_FILE_PATH` and `OIDC_CLIENTS` set,
-as its README shows. `npm test` needs Docker.
+`npm run dev` with `ADMIN_API_KEY` and `OIDC_CLIENTS` set, as its README
+shows. `SEED_FILE_PATH` is optional and defaults to the checked-in seed list.
+`npm test` needs Docker.
 
 In the workspace stack, under the opt-in `idm` profile
 (`docker/stack/stubs.compose.yml`), on port **3200**:
@@ -107,8 +116,8 @@ In the workspace stack, under the opt-in `idm` profile
   and runs its `src/` with `node --watch`.
 
 The stack runs it with the stack's Redis, `USE_SINGLE_INSTANCE_CACHE=true`,
-its own OIDC clients and Admin API key, and seeds the stack's test users from
-`docker/stack/idm/accounts.json`. "Signing in through the IDM stub" in
+its own OIDC clients and Admin API key. Its test users come from the image's
+seed list. "Signing in through the IDM stub" in
 `docker/stack/AGENTS.md` has the clients, the test users and the Admin API key.
 
 To run more than one instance, every instance needs the same `SIGNING_KEY`

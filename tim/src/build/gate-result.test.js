@@ -95,6 +95,20 @@ describe('gate result file', () => {
     expect(wait).toEqual({ state: 'running' })
   })
 
+  test('the wait keeps waiting while the process file is empty, as it is part-way through being written', async () => {
+    const resultPath = seedFolder()
+    recordGateProcess(resultPath, process.pid)
+    writeFileSync(`${resultPath}.pid`, '')
+
+    const wait = await waitForGateResult({
+      resultPath,
+      seconds: 0.05,
+      pollIntervalMs: 10
+    })
+
+    expect(wait).toEqual({ state: 'running' })
+  })
+
   test('a result the gate wrote before its process ended is what the wait returns', async () => {
     const resultPath = seedFolder()
     recordGateProcess(resultPath, await pidOfEndedProcess())

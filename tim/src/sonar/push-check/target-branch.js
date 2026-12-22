@@ -1,7 +1,5 @@
 import { run } from '../../exec/exec.js'
 
-const MAIN_BRANCH = 'main'
-
 const git = (dir, env, args) =>
   run('git', args, { cwd: dir, env, extendEnv: false })
 
@@ -28,14 +26,7 @@ const staleTargetWarning = (target, reason) =>
     ''
   ].join('\n')
 
-/**
- * The branch SonarCloud measures an analysis's new code against: the pull
- * request's base, else main.
- *
- * @param {{pullRequest: {base: string}} | {branch: string}} scope
- * @returns {string}
- */
-export const targetBranchOf = (scope) => scope.pullRequest?.base ?? MAIN_BRANCH
+export const targetBranchOf = (scope) => scope.pullRequest?.base ?? 'main'
 
 /**
  * Fetches the scope's target branch from origin, fast-forwarding the local

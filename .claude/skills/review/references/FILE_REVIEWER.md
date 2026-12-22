@@ -294,9 +294,14 @@ support, and importing a sibling feature's helper is fine.
   notification reference, user, port code, dataset or status.
   Example: `ExternalCallMetrics` logging "failure in 5 ms" with no
   cause.
-- **Lost cause.** `getMessage()` or `err.message` logged in place of
-  the throwable or `{ err }`.
-- **Bodies at INFO.** A request or response body logged at INFO.
+- **Context outside the mapped fields.** Context in the message text or
+  in a field `docs/best-practices/logging.md` does not map.
+- **Lost cause.** A line that breaks the "Log the throwable" bullet in
+  `.claude/rules/code-quality.md` "Logging and errors". Read the bullet,
+  its rethrow exception included, before you raise one.
+- **Personal or sensitive data.** A body, name, contact detail or
+  credential in any field or the message, at any level, beyond the
+  excerpt `docs/best-practices/logging.md` Rule 6 allows.
 
 "Support cannot tell X during an incident" is an accepted failure
 scenario for a logging finding.

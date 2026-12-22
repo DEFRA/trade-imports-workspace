@@ -1,6 +1,6 @@
 # INS auth: agenda for the team conversations (EUDPA-879)
 
-Written 21 December 2026. Five conversations for the INS teams and the owners of the INS auth diagrams. They cover the follow-ups from the spike that need a decision before anyone can raise a ticket. The background is in [findings.md](findings.md).
+Written 21 December 2026, updated 22 December. Four conversations for the INS teams and the owners of the INS auth diagrams. They cover the follow-ups from the spike that need a decision before anyone can raise a ticket. The background is in [findings.md](findings.md).
 
 The spike's other follow-ups are raised as tickets (type Task, parent EUDPA-59, related to EUDPA-879):
 
@@ -10,6 +10,7 @@ The spike's other follow-ups are raised as tickets (type Task, parent EUDPA-59, 
 - [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924): Structured logging for trade-imports-auth
 - [EUDPA-925](https://eaflood.atlassian.net/browse/EUDPA-925): Sign out of INS
 - [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926): Test against real IDM in CDP test
+- [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927): Keep trade-imports-idm-stub's accounts in memory (was conversation 5, decided 22 December)
 
 ## 1. Agree where the code and the diagrams differ
 
@@ -108,20 +109,11 @@ This covers two follow-ups: measuring the session check's cost, and deploying tr
 
 **Also decide:** should `lastSeenAt` move less often, or with a lower write concern? This waits for the measurements, and is when to revisit the `lastSeenAt` rule from conversation 1.
 
-**Unblocks:** tickets to measure the session check and to deploy the stub to perf-test. Timings from dev need the structured logging ticket ([EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924)) first. The stub in perf-test needs accounts (conversation 5).
-
-## 5. A static account list for trade-imports-idm-stub
-
-**Decide:**
-- Who owns the list of test accounts?
-- One list built into the image, one list per environment, or keep loading accounts by hand?
-- Should the stack's `docker/stack/idm/accounts.json` be that list?
-
-**Background:** in CDP the stub starts empty and accounts are loaded by hand in each environment. It runs on Redis, which CDP does not back up, so the accounts are lost if Redis is replaced. The stub can already seed from `SEED_FILE_PATH`, but the image carries no file. See [For the INS teams](findings.md#for-the-ins-teams-building-the-real-flow).
-
-**Unblocks:** a ticket to seed the stub, and the stub in perf-test (conversation 4).
+**Unblocks:** tickets to measure the session check and to deploy the stub to perf-test. Timings from dev need the structured logging ticket ([EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924)) first. The stub in perf-test needs accounts, which come from the seed list in [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927).
 
 ## Already answered
+
+- **A static account list for trade-imports-idm-stub (was conversation 5):** decided 22 December by the team lead, and its own ticket, [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927). On 22 December Luke's account was gone in dev and test, and the stub refused his sign-in as no account, because Redis on CDP is not permanent storage. The stub will keep its accounts in memory, loaded at start-up from a checked-in seed list, probably the stack's `docker/stack/idm/accounts.json`. Redis stays for sessions, grants and tokens, which are fine to lose. Still open, and noted in the ticket: one list for every environment or one per environment, and who owns it. See [For the INS teams](findings.md#for-the-ins-teams-building-the-real-flow).
 
 - **Structured logging for the auth service:** it has its own ticket, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924).
 - **Moving test to real IDM:** tracked by [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926), "Test against real IDM in CDP test".

@@ -22,7 +22,7 @@ The system MUST move a notification through Draft, Submitted, Amend, and Deleted
 - **WHEN** it is soft-deleted again
 - **THEN** it remains Deleted and the repeat delete does not error
 
-### Requirement: Copying an unchanged notification produces a new, independent draft that keeps only some of the source's answers
+### Requirement: Copying an unchanged notification produces a new, independent draft that keeps the source's origin country, commodity, import reason, certification, means of transport and parties
 **ID**: REQ-LIFECYCLE-002
 The system MUST create a distinct new draft notification each time an unchanged notification is copied, of the source's submitted version, and MUST leave the original unchanged. The copy MUST keep the source's country of origin, commodity code, species and common name, main reason for import, purpose in the internal market, what the animals are certified for, means of transport to the port of entry, place of origin, consignor, consignee, importer and place of destination. The copy MUST clear whether the consignment has a region of origin code, the region of origin code, the internal reference number, the destination country, the port of exit, the exit date, the numbers of animals and packages, the animal identifiers, the permanent addresses, whether the consignment contains unweaned animals, the port of entry, the arrival date, the transport identification, the transport document reference, the countries the consignment travels through, the transporter, the documents and the CPH number. Both the source and the copy MUST remain separately listed afterwards. If the notification has changed since the user last saw it, the system MUST create no notification at all.
 
@@ -47,6 +47,7 @@ The system MUST create a distinct new draft notification each time an unchanged 
 - **WHEN** it is copied
 - **THEN** the new draft's origin, additional details, consignment addresses, commodity details, identification details, arrival details, transport details and upload documents tasks show as To do
 - **AND** the origin page has no answer chosen for whether the consignment has a region of origin code, and a blank internal reference number
+- **AND** the copy holds no region of origin code, and no animal records, so no animal identifiers and no permanent address for any animal
 - **AND** the additional details page has no answer chosen for whether the consignment contains unweaned animals
 - **AND** the arrival details page has a blank port of entry, arrival date, transport identification and transport document reference
 - **AND** the consignment addresses page offers to add a CPH number

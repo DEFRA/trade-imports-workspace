@@ -13,7 +13,7 @@ It is our long-lived copy of the IDM team's stub,
 [DEFRA/customer-identity-performance-stub](https://github.com/DEFRA/customer-identity-performance-stub),
 at commit `bd74cc0`. The IDM team are not expected to run their stub in CDP,
 so we run this one as a CDP service. CDP gives a frontend service Redis, not
-MongoDB, so the copy holds its accounts in memory, loaded from a seed list in
+MongoDB, so the copy holds its accounts in memory, loaded from a seed file in
 its image, and keeps sign-in sessions, grants, codes, tokens and auth contexts
 in Redis.
 
@@ -27,9 +27,9 @@ in Redis.
   request picks the current organisation.
 - The accounts and their relationships, roles and claims, held in memory by
   each instance, and the Admin API that reads them (`GET /admin/accounts`,
-  `GET /admin/accounts/{sub}`), with the `api-key` header. Accounts come only from the seed list; nothing
+  `GET /admin/accounts/{sub}`), with the `api-key` header. Accounts come only from the seed file; nothing
   changes them while the stub runs.
-- The seed list, `data/accounts.json`, in every image. Each instance loads it
+- The seed file, `data/accounts.json`, in every image. Each instance loads it
   from `SEED_FILE_PATH`, which defaults to that file, at start-up, before it
   connects to Redis. It refuses to start when the file cannot be read, is not
   a JSON array, holds an item that is not an account with a sub, or holds two
@@ -104,7 +104,7 @@ docker compose up --build    # port 3000
 
 From source: `npm ci`, `npm run build`, `docker compose up -d redis`, then
 `npm run dev` with `ADMIN_API_KEY` and `OIDC_CLIENTS` set, as its README
-shows. `SEED_FILE_PATH` is optional and defaults to the checked-in seed list.
+shows. `SEED_FILE_PATH` is optional and defaults to the checked-in seed file.
 `npm test` needs Docker.
 
 In the workspace stack, under the opt-in `idm` profile
@@ -118,7 +118,7 @@ In the workspace stack, under the opt-in `idm` profile
 
 The stack runs it with the stack's Redis, `USE_SINGLE_INSTANCE_CACHE=true`,
 its own OIDC clients and Admin API key. Its test users come from the image's
-seed list. "Signing in through the IDM stub" in
+seed file. "Signing in through the IDM stub" in
 `docker/stack/AGENTS.md` has the clients, the test users and the Admin API key.
 
 To run more than one instance, every instance needs the same `SIGNING_KEY`

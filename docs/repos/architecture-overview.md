@@ -88,7 +88,7 @@ flowchart LR
 | schemas | JSON Schema and JSON-LD contracts for payloads | Runtime enforcement; consumers reference it, not depend on it |
 | stub | Fake Trade platform token endpoint and MDM countries, ports, product search, commodities and commodity species | Any real logic |
 | defra-id-stub | Fake Defra ID OIDC sign-in | Real identity; still a work in progress |
-| idm-stub | Fake IDM (Defra Customer Identity) OIDC sign-in and Admin API: our copy of the IDM team's stub, holding its accounts in memory from a seed list and its sign-in sessions in Redis, in place of MongoDB | Real identity |
+| idm-stub | Fake IDM (Defra Customer Identity) OIDC sign-in and Admin API: our copy of the IDM team's stub, holding its accounts in memory from a seed file and its sign-in sessions in Redis, in place of MongoDB | Real identity |
 | ins-tests | End-to-end, accessibility and security tests for the stack, one test directory (domain) per frontend | Application code |
 | performance-tests | k6 performance-test suites for the stack, run against it rather than in it | Application code |
 

@@ -306,7 +306,7 @@ a running stack, or on its own:
 tim docker up --profile idm
 ```
 
-It keeps its accounts in memory, loaded from the seed list its image carries,
+It keeps its accounts in memory, loaded from the seed file its image carries,
 and its sign-in sessions and auth contexts in the stack's Redis, under the
 `trade-imports-idm-stub:` key prefix. It waits for Redis to be healthy before
 it starts. Redis is in the `idm` profile as well as `infrastructure`, so
@@ -358,10 +358,10 @@ it starts. Redis is in the `idm` profile as well as `infrastructure`, so
 
 ### Test users
 
-The stub loads its users from the seed list in its image,
+The stub loads its users from the seed file in its image,
 `data/accounts.json` in `trade-imports-idm-stub`, every time it starts. To
 add or change a user, change that file in a pull request to the stub. The
-seed list holds Luke Skywalker and the five `ins-contract.*@example.test` users
+seed file holds Luke Skywalker and the five `ins-contract.*@example.test` users
 trade-imports-ins-frontend's IDM contract tests sign in.
 
 Test users are Star Wars characters, so people remember who belongs where.

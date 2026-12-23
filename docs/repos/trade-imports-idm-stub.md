@@ -32,8 +32,8 @@ in Redis.
 - The seed list, `data/accounts.json`, in every image. Each instance loads it
   from `SEED_FILE_PATH`, which defaults to that file, at start-up, before it
   connects to Redis. It refuses to start when the file cannot be read, is not
-  a JSON array, or holds two accounts sharing a sub, email, contactId or
-  uniqueReference. Anyone adds an account by changing the file in a pull
+  a JSON array, holds an item that is not an account with a sub, or holds two
+  accounts sharing a sub, email, contactId or uniqueReference. Anyone adds an account by changing the file in a pull
   request to the stub. It holds trade-imports-ins-frontend's IDM contract
   test users, whose expected claims live in that repo.
 

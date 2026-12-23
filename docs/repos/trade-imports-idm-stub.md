@@ -27,7 +27,7 @@ in Redis.
   request picks the current organisation.
 - The accounts and their relationships, roles and claims, held in memory by
   each instance, and the Admin API that reads them (`GET /admin/accounts`,
-  with the `api-key` header). Accounts come only from the seed list; nothing
+  `GET /admin/accounts/{sub}`), with the `api-key` header. Accounts come only from the seed list; nothing
   changes them while the stub runs.
 - The seed list, `data/accounts.json`, in every image. Each instance loads it
   from `SEED_FILE_PATH`, which defaults to that file, at start-up, before it

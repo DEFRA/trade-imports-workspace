@@ -35,7 +35,7 @@ The system MUST create a distinct new draft notification each time an unchanged 
 
 #### Scenario: A copy shows the source's kept answers
 **ID**: SCN-LIFECYCLE-002-B
-- **GIVEN** a fully answered notification
+- **GIVEN** a fully answered notification whose main reason for import is the internal market
 - **WHEN** it is copied
 - **THEN** the new draft's commodities and main import reason tasks show as Complete
 - **AND** the copy shows the source's country of origin, commodity and species, main reason for import and purpose in the internal market, what the animals are certified for, means of transport to the port of entry, and parties
@@ -53,7 +53,6 @@ The system MUST create a distinct new draft notification each time an unchanged 
 - **AND** the consignment addresses page offers to add a CPH number
 - **AND** its running total of animals reads 0, and its running total of packages reads 0
 - **AND** the transit countries task shows as To do and opens with no country chosen
-- **AND** where the source gave a destination country, a port of exit or an exit date, the copy holds none of them
 
 #### Scenario: Copying a notification being amended copies its submitted version
 **ID**: SCN-LIFECYCLE-002-D
@@ -68,6 +67,14 @@ The system MUST create a distinct new draft notification each time an unchanged 
 - **WHEN** the user then copies it
 - **THEN** no new notification is created
 - **AND** the original notification is unchanged
+
+#### Scenario: A copy asks again for the destination country, port of exit or exit date its import reason needs
+**ID**: SCN-LIFECYCLE-002-F
+- **GIVEN** a fully answered notification whose main reason for import is transit, transhipment or onward travel, or temporary admission of horses
+- **WHEN** it is copied
+- **THEN** the new draft's main import reason task shows as To do
+- **AND** the copy keeps the source's main reason for import
+- **AND** the copy holds no destination country, port of exit or exit date
 
 ### Requirement: A draft notification's answers are recorded as they are saved, and survive being reopened
 **ID**: REQ-LIFECYCLE-003

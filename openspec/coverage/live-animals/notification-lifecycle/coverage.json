@@ -29,7 +29,7 @@
     {
       "id": "REQ-LIFECYCLE-002",
       "name": "Copying an unchanged notification produces a new, independent draft that keeps the source's origin country, commodity, import reason, certification, means of transport and parties",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-LIFECYCLE-002-A",
@@ -71,8 +71,6 @@
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/notification-actions.fit.spec.js", "test": "copy offers the transit countries page with no country chosen straight from the overview", "strength": "full", "notes": "red probe: putting meansOfTransport on clearedOnCopy hides the transit countries task" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/check-answers/check-answers.fit.spec.js", "test": "Copy as new's review page reads the source's means of transport in its arrival details card and only the hidden missing marker for internal reference", "strength": "full", "notes": "red probe: taking internalReferenceNumber off clearedOnCopy fills the internal reference row" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/bridge/kept-answers.test.js", "test": "Should keep exactly the kept answers a complete source holds, each at its source value, losing none to the purge", "strength": "full", "notes": "red probes: taking cph, regionCode, or unitRecord with earTag off clearedOnCopy fails it" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/bridge/kept-answers.test.js", "test": "Should keep a temporary-admission source's main import reason and exactly its kept answers, without its exit date or port of exit", "strength": "full", "notes": "red probe: taking exitDate off clearedOnCopy fails it" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/bridge/kept-answers.test.js", "test": "Should keep a transit source's main import reason and exactly its kept answers, without its destination country or port of exit", "strength": "full", "notes": "red probe: taking destinationCountry off clearedOnCopy fails it" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/engine/journey.test.js", "test": "Should hold exactly the kept answers, at their source values, after copying a fully answered submitted notification", "strength": "full", "notes": "red probes: taking cph, regionCode, or unitRecord with earTag off clearedOnCopy fails it" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "keeps the country of origin, certified-for answer and means of transport of the submitted version, and clears the internal reference, region of origin, unweaned animals and CPH answers", "strength": "full", "notes": "red probe on the dev stack: putting meansOfTransport on clearedOnCopy hides the transit countries task and fails it" }
           ]
@@ -97,6 +95,16 @@
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/controller.test.js", "test": "Should redirect to the page the copy was started from and register nothing, when the store refuses a token the notification has moved past", "strength": "full", "notes": "red probe: bypassing the stale-refusal guard in notification-actions/controller.js leaves a copy registered in the known-journeys cookie and fails it" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/notification-copy.spec.ts", "test": "refuses a copy pressed on a notification list card after the notification changed in another tab, returning to the list with the updated-notification banner and exactly one card for it", "strength": "partial", "notes": "proves the source is still listed once under its own status; a reference-filtered search cannot observe a draft created under a new reference, so it does not witness that no notification was created" }
           ]
+        },
+        {
+          "id": "SCN-LIFECYCLE-002-F",
+          "name": "A copy asks again for the destination country, port of exit or exit date its import reason needs",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/bridge/kept-answers.test.js", "test": "Should keep a temporary-admission source's main import reason and exactly its kept answers, without its exit date or port of exit", "strength": "partial", "notes": "proves the main reason is kept and the exit date and port of exit are cleared, not that the main import reason task shows as To do; red probe: taking exitDate off clearedOnCopy fails it" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/bridge/kept-answers.test.js", "test": "Should keep a transit source's main import reason and exactly its kept answers, without its destination country or port of exit", "strength": "partial", "notes": "proves the main reason is kept and the destination country and port of exit are cleared, not that the main import reason task shows as To do; no test copies a transhipment source; red probe: taking destinationCountry off clearedOnCopy fails it" }
+          ],
+          "notes": "GAP: no test asserts the copy's main import reason task shows as To do, or copies a transhipment source"
         }
       ]
     },

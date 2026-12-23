@@ -29,7 +29,7 @@
     {
       "id": "REQ-LIFECYCLE-002",
       "name": "Copying an unchanged notification produces a new, independent draft that keeps the source's origin country, commodity, import reason, certification, means of transport and parties",
-      "coverage": "partial",
+      "coverage": "full",
       "scenarios": [
         {
           "id": "SCN-LIFECYCLE-002-A",
@@ -99,12 +99,13 @@
         {
           "id": "SCN-LIFECYCLE-002-F",
           "name": "A copy asks again for the destination country, port of exit or exit date its import reason needs",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/controller.test.js", "test": "Should show the copy's main import reason task as To do, where the source's is Complete", "strength": "full", "notes": "runs for transit, transhipment or onward travel, and temporary admission of horses, through the copy and Overview handlers; red probe: moving destinationCountry, portOfExit and exitDate from clearedOnCopy to keptOnCopy fails it for all three" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/notification-actions/controller.test.js", "test": "Should keep the source's main reason for import on the copy, with no destination country, port of exit or exit date", "strength": "full", "notes": "runs for the same three reasons; red probes: moving destinationCountry, portOfExit and exitDate from clearedOnCopy to keptOnCopy, or moving reasonForImport from keptOnCopy to clearedOnCopy, fails it for all three" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/bridge/kept-answers.test.js", "test": "Should keep a temporary-admission source's main import reason and exactly its kept answers, without its exit date or port of exit", "strength": "partial", "notes": "proves the main reason is kept and the exit date and port of exit are cleared, not that the main import reason task shows as To do; red probe: taking exitDate off clearedOnCopy fails it" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/bridge/kept-answers.test.js", "test": "Should keep a transit source's main import reason and exactly its kept answers, without its destination country or port of exit", "strength": "partial", "notes": "proves the main reason is kept and the destination country and port of exit are cleared, not that the main import reason task shows as To do; no test copies a transhipment source; red probe: taking destinationCountry off clearedOnCopy fails it" }
-          ],
-          "notes": "GAP: no test asserts the copy's main import reason task shows as To do, or copies a transhipment source"
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/bridge/kept-answers.test.js", "test": "Should keep a transit source's main import reason and exactly its kept answers, without its destination country or port of exit", "strength": "partial", "notes": "proves the main reason is kept and the destination country and port of exit are cleared, not that the main import reason task shows as To do; red probe: taking destinationCountry off clearedOnCopy fails it" }
+          ]
         }
       ]
     },

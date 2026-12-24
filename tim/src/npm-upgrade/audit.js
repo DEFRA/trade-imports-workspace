@@ -1,10 +1,13 @@
 import {
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
   realpathSync,
+  rmSync,
   writeFileSync
 } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createNpmRegistryClient } from '../clients/npm-registry-client.js'
 import { loadDependencySets } from '../deps/dependency-sets.js'
@@ -147,21 +150,23 @@ const noReportError = ({ repo, exitCode, errorLog, stderr }) =>
     ].join('\n')
   )
 
-const runAuditCi = (checkout, runCommand) =>
-  runCommand(
-    'npx',
-    [
-      '--no-install',
-      'audit-ci',
-      '--config',
-      AUDIT_CONFIG_FILE,
-      '--report-type',
-      'full',
-      '--output-format',
-      'json'
-    ],
-    { cwd: checkout, stripFinalNewline: false }
+const runAuditCi = async ({ checkout, config, runCommand }) => {
+  const configFolder = mkdtempSync(join(tmpdir(), 'tim-audit-ci-'))
+  const fullJsonReportConfig = join(configFolder, AUDIT_CONFIG_FILE)
+  writeFileSync(
+    fullJsonReportConfig,
+    jqText({ ...config, 'report-type': 'full', 'output-format': 'json' })
   )
+  try {
+    return await runCommand(
+      'npx',
+      ['--no-install', 'audit-ci', '--config', fullJsonReportConfig],
+      { cwd: checkout, stripFinalNewline: false }
+    )
+  } finally {
+    rmSync(configFolder, { recursive: true, force: true })
+  }
+}
 
 const fileSafeLabelOf = (label) => label.replace(/[^A-Za-z0-9._-]/g, '_')
 
@@ -169,7 +174,9 @@ const ignoreLine = () => undefined
 
 /**
  * Runs the repo's audit-ci check (`npx --no-install audit-ci` with its
- * audit-ci.jsonc), saves the npm audit report, its stderr and a summary
+ * audit-ci.jsonc settings and a full JSON report, from a copy of that
+ * config in a temporary folder that it deletes afterwards; the repo's file
+ * is not changed), saves the npm audit report, its stderr and a summary
  * under the run's state folder, and asks the registry whether each
  * advisory at the threshold has a fixed version.
  *
@@ -205,7 +212,7 @@ export const runAuditBaseline = async ({
   const snapshot = `${fileStem}.json`
   const errorLog = `${fileStem}.stderr.log`
 
-  const auditCi = await runAuditCi(checkout, runCommand)
+  const auditCi = await runAuditCi({ checkout, config, runCommand })
   writeFileSync(snapshot, auditCi.stdout)
   writeFileSync(errorLog, auditCi.stderr)
   const report = parsedReportOf(auditCi.stdout)

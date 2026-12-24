@@ -386,10 +386,13 @@ export const stageAuditWorkspace = (fixtureCase, scripts = []) => {
 
 const fakeNpx = [
   '#!/bin/sh',
-  'if [ "$*" != "--no-install audit-ci --config audit-ci.jsonc --report-type full --output-format json" ] || [ ! -f audit-ci.jsonc ]; then',
+  'config="$4"',
+  'if [ $# -ne 4 ] || [ "$1 $2 $3" != "--no-install audit-ci --config" ] || [ ! -f audit-ci.jsonc ] || [ ! -f "$config" ] || ! grep -q \'"report-type": "full"\' "$config" || ! grep -q \'"output-format": "json"\' "$config"; then',
   '  echo "fake npx: unexpected call in $(pwd): $*" >&2',
   '  exit 9',
   'fi',
+  'cp "$config" "$FAKE_BIN/audit-ci-config-read"',
+  'echo "$config" > "$FAKE_BIN/audit-ci-config-path"',
   'echo "audit-ci: checked $(basename "$(pwd)")" >&2',
   'cat "$FAKE_BIN/audit-ci-output"',
   'set -- $(cat "$FAKE_BIN/audit-ci-exit")',
@@ -438,7 +441,9 @@ const fakeDate = [
 
 /**
  * A folder of stand-ins for the commands the audit runs: `npx` answers as
- * audit-ci with the case's report and exit code, `npm` answers `audit
+ * audit-ci with the case's report and exit code when its config asks for a
+ * full JSON report, keeping a copy of that config as `audit-ci-config-read`
+ * and its path as `audit-ci-config-path` in the folder, `npm` answers `audit
  * --json`, `view <name> versions --json` from {@link REGISTRY} and echoes
  * anything else with the folder it ran in, and `date` (Bash only) runs as
  * if today were the case's day.

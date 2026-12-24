@@ -85,7 +85,7 @@
           "name": "An over-length field blocks the save with its value preserved",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "commercial transporter validation: authorisation number over 50 characters links to and focuses the preserved value", "strength": "full", "notes": "one of the nine length-capped-field runs" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "commercial transporter validation: authorisation number over 255 characters links to and focuses the preserved value", "strength": "full", "notes": "one of the nine length-capped-field runs" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "commercial transporter validation: name or organisation name over 255 characters links to and focuses the preserved value", "strength": "full", "notes": "" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "commercial transporter validation: address line 1 over 255 characters links to and focuses the preserved value", "strength": "full", "notes": "" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "commercial transporter validation: address line 2 over 255 characters links to and focuses the preserved value", "strength": "full", "notes": "" },
@@ -224,6 +224,34 @@
           "coverage": "partial",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/lib/validate/validate.test.js", "test": "Should tell an over-long value holding letters about its length, not its characters", "strength": "partial", "notes": "the phone factory this page's phone rule calls, not the page; red-probed: fails when the character check runs before the length check" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-COMMERCIAL-TRANS-011",
+      "name": "The transporter authorisation number may run to 255 characters",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-COMMERCIAL-TRANS-011-A",
+          "name": "A 255-character authorisation number is saved and shown in full",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "saves a 255-character authorisation number, shows it whole in the first row of the transporter list with no sideways scrolling and keeps it whole on the reopened form", "strength": "full", "notes": "the added banner, the first row's checked radio and whole approval number cell, no sideways scrolling on the list, and every field on the reopened form; red-probed: fails when the limit is 254, and when the approval number cell does not wrap" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js", "test": "Should save a 255-character authorisation number whole on the notification and redirect to the transporter list", "strength": "full", "notes": "saved whole for the notification; red-probed: fails when the limit is 254" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js", "test": "Should keep a 255-character authorisation number whole on the organisation list", "strength": "full", "notes": "kept whole for the organisation; red-probed: fails when the limit is 254" }
+          ]
+        },
+        {
+          "id": "SCN-COMMERCIAL-TRANS-011-B",
+          "name": "An authorisation number over 255 characters is refused with an error naming the limit",
+          "coverage": "full",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js", "test": "commercial transporter validation: authorisation number over 255 characters links to and focuses the preserved value", "strength": "full", "notes": "the error link, focus and the preserved value; red-probed: fails when the limit is 256" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js", "test": "Should refuse an authorisation number over 255 characters with the over-length error and save nothing for the notification","strength": "full", "notes": "the over-length error and nothing saved for the notification; red-probed: fails when the limit is 256" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js", "test": "Should keep nothing when an authorisation number over 255 characters is refused", "strength": "full", "notes": "nothing kept for the organisation; red-probed: fails when the limit is 256" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/copy/copy.test.js", "test": "Should name the 255-character limit in the commercial authorisation number error, in both languages", "strength": "full", "notes": "the English and Welsh error text; red-probed: fails when either names 50" }
           ]
         }
       ]

@@ -179,7 +179,7 @@ The system MUST copy the chosen address-book record onto the notification when t
 
 ### Requirement: A copied address can be edited on the notification without changing the address book
 **ID**: REQ-ADDR-014
-The system MUST let the user edit the details of an address copied onto the notification, for each consignment role, wherever that address is shown with its actions. Each copied address MUST offer both choosing a different address from the book and editing its details on this notification. An edit MUST change only this notification — never the address book or any other notification — and MUST apply the address book's own field rules and error messages.
+The system MUST let the user edit the details of an address copied onto the notification, for each consignment role, wherever that address is shown with its actions. Each copied address MUST offer both choosing a different address from the book and editing its details on this notification. An edit MUST change only this notification — never the address book or any other notification — and MUST apply the address book's own field rules and error messages. For the consignee, importer and place of destination, the Country list MUST offer United Kingdom alone; for the place of origin and consignor, it MUST offer every country the address book offers.
 
 #### Scenario: Editing a copied address changes only this notification
 **ID**: SCN-ADDR-014-A
@@ -232,6 +232,28 @@ The system MUST let the user edit the details of an address copied onto the noti
 - **GIVEN** the user is editing a copied address for any consignment role
 - **WHEN** they save with a phone number of 20 characters using digits, spaces, "+", "(", ")" and "-"
 - **THEN** the edit is saved with that phone number
+
+#### Scenario: A consignee, importer or place of destination edit offers United Kingdom alone
+**ID**: SCN-ADDR-014-I
+- **GIVEN** a consignee, importer or place of destination address has been copied onto a draft notification
+- **WHEN** the user chooses to edit that address's details
+- **THEN** the Country list offers "Select a country" then "United Kingdom", and no other country
+- **AND** "United Kingdom" is selected for a copy held in the United Kingdom
+
+#### Scenario: A consignee, importer or place of destination edit with a country other than United Kingdom is refused
+**ID**: SCN-ADDR-014-J
+- **GIVEN** the user is editing a copied consignee, importer or place of destination address, including one held outside the United Kingdom
+- **WHEN** they save with a country other than United Kingdom, such as France
+- **THEN** the save is refused, "Enter a country" is shown at the top of the page and against the country field, and nothing is saved
+- **AND** the Country list still offers "Select a country" then "United Kingdom" alone
+
+#### Scenario: A place of origin or consignor edit offers every address book country and saves one outside the United Kingdom
+**ID**: SCN-ADDR-014-K
+- **GIVEN** the user is editing a copied place of origin or consignor address
+- **WHEN** the edit form is shown
+- **THEN** the Country list offers every country the address book offers
+- **WHEN** they save with a country outside the United Kingdom from that list, such as the United States
+- **THEN** the edit is saved with that country
 
 ### Requirement: A submitted notification keeps its copied addresses, through amendment and cancellation
 **ID**: REQ-ADDR-013

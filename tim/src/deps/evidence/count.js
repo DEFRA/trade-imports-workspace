@@ -4,10 +4,12 @@ import { TimError } from '../../errors.js'
 import { depsCheckoutPath } from '../checkout.js'
 
 const NO_MATCHES = 1
+const WORKSPACE_REPO = 'trade-imports-workspace'
 
 /**
- * The checkout a repo name points at: `tim` is the workspace's own `tim`
- * folder, any other name a clone under `repos/`.
+ * The checkout a repo name points at: `trade-imports-workspace` is the
+ * workspace root, `tim` the workspace's own `tim` folder, any other name a
+ * clone under `repos/`.
  *
  * @param {string} workspaceRoot
  * @param {string} repo
@@ -15,6 +17,7 @@ const NO_MATCHES = 1
  * @throws {TimError} NOT_FOUND when the checkout is missing
  */
 export const evidenceRepoPath = (workspaceRoot, repo) => {
+  if (repo === WORKSPACE_REPO) return workspaceRoot
   const repoPath = depsCheckoutPath(workspaceRoot, repo)
   if (!existsSync(repoPath)) {
     throw new TimError('NOT_FOUND', `Can't find ${repo} at ${repoPath}.`)
@@ -35,10 +38,16 @@ const sumOfFileCounts = (stdout) =>
  *
  * @param {string} repoPath - A folder inside a git work tree
  * @param {string} pattern - Matched as a fixed string, not a regular expression
+ * @param {object} [options]
+ * @param {string} [options.within='.'] - A file or folder relative to `repoPath`; only lines under it count
  * @returns {Promise<number>}
  * @throws {TimError} USAGE for an empty pattern, NOT_FOUND when the folder is not in a git work tree
  */
-export const countPatternHits = async (repoPath, pattern) => {
+export const countPatternHits = async (
+  repoPath,
+  pattern,
+  { within = '.' } = {}
+) => {
   if (!pattern) {
     throw new TimError('USAGE', 'Give a pattern to count.')
   }
@@ -55,7 +64,7 @@ export const countPatternHits = async (repoPath, pattern) => {
       '-e',
       pattern,
       '--',
-      '.',
+      within,
       ':(exclude,glob)**/package-lock.json'
     ],
     { cwd: repoPath }

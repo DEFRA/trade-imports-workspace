@@ -9,6 +9,7 @@ const hitCount = z.number().int().min(0).nullish()
 export const evidenceRowSchema = z.object({
   item: z.string().min(1, 'must say which changelog item the row covers'),
   pattern: z.string().min(1).nullish(),
+  within: z.string().min(1).nullish(),
   hitsBefore: hitCount,
   hitsAfter: hitCount,
   outcome: z.enum(EVIDENCE_OUTCOMES),

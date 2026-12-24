@@ -1,14 +1,20 @@
-# Nightly digest, 23 December 2026
+# Nightly digest, 24 December 2026
 
-Window: Tuesday 21:00 to Wednesday 07:00. Ran late, at 08:19 and published in the evening: the 07:13 firing was missed, because the digest's cron had dropped out of the session. /nightly-start registered it again at 08:17.
+Window: Wednesday 21:00 to Thursday 07:00. Ran at 07:43: the 07:13 firing waited for the work jobs' runs to end.
 
-## Needs you (11)
+## Needs you (13)
 
-- tim: audit-ci 8 is parked in 10 repos. Its CLI takes settings only from the config file, and tim's audit baseline (`runAuditCi` in tim/src/npm-upgrade/audit.js) passes `--report-type full --output-format json`, which 8 refuses. Decide: change tim to pass those settings through a config file, then remove the audit-ci entry from `parked` in the changelog-driven state so the next run takes it.
-- prototype: audit-ci cannot be adopted with a green audit, because of findings bundled inside govuk-prototype-kit's newest release that no bump reaches. Until audit-ci is in, the changelog-driven job cannot upgrade anything there (elkjs is parked, and #12, #11, #9, #7 and #6 wait). The adoption is saved as a patch. Decide: allowlist those findings for 7 days at a time until a kit release fixes them, or wait for one.
-- ins-tests `main`: Publish failed at 21:30 on the merge of #225, because #226 merged 49 seconds before it and took the same image tag. Fixed by the next merge (#229, Wednesday 21:34). Decide: have the deps-fix job wait for ins-tests' Publish run between merges there. https://github.com/DEFRA/trade-imports-ins-tests/actions/runs/51174852121
-- ins-tests `main`: Scheduled Security Scans red, job "ZAP" (parked by you on 21 December). https://github.com/DEFRA/trade-imports-ins-tests/actions/runs/51214155850
-- Dependabot Updates red on `main` in ins-frontend, ins-administration and routing-proxy: a security update Dependabot cannot make, because an upstream package pins the old range. An audit allowlist entry covers it until 29 December. https://github.com/DEFRA/trade-imports-ins-frontend/actions/runs/51237936545 https://github.com/DEFRA/trade-imports-ins-administration/actions/runs/51247284057 https://github.com/DEFRA/trade-imports-routing-proxy/actions/runs/51256512006
+- animals-backend, stub, reference-data: a new alert with no fixed release, opened 23 December, so no job can take it. Decide whether the services are affected, or wait for a release. https://github.com/DEFRA/trade-imports-animals-backend/security/dependabot/2 https://github.com/DEFRA/trade-imports-stub/security/dependabot/7 https://github.com/DEFRA/trade-imports-reference-data/security/dependabot/7
+- Parked tonight: sass 2.0.0 in animals-frontend, defra-id-stub, idm-stub, ins-frontend and plants-frontend. sass-loader 17.1.1 accepts only sass 1; sass-loader 17.2.0 accepts 2 and installs from 25 December. Decide: unpark it then, taking sass-loader with it.
+- Parked tonight: sass-embedded 2.0.0 in animals-frontend, ins-administration, ins-frontend, plants-frontend and routing-proxy. vite accepts only sass-embedded 1, so `npm install` refuses 2.0.0. On the canary the tests passed and the compiled CSS was byte-identical. Decide: unpark it when a vite release accepts sass-embedded 2.
+- defra-id-stub #54 and routing-proxy #41: SonarSource/sonarqube-scan-action 9.0.0, a GitHub Actions major with no evidence procedure, so a person reviews and merges it. https://github.com/DEFRA/trade-imports-defra-id-stub/pull/54 https://github.com/DEFRA/trade-imports-routing-proxy/pull/41
+- tim: audit-ci 8 is parked in 10 repos until `runAuditCi` in tim/src/npm-upgrade/audit.js stops passing `--report-type` and `--output-format`, which 8 refuses. Dependabot's audit-ci 8 pull requests wait: routing-proxy #42, ins-tests #230, performance-tests #75, schemas #94, workspace #496. Decide: change tim, then unpark.
+- prototype: audit-ci cannot be adopted with a green audit, because of findings bundled inside govuk-prototype-kit 14.0.6. Its majors #12, #11, #9, #7 and #6 wait on it. Decide: allowlist them 7 days at a time, or wait for a kit release.
+- Dependabot Updates red on `main`: a security update Dependabot cannot make, because an upstream package pins the old range.
+  - defra-id-stub (new, 23 December 21:35). https://github.com/DEFRA/trade-imports-defra-id-stub/actions/runs/51443579799
+  - ins-frontend (24 December 03:33), covered by an allowlist entry until 29 December. https://github.com/DEFRA/trade-imports-ins-frontend/actions/runs/51501463358
+  - stub and reference-data: still the runs from 19 and 22 December. https://github.com/DEFRA/trade-imports-stub/actions/runs/50481974878 https://github.com/DEFRA/trade-imports-reference-data/actions/runs/50954290967
+- ins-tests `main`: Scheduled Security Scans red, job "ZAP" (parked by you on 21 December). https://github.com/DEFRA/trade-imports-ins-tests/actions/runs/51478518549
 - Alerts with a fix, open more than 7 days, with no pull request (parked by you on 21 December). Take the fix by hand, or say why not.
   - animals-frontend: https://github.com/DEFRA/trade-imports-animals-frontend/security/dependabot/55 /61
   - defra-id-stub: https://github.com/DEFRA/trade-imports-defra-id-stub/security/dependabot/155 /159
@@ -19,88 +25,103 @@ Window: Tuesday 21:00 to Wednesday 07:00. Ran late, at 08:19 and published in th
   - routing-proxy: https://github.com/DEFRA/trade-imports-routing-proxy/security/dependabot/20 /23 /29
   - prototype: 10 alerts, with Dependabot security updates off there. https://github.com/DEFRA/trade-imports-prototype/security/dependabot
 - auth #9: mockserver-client-java 7.6.0, a draft (parked by you on 21 December). https://github.com/DEFRA/trade-imports-auth/pull/9
-- workspace #491 (the pre-push Sonar gate fix): green, waiting for your go to merge. https://github.com/DEFRA/trade-imports-workspace/pull/491
-- The cross-repo-sets skill's lockfile command (`tim npm exec --repo <repo> -- exec --yes --package npm@<npm> -- npm install`) still runs the inner npm in the workspace root and fails. Decide who fixes the skill or `tim npm exec`.
-- The always-on Mac had no Node 26.15.1, the version .nvmrc pins. Installed since, on Wednesday.
+- workspace #491 (the pre-push Sonar gate fix): green, waiting for your go. https://github.com/DEFRA/trade-imports-workspace/pull/491
+- The cross-repo-sets skill's lockfile command (`tim npm exec ... -- npm install`) runs the inner npm in the workspace root. It matters from tonight, when the Playwright 1.66.1 move starts. Decide who fixes the skill or `tim npm exec`.
 - Run `/nightly-start` again before 30 December 2026, when the crons expire.
 
-## Merged (14)
+## Merged (10)
 
-- ins-tests #226: @aws-sdk/client-sqs 3.1190.0, browserstack-node-sdk 1.81.8, ci-is-enough, merged 21:29 (does not deploy). https://github.com/DEFRA/trade-imports-ins-tests/pull/226
-- ins-tests #225: typescript-eslint 8.76.0, ci-is-enough, merged 21:30; its Publish run failed (see Needs you). https://github.com/DEFRA/trade-imports-ins-tests/pull/225
-- routing-proxy #36: eslint 10.17.0, ci-is-enough, merged 21:30, deployed to dev as 0.34.0. https://github.com/DEFRA/trade-imports-routing-proxy/pull/36
-- prototype #10: multer 2.5.0, ci-is-enough, merged 21:41 (does not deploy). https://github.com/DEFRA/trade-imports-prototype/pull/10
-- prototype #1: prettier 3.10.2, ci-is-enough, merged 21:50 (does not deploy). https://github.com/DEFRA/trade-imports-prototype/pull/1
-- prototype #2: govuk-prototype-kit 14.0.6, ci-is-enough, lockfile fixed, merged 22:00 (does not deploy). https://github.com/DEFRA/trade-imports-prototype/pull/2
-- routing-proxy #40: audit allowlist entries, merged 22:40, deployed to dev as 0.35.0. https://github.com/DEFRA/trade-imports-routing-proxy/pull/40
-- ins-frontend #167: audit allowlist entries, merged 23:28, deployed to dev as 0.119.0. https://github.com/DEFRA/trade-imports-ins-frontend/pull/167
-- ins-administration #31: audit allowlist entries, merged 00:28, deployed to dev as 0.24.0. https://github.com/DEFRA/trade-imports-ins-administration/pull/31
-- plants-prototype #47: audit allowlist entries, merged 01:28, deployed to dev as 0.32.0. https://github.com/DEFRA/trade-imports-plants-prototype/pull/47
-- animals-frontend #572: eslint 10.17.0, ci-is-enough, merged 02:28, deployed to dev as 0.413.0. https://github.com/DEFRA/trade-imports-animals-frontend/pull/572
-- ins-frontend #160: eslint 10.17.0, ci-is-enough, merged 03:28, deployed to dev as 0.120.0. https://github.com/DEFRA/trade-imports-ins-frontend/pull/160
-- ins-administration #27: eslint 10.17.0, ci-is-enough, merged 04:28, deployed to dev as 0.25.0. https://github.com/DEFRA/trade-imports-ins-administration/pull/27
-- routing-proxy #37: patch-and-minor group, ci-is-enough, merged 05:28, deployed to dev as 0.36.0. https://github.com/DEFRA/trade-imports-routing-proxy/pull/37
+- ins-tests #229: @aws-sdk/client-sqs 3.1191.0, ci-is-enough, merged 21:34 (does not deploy). Its Publish passed, so the test image also carries #225's typescript-eslint bump. https://github.com/DEFRA/trade-imports-ins-tests/pull/229
+- defra-id-stub #53: patch-and-minor group, ci-is-enough, merged 21:34, deployed to dev as 0.41.0. https://github.com/DEFRA/trade-imports-defra-id-stub/pull/53
+- idm-stub #10: patch-and-minor group, ci-is-enough, merged 22:34, deployed to dev as 0.8.0. https://github.com/DEFRA/trade-imports-idm-stub/pull/10
+- animals-backend #172: patch-and-minor group, ci-is-enough, merged 00:00, deployed to dev as 0.148.0. https://github.com/DEFRA/trade-imports-animals-backend/pull/172
+- dynamics-gateway #55: patch-and-minor group, ci-is-enough, merged 00:33, deployed to dev as 0.45.0. https://github.com/DEFRA/trade-imports-dynamics-gateway/pull/55
+- address-book #47: patch-and-minor group, ci-is-enough, merged 01:33, deployed to dev as 0.37.0. https://github.com/DEFRA/trade-imports-address-book/pull/47
+- ins-backend #54: software.amazon.awssdk:bom 2.61.3, ci-is-enough, merged 02:33, deployed to dev as 0.43.0. https://github.com/DEFRA/trade-imports-ins-backend/pull/54
+- ins-frontend #163: patch-and-minor group, ci-is-enough, merged 03:33, deployed to dev as 0.121.0. https://github.com/DEFRA/trade-imports-ins-frontend/pull/163
+- plants-frontend #222: patch-and-minor group, ci-is-enough, merged 04:33, deployed to dev as 0.151.0. https://github.com/DEFRA/trade-imports-plants-frontend/pull/222
+- routing-proxy #39: postcss-selector-parser 7.2.1, ci-is-enough, merged 05:33, deployed to dev as 0.37.0. https://github.com/DEFRA/trade-imports-routing-proxy/pull/39
+
+Also merged: workspace #498, the 23 December report. https://github.com/DEFRA/trade-imports-workspace/pull/498
 
 ## Waiting
 
-- Green, ready for the deps-fix job, one merge at a time in the repos that deploy: animals-frontend #578, animals-backend #172, defra-id-stub #53, idm-stub #10, dynamics-gateway #55, address-book #47, ins-frontend #163, routing-proxy #39, ins-backend #54, ins-administration #29, plants-frontend #222.
+- Green, for tonight's deps-fix: animals-frontend #580 and ins-administration #29. https://github.com/DEFRA/trade-imports-animals-frontend/pull/580 https://github.com/DEFRA/trade-imports-ins-administration/pull/29
 - ins-tests #218: security update, inside the cooldown until 25 December. https://github.com/DEFRA/trade-imports-ins-tests/pull/218
-- auth #8: mockserver-client-java 9.4.1, red, changelog-driven; it waits on #9. https://github.com/DEFRA/trade-imports-auth/pull/8
-- prototype #12 js-yaml 5, #11 archiver 8, #9 markdown-it 15, #7 http-proxy-middleware 4 and #6 elkjs 0.12: changelog-driven, waiting on the audit-ci decision. #8 @playwright/test 1.66.0 is a Playwright set member, left for the cross-repo-sets job.
-- Playwright: every repo is on 1.66.0. 1.66.1 installs on 24 December at 23:42 UTC, for the cross-repo-sets job.
-- plants-prototype npm 11.19.0 to 11.21.3: comes with its next upstream sync.
-- Holds: stylelint 18.x in animals-frontend, ins-administration, ins-frontend, plants-frontend and routing-proxy (clashes with stylelint-config-gds); typescript 7.x in ins-tests (clashes with typescript-eslint); spring-boot-starter-parent 4.x in the 8 Java services; springdoc-openapi-starter-webmvc-ui 3.x in the 8 Java services, spring-cloud-starter-openfeign 5.x in 5 of them, spring-cloud-dependencies 2025.1+ in animals-backend, spring-cloud-aws-dependencies 4.x in ins-backend and spring-cloud-aws-starter-sqs 4.x in dynamics-gateway, all clashing with spring-boot-starter-parent.
+- auth #8: mockserver-client-java 9.4.1, changelog-driven; it waits on #9.
+- prototype #8 @playwright/test: a Playwright set member, for the cross-repo-sets job.
+- Playwright 1.66.1 and @playwright/cli 0.1.27 install from 24 December 23:42 UTC, inside tonight's window, for the cross-repo-sets job.
+- mongodb 8 and @lhci/cli 0.18: inside the cooldown, for the changelog-driven job.
+- plants-prototype: npm 11.19.0 to 11.21.3 comes with its next upstream sync. It has new alerts from yesterday; if they turn its Security audit red, tonight's deps-fix writes allowlist entries for them as it did before.
+- Holds: stylelint 18.x (5 repos, stylelint-config-gds); typescript 7.x (ins-tests, typescript-eslint); spring-boot-starter-parent 4.x (8 Java services); springdoc-openapi-starter-webmvc-ui 3.x (8), spring-cloud-starter-openfeign 5.x (5), spring-cloud-dependencies 2025.1+ (1), spring-cloud-aws-dependencies 4.x (1) and spring-cloud-aws-starter-sqs 4.x (1), all clashing with spring-boot-starter-parent.
 - Audit allowlist entries, owner Sam Farrington, each blocked by an upstream package's pinned range and renewed 7 days at a time while it is: ins-administration, ins-frontend and routing-proxy until 28 and 29 December; plants-prototype until 29 December; routing-proxy also until 25 January 2027.
-- stub and reference-data: their alerts are all closed, but Dependabot Updates has not run on `main` since, so it still shows the red runs from 19 and 22 December.
 
 ## Security alerts
 
 | Repo | Critical | High | Moderate | Low | Oldest |
 |---|---|---|---|---|---|
-| prototype | 0 | 11 | 7 | 0 | 12 days |
-| routing-proxy | 0 | 3 | 6 | 1 | 41 days |
-| ins-frontend | 0 | 1 | 5 | 0 | 47 days |
-| ins-administration | 0 | 1 | 5 | 0 | 22 days |
-| plants-prototype | 0 | 0 | 3 | 0 | 35 days |
-| idm-stub | 0 | 0 | 2 | 1 | 7 days |
-| ins-tests | 0 | 0 | 2 | 1 | 43 days |
-| animals-frontend | 0 | 0 | 2 | 0 | 47 days |
-| defra-id-stub | 0 | 0 | 2 | 0 | 35 days |
-| plants-frontend | 0 | 0 | 2 | 0 | 49 days |
+| prototype | 0 | 11 | 7 | 0 | 13 days |
+| routing-proxy | 0 | 3 | 5 | 1 | 42 days |
+| plants-prototype | 0 | 1 | 5 | 0 | 36 days |
+| ins-frontend | 0 | 1 | 5 | 0 | 48 days |
+| ins-administration | 0 | 1 | 5 | 0 | 23 days |
+| animals-backend | 0 | 1 | 0 | 0 | under 1 day |
+| stub | 0 | 1 | 0 | 0 | under 1 day |
+| reference-data | 0 | 1 | 0 | 0 | under 1 day |
+| ins-tests | 0 | 0 | 2 | 1 | 44 days |
+| animals-frontend | 0 | 0 | 2 | 0 | 48 days |
+| defra-id-stub | 0 | 0 | 2 | 0 | 36 days |
+| plants-frontend | 0 | 0 | 2 | 0 | 50 days |
+| idm-stub | 0 | 0 | 0 | 1 | 2 days |
 
-No open alerts: address-book, animals-backend, auth, dynamics-gateway, ins-backend, performance-tests, plants-backend, reference-data, schemas, stub and the workspace.
+No open alerts: address-book, auth, dynamics-gateway, ins-backend, performance-tests, plants-backend, schemas and the workspace.
 
 ## Drift
 
-Behind in 11 repos: 33 major, 39 minor, 43 patch. Worth flagging: nothing. Every minor and patch past the cooldown is in an open patch-and-minor pull request, or due to Dependabot within its 3-day allowance. The rest are inside the 7-day npm cooldown, held (stylelint 18, typescript 7) or parked (audit-ci 8).
+Behind: 33 major, 34 minor, 38 patch.
 
-Node: every repo is on Node 26.15.1 with base image 3.2.13. Only plants-prototype is behind, on npm, and takes it from its next upstream sync. No security release, no new major.
+| Repo | Major | Minor | Patch |
+|---|---|---|---|
+| animals-frontend | 6 | 9 | 8 |
+| ins-frontend | 5 | 7 | 4 |
+| plants-frontend | 5 | 7 | 5 |
+| ins-administration | 3 | 3 | 5 |
+| ins-tests | 3 | 2 | 4 |
+| routing-proxy | 3 | 2 | 2 |
+| defra-id-stub | 2 | 4 | 4 |
+| idm-stub | 2 | 0 | 2 |
+| performance-tests | 2 | 0 | 0 |
+| tim | 1 | 0 | 4 |
+| schemas | 1 | 0 | 0 |
+
+The majors are audit-ci 8 (parked), sass and sass-embedded 2 (parked), mongodb 8 and @lhci/cli 0.18 (cooldown), stylelint 18 and typescript 7 (held), and the prototype's five.
+
+Node: every repo is on Node 26.15.1 with base image 3.2.13. Only plants-prototype is behind, on npm, from its upstream sync. No security release, no new major.
 
 ## Job runs (30)
 
 <details>
-<summary>deps-fix, Tue 21:27 to Wed 06:27 (10 runs)</summary>
+<summary>deps-fix, Wed 21:33 to Thu 06:33 (10 runs)</summary>
 
-- Merged one pull request in a repo that deploys each run, with Publish, deployment and settle waits, plus the repos that do not deploy as they went green. See Merged.
-- prototype #2 was red because Dependabot's lockfile left out optional platform packages; a fixer regenerated the lockfile only.
-- A new upstream advisory turned the Security audit red in four repos; each got 7-day allowlist entries, merged one at a time.
-- 06:27: no merge, with 32 minutes left, under the 80-minute margin.
-
-</details>
-
-<details>
-<summary>changelog-driven, Tue 22:00 to Wed 06:43 (10 runs)</summary>
-
-- prototype: five majors blocked on adopting audit-ci; elkjs parked.
-- 01:42: audit-ci 8 parked in 10 repos after the routing-proxy canary (tim's audit baseline).
-- No other major past the cooldown. auth #9 still a draft.
+- One merge in a repo that deploys each run, with Publish, deployment and settle waits: the 10 under Merged.
+- 21:33: the four behind Java pull requests updated with main.
+- 06:33: no merge, with 26 minutes left, under the 80-minute margin.
 
 </details>
 
 <details>
-<summary>cross-repo-sets, Tue 22:00 to Wed 06:51 (10 runs)</summary>
+<summary>changelog-driven, Wed 21:31 to Thu 06:31 (10 runs)</summary>
 
-- Playwright: every repo on 1.66.0; 1.66.1 still in the cooldown.
-- Node: only plants-prototype's npm behind, from its upstream sync. No move started.
+- 22:31: sonarqube-scan-action 9.0.0 left for a person.
+- 23:30: sass 2.0.0 and sass-embedded 2.0.0 tried on animals-frontend and parked in every repo (see Needs you). Nothing pushed.
+- Every other run: nothing past the cooldown.
+
+</details>
+
+<details>
+<summary>cross-repo-sets, Wed 21:57 to Thu 06:41 (10 runs)</summary>
+
+- Playwright: every repo on 1.66.0; 1.66.1 installs at 23:42 UTC on 24 December.
+- Node: only plants-prototype's npm behind. No move started.
 
 </details>

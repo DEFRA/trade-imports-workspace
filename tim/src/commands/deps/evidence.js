@@ -45,7 +45,7 @@ const registerCount = (evidence, { timVersion }) => {
     )
     .addHelpText(
       'after',
-      "\nThe repo is a clone under repos/, or tim for the workspace's own tim folder.\n" +
+      "\nThe repo is a clone under repos/, tim for the workspace's own tim folder, or trade-imports-workspace for the workspace's own tracked files, such as its .github workflows.\n" +
         '\nExamples:\n' +
         '  tim deps evidence count trade-imports-animals-frontend govuk-header__link--service-name\n' +
         '  tim deps evidence count tim "from \'vitest\'" --json'
@@ -154,7 +154,7 @@ const registerAdd = (evidence, { timVersion }) => {
     .option('--file <path>', 'The JSON file of evidence rows')
     .option(
       '--repo <name>',
-      'The repo to count in: a clone under repos/, or tim'
+      'The repo to count in: a clone under repos/, tim, or trade-imports-workspace'
     )
     .option('--item <text>', 'The changelog item the row covers')
     .option('--outcome <outcome>', 'applied, not-applicable or needs-a-person')
@@ -206,7 +206,7 @@ const registerRecount = (evidence, { timVersion }) => {
     .option('--file <path>', 'The JSON file of evidence rows')
     .option(
       '--repo <name>',
-      'The repo to count in: a clone under repos/, or tim'
+      'The repo to count in: a clone under repos/, tim, or trade-imports-workspace'
     )
     .addHelpText(
       'after',

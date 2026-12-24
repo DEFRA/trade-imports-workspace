@@ -88,6 +88,12 @@ describe('#evidenceRepoPath', () => {
     expect(evidenceRepoPath(root, 'tim')).toBe(join(root, 'tim'))
   })
 
+  test('Should point trade-imports-workspace at the workspace root', () => {
+    root = createDepsWorkspace()
+
+    expect(evidenceRepoPath(root, 'trade-imports-workspace')).toBe(root)
+  })
+
   test('Should refuse a repo that is not cloned as not found', () => {
     root = createDepsWorkspace()
 

@@ -159,7 +159,9 @@ Sort each one into the digest. Take the first row that matches:
 | A Dependabot pull request for a package an open changelog-driven pull request moves in the same repo | "Waiting", with the link of the changelog-driven pull request: Dependabot closes its own once that one merges |
 | A draft | "Needs you", with the one thing its description says a person must decide |
 | Ready, every check green | "Waiting", as ready to merge for the job that owns it: the changelog-driven job for its own pull requests, the deps-fix job for `ci-is-enough` Dependabot ones and its own. No job merges a Dependabot pull request with a `changelog-driven` package: the changelog-driven job raises its own for that package |
-| Ready, a check red or failing | "Needs you", naming the red check and its link |
+| A person's: a pull request with only one of the two nightly marks | "Needs you", as theirs to merge or close |
+| Ready, a check red, and the job that owns it says in its latest section (step 9) that it is fixing it, with push cycles left | "Waiting", naming the red check, the job and the cycles used |
+| Ready, a check red or failing, otherwise | "Needs you", naming the red check and its link: no job can fix it mechanically |
 | Ready, checks still running | "Waiting" |
 | Open more than 7 days with no update | "Needs you", as stale |
 
@@ -440,12 +442,20 @@ Each run of another job appended a section headed with the job's name and
 when the run started (`## deps-fix, Tuesday 21:13` and so on). Every
 window holds several runs of each job, so read every section. Take every
 pull request those sections say merged into "Merged", and every draft,
-stop, ticket or parked upgrade into "Needs you". When one pull request
+stop or ticket into "Needs you". When one pull request
 appears in several runs' sections, its latest outcome counts. The
-changelog-driven job's parked upgrades have no pull request: list each
-with the reason it gives, and the Dependabot group it blocks when it
-names one. A govuk-frontend run cut short goes in "Needs you", naming
-which frontends are on which version. A job that wrote no section did not
+changelog-driven job's parked upgrades have no pull request. Read each
+from the `parked` list in `workareas/nightly/changelog-driven/state.json`
+with the Read tool, and sort it:
+
+| The parked entry | Where it goes |
+|---|---|
+| Has `blockedBy`, and its reason is not "closed by a person" | "Waiting": the package, the target, the repos, and what it waits for: an installable `blockedBy.package` release whose range accepts `blockedBy.dependency` `blockedBy.mustAccept`. The changelog-driven job retries it by itself |
+| No `blockedBy`, or the reason "closed by a person" | "Needs you", with the reason it gives: no job will retry it |
+
+Add the Dependabot group it blocks when it names one. A govuk-frontend
+run cut short goes in "Needs you", naming which frontends are on which
+version. A job that wrote no section did not
 run in the window: say so in one line, unless `config/nightly-jobs.json`
 has it turned off. A run that found the window closed writes nothing, so
 the weekday-morning runs of the work jobs leave no section.
@@ -506,6 +516,15 @@ that stays in step 6's lines, which the report trims.
 
 Each line names the repo, the pull request or run number, what it is, and
 its link. "Needs you" lines end with the one thing a person must decide.
+
+"Needs you" holds only what a person must act on: a draft; a red check no
+job can fix mechanically; a broken `main`; a parked upgrade with no named
+blocker, or one a person closed; an alert with no fix the jobs can take;
+a person's own pull request; and the other cases the steps above send
+there, each because no job will clear it by itself. Anything a job will
+retry or finish by itself, such as a parked upgrade waiting on its
+blocker, a red check a job is still fixing, or a release inside the
+cooldown, goes under "Waiting" with what it waits for.
 A window with nothing to report still gets a digest that says so under each
 heading.
 

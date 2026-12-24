@@ -1,6 +1,6 @@
 ---
 name: nightly-changelog-driven
-description: 'The nightly changelog-driven job: inside the out-of-hours window tim nightly window gives, taking turns with deps-fix, it brings its own open pull requests up to date with main, checks their evidence again, fixes red ones with mechanical changes only and merges the clean, green ones (one at a time across jobs in the repos that deploy, there only while the window has 80 minutes left), then starts changelog-driven upgrades one after another until none is left or the window closes, each on one branch name in every repo it is behind in: govuk-frontend up one version, an npm major (a whole repo-scoped set when the package is in one), or a Maven major in the Java services, with an evidence row for every changelog item. It drives the unattended modes of govuk-upgrade and npm-upgrade and its own Maven procedure, marks each pull request as a nightly one, keeps its state across runs in workareas/nightly/changelog-driven/state.json, and appends a "## changelog-driven" section to the window''s digest. Triggers: "[nightly:changelog-driven]", "run the nightly changelog-driven job". NOT for minors and patches (nightly-deps-fix), NOT for a set that spans repos other than govuk-frontend, such as Playwright or Node (the cross-repo-sets job), NOT for a held package or for re-checking a hold (nightly-deps-fix), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly changelog-driven job: inside the out-of-hours window tim nightly window gives, taking turns with deps-fix, it brings its own open pull requests up to date with main, checks their evidence again, fixes red ones with mechanical changes only and merges the clean, green ones (one at a time across jobs in the repos that deploy, there only while the window has 80 minutes left), then starts changelog-driven upgrades one after another until none is left or the window closes, each on one branch name in every repo it is behind in: govuk-frontend up one version, an npm major (a whole repo-scoped set when the package is in one), a Maven major in the Java services, or a GitHub Actions major from its release notes, with an evidence row for every changelog item, and retries a parked upgrade by itself once an installable release of the package that blocked it accepts the target. It drives the unattended modes of govuk-upgrade and npm-upgrade and its own Maven procedure, marks each pull request as a nightly one, keeps its state across runs in workareas/nightly/changelog-driven/state.json, and appends a "## changelog-driven" section to the window''s digest. Triggers: "[nightly:changelog-driven]", "run the nightly changelog-driven job". NOT for minors and patches (nightly-deps-fix), NOT for a set that spans repos other than govuk-frontend, such as Playwright or Node (the cross-repo-sets job), NOT for a held package or for re-checking a hold (nightly-deps-fix), NOT for writing the digest (nightly-digest) and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 govuk-frontend at any version, and every major, 0.x minor and prerelease
@@ -26,6 +26,7 @@ The upgrade itself is done by:
 | govuk-frontend | [`govuk-upgrade`](../govuk-upgrade/SKILL.md) "Unattended mode", with the changes in step 9 |
 | any other npm package, or a repo-scoped set | [`npm-upgrade`](../npm-upgrade/SKILL.md) "Unattended mode", with the changes in step 9 |
 | a Maven package in a Java service | [`references/MAVEN_UPGRADE.md`](references/MAVEN_UPGRADE.md), with its workers [`references/MAVEN_PLANNER.md`](references/MAVEN_PLANNER.md) and [`references/MAVEN_REPO_WORKER.md`](references/MAVEN_REPO_WORKER.md) |
+| a GitHub Actions major | "A GitHub Actions major" below |
 
 ## Path conventions
 
@@ -68,7 +69,7 @@ someone else:
 | A version a hold covers (`held`) | Nobody: it waits on its hold. deps-fix re-checks holds |
 | A member of a `cross-repo` set other than govuk-frontend | The cross-repo-sets job: Playwright, and the Node set (Node, its base image and the npm `packageManager` names), a Node major included |
 | Anything in `trade-imports-plants-prototype` | Nobody: it takes every dependency through `sync:upstream` |
-| A GitHub Actions major | A person, for now: no evidence procedure exists for an action major yet. One digest line |
+| A GitHub Actions major, on its own or inside a Dependabot group | This job, repo by repo, from the action's release notes, as "A GitHub Actions major" says |
 | A Maven artifact renamed upstream, such as `bcprov-jdk15on` to `bcprov-jdk18on` | A person: no version check sees it. One digest line, once |
 
 ## The queue
@@ -150,8 +151,9 @@ merges nothing in the repos that deploy until the window closes.
 Do [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) "Before you switch a
 checkout's branch" for every branch switch, in this run and in every
 worker. Note the branch each checkout was on the first time this run
-touches it, so step 11 can put it back. This job never switches the
-workspace checkout.
+touches it, so step 11 can put it back. This job switches the workspace
+checkout only for a GitHub Actions major in `trade-imports-workspace`,
+whose workflows live there, with `git` in place of `git -C repos/<repo>`.
 
 ## Raising a pull request
 
@@ -171,7 +173,7 @@ request", with two changes:
   `workareas/govuk-upgrades/<run-id>/<repo>/pr-body.md`,
   `workareas/npm-upgrades/<run-id>/<repo>/pr-body.md`, or
   `workareas/nightly/changelog-driven/<run-id>/<repo>/pr-body.md` for
-  Maven.
+  Maven and GitHub Actions.
 
 The title is `chore(EUDPA-802): upgrade <package or set> to <target>`.
 Open it with `--draft` when the evidence is not clean.
@@ -254,12 +256,28 @@ does not exist.
       "groupMembers": ["govuk-frontend-extra 2.1.0"],
       "clashesWith": "",
       "date": "2026-12-15"
+    },
+    {
+      "package": "sass",
+      "to": "2.0.0",
+      "repos": ["trade-imports-animals-frontend"],
+      "reason": "A coupled member is not ready: sass-loader 17.1.1 declares peer sass ^1.3.0",
+      "group": "",
+      "groupMembers": [],
+      "clashesWith": "sass-loader 17.1.1",
+      "blockedBy": {
+        "package": "sass-loader",
+        "dependency": "sass",
+        "mustAccept": "2.0.0",
+        "tried": []
+      },
+      "date": "2026-12-24"
     }
   ]
 }
 ```
 
-- `ecosystem` is `govuk`, `npm` or `maven`. `scope` is `cross-repo` for
+- `ecosystem` is `govuk`, `npm`, `maven` or `actions`. `scope` is `cross-repo` for
   govuk-frontend and `repo` for everything else. `packages` lists every
   package the run moves: one, the members of a repo-scoped set, or for
   Maven every coordinate that shares the version property it moves.
@@ -278,14 +296,22 @@ does not exist.
   run has a ready, clean, green pull request at once (step 7). It stays
   true if the window closes part-way through the run's merges, so the next
   window merges the rest first.
-- `parked` lists upgrades that need a person and have no open pull
-  request. `to` is a version, or `<major>.x` for a whole major (a Maven
+- `parked` lists upgrades with no open pull request that cannot go ahead
+  yet. `to` is a version, or `<major>.x` for a whole major (a Maven
   target that needs a held Spring Boot). Step 8 does not pick a parked
   repo again until a target outside the entry appears, a person removes
-  the entry, or a change a person approved covers it (see "A change a
-  person approved"). `group` and `groupMembers` name the Dependabot group the
-  parked package blocks, if any: deps-fix holds it back so the group can
-  move without it.
+  the entry, a change a person approved covers it (see "A change a
+  person approved"), or its blocker clears (see "A parked upgrade whose
+  blocker clears"). `group` and `groupMembers` name the Dependabot group
+  the parked package blocks, if any: deps-fix holds it back so the group
+  can move without it.
+- `blockedBy` is set when what stops the upgrade is another package's
+  declared range: `package` is the blocker, `dependency` the package whose
+  range it declares (usually the parked package itself) and `mustAccept`
+  the version that range must accept (the parked target). `tried` lists
+  the blocker releases a retry has already been made with. An entry with
+  `blockedBy` retries by itself and waits for no one. An entry without
+  it, or with the reason "closed by a person", waits for a person.
 
 **When a run is done.** A run stays in the state while any repo is `open`
 or `draft`. A draft keeps only its own repo out of new runs for the
@@ -366,6 +392,206 @@ the repos.
 
 A parked entry with the reason "closed by a person" is never unparked: a
 person refused that pull request, and an approval does not overrule them.
+
+## A parked upgrade whose blocker clears
+
+An upgrade parked because another package's declared range refuses the
+target, such as sass-loader 17.1.1 declaring peer `sass ^1.3.0` while the
+target is sass 2.0.0, needs no person: it needs a release of the blocker
+that accepts the target. The parked entry names it in `blockedBy` (see
+"State across runs"), and step 8 retries it once such a release is
+installable. Only a parked entry with no `blockedBy`, or with the reason
+"closed by a person", waits for a person.
+
+**Writing `blockedBy`.** When step 9 parks a repo because a package's
+declared range refuses the target (`ERESOLVE` from npm, a peer that does
+not accept the new version, a coupled member that is not ready), read the
+range from the install log or from:
+
+```bash
+npm view <blocker>@<version in the lockfile> peerDependencies --json
+```
+
+and write `blockedBy` with the blocker, the dependency the range is for,
+the target as `mustAccept` and `tried` as an empty list, or the list the
+earlier entry for the same package and target had. When nothing named
+blocks it, write no `blockedBy`: the entry waits for a person.
+
+**Checking it**, in step 8, once a run for each parked entry with
+`blockedBy`, and only while the window is open:
+
+1. List the blocker's installable releases:
+
+   ```bash
+   tim deps versions <blocker> --installable --json
+   ```
+
+   Keep the releases newer than the one in each of the entry's repos
+   (read its `package-lock.json` at `origin/main`), and not in `tried`.
+   None left: the entry stays parked, waiting on its blocker, unless a
+   repo's own release already clears it (check that release with steps 2
+   and 3, without adding it to `tried`: a merge of the blocker's own major
+   can bring it).
+2. Take the newest of them, and read the range it declares for the
+   dependency:
+
+   ```bash
+   npm view <blocker>@<release> peerDependencies --json
+   ```
+
+   When the dependency is not among its peers, read `dependencies` the
+   same way. A dependency in neither no longer constrains the target, so
+   the release clears it.
+3. Check the range accepts `mustAccept`. The registry lists every
+   published version the range matches:
+
+   ```bash
+   npm view "<dependency>@<range>" version --json | jq --arg target <mustAccept> 'if type == "array" then index($target) != null else . == $target end'
+   ```
+
+   `false`: the release does not clear it. Add it to `tried`, write
+   `state.json` and leave the entry parked.
+4. `true`: the release clears it. It is the clearing release. For each
+   repo of the entry, decide how the blocker moves:
+
+   | The blocker in this repo | What happens |
+   |---|---|
+   | In its `package.json`, and `tim deps policy <blocker> --from <current> --to <clearing release> --repo <repo> --json` says `ci-is-enough` | The run moves it too, in step 9, to the clearing release |
+   | In its `package.json`, and the policy is `changelog-driven` | The repo stays parked. The blocker's own major is a candidate like any other, and once it merges, the next check finds the repo's blocker already new enough |
+   | In its `package.json`, and the policy is `held` | The repo stays parked: it waits on that hold |
+   | Not in its `package.json` | The run's install takes the clearing release within its parents' ranges. If a parent pins it below, the install refuses and step 9 parks the repo again |
+   | Already at a release that clears it | Nothing moves but the parked package |
+
+   When `tim deps policy <package> --from <current> --to <target> --repo
+   <repo> --json` says the parked package itself is `held`, because
+   deps-fix held it back for a Dependabot group while it was parked, the
+   repo stays parked this run. deps-fix lifts that hold once the blocker
+   clears (its step 10), and the next run takes the repo up.
+
+5. For the repos that go ahead, set their state aside and unpark them
+   exactly as "A change a person approved" does for an approval:
+   `tim nightly set-aside-run` with the entry's `date` and one `--repo`
+   for each, then, only when it exits 0, add the clearing release to
+   `tried`, take those repos out of the entry, drop the entry once no
+   repo is left, and write `state.json`. When it refuses, leave the entry
+   as it is and write one digest line under "Needs you" naming both
+   folders. The unparked repos are a candidate in step 8, ranked with the
+   packages Dependabot has raised.
+
+A retry keeps every other rule. Its evidence is written again and must be
+clean, every check must be green before its merge, and when it parks
+again, step 9 writes the entry again with the same `blockedBy`, `tried`
+included, so it is next retried on a newer release of the blocker.
+
+## A GitHub Actions major
+
+An action pinned by its major tag, such as `actions/upload-artifact@v6`,
+moves to the next major by changing that tag in the repo's workflow
+files. It is `changelog-driven` like any other major:
+`tim deps policy <owner>/<name> --from v<current> --to v<target>` says so.
+The run moves one action, one major, in every repo that is behind, each
+repo standing on its own. The workflow files are
+`.github/workflows/*.yml` and every `action.yml` under `.github/actions/`,
+in `repos/<repo>`, or in the workspace checkout for
+`trade-imports-workspace`.
+
+1. **Where it is used.** List every line that names the action:
+
+   ```bash
+   git -C repos/<repo> grep -n -F "uses: <owner>/<name>@" -- .github
+   ```
+
+   For the workspace, run `git grep` the same way without `-C`. An
+   action inside another repo, such as `<owner>/<name>/<path>`, takes
+   the releases of `<owner>/<name>`. A line pinned to a branch (`@main`)
+   or a commit is not this run's: leave it.
+2. **The target.** The next major only, never two at once. List the
+   releases:
+
+   ```bash
+   gh release list --repo <owner>/<name> --exclude-pre-releases --limit 100 --json tagName,publishedAt
+   ```
+
+   Keep the releases in the next major published more than
+   `defaults.cooldownDays` days ago (`config/dependency-sets.json`). None
+   left: the target is not installable yet, so drop the candidate. The
+   target is the major tag `v<next>`. Check it exists:
+
+   ```bash
+   gh api repos/<owner>/<name>/git/ref/tags/v<next> --jq .object.sha
+   ```
+
+3. **The release notes.** For every release after the repo's current
+   version, up to and including the newest kept in step 2, save its notes
+   under `workareas/nightly/<date>/changelog-driven/`:
+
+   ```bash
+   gh release view <tag> --repo <owner>/<name> --json body --jq .body > workareas/nightly/<date>/changelog-driven/<slug>-<tag>-notes.md
+   ```
+
+   When the notes are empty or only point to a changelog, read the
+   changelog at the tag:
+
+   ```bash
+   gh api -H "Accept: application/vnd.github.raw" "repos/<owner>/<name>/contents/CHANGELOG.md?ref=<tag>" > workareas/nightly/<date>/changelog-driven/<slug>-<tag>-changelog.md
+   ```
+
+   Read each file. An action with no notes and no changelog to read gets
+   one `needs-a-person` row, as "Merge policy" in `nightly.md` says.
+4. **The evidence.** Make the branch from `origin/main` (do "Before you
+   switch a checkout's branch" first). Then, before any change, write a
+   row for every item in the notes that could change a workflow: a
+   removed or renamed input or output, a changed default, a new runtime
+   or minimum runner version, a changed permission, a moved option, a
+   behaviour change. Check each against the lines from step 1 and the
+   inputs they pass:
+
+   ```bash
+   tim deps evidence add --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json --repo <repo> --item "<the item>" --outcome <outcome> [--pattern "<old form>"] --reason "<why>"
+   ```
+
+   | The item | Outcome |
+   |---|---|
+   | A renamed or moved input, output or option the repo's workflows use | `applied`, with the old form as the pattern, such as `name: coverage-report` under the old input, or `uses: <owner>/<name>@v<current>` for the tag itself |
+   | Something the repo's workflows do not use or rely on | `not-applicable`, with the reason, such as "no workflow passes `merge-multiple`" |
+   | A new runtime GitHub's hosted runners already have | `not-applicable`, naming the runner the workflows use |
+   | A behaviour change the workflows rely on, or anything the job cannot apply mechanically | `needs-a-person`, with what a person must decide |
+
+   Always add one `applied` row for the tag move itself, with
+   `uses: <owner>/<name>@v<current>` as its pattern.
+5. **The change.** Make each `applied` change with the Edit tool: the tag
+   on every line from step 1, and each renamed input or moved option.
+   Nothing else: a change that is not mechanical (see "A mechanical
+   change" in `nightly.md`) is a `needs-a-person` row instead.
+6. **Count it.** Recount and check:
+
+   ```bash
+   tim deps evidence recount --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json --repo <repo>
+   ```
+
+   ```bash
+   tim deps evidence check --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json --json
+   ```
+
+7. **Commit, push and raise the pull request**, as "Raising a pull
+   request" says, with the table from:
+
+   ```bash
+   tim deps evidence render --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json
+   ```
+
+   Commit with the trailers, add one to `pushes` and push with
+   `git -C repos/<repo> push -u origin <branch>` (`git push -u origin
+   <branch>` for the workspace). Open it as a draft when `check` says a
+   row is not clean. There is no local test run for a workflow: CI on the
+   pull request is the proof, so its checks must all be green.
+
+From there it is like every other run: step 5 recounts it after each
+update (the `maven, actions` row of its table), step 6 fixes it on red with
+mechanical changes only, and step 7 merges it when every row is clean and
+every check is green, one at a time in the repos that deploy. The canary
+is the first repo of the run, and the others start once its pull
+request's checks are green.
 
 ## Steps
 
@@ -482,7 +708,7 @@ any checkout. Earlier work first: it is closest to merging.
    |---|---|---|
    | govuk | `tim govuk check-evidence --run-id <run-id> --repo <repo> --govuk-version <version>` | `tim govuk render-evidence --run-id <run-id> --repo <repo> --json`, `result.allClean` |
    | npm | `tim npm packages check-evidence --run-id <run-id> --repo <repo> --package <package>` | `tim npm packages render-evidence --run-id <run-id> --repo <repo> --json`, `result.clean` |
-   | maven | `tim deps evidence recount --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json --repo <repo>` | `tim deps evidence check --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json --json`, `result.allClean` |
+   | maven, actions | `tim deps evidence recount --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json --repo <repo>` | `tim deps evidence check --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json --json`, `result.allClean` |
 
    `tim deps evidence recount` and `check` exit 1 when a row is not clean.
    With `ok: true` in the envelope that is an answer, not an error.
@@ -740,9 +966,16 @@ List the candidates.
    pull request it came from. Leave a transitive major that comes back
    `ci-is-enough` (every parent in `result.parents` accepts it) to
    deps-fix. When the pull request is a group, note the
-   group's link and its `ci-is-enough` members.
+   group's link and its `ci-is-enough` members. A GitHub Actions pull
+   request is read the same way, by the action's name, such as
+   `tim deps policy actions/upload-artifact --from v6 --to v7`: a
+   `changelog-driven` one is a candidate for "A GitHub Actions major".
 
-3. **Majors Dependabot has not raised.**
+3. **Parked upgrades whose blocker has cleared.** Check each parked entry
+   with `blockedBy`, as "A parked upgrade whose blocker clears" says. The
+   repos it unparks are a candidate, at the entry's target.
+
+4. **Majors Dependabot has not raised.**
    - npm, from the drift you read in 1: for each row in
      `result.repos[].packages` with `held: false` and `source: dependency`,
      run
@@ -771,7 +1004,9 @@ List the candidates.
      Treat each such group as one candidate, named by its first
      coordinate in drift order, with the rest in the run's `packages`.
 
-**The target**, for each npm or Maven candidate: the newest installable
+**The target**, for a GitHub Actions candidate, is the next major tag, as
+"A GitHub Actions major" step 2 says, and for an unparked one the parked
+entry's target. For each other npm or Maven candidate: the newest installable
 release in the next major (the next minor for 0.x), never two majors at
 once. Installable means published more than `defaults.cooldownDays` days
 ago:
@@ -816,7 +1051,8 @@ Drop a repo from a candidate when any of these is true:
   "A change a person approved" says. Only when it exits 0, take those repos out of the
   parked entry's `repos`, drop the entry once no repo is left, write
   `state.json`, and keep the repos as candidates. When it refuses, drop
-  them and leave the parked entry as it is
+  them and leave the parked entry as it is. An entry with `blockedBy` is
+  unparked the same way once its blocker clears (candidate 3)
 - the target is not installable yet
 - this run has already chosen the package once, whatever came of it
 
@@ -827,8 +1063,9 @@ has merged everywhere, been closed or been parked.
 Choose one, in this order:
 
 1. govuk-frontend, when it is behind.
-2. A package Dependabot has raised, in the most repos. Break a tie by the
-   oldest Dependabot pull request.
+2. A package Dependabot has raised, or a parked upgrade whose blocker has
+   cleared, in the most repos. Break a tie by the oldest Dependabot pull
+   request, then the oldest parked entry.
 3. A package only drift found, in the most repos.
 
 If none is left, write a digest line saying so and go to step 10.
@@ -852,6 +1089,7 @@ The branch is `chore/EUDPA-802-<slug>-<target>`:
 | govuk | `govuk-frontend`, named by `tim govuk start` | `chore/EUDPA-802-govuk-frontend-6.7.0` |
 | npm | the package in lower case, `@` dropped, `/` as `-`; for a set, the set's name, with the target of the package that set is named after | `chore/EUDPA-802-cssnano-10.0.0`, `chore/EUDPA-802-eslint-10.0.0` |
 | maven | the candidate's artifactId exactly as `tim deps drift --maven` reports it, since a branch cannot hold a colon | `chore/EUDPA-802-testcontainers-bom-2.0.5` |
+| actions | the action's `<owner>/<name>` in lower case, `/` as `-`, with the major tag as the target | `chore/EUDPA-802-actions-upload-artifact-v7` |
 
 Read the window and the kill switch first (see "The window and the kill
 switch"). Add the run to `state.json` before you start, with every repo
@@ -890,15 +1128,27 @@ each member: when any member's recorded target is not the one step 8
 worked out, stop the run before phase 2, park the set with the reason
 "phase 1 cannot pin each member's target", and put the checkouts back.
 
+When a parked upgrade's blocker cleared and the table in "A parked
+upgrade whose blocker clears" moves the blocker in this run, give phase 1
+the package and the blocker, each with its own `--package` and no `--to`,
+and check what it records the same way: the package's target must be the
+parked target, and the blocker's an installable release whose range
+accepts it (step 3 of "Checking it"). Otherwise stop before phase 2 and
+park the repos again with the same `blockedBy`. The blocker's move is
+`ci-is-enough`, so it needs no evidence rows of its own.
+
 **A Maven package.** Follow [`references/MAVEN_UPGRADE.md`](references/MAVEN_UPGRADE.md)
 M1 to M7.
 
-**Canary first** (CLAUDE.md rule 7), npm and Maven alike: move the repo
-with the most `applied` rows first, or the first repo when there is no
-plan yet. Start the others only once it has pushed with its tests green.
-If it parks or stops, park the run for every repo with its reason.
+**A GitHub Actions major.** Follow "A GitHub Actions major", steps 1 to 7.
 
-All three, with these changes:
+**Canary first** (CLAUDE.md rule 7), npm, Maven and Actions alike: move
+the repo with the most `applied` rows first, or the first repo when there
+is no plan yet. Start the others only once it has pushed with its tests
+green (for Actions, once its pull request's checks are green). If it
+parks or stops, park the run for every repo with its reason.
+
+All four, with these changes:
 
 - **Read the approved changes first.** For each repo, run
   `tim deps approvals <package> --to <target> --repo <repo> --json` (for a
@@ -926,8 +1176,11 @@ All three, with these changes:
   made: put the checkout back clean, record the repo as
   `parked` with the reason and the log's path, and add a `parked` entry.
   When the package came out of a Dependabot group, the entry names the
-  group and its `ci-is-enough` members. The digest lists it under "Needs
-  you".
+  group and its `ci-is-enough` members. When another package's declared
+  range is what refused it, the entry carries `blockedBy`, as "A parked
+  upgrade whose blocker clears" says, and the digest lists it under
+  "Waiting" with what it waits for. Otherwise the digest lists it under
+  "Needs you".
 - **A repo with rows that need a person, but tests green**, is pushed, and
   its pull request opens as a draft with those rows.
 - **Do not follow U8 to U11 (npm) or U6 to U9 (govuk).** Steps 10 and 12
@@ -957,7 +1210,8 @@ branch it was on before, once its tree is clean. When a repo's run branch
 exists locally with no remote branch, and every commit on it carries this
 job's trailers, delete it with `git -C repos/<repo> branch -D <branch>`;
 otherwise leave it, set `localBranch` true and name it in the digest.
-Never touch the workspace checkout. Write `state.json` one last time.
+Put the workspace checkout back the same way when an Actions run switched
+it. Write `state.json` one last time.
 
 ### 12. Write the digest section
 
@@ -976,7 +1230,8 @@ says:
 - trade-imports-dynamics-gateway #52: testcontainers-bom 1.21.4 to 2.0.5, draft. "MSSQLServerContainer moved package" needs a person: the module has no 2.x artifact for the azure emulator. <link>
 - Upgrade started: puppeteer 25.19.0 to 26.0.0 in trade-imports-animals-frontend, -ins-frontend and -plants-frontend, on chore/EUDPA-802-puppeteer-26.0.0. Evidence clean in all three, pull requests open: <links>. Supersedes Dependabot's <links>.
 - Parked: @ministryofjustice/frontend 13.0.0 in trade-imports-animals-frontend, "header markup changes" needs a person. It blocks Dependabot's group <link>, whose ci-is-enough members are govuk-frontend-extra 2.1.0. Evidence: tim npm packages render-evidence --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --repo trade-imports-animals-frontend.
-- Left for a person: actions/checkout 7 in trade-imports-workspace #420, no evidence procedure for an action major yet. <link>
+- Parked, waiting on its blocker: sass 2.0.0 in trade-imports-animals-frontend, until an installable sass-loader accepts sass 2.0.0 (17.2.0 does, installable from 25 December). This job retries it then.
+- trade-imports-workspace #421: actions/upload-artifact v6 to v7, evidence clean, merged. <link>
 - Too little of the window left for another merge in the repos that deploy, 1 left: <link>
 ```
 
@@ -985,7 +1240,8 @@ number, package and versions, outcome and link. The outcome is one of:
 merged; draft, with the rows or reason a person must decide; red, with
 the check, what the job did and the cycles used; waiting (checks running,
 a dirty checkout, or left when the window closed); parked, with the
-reason, the log or evidence to read, and the group it blocks. Add a line
+reason, the log or evidence to read, the group it blocks, and, when it
+has `blockedBy`, the blocker and the version its range must accept. Add a line
 for each upgrade the run started, or for why there was none, one for each
 candidate left for a person, one for a govuk-frontend run cut short,
 naming which frontends are on which version, and one if the run stopped
@@ -993,8 +1249,9 @@ early because the window closed or had too little margin, the kill switch
 or a failed Publish run.
 
 Leave the other jobs' sections as they are. The digest job writes the
-summary at the top, and lists every draft and parked upgrade under "Needs
-you".
+summary at the top. It lists every draft, and every parked upgrade with
+no `blockedBy`, under "Needs you", and every parked upgrade with
+`blockedBy` under "Waiting".
 
 ## What this job never does
 
@@ -1026,7 +1283,8 @@ Everything `nightly.md` bans, and also:
 - close or push to a Dependabot pull request: once this job's pull request
   merges, Dependabot closes its own
 - treat a pull request as its own by its author
-- switch the workspace checkout
+- switch the workspace checkout, other than for a GitHub Actions major in
+  `trade-imports-workspace`
 - start anything new once the window has closed
 - send a push notification (the digest job sends the only one)
 - run a command `nightly-deps-fix` "Commands the hooks refuse" lists, or

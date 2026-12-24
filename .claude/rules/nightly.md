@@ -266,7 +266,11 @@ digest when any of these is true:
 When the local build is red, the pre-push gate refuses the push, so there is
 no branch to leave a draft pull request on. The job puts the checkout back
 clean, keeps the log, records the change as parked in its state and lists it
-under "Needs you" in the digest.
+under "Needs you" in the digest. When what refused it is another package's
+declared range, the parked entry names that package and the version its
+range must accept. The job retries the change by itself once an
+installable release of that package accepts it, and the digest lists it
+under "Waiting" until then.
 
 ## Hold back one package
 
@@ -294,9 +298,12 @@ change (see "A mechanical change"). The job works in this order:
 
 A Dependabot group is held back the same way when its only
 `changelog-driven` members are ones the changelog-driven job has parked:
-that job will not take them until a person acts, so the group's other
-members would wait with them. The range held is the parked major, and the
-reason is the one the parked entry gives.
+that job will not take them until a person acts or the blocker the parked
+entry names clears, so the group's other members would wait with them.
+The range held is the parked major, and the reason is the one the parked
+entry gives. Such a hold has no failing test: the job lifts it once the
+parked entry is gone, or its blocker has cleared and the changelog-driven
+job can take at least one of its repos up.
 
 `tim npm upgrade --unattended` leaves a held package out of its run, and
 `tim deps policy <package> --repo <repo>` reports a held version as `held`.

@@ -29,6 +29,7 @@ const rowsIn = (path) => (existsSync(path) ? loadEvidenceRows(path) : [])
  * @param {string} [args.reason]
  * @param {string} [args.acceptedBy]
  * @param {string} [args.acceptedOn] - YYYY-MM-DD; required with `acceptedBy`
+ * @param {string} [args.within] - A file or folder in the repo; only lines under it count, now and on every recount
  * @returns {Promise<{file: string, row: object, replaced: object|null, rowCount: number}>}
  * @throws {TimError} NOT_FOUND when the repo has no checkout; USAGE when the file holds rows that are not valid, or the outcome does not fit the pattern's hits, the acceptance or the reason
  */
@@ -41,7 +42,8 @@ export const addEvidenceRowToFile = async ({
   pattern,
   reason = '',
   acceptedBy,
-  acceptedOn
+  acceptedOn,
+  within
 }) => {
   const path = resolve(file)
   const repoPath = evidenceRepoPath(workspaceRoot, repo)
@@ -59,6 +61,7 @@ export const addEvidenceRowToFile = async ({
     reason,
     acceptedBy,
     acceptedOn,
+    within,
     countedBefore: hitsBeforeKeptFrom(replaced, pattern)
   })
   const updated = rowsWithEvidenceRow(rows, row, replacedIndex)

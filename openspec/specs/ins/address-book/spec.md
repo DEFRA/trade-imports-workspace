@@ -69,7 +69,7 @@ The system MUST persist every field entered for a new address, including its opt
 
 ### Requirement: The add and edit forms ask for the same Standard Address Block, with two fields optional
 **ID**: REQ-INS-ADDR-005
-The system MUST ask for name, address line 1, town or city, postcode, country, phone number and email address as mandatory, and address line 2 and county as optional, on both the add and the edit form, MUST hint that an international phone number should include its country code, and MUST offer every country the reference data service serves in the country field, by its served name, in alphabetical order, with United Kingdom in its alphabetical place.
+The system MUST ask for name, address line 1, town or city, postcode, country, phone number and email address as mandatory, and address line 2 and county as optional, on both the add and the edit form, MUST hint that an international phone number should include its country code, and MUST offer every country the reference data service serves in the country field, by its served name, in alphabetical order, with United Kingdom in its alphabetical place. The add form reached from a notification's consignee, importer or place of destination picker is the exception: it offers United Kingdom alone (REQ-INS-ADDR-035).
 
 #### Scenario: The add form asks for every field, marking address line 2 and county optional
 **ID**: SCN-INS-ADDR-005-A
@@ -81,7 +81,7 @@ The system MUST ask for name, address line 1, town or city, postcode, country, p
 
 #### Scenario: The country field lists every country alphabetically, United Kingdom in its place
 **ID**: SCN-INS-ADDR-005-B
-- **GIVEN** the user opens the address book's add form after choosing 'Origin or Consignor' or 'Destination, Consignee or Importer', the address book's edit form, or the add form reached from any of a notification's role pickers
+- **GIVEN** the user opens the address book's add form after choosing 'Origin or Consignor' or 'Destination, Consignee or Importer', the address book's edit form, or the add form reached from a notification's place of origin or consignor picker
 - **WHEN** the country list is read in full
 - **THEN** after any placeholder it offers United Kingdom and every country the reference data service serves, by their served names, in alphabetical order
 
@@ -804,9 +804,9 @@ The system MUST give the address lines the autocomplete hints 'address-line1' an
 - **THEN** the address line 1, address line 2, town or city, postcode, email and phone fields carry the hints 'address-line1', 'address-line2', 'address-level2', 'postal-code', 'email' and 'tel'
 - **AND** the name, County and Country fields carry none
 
-### Requirement: The add page reached from a notification's role picker offers every country, opening on 'Select a country' for a place of origin or consignor and on United Kingdom for a consignee, importer or place of destination
+### Requirement: The add page reached from a notification's role picker offers every country for a place of origin or consignor, opening on 'Select a country', and United Kingdom alone for a consignee, importer or place of destination
 **ID**: REQ-INS-ADDR-035
-The system MUST show every address and contact field, with no address search, on the add page reached from a notification's role picker, and MUST offer every served country there in a drop-down list, saving the country chosen. From the place of origin or consignor picker it MUST open the Country select on 'Select a country'; from the consignee, importer or place of destination picker it MUST open it on 'United Kingdom'.
+The system MUST show every address and contact field, with no address search, on the add page reached from a notification's role picker, with the Country field as a drop-down list. From the place of origin or consignor picker it MUST offer every served country, open the Country select on 'Select a country' and save the country chosen. From the consignee, importer or place of destination picker it MUST offer United Kingdom alone after 'Select a country', open the select on 'United Kingdom', and refuse any other country, whichever other roles are ticked.
 
 #### Scenario: The place of origin and consignor pages offer every country, opening on Select a country
 **ID**: SCN-INS-ADDR-035-A
@@ -816,19 +816,20 @@ The system MUST show every address and contact field, with no address search, on
 - **AND** the Country select's first option reads 'Select a country' and no country is selected
 - **AND** after 'Select a country' the select offers 'United Kingdom' and every country the reference data service serves, and no other, by their served names, in alphabetical order
 
-#### Scenario: The consignee, importer and place of destination pages offer every country, opening on United Kingdom
+#### Scenario: The consignee, importer and place of destination pages offer United Kingdom alone, selected
 **ID**: SCN-INS-ADDR-035-B
 - **GIVEN** a trader on a notification's consignee, importer or place of destination picker
 - **WHEN** they choose 'Add a new address'
 - **THEN** every address and contact field is shown, with no address search
-- **AND** the Country select's first option reads 'Select a country' and 'United Kingdom' is selected
-- **AND** after 'Select a country' the select offers 'United Kingdom' and every country the reference data service serves, and no other, by their served names, in alphabetical order
+- **AND** the Country select offers 'Select a country' then 'United Kingdom', and no other option
+- **AND** 'United Kingdom' is selected
 
-#### Scenario: A consignee, importer or place of destination address is saved with the country chosen
+#### Scenario: A consignee, importer or place of destination address with a country other than United Kingdom is refused
 **ID**: SCN-INS-ADDR-035-C
 - **GIVEN** a trader on the add page reached from a notification's consignee, importer or place of destination picker
-- **WHEN** they choose France and save a valid address
-- **THEN** the address is stored with the country France
+- **WHEN** they save an otherwise valid address with a country other than United Kingdom, such as France, with or without other roles ticked
+- **THEN** 'Select a country' is shown in the summary and against the Country select
+- **AND** nothing is saved
 
 #### Scenario: An address from any role picker with no country, or one the list does not offer, is refused
 **ID**: SCN-INS-ADDR-035-D
@@ -858,6 +859,12 @@ The system MUST show every address and contact field, with no address search, on
 - **WHEN** they choose 'Add a new address'
 - **THEN** the Country field is a drop-down list holding its countries as options
 - **AND** it is not a type-ahead search
+
+#### Scenario: A place of origin or consignor address is saved with the country chosen
+**ID**: SCN-INS-ADDR-035-H
+- **GIVEN** a trader on the add page reached from a notification's place of origin or consignor picker
+- **WHEN** they choose France and save a valid address
+- **THEN** the address is stored with the country France
 
 ### Requirement: The add page reached from a notification journey returns through the journey to the page each control names
 **ID**: REQ-INS-ADDR-036

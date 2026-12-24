@@ -3451,7 +3451,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "POST from the consignee handshake keeps the journey, the Draft status, the notification id and United Kingdom selected on the form when the API rejects the address",
+              "test": "POST from the consignee handshake keeps the journey, the Draft status, the notification id and United Kingdom alone, selected, on the form when the API rejects the address",
               "strength": "full",
               "notes": "red-probed: fails when the strip is not passed to the layout"
             }
@@ -3537,7 +3537,7 @@
     },
     {
       "id": "REQ-INS-ADDR-035",
-      "name": "The add page reached from a notification's role picker offers every country, opening on 'Select a country' for a place of origin or consignor and on United Kingdom for a consignee, importer or place of destination",
+      "name": "The add page reached from a notification's role picker offers every country for a place of origin or consignor, opening on 'Select a country', and United Kingdom alone for a consignee, importer or place of destination",
       "coverage": "full",
       "scenarios": [
         {
@@ -3581,22 +3581,22 @@
         },
         {
           "id": "SCN-INS-ADDR-035-B",
-          "name": "The consignee, importer and place of destination pages offer every country, opening on United Kingdom",
+          "name": "The consignee, importer and place of destination pages offer United Kingdom alone, selected",
           "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "GET from the %s handshake lists Select a country then every served country, with United Kingdom selected, and shows every field",
+              "test": "GET from the %s handshake of the %s journey lists Select a country then United Kingdom alone, with United Kingdom selected, and shows every field",
               "strength": "full",
-              "notes": "for consignee, importer and placeOfDestination; red-probed: fails when the add form offers United Kingdom alone, and when these pickers open with no country chosen"
+              "notes": "for consignee, importer and placeOfDestination, on the live animals and germinal products journeys; red-probed: every row fails when the GET offers every served country"
             },
             {
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "POST from the consignee handshake keeps the journey, the Draft status, the notification id and United Kingdom selected on the form when the API rejects the address",
+              "test": "POST from the consignee handshake keeps the journey, the Draft status, the notification id and United Kingdom alone, selected, on the form when the API rejects the address",
               "strength": "partial",
               "notes": "checks the list and selection on the page shown again, not on opening"
             },
@@ -3604,7 +3604,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "POST from the consignee handshake shows the recoverable-error banner and keeps United Kingdom selected when the address book fails",
+              "test": "POST from the consignee handshake shows the recoverable-error banner and keeps United Kingdom alone, selected, when the address book fails",
               "strength": "partial",
               "notes": "checks the list and selection on the page shown again, not on opening"
             },
@@ -3612,48 +3612,32 @@
               "type": "fit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/fit/add.fit.spec.js",
-              "test": "from the consignee handshake opens the Country select on United Kingdom, offers every captured country alphabetically, and shows every field",
+              "test": "from the ${partyName} handshake opens the Country select on United Kingdom, offers Select a country then United Kingdom alone, and shows every field",
               "strength": "full",
-              "notes": "red-probed: fails when the add form offers United Kingdom alone"
+              "notes": "for consignee, importer and place of destination; red-probed: fails when the GET offers every served country"
             },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/features/address-book/addresses-add-handshake.spec.ts",
-              "test": "the INS add page reached from the Consignee picker opens on United Kingdom and lists Select a country first",
+              "test": "the INS add page reached from the ${role} picker lists Select a country then United Kingdom alone, with United Kingdom selected",
               "strength": "partial",
-              "notes": "the opening selection only, the list is proved on the compose stack; not red-probed"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/features/address-book/addresses-add-handshake.spec.ts",
-              "test": "the INS add page reached from the ${role} picker lists Select a country first, then every country reference data serves alphabetically, United Kingdom in its place",
-              "strength": "partial",
-              "notes": "for Consignee; compose stack only; not red-probed"
+              "notes": "for Consignee, Importer and Place of destination; runs in CDP as well as on the compose stack; not red-probed"
             }
           ]
         },
         {
           "id": "SCN-INS-ADDR-035-C",
-          "name": "A consignee, importer or place of destination address is saved with the country chosen",
+          "name": "A consignee, importer or place of destination address with a country other than United Kingdom is refused",
           "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "POST from the consignee handshake saves the country posted",
+              "test": "POST from the %s handshake with %s shows Select a country and saves nothing",
               "strength": "full",
-              "notes": "red-probed: fails when the posted country is replaced with United Kingdom before saving"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/features/address-book/addresses-add-handshake.spec.ts",
-              "test": "Save and select on the INS add page reached from the ${role} picker saves the address holding that role, selects it for the role and lands on Consignment addresses with the added banner, whose Back opens the Overview",
-              "strength": "partial",
-              "notes": "for Consignee; run on the leased stack by the gate; not red-probed"
+              "notes": "the France rows: consignee, importer and placeOfDestination, consignee with Importer and Place of destination ticked, and the germinal products consignee; red-probed: those rows fail when the POST accepts every served country"
             }
           ]
         },
@@ -3668,7 +3652,7 @@
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
               "test": "POST from the %s handshake with %s shows Select a country and saves nothing",
               "strength": "full",
-              "notes": "for no country and a country the list does not offer; red-probed: the no-country rows fail when a blank country passes the country rule, and the not-offered rows when the country rule stops checking the offered codes"
+              "notes": "for no country and a country the list does not offer, from the consignee and consignor handshakes, and for France from every receiving handshake; red-probed: the no-country rows fail when a blank country passes the country rule, the not-offered rows when the country rule stops checking the offered codes, and the France rows when the POST accepts every served country"
             }
           ]
         },
@@ -3730,6 +3714,21 @@
               "test": "the INS add page reached from the ${role} picker lists Select a country first, then every country reference data serves alphabetically, United Kingdom in its place",
               "strength": "partial",
               "notes": "for Place of origin and Consignor; run on the leased stack by the gate; not red-probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-035-H",
+          "name": "A place of origin or consignor address is saved with the country chosen",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/add/add.controller.test.js",
+              "test": "POST from the %s handshake saves France, the country posted, and hands back with the select landing",
+              "strength": "full",
+              "notes": "for placeOfOrigin and consignor; red-probed: fails when every handshake offers United Kingdom alone"
             }
           ]
         }
@@ -5786,9 +5785,9 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "POST from the consignee handshake with Importer ticked saves the consignee and importer roles and hands back with the select landing",
-              "strength": "full",
-              "notes": "red-probed: fails when the journey save stops keeping the posted roles"
+              "test": "POST from the consignee handshake with United Kingdom chosen and Importer and Place of destination ticked saves United Kingdom with the consignee, importer and place of destination roles and hands back with the select landing",
+              "strength": "partial",
+              "notes": "ticks Place of destination as well as Importer, so it proves the ticked roles are carried, not the Importer-only case; red-probed: fails when the journey save stops keeping the posted roles"
             },
             {
               "type": "unit",

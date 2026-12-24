@@ -937,11 +937,23 @@ A hold raised for a parked upgrade (step 4's parked-group row: no failing
 test, the parked entry's reason) is not re-checked that way. Look up its
 entry in `workareas/nightly/changelog-driven/state.json`. Lift it, raised
 the way a lift is, when no parked entry for that package at that major is
-left, or when the entry has `blockedBy` and its blocker has cleared:
-[`nightly-changelog-driven`](../nightly-changelog-driven/SKILL.md) "A
-parked upgrade whose blocker clears", "Checking it" steps 1 to 3, read
-only, with no change to the state file. The changelog-driven job then
-takes the upgrade up in its next run.
+left, or when the entry has `blockedBy` and the changelog-driven job
+could take at least one of its repos up once the hold is gone. Read it
+from [`nightly-changelog-driven`](../nightly-changelog-driven/SKILL.md) "A
+parked upgrade whose blocker clears", "Checking it", read only, with no
+change to the state file:
+
+- steps 1 to 3 find a clearing release, and
+- in step 4's table, at least one repo of the entry has the blocker not in
+  its `package.json`, already at a release that clears it, or in its
+  `package.json` with a move that is `ci-is-enough`. Leave out the
+  parked package's own `held` policy: that is this hold.
+
+When every repo's blocker move is `changelog-driven` or `held`, the
+changelog-driven job would keep them all parked, so leave the hold:
+lifting it would only bring the parked major back into the group and
+raise the hold again. The changelog-driven job takes the upgrade up in
+its next run after the lift merges.
 
 ### 11. Put the checkouts back
 

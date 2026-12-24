@@ -300,7 +300,8 @@ that job will not take them until a person acts or the blocker the parked
 entry names clears, so the group's other members would wait with them.
 The range held is the parked major, and the reason is the one the parked
 entry gives. Such a hold has no failing test: the job lifts it once the
-parked entry is gone or its blocker has cleared.
+parked entry is gone, or its blocker has cleared and the changelog-driven
+job can take at least one of its repos up.
 
 `tim npm upgrade --unattended` leaves a held package out of its run, and
 `tim deps policy <package> --repo <repo>` reports a held version as `held`.

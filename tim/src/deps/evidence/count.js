@@ -38,10 +38,16 @@ const sumOfFileCounts = (stdout) =>
  *
  * @param {string} repoPath - A folder inside a git work tree
  * @param {string} pattern - Matched as a fixed string, not a regular expression
+ * @param {object} [options]
+ * @param {string} [options.within='.'] - A file or folder relative to `repoPath`; only lines under it count
  * @returns {Promise<number>}
  * @throws {TimError} USAGE for an empty pattern, NOT_FOUND when the folder is not in a git work tree
  */
-export const countPatternHits = async (repoPath, pattern) => {
+export const countPatternHits = async (
+  repoPath,
+  pattern,
+  { within = '.' } = {}
+) => {
   if (!pattern) {
     throw new TimError('USAGE', 'Give a pattern to count.')
   }
@@ -58,7 +64,7 @@ export const countPatternHits = async (repoPath, pattern) => {
       '-e',
       pattern,
       '--',
-      '.',
+      within,
       ':(exclude,glob)**/package-lock.json'
     ],
     { cwd: repoPath }

@@ -157,9 +157,9 @@ Sort each one into the digest. Take the first row that matches:
 | What you see | Where it goes |
 |---|---|
 | A Dependabot pull request for a package an open changelog-driven pull request moves in the same repo | "Waiting", with the link of the changelog-driven pull request: Dependabot closes its own once that one merges |
+| A person's: a pull request with only one of the two nightly marks | "Needs you", as theirs to merge or close: no job merges a person's pull request |
 | A draft | "Needs you", with the one thing its description says a person must decide |
 | Ready, every check green | "Waiting", as ready to merge for the job that owns it: the changelog-driven job for its own pull requests, the deps-fix job for `ci-is-enough` Dependabot ones and its own. No job merges a Dependabot pull request with a `changelog-driven` package: the changelog-driven job raises its own for that package |
-| A person's: a pull request with only one of the two nightly marks | "Needs you", as theirs to merge or close |
 | Ready, a check red, and the job that owns it says in its latest section (step 9) that it is fixing it, with push cycles left | "Waiting", naming the red check, the job and the cycles used |
 | Ready, a check red or failing, otherwise | "Needs you", naming the red check and its link: no job can fix it mechanically |
 | Ready, checks still running | "Waiting" |

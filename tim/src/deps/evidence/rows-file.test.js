@@ -4,8 +4,10 @@ import { afterEach, describe, expect, test } from 'vitest'
 import { TimError } from '../../errors.js'
 import {
   EVIDENCE_REPO,
+  OLD_CHECKOUT_LINE,
   OLD_HEADER_CLASS,
   createHeaderEvidenceWorkspace,
+  createWorkflowEvidenceWorkspace,
   editEvidenceRepo,
   layoutUsing
 } from '../../test-support/deps-workspace.js'
@@ -175,6 +177,45 @@ describe('#recountEvidenceFile', () => {
         problem: 'The pattern still has 2 hits.'
       }
     ])
+  })
+
+  test('Should count a row recorded within a folder only in that folder, then and on the recount', async () => {
+    const workspace = await createWorkflowEvidenceWorkspace()
+    root = workspace.root
+    const file = rowsFileIn(root)
+    await addEvidenceRowToFile({
+      workspaceRoot: root,
+      file,
+      repo: EVIDENCE_REPO,
+      item: 'Move the checkout action to v7',
+      outcome: 'applied',
+      pattern: OLD_CHECKOUT_LINE,
+      within: '.github'
+    })
+    editEvidenceRepo(workspace.repoPath, {
+      '.github/workflows/ci.yml': 'steps:\n  - uses: actions/checkout@v7\n'
+    })
+
+    const verdict = await recountEvidenceFile({
+      workspaceRoot: root,
+      file,
+      repo: EVIDENCE_REPO
+    })
+
+    expect({ allClean: verdict.allClean, rows: readRows(file) }).toEqual({
+      allClean: true,
+      rows: [
+        {
+          item: 'Move the checkout action to v7',
+          pattern: OLD_CHECKOUT_LINE,
+          within: '.github',
+          hitsBefore: 1,
+          hitsAfter: 0,
+          outcome: 'applied',
+          reason: ''
+        }
+      ]
+    })
   })
 
   test('Should refuse a file that is not there', async () => {

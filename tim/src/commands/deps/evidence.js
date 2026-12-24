@@ -35,7 +35,7 @@ const fileOptionsSchema = z.object({
 const exitCodeForClean = ({ allClean }) => (allClean ? OK : ERROR)
 
 const ROWS_FILE_HELP =
-  '\nThe file holds a JSON list of rows. Each row has item, outcome (applied, not-applicable or needs-a-person) and reason, and can have pattern, hitsBefore and hitsAfter.\n'
+  '\nThe file holds a JSON list of rows. Each row has item, outcome (applied, not-applicable or needs-a-person) and reason, and can have pattern, within, hitsBefore and hitsAfter.\n'
 
 const registerCount = (evidence, { timVersion }) => {
   evidence
@@ -134,6 +134,7 @@ const addOptionsSchema = repoFileOptionsSchema.extend({
     error: `Give --outcome as one of ${EVIDENCE_OUTCOMES.join(', ')}.`
   }),
   pattern: z.string().min(1).optional(),
+  within: z.string().min(1, 'Give a path with --within.').optional(),
   reason: z.string().optional(),
   acceptedBy: z.string().min(1).optional(),
   acceptedOn: z
@@ -163,6 +164,10 @@ const registerAdd = (evidence, { timVersion }) => {
       'The old form the change removes, as a fixed string. Needed for applied, unless a person accepted it'
     )
     .option(
+      '--within <path>',
+      'Count only lines in this file or folder of the repo, such as .github. The row keeps it, so recount counts in the same place'
+    )
+    .option(
       '--reason <text>',
       'Why the repo is not affected, what a person has to decide, or what they accepted'
     )
@@ -180,7 +185,8 @@ const registerAdd = (evidence, { timVersion }) => {
         '\nOutcomes:\n  applied         the pattern must have hits now; or, with no pattern, --accepted-by and a reason saying what was accepted\n  not-applicable  needs a reason; a pattern, if given, must have no hits\n  needs-a-person  needs a reason: what the person has to decide\n' +
         '\nExamples:\n' +
         '  tim deps evidence add --file workareas/nightly/changelog-driven/testcontainers/trade-imports-dynamics-gateway.json --repo trade-imports-dynamics-gateway --item "Remove JUnit 4 support" --outcome applied --pattern org.testcontainers.containers.GenericContainer\n' +
-        '  tim deps evidence add --file rows.json --repo tim --item "New option" --outcome not-applicable --reason "tim sets no options." --json'
+        '  tim deps evidence add --file rows.json --repo tim --item "New option" --outcome not-applicable --reason "tim sets no options." --json\n' +
+        '  tim deps evidence add --file rows.json --repo trade-imports-workspace --item "Move to v7" --outcome applied --pattern "uses: actions/upload-artifact@v6" --within .github'
     )
     .action(
       makeRunAction({
@@ -210,7 +216,7 @@ const registerRecount = (evidence, { timVersion }) => {
     )
     .addHelpText(
       'after',
-      '\nRun it after the change and before the commit. Uncommitted edits count.\n' +
+      '\nRun it after the change and before the commit. Uncommitted edits count. A row with within is counted only in that file or folder.\n' +
         '\nExamples:\n' +
         '  tim deps evidence recount --file rows.json --repo trade-imports-dynamics-gateway\n' +
         '  tim deps evidence recount --file rows.json --repo tim --json'

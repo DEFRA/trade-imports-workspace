@@ -429,9 +429,10 @@ blocks it, write no `blockedBy`: the entry waits for a person.
    Keep the releases newer than the one in each of the entry's repos
    (read its `package-lock.json` at `origin/main`), and not in `tried`.
    None left: the entry stays parked, waiting on its blocker, unless a
-   repo's own release already clears it (check that release with steps 2
-   and 3, without adding it to `tried`: a merge of the blocker's own major
-   can bring it).
+   repo's own release, when it is not in `tried`, already clears it
+   (check that release with steps 2 and 3: a merge of the blocker's own
+   major can bring it). A repo's own release already in `tried` has been
+   retried and parked again, so it clears nothing.
 2. Take the newest of them, and read the range it declares for the
    dependency:
 
@@ -466,22 +467,29 @@ blocks it, write no `blockedBy`: the entry waits for a person.
    <repo> --json` says the parked package itself is `held`, because
    deps-fix held it back for a Dependabot group while it was parked, the
    repo stays parked this run. deps-fix lifts that hold once the blocker
-   clears (its step 10), and the next run takes the repo up.
+   clears and at least one repo's row above lets it go ahead (its step
+   10), and the next run takes the repo up.
 
 5. For the repos that go ahead, set their state aside and unpark them
    exactly as "A change a person approved" does for an approval:
    `tim nightly set-aside-run` with the entry's `date` and one `--repo`
    for each, then, only when it exits 0, add the clearing release to
-   `tried`, take those repos out of the entry, drop the entry once no
+   `tried`, whether it came from the registry or is a repo's own release,
+   take those repos out of the entry, drop the entry once no
    repo is left, and write `state.json`. When it refuses, leave the entry
    as it is and write one digest line under "Needs you" naming both
    folders. The unparked repos are a candidate in step 8, ranked with the
    packages Dependabot has raised.
 
 A retry keeps every other rule. Its evidence is written again and must be
-clean, every check must be green before its merge, and when it parks
-again, step 9 writes the entry again with the same `blockedBy`, `tried`
-included, so it is next retried on a newer release of the blocker.
+clean, every check must be green before its merge. When it parks again,
+what step 9 writes depends on why:
+
+| Why the retry parked | The new entry's `blockedBy` |
+|---|---|
+| The same package's range refuses the same `mustAccept` | The same `blockedBy`, `tried` included, so it is next retried on a newer release of the blocker |
+| Another package's declared range refuses it | A new `blockedBy` for that package, with `tried` empty |
+| Anything else: red tests, a "needs a person" row, a phase 1 that cannot pin the parked package's target | None. The entry waits for a person |
 
 ## A GitHub Actions major
 
@@ -503,8 +511,10 @@ in `repos/<repo>`, or in the workspace checkout for
 
    For the workspace, run `git grep` the same way without `-C`. An
    action inside another repo, such as `<owner>/<name>/<path>`, takes
-   the releases of `<owner>/<name>`. A line pinned to a branch (`@main`)
-   or a commit is not this run's: leave it.
+   the releases of `<owner>/<name>`. Each line pinned to the major tag
+   (`@v<current>`) or to a full release tag of that major
+   (`@v<current>.x.y`) moves. A line pinned to a branch (`@main`) or a
+   commit is not this run's: leave it.
 2. **The target.** The next major only, never two at once. List the
    releases:
 
@@ -515,15 +525,29 @@ in `repos/<repo>`, or in the workspace checkout for
    Keep the releases in the next major published more than
    `defaults.cooldownDays` days ago (`config/dependency-sets.json`). None
    left: the target is not installable yet, so drop the candidate. The
-   target is the major tag `v<next>`. Check it exists:
+   target is the major tag `v<next>`, but only while the release it points
+   at is one of those kept. Read the commit it points at, and the commit of
+   each kept release's tag:
 
    ```bash
-   gh api repos/<owner>/<name>/git/ref/tags/v<next> --jq .object.sha
+   gh api repos/<owner>/<name>/commits/v<next> --jq .sha
    ```
 
-3. **The release notes.** For every release after the repo's current
-   version, up to and including the newest kept in step 2, save its notes
-   under `workareas/nightly/<date>/changelog-driven/`:
+   ```bash
+   gh api repos/<owner>/<name>/commits/<release tag> --jq .sha
+   ```
+
+   When `v<next>` points at no kept release, it has moved to a release
+   still inside the cooldown: the target is not installable yet, so drop
+   the candidate this run. A line pinned to a full release tag moves to
+   the newest kept release's full tag. Read `v<next>` again straight
+   before the merge (step 7 of "Steps"). When it has moved to a release
+   inside the cooldown by then, the merge waits for a later run.
+
+3. **The release notes.** The notes start at the major's first release,
+   `v<next>.0.0`, and run up to and including the newest release kept in
+   step 2: every release after the newest `v<current>.x`. Save each one's
+   notes under `workareas/nightly/<date>/changelog-driven/`:
 
    ```bash
    gh release view <tag> --repo <owner>/<name> --json body --jq .body > workareas/nightly/<date>/changelog-driven/<slug>-<tag>-notes.md
@@ -544,11 +568,15 @@ in `repos/<repo>`, or in the workspace checkout for
    removed or renamed input or output, a changed default, a new runtime
    or minimum runner version, a changed permission, a moved option, a
    behaviour change. Check each against the lines from step 1 and the
-   inputs they pass:
+   inputs they pass. Every row counts only in the workflow files, with
+   `--within .github`, so a doc, a test fixture or a plan that quotes a
+   workflow line never keeps a row from being clean:
 
    ```bash
-   tim deps evidence add --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json --repo <repo> --item "<the item>" --outcome <outcome> [--pattern "<old form>"] --reason "<why>"
+   tim deps evidence add --file workareas/nightly/changelog-driven/<run-id>/<repo>/evidence.json --repo <repo> --within .github --item "<the item>" --outcome <outcome> [--pattern "<old form>"] --reason "<why>"
    ```
+
+   The row keeps `within`, so step 6's recount counts in `.github` too.
 
    | The item | Outcome |
    |---|---|
@@ -558,9 +586,13 @@ in `repos/<repo>`, or in the workspace checkout for
    | A behaviour change the workflows rely on, or anything the job cannot apply mechanically | `needs-a-person`, with what a person must decide |
 
    Always add one `applied` row for the tag move itself, with
-   `uses: <owner>/<name>@v<current>` as its pattern.
+   `uses: <owner>/<name>@v<current>` as its pattern. It matches the lines
+   pinned to a full `v<current>.x.y` tag too, so it is clean only once
+   every line from step 1 has moved.
 5. **The change.** Make each `applied` change with the Edit tool: the tag
-   on every line from step 1, and each renamed input or moved option.
+   on every line from step 1 (`@v<next>` for a major tag line, the newest
+   kept release's full tag for a full tag line), and each renamed input or
+   moved option.
    Nothing else: a change that is not mechanical (see "A mechanical
    change" in `nightly.md`) is a `needs-a-person` row instead.
 6. **Count it.** Recount and check:
@@ -829,6 +861,11 @@ on: never take one out of draft.
 Merge under "Merge policy" in `nightly.md`. A pull request merges only
 when every change was mechanical, every check is green, "E2E Tests"
 included, and every evidence row is clean (step 5).
+
+**A GitHub Actions run** also merges only while the major tag it moves
+to still points at a release past the cooldown: read it again straight
+before the merge, as "A GitHub Actions major" step 2 says. When it does
+not, leave the pull request for a later run.
 
 **A govuk-frontend run moves together**, as "A cross-repo set moves
 together" in `nightly.md` says: every repo merges in the same
@@ -1134,7 +1171,8 @@ the package and the blocker, each with its own `--package` and no `--to`,
 and check what it records the same way: the package's target must be the
 parked target, and the blocker's an installable release whose range
 accepts it (step 3 of "Checking it"). Otherwise stop before phase 2 and
-park the repos again with the same `blockedBy`. The blocker's move is
+park the repos again: with the same `blockedBy` when only the blocker's
+recorded release is wrong, and with none when the package's is. The blocker's move is
 `ci-is-enough`, so it needs no evidence rows of its own.
 
 **A Maven package.** Follow [`references/MAVEN_UPGRADE.md`](references/MAVEN_UPGRADE.md)

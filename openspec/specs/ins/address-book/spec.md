@@ -69,7 +69,7 @@ The system MUST persist every field entered for a new address, including its opt
 
 ### Requirement: The add and edit forms ask for the same Standard Address Block, with two fields optional
 **ID**: REQ-INS-ADDR-005
-The system MUST ask for name, address line 1, town or city, postcode, country, phone number and email address as mandatory, and address line 2 and county as optional, on both the add and the edit form, MUST hint that an international phone number should include its country code, and MUST offer every country the reference data service serves in the country field, by its served name, in alphabetical order, with United Kingdom in its alphabetical place. The add form reached from a notification's consignee, importer or place of destination picker is the exception: it offers United Kingdom alone (REQ-INS-ADDR-035).
+The system MUST ask for name, address line 1, town or city, postcode, country, phone number and email address as mandatory, and address line 2 and county as optional, on both the add and the edit form, MUST hint that an international phone number should include its country code, and MUST offer every country the reference data service serves in the country field, by its served name, in alphabetical order, with United Kingdom in its alphabetical place. Three forms are the exception, offering United Kingdom alone: the add form reached from a notification's consignee, importer or place of destination picker (REQ-INS-ADDR-035), the address book's add form after choosing 'Destination, Consignee or Importer' (REQ-INS-ADDR-044), and the edit form of an address holding the consignee, importer or place of destination role (REQ-INS-ADDR-050).
 
 #### Scenario: The add form asks for every field, marking address line 2 and county optional
 **ID**: SCN-INS-ADDR-005-A
@@ -81,7 +81,7 @@ The system MUST ask for name, address line 1, town or city, postcode, country, p
 
 #### Scenario: The country field lists every country alphabetically, United Kingdom in its place
 **ID**: SCN-INS-ADDR-005-B
-- **GIVEN** the user opens the address book's add form after choosing 'Origin or Consignor' or 'Destination, Consignee or Importer', the address book's edit form, or the add form reached from a notification's place of origin or consignor picker
+- **GIVEN** the user opens the address book's add form after choosing 'Origin or Consignor', the edit form of an address holding the place of origin or consignor role, or the add form reached from a notification's place of origin or consignor picker
 - **WHEN** the country list is read in full
 - **THEN** after any placeholder it offers United Kingdom and every country the reference data service serves, by their served names, in alphabetical order
 
@@ -1233,7 +1233,7 @@ The system MUST open 'Choose an address type' when the user chooses 'Add a new a
 
 ### Requirement: Adding an address from the address book saves it with the roles ticked
 **ID**: REQ-INS-ADDR-044
-The system MUST, on the add form opened from the address book, follow the contact fields with a checkbox for each role of the chosen type, MUST require a role, checking it only once the address and contact fields are valid, and MUST offer every country for every type. A successful save MUST store the country chosen and the ticked roles the type offers, and return the user to the address book list on that type's tab with the new address first.
+The system MUST, on the add form opened from the address book, follow the contact fields with a checkbox for each role of the chosen type, MUST require a role, checking it only once the address and contact fields are valid, MUST offer every country for 'Origin or Consignor', and MUST offer United Kingdom alone for 'Destination, Consignee or Importer', refusing any other country for that type. A successful save MUST store the country chosen and the ticked roles the type offers, and return the user to the address book list on that type's tab with the new address first.
 
 #### Scenario: Origin or Consignor offers Place of origin and Consignor after the contact fields
 **ID**: SCN-INS-ADDR-044-A
@@ -1270,26 +1270,34 @@ The system MUST, on the add form opened from the address book, follow the contac
 - **THEN** the address book list opens on the tab for that type, 'Origin and Consignor' or 'Destination, Consignee and Importer'
 - **AND** the new address is listed first, with the labels of its roles as its Type
 
-#### Scenario: Destination, Consignee or Importer offers its three roles and every country, opening on United Kingdom
+#### Scenario: Destination, Consignee or Importer offers its three roles and United Kingdom alone, selected
 **ID**: SCN-INS-ADDR-044-F
 - **GIVEN** the user has chosen 'Destination, Consignee or Importer' and opened the add form
 - **THEN** the address and contact fields show straight away, with no address search
 - **AND** after the contact fields come a section break and the question 'Address type' with the hint 'Select where this address can be used'
 - **AND** the question offers the checkboxes 'Place of destination', 'Consignee' and 'Importer', in that order, none ticked and none with a hint
-- **AND** the Country select lists 'Select a country', then 'United Kingdom' and every country the reference data service serves, in alphabetical order, with 'United Kingdom' selected
+- **AND** the Country select lists 'Select a country' then 'United Kingdom', and no other option, with 'United Kingdom' selected
 
-#### Scenario: A Destination address is saved with the country chosen
+#### Scenario: A Destination address with a country other than United Kingdom is refused
 **ID**: SCN-INS-ADDR-044-H
 - **GIVEN** the user has chosen 'Destination, Consignee or Importer', filled in a valid address and ticked a role
-- **WHEN** they choose France and save the form
-- **THEN** the address is stored with the country France
+- **WHEN** they save the form with a country other than United Kingdom, such as France
+- **THEN** 'Select a country' is shown in the summary and against the Country select
+- **AND** the Country select lists 'Select a country' then 'United Kingdom', with no country selected
+- **AND** nothing is saved
 
-#### Scenario: A Destination address names only the missing name, postcode and phone number and keeps the country chosen
+#### Scenario: A Destination address names only the missing name, postcode and phone number and keeps United Kingdom selected
 **ID**: SCN-INS-ADDR-044-I
-- **GIVEN** the user has chosen 'Destination, Consignee or Importer', opened the add form and chosen France
+- **GIVEN** the user has chosen 'Destination, Consignee or Importer' and opened the add form, with 'United Kingdom' selected
 - **WHEN** they leave the name, postcode and phone number blank and save
 - **THEN** the summary and each field show 'Enter a name or organisation', 'Enter a postcode or Zip code' and 'Enter a phone number'
-- **AND** the Country select still has 'France' selected
+- **AND** the Country select still has 'United Kingdom' selected
+
+#### Scenario: An Origin or Consignor address is saved with the country chosen
+**ID**: SCN-INS-ADDR-044-J
+- **GIVEN** the user has chosen 'Origin or Consignor', filled in a valid address and ticked a role
+- **WHEN** they choose France and save the form
+- **THEN** the address is stored with the country France
 
 ### Requirement: An address added from a notification journey is saved with the role of the party it is for
 **ID**: REQ-INS-ADDR-045
@@ -1433,3 +1441,37 @@ The system MUST refuse a phone number holding any character other than the digit
 - **THEN** it is refused with a validation error giving 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192' against the phone number
 - **WHEN** a service creates an address whose phone number is 20 characters made only of digits, spaces, '+', '(', ')' and '-'
 - **THEN** it is accepted
+
+### Requirement: The edit form of a consignee, importer or place of destination address offers United Kingdom alone
+**ID**: REQ-INS-ADDR-050
+The system MUST, on the edit form of an address holding the consignee, importer or place of destination role, offer United Kingdom alone in the Country select, MUST refuse any other country with 'Select a country' and save nothing, and MUST keep the address's roles when it saves.
+
+#### Scenario: A consignee, importer or place of destination address in the United Kingdom offers United Kingdom alone, selected
+**ID**: SCN-INS-ADDR-050-A
+- **GIVEN** an address holding the consignee, importer or place of destination role, stored in the United Kingdom
+- **WHEN** the user opens its edit form
+- **THEN** the Country select offers 'United Kingdom' alone, with no blank option
+- **AND** 'United Kingdom' is selected
+
+#### Scenario: A consignee, importer or place of destination address stored outside the United Kingdom opens with no country selected and cannot be saved unchanged
+**ID**: SCN-INS-ADDR-050-B
+- **GIVEN** an address holding the consignee, importer or place of destination role, stored in a country other than United Kingdom, such as France
+- **WHEN** the user opens its edit form
+- **THEN** the Country select offers 'Select a country' then 'United Kingdom', with no country selected
+- **WHEN** they save without choosing a country
+- **THEN** 'Select a country' is shown in the summary and against the Country select
+- **AND** nothing is saved, and the address keeps its stored country
+
+#### Scenario: A consignee, importer or place of destination address saved with a country other than United Kingdom is refused
+**ID**: SCN-INS-ADDR-050-C
+- **GIVEN** the user is on the edit form of an address holding the consignee, importer or place of destination role
+- **WHEN** they save with a country other than United Kingdom, such as France
+- **THEN** 'Select a country' is shown in the summary and against the Country select
+- **AND** the Country select offers 'Select a country' then 'United Kingdom'
+- **AND** nothing is saved
+
+#### Scenario: A consignee, importer or place of destination address saved with United Kingdom keeps its roles
+**ID**: SCN-INS-ADDR-050-D
+- **GIVEN** the user is on the edit form of an address holding the consignee, importer or place of destination role
+- **WHEN** they save it with 'United Kingdom' chosen
+- **THEN** the address is stored with the country United Kingdom and the roles it held

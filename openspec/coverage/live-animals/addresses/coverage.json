@@ -352,6 +352,35 @@
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.test.js", "test": "Should save a 20-character phone number of digits, spaces and + ( ) -", "strength": "full", "notes": "parametrised over the five roles; red with the shared phone character pattern narrowed to digits and spaces" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/address-rules.test.js", "test": "Should accept a phone number of digits, spaces and + ( ) -", "strength": "full", "notes": "red with the shared phone character pattern narrowed to digits and spaces" }
           ]
+        },
+        {
+          "id": "SCN-ADDR-014-I",
+          "name": "A consignee, importer or place of destination edit offers United Kingdom alone",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.test.js", "test": "Should offer Select a country then United Kingdom alone, keeping a copy held outside the United Kingdom pre-filled", "strength": "partial", "notes": "parametrised over the consignee, importer and place of destination; the list only, for a copy held in Switzerland, not United Kingdom selected for a copy held in the United Kingdom; red when the edit offers every party every country" },
+            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/fit/party-edit.fit.spec.js", "test": "offers Select a country then United Kingdom alone, with United Kingdom selected", "strength": "full", "notes": "consignee only; red when the edit offers every party every country" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/run-mode.test.js", "test": "Should offer the United Kingdom alone as the address countries, fetching nothing, when asked for the United Kingdom only while reference data is down", "strength": "partial", "notes": "the countries service alone" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/address-book/addresses-edit.spec.ts", "test": "the ${role} edit form's Country select lists Select a country then United Kingdom alone, with United Kingdom selected", "strength": "partial", "notes": "runs for the consignee, importer and place of destination; not red-probed" }
+          ]
+        },
+        {
+          "id": "SCN-ADDR-014-J",
+          "name": "A consignee, importer or place of destination edit with a country other than United Kingdom is refused",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.test.js", "test": "Should refuse a country other than the United Kingdom with Enter a country at 400, offer United Kingdom alone again and save nothing", "strength": "full", "notes": "parametrised over the consignee, importer and place of destination, each copy held outside the United Kingdom; red when the edit offers every party every country" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/address-book/addresses-edit.spec.ts", "test": "a consignee edit saving France is refused with Enter a country, at the top and against the field, and the consignee is unchanged", "strength": "partial", "notes": "consignee only; not red-probed" }
+          ]
+        },
+        {
+          "id": "SCN-ADDR-014-K",
+          "name": "A place of origin or consignor edit offers every address book country and saves one outside the United Kingdom",
+          "coverage": "partial",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.test.js", "test": "Should offer the address-book country list on the form", "strength": "partial", "notes": "consignor only, and checks that the list holds the United States, not every country; red when every party is offered United Kingdom alone" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/addresses/party-edit/party-edit.controller.test.js", "test": "Should accept a country the address book allows outside the SPS origin block", "strength": "partial", "notes": "consignor only; the save of the United States, not the list; red when every party is offered United Kingdom alone" }
+          ]
         }
       ]
     },

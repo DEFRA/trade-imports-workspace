@@ -255,15 +255,15 @@
               "file": "tests/ins/e2e/features/address-book/address-book-country-list.spec.ts",
               "test": "the ${addFormNameOf(addressType)}'s Country select opens on United Kingdom and lists Select a country first, then every country reference data serves alphabetically, United Kingdom in its place",
               "strength": "partial",
-              "notes": "for every address type; compose stack only; not red-probed"
+              "notes": "for Origin or Consignor; compose stack only; not red-probed"
             },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-country-list.spec.ts",
-              "test": "the edit form's Country select lists every country reference data serves alphabetically, United Kingdom in its place, with no Select a country option",
+              "test": "the edit form of a place of origin address lists every country reference data serves alphabetically, United Kingdom in its place, with no Select a country option",
               "strength": "partial",
-              "notes": "not red-probed"
+              "notes": "compose stack only; not red-probed"
             },
             {
               "type": "unit",
@@ -309,9 +309,9 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "GET after %s is chosen lists Select a country then every served country, with United Kingdom selected",
+              "test": "GET after %s is chosen lists Select a country then %s, with United Kingdom selected",
               "strength": "full",
-              "notes": "for every address type; red-probed: fails when the add form offers United Kingdom alone"
+              "notes": "ORIGIN_OR_CONSIGNOR row; red-probed: fails when the country list is not sorted by name"
             }
           ]
         }
@@ -546,7 +546,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
-              "test": "Should redirect to the destination tab and show the updated banner",
+              "test": "Should send United Kingdom with the stored consignee and place of destination roles, redirect to the destination tab and show the updated banner",
               "strength": "full",
               "notes": ""
             },
@@ -1503,9 +1503,9 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
-              "test": "Should refuse a country the reference data does not list with Select a country, sending nothing",
+              "test": "Should refuse, for %s, %s with Select a country, send nothing and list one blank option then %s",
               "strength": "full",
-              "notes": "edit form; red-probed: fails when the country rule accepts any non-blank value"
+              "notes": "edit form, place of origin and consignor row; red-probed: fails when the country rule also accepts the posted code"
             },
             {
               "type": "unit",
@@ -2581,9 +2581,9 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
-              "test": "Should offer exactly the countries by name with no blank option and the stored country selected",
+              "test": "Should offer exactly %s by name, with no blank option and the stored country selected, for %s",
               "strength": "full",
-              "notes": ""
+              "notes": "place of origin and consignor row; red-probed: fails when the country list is not sorted by name"
             },
             {
               "type": "fit",
@@ -2597,9 +2597,9 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-country-list.spec.ts",
-              "test": "the edit form's Country select lists every country reference data serves alphabetically, United Kingdom in its place, with no Select a country option",
+              "test": "the edit form of a place of origin address lists every country reference data serves alphabetically, United Kingdom in its place, with no Select a country option",
               "strength": "partial",
-              "notes": ""
+              "notes": "compose stack only; not red-probed"
             }
           ]
         },
@@ -2612,9 +2612,9 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
-              "test": "Should open on one blank option with no country selected when the stored country is not offered",
+              "test": "Should open on one blank option then %s, with no country selected, for %s",
               "strength": "full",
-              "notes": ""
+              "notes": "place of origin and consignor row; red-probed: fails when the country list is not sorted by name"
             },
             {
               "type": "unit",
@@ -2628,9 +2628,9 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-edit.spec.ts",
-              "test": "opens with the Country select on its blank option, and saving without choosing a country shows Select a country and saves nothing",
+              "test": "${heldAs} opens with the Country select on its blank option, and saving without choosing a country shows Select a country and saves nothing",
               "strength": "partial",
-              "notes": ""
+              "notes": "the place of origin address in a code no form offers; not red-probed"
             }
           ]
         }
@@ -2699,7 +2699,15 @@
               "file": "tests/ins/e2e/features/address-book/address-book-country-list.spec.ts",
               "test": "the ${addFormNameOf(addressType)}'s Country select opens on United Kingdom and lists Select a country first, then every country reference data serves alphabetically, United Kingdom in its place",
               "strength": "partial",
-              "notes": "for every address type; compose stack only; not red-probed"
+              "notes": "for Origin or Consignor; compose stack only; not red-probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-country-list.spec.ts",
+              "test": "the ${addFormNameOf(destinationConsigneeOrImporterTab.addressType)}'s Country select lists Select a country then United Kingdom alone, with United Kingdom selected",
+              "strength": "partial",
+              "notes": "for Destination, Consignee or Importer; not red-probed"
             },
             {
               "type": "fit",
@@ -2721,7 +2729,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "GET after %s is chosen lists Select a country then every served country, with United Kingdom selected",
+              "test": "GET after %s is chosen lists Select a country then %s, with United Kingdom selected",
               "strength": "full",
               "notes": "for every address type; red-probed: fails when the address book's add form opens with no country chosen"
             }
@@ -5467,7 +5475,7 @@
               "type": "fit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/fit/add.fit.spec.js",
-              "test": "${typeLabel} opens with the address and contact fields, a section break, then the roles question offering its roles unticked and without hints, and every captured country with United Kingdom selected",
+              "test": "${typeLabel} opens with the address and contact fields, a section break, then the roles question offering its roles unticked and without hints, and ${countriesOffered} with United Kingdom selected",
               "strength": "full",
               "notes": "Origin or Consignor row; red-probed: fails when an address search field is added, the section break is removed, the legend or hint is swapped, the role order is reversed, every role is ticked, or a role carries a hint"
             },
@@ -5537,7 +5545,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "POST after %s is chosen with the name, postcode and phone blank and France posted lists those three errors only and keeps France selected",
+              "test": "POST after %s is chosen with the name, postcode and phone blank and %s posted lists those three errors only, keeps that country selected and lists Select a country then %s",
               "strength": "partial",
               "notes": "Not probed with an inverted production line."
             },
@@ -5655,7 +5663,7 @@
         },
         {
           "id": "SCN-INS-ADDR-044-F",
-          "name": "Destination, Consignee or Importer offers its three roles and every country, opening on United Kingdom",
+          "name": "Destination, Consignee or Importer offers its three roles and United Kingdom alone, selected",
           "coverage": "full",
           "tests": [
             {
@@ -5670,17 +5678,17 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "GET after %s is chosen lists Select a country then every served country, with United Kingdom selected",
+              "test": "GET after %s is chosen lists Select a country then %s, with United Kingdom selected",
               "strength": "full",
-              "notes": "for every address type; red-probed: fails when the add form offers United Kingdom alone"
+              "notes": "DESTINATION_CONSIGNEE_OR_IMPORTER row; red-probed: fails when the address book add offers every country for that type"
             },
             {
               "type": "fit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/fit/add.fit.spec.js",
-              "test": "${typeLabel} opens with the address and contact fields, a section break, then the roles question offering its roles unticked and without hints, and every captured country with United Kingdom selected",
+              "test": "${typeLabel} opens with the address and contact fields, a section break, then the roles question offering its roles unticked and without hints, and ${countriesOffered} with United Kingdom selected",
               "strength": "full",
-              "notes": "Destination, Consignee or Importer row; red-probed: fails when an address search field is added, the section break is removed, the legend or hint is swapped, the role order is reversed, every role is ticked, or a role carries a hint; also when the place roles are no longer put first, and when the add form offers United Kingdom alone"
+              "notes": "Destination, Consignee or Importer row; red-probed: fails when an address search field is added, the section break is removed, the legend or hint is swapped, the role order is reversed, every role is ticked, or a role carries a hint; also when the place roles are no longer put first, and when the address book add offers every country for that type"
             },
             {
               "type": "fit",
@@ -5702,47 +5710,62 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-country-list.spec.ts",
-              "test": "the ${addFormNameOf(addressType)}'s Country select opens on United Kingdom and lists Select a country first, then every country reference data serves alphabetically, United Kingdom in its place",
+              "test": "the ${addFormNameOf(destinationConsigneeOrImporterTab.addressType)}'s Country select lists Select a country then United Kingdom alone, with United Kingdom selected",
               "strength": "partial",
-              "notes": "for Destination, Consignee or Importer; compose stack only; not red-probed"
+              "notes": "not red-probed"
             }
           ]
         },
         {
           "id": "SCN-INS-ADDR-044-H",
-          "name": "A Destination address is saved with the country chosen",
+          "name": "A Destination address with a country other than United Kingdom is refused",
           "coverage": "full",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "POST after %s is chosen with France posted saves France",
+              "test": "POST after ${DESTINATION_CONSIGNEE_OR_IMPORTER} is chosen with France posted shows Select a country, lists Select a country then United Kingdom alone, none selected, and saves nothing",
               "strength": "full",
-              "notes": "red-probed: fails when the posted country is replaced with United Kingdom before saving"
+              "notes": "red-probed: fails when the address book add offers every country for Destination, Consignee or Importer"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-044-I",
+          "name": "A Destination address names only the missing name, postcode and phone number and keeps United Kingdom selected",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/add/add.controller.test.js",
+              "test": "POST after %s is chosen with the name, postcode and phone blank and %s posted lists those three errors only, keeps that country selected and lists Select a country then %s",
+              "strength": "full",
+              "notes": "DESTINATION_CONSIGNEE_OR_IMPORTER row; red-probed: fails when the address book add offers every country for that type"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-044-J",
+          "name": "An Origin or Consignor address is saved with the country chosen",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/add/add.controller.test.js",
+              "test": "POST after ${ORIGIN_OR_CONSIGNOR} is chosen with France posted saves France",
+              "strength": "full",
+              "notes": "red-probed: fails when the country rule refuses France"
             },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-add-roles.spec.ts",
               "test": "ticking every offered role and saving lands on its tab, lists the address with its roles, and stores its roles and its country",
-              "strength": "full",
-              "notes": "for the Destination, Consignee or Importer run; France chosen on the page and read back from the address book; red-probed: fails when the posted country is replaced with United Kingdom before saving"
-            }
-          ]
-        },
-        {
-          "id": "SCN-INS-ADDR-044-I",
-          "name": "A Destination address names only the missing name, postcode and phone number and keeps the country chosen",
-          "coverage": "full",
-          "tests": [
-            {
-              "type": "unit",
-              "repo": "trade-imports-ins-frontend",
-              "file": "src/server/app/features/address-book/add/add.controller.test.js",
-              "test": "POST after %s is chosen with the name, postcode and phone blank and France posted lists those three errors only and keeps France selected",
-              "strength": "full",
-              "notes": ""
+              "strength": "partial",
+              "notes": "for the Origin or Consignor run; France chosen on the page and read back from the address book; not red-probed"
             }
           ]
         }
@@ -6295,6 +6318,105 @@
               "test": "post_shouldReturn400KeyedByPhoneAndSaveNothing_whenThePhoneHasLetters",
               "strength": "full",
               "notes": "over HTTP: a 400 validation problem keyed by phone and nothing saved; red-probed: fails with a 201 when the phone pattern accepts any character"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-INS-ADDR-050",
+      "name": "The edit form of a consignee, importer or place of destination address offers United Kingdom alone",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-INS-ADDR-050-A",
+          "name": "A consignee, importer or place of destination address in the United Kingdom offers United Kingdom alone, selected",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
+              "test": "Should offer exactly %s by name, with no blank option and the stored country selected, for %s",
+              "strength": "full",
+              "notes": "consignee and place of destination row; red-probed: fails when the edit form never narrows the countries"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fit/edit.fit.spec.js",
+              "test": "lists United Kingdom alone, selected, with no blank option for a destination, consignee or importer address",
+              "strength": "full",
+              "notes": "red-probed: fails when the edit form never narrows the countries"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-country-list.spec.ts",
+              "test": "the edit form of a consignee address stored in ${storedIn} lists ${offer}",
+              "strength": "partial",
+              "notes": "the United Kingdom row; not red-probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-050-B",
+          "name": "A consignee, importer or place of destination address stored outside the United Kingdom opens with no country selected and cannot be saved unchanged",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
+              "test": "Should open on one blank option then %s, with no country selected, for %s",
+              "strength": "partial",
+              "notes": "consignee and place of destination row, stored in France; the opening state only, not the refused save; red-probed: fails when the edit form never narrows the countries"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-country-list.spec.ts",
+              "test": "the edit form of a consignee address stored in ${storedIn} lists ${offer}",
+              "strength": "partial",
+              "notes": "the France row; the opening state only; not red-probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-edit.spec.ts",
+              "test": "${heldAs} opens with the Country select on its blank option, and saving without choosing a country shows Select a country and saves nothing",
+              "strength": "partial",
+              "notes": "the consignee address in France row; not red-probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-050-C",
+          "name": "A consignee, importer or place of destination address saved with a country other than United Kingdom is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
+              "test": "Should refuse, for %s, %s with Select a country, send nothing and list one blank option then %s",
+              "strength": "full",
+              "notes": "consignee and place of destination row, France posted; red-probed: fails when the country rule also accepts France, and when the edit form never narrows the countries"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-050-D",
+          "name": "A consignee, importer or place of destination address saved with United Kingdom keeps its roles",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
+              "test": "Should send United Kingdom with the stored consignee and place of destination roles, redirect to the destination tab and show the updated banner",
+              "strength": "full",
+              "notes": "red-probed: fails when the update drops a stored role"
             }
           ]
         }

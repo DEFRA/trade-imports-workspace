@@ -429,7 +429,11 @@ push would not be the fourth:
    the pull request a draft with that reason.
 2. Do [`nightly-changelog-driven`](../nightly-changelog-driven/SKILL.md)
    "Resolve a conflict" steps 1 to 3, its npm row only. Regenerate the
-   lockfile with `tim npm exec --repo <repo> -- install`, or
+   lockfile, in the repo and under the npm its `packageManager` names, with
+   `tim npm exec --repo <repo> -- exec --yes --package npm@<npm> -- npm install --package-lock-only`
+   (`<npm>` is the version after `npm@` in `packageManager`; with none,
+   `tim npm exec --repo <repo> -- install --package-lock-only`), then
+   `tim npm exec --repo <repo> -- ci`, or
    `npm --prefix tim install` for tim. Any other conflict: abort the merge
    and make it a draft, naming the conflicted files.
 3. Run step 8.4's local checks for the repo. A red one a mechanical change
@@ -824,9 +828,22 @@ Then move each repo as step 8 does, **tim first**, with these changes:
   null (a repo with no image tag, on a Node no base image carries), leave
   `--to` out: `tim deps node move --repo <repo> --npm <npm> --json` keeps
   the repo's Node and moves only npm. `result.changed` lists every line it moved. Then regenerate the
-  lockfile under the npm `packageManager` now names, not the one the Node
-  bundles:
-  `tim npm exec --repo <repo> -- exec --yes --package npm@<npm> -- npm install`.
+  lockfile, in the repo, under the npm `packageManager` now names (not
+  the one the Node bundles), changing only the lockfile:
+
+  ```bash
+  tim npm exec --repo <repo> -- exec --yes --package npm@<npm> -- npm install --package-lock-only
+  ```
+
+  `tim npm exec` runs npm, and the npm it starts, in the repo. Never a
+  full `npm install` here: on macOS it can drop the platform fields of an
+  optional entry such as a bundled `fsevents`, and `npm ci` on Linux then
+  fails. Then install from the new lockfile, for sub-step 4's checks:
+
+  ```bash
+  tim npm exec --repo <repo> -- ci
+  ```
+
   For tim, which names no npm, run `npm --prefix tim install`. A refused
   move (a pin in a form it cannot move) makes the repo `stopped`, with the
   message.

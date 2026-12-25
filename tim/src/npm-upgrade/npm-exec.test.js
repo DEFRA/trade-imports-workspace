@@ -8,7 +8,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
-import { npmArgsInCheckout } from './npm-exec.js'
+import { npmRunInCheckout } from './npm-exec.js'
 
 const roots = []
 
@@ -27,45 +27,45 @@ const workspaceWith = (...folders) => {
   return root
 }
 
-describe('#npmArgsInCheckout', () => {
-  test('Should point npm at the real path of a symlinked repo', () => {
+describe('#npmRunInCheckout', () => {
+  test('Should run npm in the real path of a symlinked repo, with that path as its prefix', () => {
     const root = workspaceWith('elsewhere/app', 'repos')
     symlinkSync(join(root, 'elsewhere/app'), join(root, 'repos/app'))
+    const realRepo = realpathSync(join(root, 'elsewhere/app'))
 
-    const args = npmArgsInCheckout({
+    const run = npmRunInCheckout({
       workspaceRoot: root,
       repo: 'app',
       npmArgs: ['test']
     })
 
-    expect(args).toEqual([
-      '--prefix',
-      realpathSync(join(root, 'elsewhere/app')),
-      'test'
-    ])
+    expect(run).toEqual({
+      cwd: realRepo,
+      args: ['--prefix', realRepo, 'test']
+    })
   })
 
-  test('Should point npm at a clone under workareas/clones', () => {
+  test('Should run npm in a clone under workareas/clones, with the clone as its prefix', () => {
     const root = workspaceWith('workareas/clones/app')
+    const realClone = realpathSync(join(root, 'workareas/clones/app'))
 
-    const args = npmArgsInCheckout({
+    const run = npmRunInCheckout({
       workspaceRoot: root,
       clone: 'app',
       npmArgs: ['ci']
     })
 
-    expect(args).toEqual([
-      '--prefix',
-      realpathSync(join(root, 'workareas/clones/app')),
-      'ci'
-    ])
+    expect(run).toEqual({
+      cwd: realClone,
+      args: ['--prefix', realClone, 'ci']
+    })
   })
 
   test('Should refuse both a repo and a clone', () => {
     const root = workspaceWith('repos/app')
 
     expect(() =>
-      npmArgsInCheckout({
+      npmRunInCheckout({
         workspaceRoot: root,
         repo: 'app',
         clone: 'app',
@@ -78,7 +78,7 @@ describe('#npmArgsInCheckout', () => {
     const root = workspaceWith('repos/app')
 
     expect(() =>
-      npmArgsInCheckout({ workspaceRoot: root, repo: 'app', npmArgs: [] })
+      npmRunInCheckout({ workspaceRoot: root, repo: 'app', npmArgs: [] })
     ).toThrow('Missing npm subcommand')
   })
 
@@ -86,7 +86,7 @@ describe('#npmArgsInCheckout', () => {
     const root = workspaceWith()
 
     expect(() =>
-      npmArgsInCheckout({ workspaceRoot: root, repo: 'app', npmArgs: ['ci'] })
+      npmRunInCheckout({ workspaceRoot: root, repo: 'app', npmArgs: ['ci'] })
     ).toThrow(`Repo not found: ${join(root, 'repos/app')}`)
   })
 })

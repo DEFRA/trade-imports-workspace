@@ -674,7 +674,11 @@ tim npm exec --repo trade-imports-animals-frontend -- install date-fns@4.3.0
 - `gate` prints `{status, reason, allowlisted}` and exits 0 green, 1 red,
   2 when the audit cannot run.
 - `exec` runs `npm --prefix <real path>` with the arguments after `--`,
-  and exits with npm's exit code. A missing repo or argument exits 1.
+  in that real path, and exits with npm's exit code. A command npm starts,
+  such as the one `npm exec` runs, runs in the checkout too, so
+  `tim npm exec --repo <repo> -- exec --yes --package npm@<version> -- npm install --package-lock-only`
+  regenerates the repo's lockfile under that npm. A missing repo or
+  argument exits 1.
 
 ### `tim npm upgrade-one`, `run-manual`, `run-auto`, `refresh-lockfile` and `reset-overrides` — change a repo
 

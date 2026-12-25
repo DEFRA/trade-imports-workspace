@@ -17,6 +17,7 @@ import {
   scopeArguments,
   sonarPullRequestFor
 } from './scope.js'
+import { refreshTargetBranch } from './target-branch.js'
 
 export const PASSED = 0
 export const BLOCKED = 2
@@ -234,10 +235,12 @@ const resultOf = (outcome, { project = null, scope = null } = {}) => ({
 
 /**
  * The pre-push check for one repo: the build, the tests and a SonarCloud
- * analysis that waits for the quality gate, as CI runs them. Java runs
- * `mvn -q clean verify sonar:sonar`; Node runs `npm ci`, `format:check`,
- * `lint` and `npm test`, writes `.cache/prepush-verified` when the tree is
- * clean, then runs `sonar-scanner`. All its text goes to `writeError`.
+ * analysis that waits for the quality gate, as CI runs them. It first
+ * fetches from origin the branch new code is measured against, fast-forwarding
+ * the local branch of that name. Java runs `mvn -q clean verify sonar:sonar`;
+ * Node runs `npm ci`, `format:check`, `lint` and `npm test`, writes
+ * `.cache/prepush-verified` when the tree is clean, then runs
+ * `sonar-scanner`. All its text goes to `writeError`.
  * Untracked paths the check creates are deleted, however it ends.
  *
  * @param {object} args
@@ -290,6 +293,7 @@ export const runPushCheck = async ({
     writeError(DETACHED_HEAD_SKIP)
     return resultOf('skipped', { project })
   }
+  await refreshTargetBranch({ dir, env, scope, writeError })
   const outcome = await runChecked({
     dir,
     env,

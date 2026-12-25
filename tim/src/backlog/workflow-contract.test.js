@@ -251,6 +251,13 @@ const mainSyncAnswer = (syncAnswers, label) =>
     ? syncAnswers[label]
     : (syncAnswers.default ?? MAIN_SYNC_CLEAN)
 
+const TREES_CLEAN = {
+  repoState: `${JSON.stringify({ ok: true, result: { repos: [] } })}\n`
+}
+const isTreeCheck = (label) => / tree check:/.test(label ?? '')
+const treeCheckAnswer = (treeAnswers, label) =>
+  label in treeAnswers ? treeAnswers[label] : TREES_CLEAN
+
 const isThemeCheck = (label) => / theme$|^spec (check|diff):/.test(label ?? '')
 const themeAnswer = (themeAnswers, label) => {
   if (label in themeAnswers) return themeAnswers[label]
@@ -269,11 +276,12 @@ const PLANNED = {
 }
 const PLAN_REVIEW_RECORDED = { written: true, summary: 'written' }
 const isPlanCheck = (label) =>
-  / (plan|replan|revise plan) lint$| plan review( 2| record)?$/.test(
+  / (plan|replan|revise plan) lint( confirm)?$| plan review( 2| record)?$/.test(
     label ?? ''
   )
 const planCheckAnswer = (planAnswers, label) => {
   if (label in planAnswers) return planAnswers[label]
+  if (/ lint confirm$/.test(label)) return null
   if (/ lint$/.test(label)) return PLAN_LINT_CLEAN
   return / record$/.test(label) ? PLAN_REVIEW_RECORDED : PLAN_APPROVED
 }
@@ -325,7 +333,8 @@ const answeringRunLease = (
   planAnswers = {},
   signedOffAnswers = {},
   claimAnswer = TICKET_CLAIMED,
-  syncAnswers = {}
+  syncAnswers = {},
+  treeAnswers = {}
 ) => {
   let acquires = 0
   const acquireAnswer = () => {
@@ -343,6 +352,7 @@ const answeringRunLease = (
     if (isPlanCheck(label)) return planCheckAnswer(planAnswers, label)
     if (isSignedOffStage(label)) return signedOffAnswer(signedOffAnswers, label)
     if (isMainSync(label)) return mainSyncAnswer(syncAnswers, label)
+    if (isTreeCheck(label)) return treeCheckAnswer(treeAnswers, label)
     return themeAnswer(themeAnswers, label)
   }
   const isOwnStage = (label) =>
@@ -351,7 +361,8 @@ const answeringRunLease = (
     isThemeCheck(label) ||
     isPlanCheck(label) ||
     isSignedOffStage(label) ||
-    isMainSync(label)
+    isMainSync(label) ||
+    isTreeCheck(label)
   if (typeof answers === 'function') {
     return (prompt, options) =>
       isOwnStage(options.label)
@@ -396,6 +407,7 @@ const runLoop = (
     signedOff,
     claim,
     sync,
+    trees,
     ...options
   } = {}
 ) =>
@@ -408,7 +420,8 @@ const runLoop = (
       plans,
       signedOff,
       claim,
-      sync
+      sync,
+      trees
     )
   })
 
@@ -1792,7 +1805,7 @@ describe('increment-build-loop', () => {
         (entry) => entry.options.label === 'preflight'
       ).prompt
 
-      expect(prompt).toContain('{id, repos: (.repos // []), rigour}')
+      expect(prompt).toContain('{id, repos, rigour}')
       expect(prompt).toContain(
         "Copy the todoRows command's output into todoRows"
       )
@@ -2127,7 +2140,7 @@ describe('increment-build-loop', () => {
       const prompt = await baselinePrompt()
 
       expect(prompt).toContain(
-        'If it prints `GATE_DIED`, the\n  gate\'s process stopped without a result: that gate is RED, reported as "the gate died"'
+        'If it prints `DIED_WITHOUT_RESULT`, the\n  gate\'s process stopped without a result: that gate is RED, reported as "the gate died"'
       )
     })
 
@@ -3331,6 +3344,80 @@ describe('increment-build-loop', () => {
         })
       })
 
+      describe('a large row', () => {
+        test('tells the implementor to build in the plan’s order until its budget ends, never to stop on size alone', async () => {
+          const prompt = promptOf(
+            await runThroughFixToLadder(),
+            'inc-900 implement'
+          ).replace(/\s+/g, ' ')
+
+          expect(prompt).toContain(
+            "When the plan's work looks larger than one run, never stop on that judgement alone. Build in the plan's order: its sections 1 to 3 (moves, edits, new files), each step with its tests from section 4, one step at a time, keeping the tree loading where that order allows. Carry on until you truly cannot continue, because your own context or turn budget is near its end. Then stop with ok:false, the work staged in the tree, and name in your summary and notes the steps done and the next step."
+          )
+          expect(prompt).toContain(
+            "Stopping with nothing written because the row looks big is not allowed. A split is a person's or the orchestrator's call: you may still suggest one in notes, after building as far as you got."
+          )
+        })
+
+        test('tells the implementor to carry resumed work on from its next step rather than assess the row again', async () => {
+          const prompt = promptOf(
+            await runThroughFixToLadder(),
+            'inc-900 implement'
+          ).replace(/\s+/g, ' ')
+
+          expect(prompt).toContain(
+            "RESUMED WORK. When an earlier attempt's work is already here (the row's notes carry an `ATTEMPT FAILED` line, and `git -C <repo> log` shows a `wip(...)` commit or `git -C <repo> status --short` shows changes), read that work and carry on from the next step it names. Do not assess the whole row again."
+          )
+        })
+
+        test('does not tell an implementor building from the top that it resumes', async () => {
+          const prompt = promptOf(
+            await runThroughFixToLadder(),
+            'inc-900 implement'
+          )
+
+          expect(prompt).not.toContain('THIS ATTEMPT RESUMES AT IMPLEMENT')
+        })
+
+        test('gives the Codex implementor the same rule, in its brief and its instructions', async () => {
+          const run = await runLoop(scriptPath, {
+            args: { ...BASE_ARGS, executor: 'codex' },
+            answers: [
+              WORKSPACE_ANSWER,
+              PREFLIGHT_ANSWER,
+              START_ANSWER,
+              BASELINE_ANSWER,
+              PLANNED,
+              { ok: true, summary: 'codex ran in one slice' },
+              implementAnswer(['frontend:src/a.js'])
+            ]
+          })
+          const shellPrompt = run.agents
+            .find((entry) => entry.options.label === 'inc-900 codex:implement')
+            .prompt.replace(/\s+/g, ' ')
+          const brief = readFileSync(
+            join(buildLoopDir, 'codex', 'implement.md'),
+            'utf8'
+          ).replace(/\s+/g, ' ')
+
+          expect(shellPrompt).toContain(
+            "When the plan's work looks larger than one run, never stop on that judgement alone."
+          )
+          expect(brief).toContain(
+            "**A large row is built as far as it goes.** When the plan's work looks larger than one run, never stop on that judgement alone."
+          )
+          expect(brief).toContain(
+            "Build in the plan's order: its sections 1 to 3 (moves, edits, new files), each step with its tests from section 4"
+          )
+          expect(brief).toContain(
+            'Stopping with nothing written because the row looks big is not allowed.'
+          )
+          expect(brief).toContain(
+            '`git -C <repo> log` shows a `wip(...)` commit or `git -C <repo> status --short` shows changes), read that work and carry on from the next step it names. Do not assess the whole row again.'
+          )
+        })
+      })
+
       describe('the probes and docs lines', () => {
         const PROBES_NOTE = 'Probes: 2 full links, 2 red then green'
         const DOCS_NOTE =
@@ -3857,6 +3944,20 @@ describe('increment-build-loop', () => {
           '20:   - A test titled "Should redirect to the hub" proves the refusal.'
         const QUOTED_LOG =
           '31:   - The refusal branch logs "Refused the hub exit" once.'
+        const QUOTED_LOG_CLEARED = {
+          verdicts: [{ lineNumber: '31', dictates: false, reason: 'existing' }],
+          summary: 'cleared'
+        }
+        const runWithQuotedLogCleared = () =>
+          runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': QUOTED_LOG_CLEARED
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
         const QUOTED_DESIGN =
           '40:   - Goes through decorateCard (card.js:40), whose comment says arguments are not threaded.'
         const DICTATED_JSDOC =
@@ -3886,6 +3987,66 @@ describe('increment-build-loop', () => {
         const KEPT_COMMENT = '110:- Keep the comment above `decorateCard`.'
         const COPIED_DOC_COMMENT =
           '111:- Copy the doc comment from `decorateRow` onto the new export.'
+        const EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_DOC_COMMENT = `54:- **\`app/lib/journey-engine/handoff-marks.js\`** (touched for decision 11: its module doc comment names the old status). Every comment except the credit at :1 goes: the module doc comment :2-14, and the doc comments on internal functions at :36-39, :47, :52-56, :61-65, :81-83, :88-92, :112-117, :142-145, :150-152, :158-163 and every further comment in the file the implementor finds that describes callers, the UI, git or the image, or restates a name. An exported function may keep a doc comment that states its contract only. Facts moved to \`docs/handoff.md\`: marking is local only, because the image has no git and a handoff counts once committed and pushed; \`journey.yaml\` is edited line by line so its comments and layout stay; handing a page over again on the same day writes a note after the date, because the date cannot change and the handoff is the commit that last wrote the line.`
+        const EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_ONLY_DOC_COMMENT = `55:- **\`app/lib/journey-engine/watch.js\`** (touched for decision 11: \`skipReload\`'s doc comment names the old status at :37). Every comment except the credit at :1 goes: :2-16 (describes the kit's watchers, browser-sync, \`loader.js\` and \`history.js\`), :28, :34-38, :53, :82-85, :125. An export may keep a contract-only doc comment. Facts moved to \`docs/handoff.md\` ("How the wall stays current"): the kit's own watchers do not look at \`content/\`, so a change under it touches a file under \`.tmp/public\` that browser-sync reloads on; the handoff snapshot refreshes after that reload and the tab reloads again only when a tag reads differently; a write the wall makes itself is kept from reloading the tabs for a second.`
+        const CONTRACT_ONLY_ALLOWANCE =
+          '56:- An export may keep a contract-only doc comment.'
+        const KEPT_DOC_COMMENT_AND_ONE_ADDED =
+          '57:- Keep the doc comment on foo and add one saying it retries.'
+        const COMMENT_ADDED_ABOVE_BAR =
+          '58:- Add a comment above bar that explains the cache.'
+        const EACH_EXPORT_KEEPS_A_CALLER_DOC_COMMENT =
+          '59:- Each export keeps a doc comment describing its callers.'
+        const CONTRACT_ONLY_ALLOWANCE_BESIDE_AN_ADDED_COMMENT =
+          '60:- An export may keep a contract-only doc comment; add a comment above bar explaining the cache.'
+        const COMMENT_THAT_GOES_ABOVE_AN_EXPORT =
+          '61:- Add a comment above bar; the comment goes above the export.'
+        const COMMENT_PUT_WHERE_THE_OLD_ONE_GOES =
+          '62:- Add a JSDoc to parse explaining the format, and put the comment where the old one goes.'
+        const COMMENTS_ADDED_WHERE_THE_COMMENTS_GO =
+          '63:- Add comments explaining each step in the loop, since that is where the comments go.'
+        const COMMENT_ADDED_AND_THE_OLD_COMMENT_GOES =
+          '64:- Add a comment above bar explaining the cache; the old comment goes.'
+        const EVERY_COMMENT_GOES_THEN_ONE_ADDED =
+          '65:- Every comment goes, then add a doc comment on foo saying it retries.'
+        const CONTRACT_DOC_COMMENT_AND_ITS_CALLERS =
+          '66:- Each export keeps a doc comment that states its contract and the callers it serves.'
+        const CONTRACT_DOC_COMMENT_REWORDED =
+          '67:- Keep its doc comment that states the contract, reworded to say it retries twice.'
+        const CONTRACT_DOC_COMMENT_DICTATED =
+          '68:- Keep a doc comment that states its contract: "Returns the cached rate, or fetches it and retries twice".'
+        const PULL_REQUEST_COMMENT =
+          "53:13. **The weekly workflow follows the plants prototype's `sync-upstream.yml`**: a Monday cron and `workflow_dispatch`, `contents: write` and `pull-requests: write`, checkout, setup-node from the prototype's `.nvmrc`, `npm ci`, the Playwright browser install, the bot git identity, then one step running `npm run data:sync -- --push` with `GH_TOKEN`. As in `sync:upstream -- --push` there, **the `data:sync` script owns pushing the branch and opening and closing pull requests**; the workflow owns only the environment. With `--push`, the script: syncs at main heads; when nothing under `app/data/<frontend>/` changed, opens nothing; else runs `npm test` and the synced-data FIT spec (a pull request opened with the workflow's token starts no `check-pull-request.yml` run), and when either is red opens nothing and exits non-zero; else commits on a new branch per run, pushes, opens a pull request against `main` through `gh`, and closes any earlier open data-sync pull request with a comment pointing at the new one. Its git and `gh` calls go in one module of the sync, structured after `scripts/sync-upstream/git.js` in the plants prototype (`pushBranch`, `createPullRequest`). The branch carries the `NO_JIRA` key with a data-refresh slug and the run's date. Rejected: the workflow owning push and pull requests in YAML shell steps, which the exemplar does not do and which no unit test could reach; and a fixed branch name, which would force-push over an open pull request."
+        const MODULE_WITH_A_COMMENT =
+          '54:- Open `git.js` with a comment pointing at `scripts/sync-upstream/git.js`.'
+        const COMMENT_ON_AN_ISSUE_DATE_FIELD =
+          '55:- Add a comment to the issue date field explaining the format.'
+        const DOC_COMMENT_ON_A_PULL_REQUEST_BUILDER =
+          '56:- Add a JSDoc comment on the pull request builder.'
+        const ISSUE_RESOLVED_WITH_A_DOC_COMMENT =
+          '59:- Resolve the issue with a doc comment above `openPr`.'
+        const PULL_REQUEST_COMMENT_AND_A_JSDOC =
+          '60:- Add a comment on the old pull request and a JSDoc above `openPr`.'
+        const QUOTED_LABEL_AFTER_A_LOG_CALL_SPAN =
+          '57:17. **Sync failures are logged once, by `atStep`.** Every fetch, extract, node runtime and stub reader failure goes through `atStep` (`checkout.js:64`), which already `console.warn`s the failure with its cause and rethrows. Its subject names the frontend, the set (or "frontend-level data") and the commit, so that one line carries every id. The sync\'s entry and `overlay-new.js` set a non-zero exit code on that failure and log nothing more. `overlay-new.js` keeps its own one line for a `runOverlayCommand` failure, which is not a sync failure. Rejected: `overlay-new.js` printing the set and pin again, which would log one failure twice.'
+        const LOG_CALL_SPAN_WARNS_A_QUOTE =
+          '58:- `atStep` already `console.warn`s "Sync failed for the set" with its cause.'
+        const CITED_ROUTE_FILE_WARNS =
+          '72:    - The legacy `heroku` journey (`app/config/shared/journeys.yaml:40`): `require(\'./routes/heroku.js\')` throws inside `app/routes.js:66-76`, which warns "Could not load route file for journey …" with the error and does not mount it. Every lifted Heroku version path then answers 404.'
+        const CITED_CONTENT_JOURNEY_WARNS =
+          '73:    - The Sign-in to dashboard content journey: its hooks require `../../routes/heroku` (`app/lib/sign-in-to-dashboard/hooks.js:1`), loaded through `hooksFor` inside `app/routes.js:49-60`, which warns "Could not mount content journey …" with the error and skips it. Its pages answer 404.'
+        const LOG_DICTATED_AFTER_A_CITATION =
+          '74:- In `app/routes.js:66`, log "Mounted the content journey" once with the journey id.'
+        const WARNING_DICTATED_AT_A_CITATION =
+          '75:- Make `app/routes.js:66-76` warn "Route file missing for journey" with the error.'
+        const LOG_DICTATED_BESIDE_A_CITED_WARNING =
+          '76:- `app/routes.js:66-76` warns "Could not load route file for journey …"; also log "Mounted the content journey" once it mounts.'
+        const WARNING_CHANGED_AT_A_CITATION =
+          '77:- Change `app/routes.js:66` so it warns "Route file missing for journey" with the error.'
+        const WARNING_PROMISED_AT_A_CITATION =
+          '78:- After this row, `app/routes.js:66-76` now warns "Could not load route file for journey …".'
+        const WARNING_ADDED_AT_A_CITATION =
+          '79:- Add to `app/routes.js:66` a line that warns "Mounted the content journey".'
         const GREP_CHECK =
           '61:- `grep -rn "it(\'should show the cap" fit/` finds no test the row renames.'
         const JQ_CHECK =
@@ -3971,6 +4132,19 @@ describe('increment-build-loop', () => {
           )
           expect(prompt).toContain(
             "Names and code shape are the implementor's to get right."
+          )
+        })
+
+        test('tells the planner a plan says nothing about the comments the code will carry, with the rule and its bad example', async () => {
+          const prompt = flat(
+            promptOf(await runThroughFixToLadder(), 'inc-900 plan')
+          )
+
+          expect(prompt).toContain(
+            "COMMENTS ARE THE IMPLEMENTOR'S. A plan says nothing about the comments or doc comments the code will carry: not their words, not what they state, not that one exists, and not that new code has one as an exemplar does."
+          )
+          expect(prompt).toContain(
+            'with a doc comment stating its contract as that file\'s does."'
           )
         })
 
@@ -4069,6 +4243,9 @@ describe('increment-build-loop', () => {
           expect(replan).toContain(
             "YOUR LAST PLAN WRITES CODE TEXT, which is the implementor's to write:"
           )
+          expect(flat(replan)).toContain(
+            "A line about a comment or doc comment breaks COMMENTS ARE THE IMPLEMENTOR'S below."
+          )
           expect(named).toEqual([
             DICTATED_COMMENT,
             PRESCRIBED_TITLE,
@@ -4135,6 +4312,195 @@ describe('increment-build-loop', () => {
               replan.includes(line.replace(/^\d+:/, '').trim())
             )
           ).toEqual([KEPT_COMMENT, COPIED_DOC_COMMENT])
+        })
+
+        test('passes a plan whose every comment goes but a contract-only doc comment, and still sends back one that keeps, adds or places a comment', async () => {
+          const allowed = [
+            EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_DOC_COMMENT,
+            EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_ONLY_DOC_COMMENT,
+            CONTRACT_ONLY_ALLOWANCE
+          ]
+          const refused = [
+            KEPT_DOC_COMMENT_AND_ONE_ADDED,
+            COMMENT_ADDED_ABOVE_BAR,
+            EACH_EXPORT_KEEPS_A_CALLER_DOC_COMMENT,
+            CONTRACT_ONLY_ALLOWANCE_BESIDE_AN_ADDED_COMMENT,
+            COMMENT_THAT_GOES_ABOVE_AN_EXPORT,
+            COMMENT_PUT_WHERE_THE_OLD_ONE_GOES,
+            COMMENTS_ADDED_WHERE_THE_COMMENTS_GO,
+            COMMENT_ADDED_AND_THE_OLD_COMMENT_GOES,
+            EVERY_COMMENT_GOES_THEN_ONE_ADDED,
+            CONTRACT_DOC_COMMENT_AND_ITS_CALLERS,
+            CONTRACT_DOC_COMMENT_REWORDED,
+            CONTRACT_DOC_COMMENT_DICTATED
+          ]
+          const run = await runPlannedWith(
+            { 'inc-900 plan lint': lintFound(...allowed, ...refused) },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+          const replan = promptOf(run, 'inc-900 replan')
+
+          expect(
+            [...allowed, ...refused].filter((line) =>
+              replan.includes(line.replace(/^\d+:/, '').trim())
+            )
+          ).toEqual(refused)
+        })
+
+        test('passes without a replan a plan whose only comment lines say every comment goes but a contract-only doc comment', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_DOC_COMMENT,
+                EVERY_COMMENT_GOES_KEEPING_A_CONTRACT_ONLY_DOC_COMMENT,
+                CONTRACT_ONLY_ALLOWANCE
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(stageLabels(run)).not.toContain('inc-900 replan')
+          expect(stageLabels(run)).toContain('inc-900 implement')
+        })
+
+        test('passes a plan that comments on a pull request or quotes a label after a log call span, and still sends back a comment or a log line it dictates', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                PULL_REQUEST_COMMENT,
+                MODULE_WITH_A_COMMENT,
+                QUOTED_LABEL_AFTER_A_LOG_CALL_SPAN,
+                LOG_CALL_SPAN_WARNS_A_QUOTE
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+          const replan = promptOf(run, 'inc-900 replan')
+
+          expect(
+            [
+              PULL_REQUEST_COMMENT,
+              MODULE_WITH_A_COMMENT,
+              QUOTED_LABEL_AFTER_A_LOG_CALL_SPAN,
+              LOG_CALL_SPAN_WARNS_A_QUOTE
+            ].filter((line) =>
+              replan.includes(line.replace(/^\d+:/, '').trim())
+            )
+          ).toEqual([MODULE_WITH_A_COMMENT, LOG_CALL_SPAN_WARNS_A_QUOTE])
+        })
+
+        test('passes a plan that quotes what cited existing code logs, and still sends back a log line it tells the implementor to write', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                CITED_ROUTE_FILE_WARNS,
+                CITED_CONTENT_JOURNEY_WARNS,
+                LOG_DICTATED_AFTER_A_CITATION,
+                WARNING_DICTATED_AT_A_CITATION,
+                LOG_DICTATED_BESIDE_A_CITED_WARNING,
+                WARNING_CHANGED_AT_A_CITATION,
+                WARNING_PROMISED_AT_A_CITATION,
+                WARNING_ADDED_AT_A_CITATION
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+          const replan = promptOf(run, 'inc-900 replan')
+
+          expect(
+            [
+              CITED_ROUTE_FILE_WARNS,
+              CITED_CONTENT_JOURNEY_WARNS,
+              LOG_DICTATED_AFTER_A_CITATION,
+              WARNING_DICTATED_AT_A_CITATION,
+              LOG_DICTATED_BESIDE_A_CITED_WARNING,
+              WARNING_CHANGED_AT_A_CITATION,
+              WARNING_PROMISED_AT_A_CITATION,
+              WARNING_ADDED_AT_A_CITATION
+            ].filter((line) =>
+              replan.includes(line.replace(/^\d+:/, '').trim())
+            )
+          ).toEqual([
+            LOG_DICTATED_AFTER_A_CITATION,
+            WARNING_DICTATED_AT_A_CITATION,
+            LOG_DICTATED_BESIDE_A_CITED_WARNING,
+            WARNING_CHANGED_AT_A_CITATION,
+            WARNING_PROMISED_AT_A_CITATION,
+            WARNING_ADDED_AT_A_CITATION
+          ])
+        })
+
+        test('passes without a replan a plan whose only log lines quote what cited existing code logs', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                CITED_ROUTE_FILE_WARNS,
+                CITED_CONTENT_JOURNEY_WARNS
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(stageLabels(run)).not.toContain('inc-900 replan')
+          expect(stageLabels(run)).toContain('inc-900 implement')
+        })
+
+        test('passes without a replan a plan whose only code-text-like lines comment on a pull request or quote a label after a log call span', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                PULL_REQUEST_COMMENT,
+                QUOTED_LABEL_AFTER_A_LOG_CALL_SPAN
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(stageLabels(run)).not.toContain('inc-900 replan')
+          expect(stageLabels(run)).toContain('inc-900 implement')
+        })
+
+        test('sends back a code comment whose object only starts with a pull request or issue word, and a code comment after a pull-request one', async () => {
+          const codeComments = [
+            COMMENT_ON_AN_ISSUE_DATE_FIELD,
+            DOC_COMMENT_ON_A_PULL_REQUEST_BUILDER,
+            ISSUE_RESOLVED_WITH_A_DOC_COMMENT,
+            PULL_REQUEST_COMMENT_AND_A_JSDOC
+          ]
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(
+                PULL_REQUEST_COMMENT,
+                ...codeComments
+              )
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+          const replan = promptOf(run, 'inc-900 replan')
+
+          expect(
+            [PULL_REQUEST_COMMENT, ...codeComments].filter((line) =>
+              replan.includes(line.replace(/^\d+:/, '').trim())
+            )
+          ).toEqual(codeComments)
         })
 
         test('passes without a replan a plan whose only comment line has names carry what the comments said', async () => {
@@ -4272,6 +4638,172 @@ describe('increment-build-loop', () => {
               'inc-900: the plan still writes code text the implementor owns: plan line 31 (a quoted log message): - The refusal branch logs "Refused the hub exit" once.'
           })
           expect(stageLabels(run)).not.toContain('inc-900 implement')
+        })
+
+        test('sends a replan for a quoted log message alone without the comment rule note', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 replan lint': lintFound(QUOTED_LOG)
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED
+          )
+
+          expect(flat(promptOf(run, 'inc-900 replan'))).not.toContain(
+            "A line about a comment or doc comment breaks COMMENTS ARE THE IMPLEMENTOR'S below."
+          )
+        })
+
+        test('builds with no replan a plan whose only flagged line the code text confirmer clears, and logs why', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': {
+                verdicts: [
+                  {
+                    lineNumber: '31',
+                    dictates: false,
+                    reason: 'it describes the log line the code writes today'
+                  }
+                ],
+                summary: 'cleared'
+              }
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(
+            stageLabels(run).filter((label) =>
+              /^inc-900 (plan|plan lint|plan lint confirm|replan|implement)$/.test(
+                label
+              )
+            )
+          ).toEqual([
+            'inc-900 plan',
+            'inc-900 plan lint',
+            'inc-900 plan lint confirm',
+            'inc-900 implement'
+          ])
+          expect(run.logs).toContain(
+            'inc-900: the code text confirmer cleared plan line 31 (a quoted log message), because it describes the log line the code writes today: - The refusal branch logs "Refused the hub exit" once.'
+          )
+        })
+
+        test('gives the code text confirmer each flagged line with its number, section and kind', async () => {
+          const run = await runWithQuotedLogCleared()
+
+          expect(promptOf(run, 'inc-900 plan lint confirm')).toContain(
+            '  - line 31, under no section heading, flagged as a quoted log message: - The refusal branch logs "Refused the hub exit" once.'
+          )
+        })
+
+        test('sends back a flagged line the code text confirmer confirms', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': {
+                verdicts: [
+                  {
+                    lineNumber: '31',
+                    dictates: true,
+                    reason: 'it gives the words of a new log line'
+                  }
+                ],
+                summary: 'confirmed'
+              }
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(promptOf(run, 'inc-900 replan')).toContain(
+            '  - plan line 31 (a quoted log message): - The refusal branch logs "Refused the hub exit" once.'
+          )
+          expect(stageLabels(run)).toContain('inc-900 implement')
+        })
+
+        test('keeps the plan lint refusal when the code text confirmer returns nothing', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 plan lint confirm': null,
+              'inc-900 replan lint': lintFound(QUOTED_LOG),
+              'inc-900 replan lint confirm': null
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED
+          )
+
+          expect(run.result.stopped).toEqual({
+            reason: 'plan-refused',
+            detail:
+              'inc-900: the plan still writes code text the implementor owns: plan line 31 (a quoted log message): - The refusal branch logs "Refused the hub exit" once.'
+          })
+          expect(run.logs).toContain(
+            'inc-900: the code text confirmer returned nothing, so every line the plan lint flagged counts.'
+          )
+        })
+
+        test('builds a replan whose only flagged line the code text confirmer clears', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan lint': lintFound(QUOTED_LOG),
+              'inc-900 replan lint': lintFound(QUOTED_LOG),
+              'inc-900 replan lint confirm': QUOTED_LOG_CLEARED
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(run.result.stopped?.reason).not.toBe('plan-refused')
+          expect(stageLabels(run)).toContain('inc-900 implement')
+        })
+
+        test('reviews again a revised plan whose only flagged line the code text confirmer clears', async () => {
+          const run = await runPlannedWith(
+            {
+              'inc-900 plan review': SENT_BACK,
+              'inc-900 revise plan lint': lintFound(QUOTED_LOG),
+              'inc-900 revise plan lint confirm': QUOTED_LOG_CLEARED
+            },
+            BASELINE_ANSWER,
+            PLANNED,
+            PLANNED,
+            implementAnswer(['frontend:src/a.js'])
+          )
+
+          expect(
+            stageLabels(run).filter((label) =>
+              /^inc-900 (revise plan lint|revise plan lint confirm|plan review 2|implement)$/.test(
+                label
+              )
+            )
+          ).toEqual([
+            'inc-900 revise plan lint',
+            'inc-900 revise plan lint confirm',
+            'inc-900 plan review 2',
+            'inc-900 implement'
+          ])
+        })
+
+        test('runs the code text confirmer on the light tier, as the plan lint reader', async () => {
+          const run = await runWithQuotedLogCleared()
+
+          expect(modelOf(run, 'inc-900 plan lint confirm')).toBe(
+            modelOf(run, 'inc-900 plan lint')
+          )
+          expect(modelOf(run, 'inc-900 plan lint confirm')).not.toBe(
+            modelOf(run, 'inc-900 plan')
+          )
         })
 
         test('stops with plan-refused when the plan lint cannot read the plan', async () => {
@@ -5006,7 +5538,18 @@ describe('increment-build-loop', () => {
           const run = await runFrom(null)
 
           expect(promptOf(run, ACQUIRE_LABEL)).toContain(
-            `\`tim docker lease acquire --holder "${RUN_ID}" --mode dev --workspace ~/ws --for-workarea shared/args-fixture --e2e local --next-row --json --logs ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease\``
+            `\`tim docker lease acquire --holder "${RUN_ID}" --mode dev --workspace ~/ws --for-workarea shared/args-fixture --e2e local --next-row --json --logs ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease --result ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease/lease-acquire-result.json --detach\``
+          )
+        })
+
+        test('tells the lease taker to wait for a cold start in slices that each fit inside one Bash call', async () => {
+          const prompt = promptOf(await runFrom(null), ACQUIRE_LABEL)
+
+          expect(prompt).toContain(
+            `\`tim build gate-wait ~/ws/workareas/shared/args-fixture/logs/${RUN_ID}-lease/lease-acquire-result.json --workspace ~/ws --json\``
+          )
+          expect(prompt).toContain(
+            '`STILL_RUNNING` instead, make the same call again, up to 8 times'
           )
         })
 
@@ -5284,6 +5827,23 @@ describe('increment-build-loop', () => {
 
         expect(prompt).toContain(
           `--attempt '{"stage":"ladder","reason":"land-failed","at":"<the time now>","planReviewed":true,"work":{"kind":"wip","branch":"${WORK_BRANCH}","sha":"<the wip SHA, or several in the order of the configured repos, space separated>"}}'`
+        )
+      })
+
+      test('copies the steps done and the next step word for word into the wip commit and the row note', async () => {
+        const run = await runToFailedLand()
+        const prompt = run.agents
+          .find((entry) => entry.options.label === 'inc-900 preserve')
+          .prompt.replace(/\s+/g, ' ')
+
+        expect(prompt).toContain(
+          'body naming exactly what went red, then <steps done and next step> as step 7 says'
+        )
+        expect(prompt).toContain(
+          "--note 'ATTEMPT FAILED: <what went red>; <steps done and next step>; branch <branch>; wip <sha>'"
+        )
+        expect(prompt).toContain(
+          "<steps done and next step> is the EVIDENCE's own sentence naming the steps done and the next step, copied word for word"
         )
       })
 
@@ -6721,6 +7281,17 @@ describe('increment-build-loop', () => {
 
   describe('under the branch lifecycle', () => {
     const WORKING_BRANCH = 'feat/NO_JIRA-frontend-alignment'
+    const ONLY_TESTS_LEFT_TO_BUILD = {
+      ok: true,
+      summary: '1',
+      todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
+      branchStates: [
+        { key: 'ins', branch: 'main', openPr: false },
+        { key: 'animals', branch: 'main', openPr: false },
+        { key: 'plants', branch: 'main', openPr: false },
+        { key: 'tests', branch: WORKING_BRANCH, openPr: true }
+      ]
+    }
     const repo = (name) => ({
       path: `repos/trade-imports-${name}`,
       github: `DEFRA/trade-imports-${name}`
@@ -6761,35 +7332,135 @@ describe('increment-build-loop', () => {
         expect(run.error.message).toContain('no readable backlog')
       })
 
-      test('stops before any increment when a repo on the branch has no open pull request to publish its branch image', async () => {
-        const run = await runLoop(scriptPath, {
+      const onBranch = (key, openPr) => ({
+        key,
+        branch: WORKING_BRANCH,
+        openPr
+      })
+      const onMain = (key, openPr = false) => ({ key, branch: 'main', openPr })
+      const runPreflightWith = (fields) =>
+        runLoop(scriptPath, {
           args: BRANCH_ARGS,
-          answers: [
-            WORKSPACE_ANSWER,
-            {
-              ok: true,
-              summary: '1',
-              branchWithoutPr: [
-                'trade-imports-stub',
-                'trade-imports-reference-data'
-              ]
-            }
+          answers: [WORKSPACE_ANSWER, { ok: true, summary: '1', ...fields }]
+        })
+
+      test('stops before any increment when a repo a row still to build works in has no open pull request to publish its branch image', async () => {
+        const run = await runPreflightWith({
+          todoRows: [{ id: 'inc-900', repos: ['ins', 'tests'], rigour: null }],
+          branchStates: [
+            onBranch('ins', false),
+            onBranch('animals', true),
+            onBranch('plants', true),
+            onBranch('tests', false)
           ]
         })
 
         expect(run.error.message).toBe(
-          `increment-build-loop: trade-imports-stub, trade-imports-reference-data are on ${WORKING_BRANCH} with no open pull request, so CI publishes no branch image there and its E2E runs that repo's :latest instead. Open a draft pull request for ${WORKING_BRANCH} in each, then launch again`
+          `increment-build-loop: ins, tests are on ${WORKING_BRANCH} with no open pull request, so CI publishes no branch image there and its E2E runs that repo's :latest instead. A row still to build works there. Open a draft pull request for ${WORKING_BRANCH} in each, then launch again`
         )
       })
 
-      test('asks the preflight which repos on the branch have no open pull request', async () => {
+      test('stops before any increment when a repo a row still to build works in is not on the branch', async () => {
+        const run = await runPreflightWith({
+          todoRows: [{ id: 'inc-900', repos: ['ins'], rigour: null }],
+          branchStates: [
+            onMain('ins'),
+            onBranch('animals', true),
+            onBranch('plants', true),
+            onBranch('tests', true)
+          ]
+        })
+
+        expect(run.error.message).toBe(
+          `increment-build-loop: ins (on main) is not on ${WORKING_BRANCH}, and a row still to build works there. Check out ${WORKING_BRANCH} in each and open a draft pull request for it, then launch again`
+        )
+      })
+
+      test('holds every configured repo to the branch when a row still to build names no repos', async () => {
+        const run = await runPreflightWith({
+          todoRows: [{ id: 'inc-900', repos: null, rigour: null }],
+          branchStates: [
+            onBranch('ins', true),
+            onMain('animals'),
+            onBranch('plants', true),
+            onBranch('tests', true)
+          ]
+        })
+
+        expect(run.error.message).toBe(
+          `increment-build-loop: animals (on main) is not on ${WORKING_BRANCH}, and a row still to build works there. Check out ${WORKING_BRANCH} in each and open a draft pull request for it, then launch again`
+        )
+      })
+
+      test('builds on when only done rows built the repos on main or with no open pull request', async () => {
+        const run = await runPreflightWith({
+          todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
+          branchStates: [
+            onMain('ins'),
+            onMain('animals'),
+            onBranch('plants', false),
+            onBranch('tests', true)
+          ]
+        })
+
+        expect({
+          error: run.error,
+          logged: run.logs.includes(
+            `increment-build-loop: plants is on ${WORKING_BRANCH} with no open pull request. No row still to build works there, so the run leaves it as it is: the local gate builds what is checked out, and CI's E2E runs its :latest`
+          )
+        }).toEqual({ error: undefined, logged: true })
+      })
+
+      test('stops before any increment when a repo only done rows built is on main while the branch has an open pull request there, or on another branch', async () => {
+        const run = await runPreflightWith({
+          todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
+          branchStates: [
+            onMain('ins', true),
+            { key: 'animals', branch: 'spike', openPr: false },
+            onMain('plants'),
+            onBranch('tests', true)
+          ]
+        })
+
+        expect(run.error.message).toBe(
+          `increment-build-loop: ins (on main, with an open pull request for ${WORKING_BRANCH}), animals (on spike) are neither on ${WORKING_BRANCH} nor on main with no open pull request for ${WORKING_BRANCH}. No row still to build works there, so either will do, but no other: the theme-end signed-off check reads a repo on main as unchanged. Check out ${WORKING_BRANCH} in each, or close its pull request and check out main, then launch again`
+        )
+      })
+
+      test('logs a workspace repo the args do not configure that is on the branch with no open pull request', async () => {
+        const run = await runPreflightWith({
+          todoRows: [{ id: 'inc-900', repos: ['tests'], rigour: null }],
+          branchStates: [
+            onMain('ins'),
+            onMain('animals'),
+            onMain('plants'),
+            onBranch('tests', true)
+          ],
+          unconfiguredWithoutPr: ['trade-imports-stub']
+        })
+
+        expect({
+          error: run.error,
+          logged: run.logs.includes(
+            `increment-build-loop: trade-imports-stub is on ${WORKING_BRANCH} with no open pull request. No row still to build works there, so the run leaves it as it is: the local gate builds what is checked out, and CI's E2E runs its :latest`
+          )
+        }).toEqual({ error: undefined, logged: true })
+      })
+
+      test('asks the preflight each configured repo’s branch and open pull request, and every other workspace repo on the branch with none', async () => {
         const run = await runLoop(scriptPath, {
           args: BRANCH_ARGS,
           answers: [WORKSPACE_ANSWER, null]
         })
 
         expect(run.agents[1].prompt).toContain(
-          `gh pr list --repo DEFRA/<repo> --head ${WORKING_BRANCH} --state open --json number`
+          'ins `~/ws/repos/trade-imports-ins-frontend` (DEFRA/trade-imports-ins-frontend)'
+        )
+        expect(run.agents[1].prompt).toContain(
+          `then, whatever branch it printed,\n   \`gh pr list --repo <github> --head ${WORKING_BRANCH} --state open --json number\``
+        )
+        expect(run.agents[1].prompt).toContain(
+          `Then \`tim workspace status --workspace ~/ws --json\`. For every entry of \`result\` whose \`branch\` is\n   \`${WORKING_BRANCH}\` and whose \`repo\` is none of \`trade-imports-ins-frontend\`, \`trade-imports-animals-frontend\`, \`trade-imports-plants-frontend\`, \`trade-imports-ins-tests\``
         )
       })
 
@@ -6837,7 +7508,7 @@ describe('increment-build-loop', () => {
         })
 
         expect(run.error.message).toBe(
-          'increment-build-loop: lifecycle "branch" never branches the workspace repo, so config.repos must not name "workspace". Drop it from three places that have to agree: config.repos, the backlog envelope\'s repos, and every row\'s repos. The spec still lands on this branch without it — the land stage commits `openspec/` on whatever branch the workspace is on. Anything else a row writes in the workspace is left uncommitted and listed in the run\'s `leftUncommitted` for you to commit'
+          'increment-build-loop: lifecycle "branch" never branches the workspace repo, so config.repos must not name "workspace". Drop it from three places that have to agree: config.repos, the backlog envelope\'s repos, and every row\'s repos. The spec still lands on this branch without it — the land stage commits `openspec/` on whatever branch the workspace is on. Anything else a row writes in the workspace is gated with tim\'s own rungs and committed and pushed with the row by the done stage'
         )
         expect(run.agents).toEqual([])
       })
@@ -7120,7 +7791,7 @@ describe('increment-build-loop', () => {
 
           expect(prompt).toContain('pushBlocked `quality-gate`')
           expect(prompt).toContain(
-            'Push a repo whose branch is AHEAD OF ORIGIN too, even one you committed nothing in'
+            `Push a repo on \`${WORKING_BRANCH}\` whose branch is AHEAD OF ORIGIN too, even one you committed nothing in`
           )
         })
 
@@ -7149,7 +7820,7 @@ describe('increment-build-loop', () => {
 
         expect(run.status).toBe('returned')
         expect(run.logs).toContain(
-          `inc-900: on ${WORKING_BRANCH} in every repo; row repos tests; merges none; gate unit, fit, e2e; CI awaited; resuming at build`
+          `inc-900: on ${WORKING_BRANCH} in every repo a row still to build works in; row repos tests; merges none; gate unit, fit, e2e; CI awaited; resuming at build`
         )
       })
 
@@ -7234,15 +7905,37 @@ describe('increment-build-loop', () => {
             sync
           })
 
-        test('brings main into every repo and the workspace before the baseline reads them', async () => {
+        test('brings main into the row’s repos and the workspace before the baseline reads them', async () => {
           const run = await runSync({})
           const prompt = promptOf(run, 'inc-900 main sync')
 
           expect(prompt).toContain('merge --no-ff origin/main')
-          expect(prompt).toContain('~/ws/repos/trade-imports-ins-frontend')
+          expect(prompt).toContain('~/ws/repos/trade-imports-ins-tests')
           expect(prompt).toContain('workspace (`~/ws`)')
           expect(labelsOf(run).indexOf('inc-900 main sync')).toBeLessThan(
             labelsOf(run).indexOf('inc-900 baseline')
+          )
+        })
+
+        test('gives the main sync the conflict rules with main as the newer side', async () => {
+          const prompt = promptOf(await runSync({}), 'inc-900 main sync')
+
+          expect({
+            ownerOrExpiry: prompt.includes(
+              "- Main carries a value with an owner or an expiry this branch predates, such as an audit allowlist entry → take main's."
+            ),
+            lockfile: prompt.includes("- A lockfile → take main's"),
+            featureWork: prompt.includes(
+              "- This branch's own feature work against a refactor on main → keep this branch's behaviour expressed the way main now"
+            )
+          }).toEqual({ ownerOrExpiry: true, lockfile: true, featureWork: true })
+        })
+
+        test('reads the workspace as clean when only untracked files are in it', async () => {
+          const prompt = promptOf(await runSync({}), 'inc-900 main sync')
+
+          expect(prompt).toContain(
+            'So for it alone the check is\n   `git -C ~/ws status --short --untracked-files=no`, which must print nothing.'
           )
         })
 
@@ -7332,6 +8025,7 @@ describe('increment-build-loop', () => {
           'inc-900 ladder',
           'inc-900 branch-guard:land',
           'inc-900 land',
+          'inc-900 tree check:land',
           'inc-900 pr',
           'inc-900 ci watch',
           'inc-900 done',
@@ -7539,6 +8233,7 @@ describe('increment-build-loop', () => {
           'inc-900 ladder',
           'inc-900 branch-guard:land',
           'inc-900 land',
+          'inc-900 tree check:land',
           'inc-900 pr',
           'inc-900 ci watch',
           'inc-900 done',
@@ -7564,15 +8259,219 @@ describe('increment-build-loop', () => {
         expect(labels).not.toContain('inc-900 plan review')
       })
 
+      test('tells an implementor resumed on saved patches to read them in the tree and carry on from the next step', async () => {
+        const prompt = promptOf(
+          await runResumed('implement'),
+          'inc-900 implement'
+        ).replace(/\s+/g, ' ')
+
+        expect(prompt).toContain(
+          'THIS ATTEMPT RESUMES AT IMPLEMENT. An earlier attempt at inc-900 reached the implement stage, stopped at ladder-red, and its work was saved. The restore stage put it back in the tree from the saved patches.'
+        )
+        expect(prompt).toContain(
+          'names the steps done and the next step. Carry on from that next step, as RESUMED WORK says: do not build the saved steps again, and do not assess the whole row again.'
+        )
+      })
+
+      test('tells an implementor resumed on a wip commit to read it with git show, since the tree is clean', async () => {
+        const run = await runBranch(
+          {},
+          {
+            ...ROW,
+            resumeAt: 'implement',
+            attempt: {
+              ...ATTEMPT,
+              stage: 'implement',
+              work: { kind: 'wip', branch: 'feat/x', sha: 'abc1234' }
+            }
+          },
+          RESTORED,
+          PLAN,
+          ...AFTER_RESTORE.implement
+        )
+        const prompt = promptOf(run, 'inc-900 implement').replace(/\s+/g, ' ')
+
+        expect(prompt).toContain(
+          'It is committed and pushed, so the tree is clean and `git diff` shows none of it: the wip commit(s) abc1234 on `feat/x`. Read each with `git -C ~/ws/<repoPath> show <sha>`'
+        )
+      })
+
+      const restoreRepoState = (...repos) =>
+        `${JSON.stringify({ ok: true, result: { repos } })}\n`
+      const NOT_RESTORED = {
+        ...RESTORED,
+        restored: false,
+        green: false,
+        repoState: restoreRepoState(
+          { key: 'tests', changed: [] },
+          {
+            key: 'workspace',
+            changed: [{ status: '??', path: 'workareas/' }]
+          }
+        )
+      }
+
       test('builds from the top when the preserved work is not on this machine', async () => {
         const run = await runResumed('ladder', {
-          restored: { ...RESTORED, restored: false, green: false },
+          restored: NOT_RESTORED,
           dropsTo: 'build'
         })
 
         expect(labelsOf(run)).toContain('inc-900 plan')
         expect(run.logs).toContain(
           'inc-900: the attempt that reached the ladder stage is not here — building it from the top'
+        )
+      })
+
+      test('stops the row when a restore that gave up left a tree dirty, before the main sync reads it', async () => {
+        const run = await runBranch(
+          {},
+          { ...ROW, resumeAt: 'ladder', attempt: ATTEMPT },
+          {
+            ...NOT_RESTORED,
+            summary: 'a conflict it could not settle',
+            repoState: restoreRepoState(
+              { key: 'tests', changed: [] },
+              {
+                key: 'workspace',
+                changed: [
+                  { status: '??', path: 'workareas/' },
+                  { status: 'UU', path: 'tim/src/words-list.test.js' }
+                ]
+              }
+            )
+          }
+        )
+
+        expect({
+          stopped: run.result.stopped,
+          outcome: run.result.increments[0].outcome,
+          synced: labelsOf(run).includes('inc-900 main sync')
+        }).toEqual({
+          stopped: {
+            reason: 'restore-left-dirty',
+            detail:
+              'inc-900: the restore gave up and left trees dirty, so building from the top would start on them: workspace has 1 uncommitted path(s), tim/src/words-list.test.js. a conflict it could not settle'
+          },
+          outcome: 'restore-left-dirty',
+          synced: false
+        })
+      })
+
+      test('stops the row when a restore that gave up reports no repo-state', async () => {
+        const run = await runBranch(
+          {},
+          { ...ROW, resumeAt: 'ladder', attempt: ATTEMPT },
+          { ...RESTORED, restored: false, green: false }
+        )
+
+        expect(run.result.stopped?.reason).toBe('restore-left-dirty')
+      })
+
+      test('builds from the top when a restore that applied nothing gave up with no repo-state', async () => {
+        const run = await runBranch(
+          {},
+          {
+            ...ROW,
+            resumeAt: 'ladder',
+            attempt: { ...ATTEMPT, work: { kind: 'wip', sha: 'abc1234' } }
+          },
+          { ...RESTORED, restored: false, green: false },
+          BASELINE,
+          PLAN,
+          ...AFTER_RESTORE.implement
+        )
+
+        expect({
+          stoppedBy: run.result.stopped?.reason,
+          planned: labelsOf(run).includes('inc-900 plan'),
+          asksForRepoState: promptOf(run, 'inc-900 restore').includes(
+            'tim workspace repo-state'
+          )
+        }).toEqual({
+          stoppedBy: 'count-reached',
+          planned: true,
+          asksForRepoState: false
+        })
+      })
+
+      test('tells the restore stage to resolve a conflict as drift, by the main sync’s own rules', async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect({
+          drift: prompt.includes(
+            'DRIFT. A conflict while putting the work back means the branch moved after the work was saved.'
+          ),
+          stashBase: prompt.includes(
+            '`git -C <tree> log --oneline <result.ref>^1..HEAD -- <path>`'
+          ),
+          patchSince: prompt.includes(
+            '`git -C <tree> log --oneline --since=2026-10-30T11:00:00Z -- <path>`'
+          ),
+          sharedRules: prompt.includes(
+            "- The saved work's own feature work against a refactor on HEAD → keep the saved work's behaviour expressed the way HEAD now"
+          ),
+          staged: prompt.includes(
+            'Then `git -C <tree> add -- <path>` for each path you resolved, so `git -C <tree> diff --name-only --diff-filter=U`'
+          ),
+          retriesThreeWay: prompt.includes(
+            'Apply it once more with `--3way` added'
+          ),
+          stashConflictIsDrift: prompt.includes(
+            'A conflict is drift: resolve it as DRIFT below.'
+          )
+        }).toEqual({
+          drift: true,
+          stashBase: true,
+          patchSince: true,
+          sharedRules: true,
+          staged: true,
+          retriesThreeWay: true,
+          stashConflictIsDrift: true
+        })
+      })
+
+      test('tells the restore stage to leave clean trees when it gives up, only once the record is proved still there', async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect({
+          provesRecord: prompt.includes(
+            'FIRST prove the record of the work is still there, because once the trees are clean it is the only copy'
+          ),
+          restoresRepo: prompt.includes(
+            '`git -C ~/ws/<repoPath> restore --source=HEAD --staged --worktree -- .`'
+          ),
+          workspacePathsOnly: prompt.includes(
+            '`git -C ~/ws stash show --name-only --include-untracked --no-renames <result.ref>`'
+          ),
+          neverDrops: prompt.includes('Never drop or pop a stash'),
+          reportsState: prompt.includes(
+            '`tim workspace repo-state --repos tests:repos/trade-imports-ins-tests,workspace:. --workspace ~/ws --json >'
+          )
+        }).toEqual({
+          provesRecord: true,
+          restoresRepo: true,
+          workspacePathsOnly: true,
+          neverDrops: true,
+          reportsState: true
+        })
+      })
+
+      test('looks a stash up on the run branch when the recorded stash branch is empty', async () => {
+        const run = await runBranch(
+          {},
+          {
+            ...ROW,
+            resumeAt: 'ladder',
+            attempt: { ...ATTEMPT, work: { ...ATTEMPT.work, stashBranch: '' } }
+          },
+          RESTORED,
+          PLAN,
+          ...AFTER_RESTORE.ladder
+        )
+
+        expect(promptOf(run, 'inc-900 restore')).toContain(
+          `tim build preserved-stash --name failed-inc-900 --branch ${WORKING_BRANCH} `
         )
       })
 
@@ -7629,12 +8528,88 @@ describe('increment-build-loop', () => {
         expect(prompt).not.toContain('--phase all')
       })
 
+      test('runs the restore gate on the repos rows still to build work in only', async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect(
+          [
+            ...prompt.matchAll(
+              /`tim build gate shared\/args-fixture [^`]*?((?: --repo \w+)*) --with-workspace-changes --result/g
+            )
+          ].map((match) => match[1])
+        ).toEqual([' --repo tests', ' --repo tests'])
+      })
+
       test('tells the restore stage which patches to apply, and to refuse a half-applied tree', async () => {
         const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
 
         expect(prompt).toContain('logs/inc-900-preserve-tests.staged.patch')
         expect(prompt).toContain('apply --index')
         expect(prompt).toContain('never edit a patch to make it apply')
+      })
+
+      test("tells the restore stage to apply the attempt's stashed workspace code onto a workspace with none of its own", async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect(prompt).toContain(
+          [
+            "   e. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and",
+            `      the preserve stage stashed them on \`${WORKING_BRANCH}\` as \`failed-inc-900-workspace\`. First \`tim build workspace-changes --workspace ~/ws --json\` must list`,
+            "      nothing: a change there now is somebody else's, so report restored:false naming it, and apply nothing. Then",
+            `      find the stash with \`tim build preserved-stash --name failed-inc-900-workspace --branch ${WORKING_BRANCH} --workspace ~/ws --json\` and apply it with`,
+            '      `git -C ~/ws stash apply <result.ref>`. A `result.ref` of null means the attempt changed no workspace'
+          ].join('\n')
+        )
+        expect(prompt).toContain(
+          '   Add every path `tim build workspace-changes --workspace ~/ws --json` lists, each written `workspace:<path>`.'
+        )
+      })
+
+      test('tells the restore stage to find the spec stash through tim, on the run branch, never from the stash list', async () => {
+        const prompt = promptOf(await runResumed('ladder'), 'inc-900 restore')
+
+        expect({
+          findsSpec: prompt.includes(
+            `\`tim build preserved-stash --name failed-inc-900 --branch ${WORKING_BRANCH} --workspace ~/ws --json\``
+          ),
+          readsListItself: prompt.includes(
+            'find the stash in `git -C ~/ws stash list`'
+          ),
+          refusesSeveral: prompt.includes(
+            'When it exits non-zero for any reason (more than one\n   stash matches, a usage error, an unknown failure), report restored:false quoting tim, which names every ref it\n   found, and apply nothing more.'
+          )
+        }).toEqual({
+          findsSpec: true,
+          readsListItself: false,
+          refusesSeveral: true
+        })
+      })
+
+      test('finds both stashes on the branch the preserve stage recorded them on', async () => {
+        const stashBranch = 'feat/NO_JIRA-recorded-branch'
+        const run = await runBranch(
+          {},
+          {
+            ...ROW,
+            resumeAt: 'ladder',
+            attempt: { ...ATTEMPT, work: { ...ATTEMPT.work, stashBranch } }
+          },
+          RESTORED,
+          PLAN,
+          ...AFTER_RESTORE.ladder
+        )
+        const prompt = promptOf(run, 'inc-900 restore')
+
+        expect(
+          [
+            ...prompt.matchAll(
+              /tim build preserved-stash --name (\S+) --branch (\S+) /g
+            )
+          ].map(([, name, branch]) => `${name} on ${branch}`)
+        ).toEqual([
+          `failed-inc-900 on ${stashBranch}`,
+          `failed-inc-900-workspace on ${stashBranch}`
+        ])
       })
 
       test('gives the resumed ladder the restore gate as its comparison point', async () => {
@@ -7741,25 +8716,315 @@ describe('increment-build-loop', () => {
         )
       })
 
-      test('asserts every configured repo is on the branch and fast-forwards it, creating nothing', async () => {
+      test('asserts the row’s repos, or every configured repo when it names none, are on the branch and fast-forwards them, creating nothing', async () => {
         const prompt = promptOf(await runMergeRow(null), 'inc-900 branch')
 
         expect(prompt).toContain(
           `git -C ~/ws/<repoPath> merge --ff-only origin/${WORKING_BRANCH}`
         )
         expect(prompt).toContain(
-          'For EACH of ins `~/ws/repos/trade-imports-ins-frontend`, animals `~/ws/repos/trade-imports-animals-frontend`, plants `~/ws/repos/trade-imports-plants-frontend`, tests `~/ws/repos/trade-imports-ins-tests`'
+          "STEP 2 — EVERY REPO A ROW STILL TO BUILD WORKS IN, not only this row's: none.\nAdd any repo of this row's `repos` from STEP 1 that list leaves out, and every configured repo,\nins `~/ws/repos/trade-imports-ins-frontend`, animals `~/ws/repos/trade-imports-animals-frontend`, plants `~/ws/repos/trade-imports-plants-frontend`, tests `~/ws/repos/trade-imports-ins-tests`, when the row has no `repos` (null or absent)."
         )
         expect(prompt).not.toContain('checkout -b')
       })
 
-      test('runs only the gate phases the row owes, one call each under the run’s lease, stopping at the first red', async () => {
+      test('holds the repos rows still to build work in to the branch, and leaves the rest as they are', async () => {
+        const run = await runLoop(scriptPath, {
+          args: BRANCH_ARGS,
+          answers: [WORKSPACE_ANSWER, ONLY_TESTS_LEFT_TO_BUILD, null]
+        })
+        const prompt = promptOf(run, 'inc-900 branch')
+
+        expect(prompt).toContain(
+          "STEP 2 — EVERY REPO A ROW STILL TO BUILD WORKS IN, not only this row's: tests `~/ws/repos/trade-imports-ins-tests`."
+        )
+        expect(prompt).toContain(
+          `No row still to build works in ins, animals, plants. The launch checked each is on ${WORKING_BRANCH}, or on main with no open pull\nrequest for ${WORKING_BRANCH}: leave it as it is, and do not check, fetch or report it, unless this row's \`repos\` names it.`
+        )
+      })
+
+      test('brings main only into the repos rows still to build work in and the workspace', async () => {
+        const run = await runLoop(scriptPath, {
+          args: BRANCH_ARGS,
+          answers: [WORKSPACE_ANSWER, ONLY_TESTS_LEFT_TO_BUILD, MERGE_ROW, null]
+        })
+        const prompt = promptOf(run, 'inc-900 main sync')
+
+        expect(prompt).toContain(
+          'THE REPOS:\n- tests (`~/ws/repos/trade-imports-ins-tests`)\n- workspace (`~/ws`)\nFor EACH'
+        )
+      })
+
+      test('checks the baseline’s branch only in the repos rows still to build work in', async () => {
+        const run = await runLoop(scriptPath, {
+          args: BRANCH_ARGS,
+          answers: [
+            WORKSPACE_ANSWER,
+            ONLY_TESTS_LEFT_TO_BUILD,
+            MERGE_ROW,
+            BASELINE,
+            null
+          ]
+        })
+        const prompt = promptOf(run, 'inc-900 baseline')
+
+        expect(prompt).toContain(
+          `1. THE BRANCH. Every repo a row still to build works in, tests \`~/ws/repos/trade-imports-ins-tests\`, must be on\n   \`${WORKING_BRANCH}\``
+        )
+        expect(prompt).toContain(
+          `   No row still to build works in ins, animals, plants. Their branch is not checked here: the launch checked each is on\n   \`${WORKING_BRANCH}\`, or on main with no open pull request for it.`
+        )
+      })
+
+      describe('landing while only done rows built the repos on main', () => {
+        const repoState = (...repos) =>
+          `${JSON.stringify({ ok: true, result: { repos } })}\n`
+        const onMain = (key, dirty = false) => ({
+          key,
+          branch: 'main',
+          onBranch: false,
+          dirty
+        })
+        const TESTS_ON_THE_BRANCH = {
+          key: 'tests',
+          branch: WORKING_BRANCH,
+          onBranch: true,
+          dirty: true
+        }
+        const guardReading = (...repos) => ({
+          ok: true,
+          summary: 'tests is on the branch',
+          repoState: repoState(...repos)
+        })
+        const STAGES = {
+          workspace: WORKSPACE_ANSWER,
+          preflight: ONLY_TESTS_LEFT_TO_BUILD,
+          'inc-900 branch': ROW,
+          'inc-900 main sync': MAIN_SYNC,
+          'inc-900 baseline': BASELINE,
+          'inc-900 plan': PLAN,
+          'inc-900 implement': IMPLEMENTED,
+          'inc-900 ladder': GREEN_LADDER,
+          'inc-900 branch-guard:land': guardReading(
+            onMain('ins'),
+            onMain('animals'),
+            onMain('plants'),
+            TESTS_ON_THE_BRANCH
+          ),
+          'inc-900 land': LANDED,
+          'inc-900 preserve': { ok: true, summary: 'patches saved' },
+          'inc-900 pr': FOUND,
+          'inc-900 ci watch': CI_GREEN,
+          'inc-900 done': MARKED_DONE,
+          'inc-900 gate check': NO_GATE
+        }
+        const runToLand = (overrides = {}) =>
+          runLoop(scriptPath, {
+            args: BRANCH_ARGS,
+            answers: (prompt, { label }) => {
+              const answers = { ...STAGES, ...overrides }
+              if (Object.hasOwn(answers, label)) return answers[label]
+              return /^inc-900 (style:|review:|consistency$)/.test(label)
+                ? NO_FINDINGS
+                : null
+            }
+          })
+
+        test('lands the row and finds its pull request, leaving the clean repos on main alone', async () => {
+          const run = await runToLand()
+
+          expect({
+            stages: labelsOf(run).filter((label) =>
+              ['inc-900 land', 'inc-900 pr', 'inc-900 preserve'].includes(label)
+            ),
+            offBranch: run.result.increments.some(
+              (increment) => increment.outcome === 'off-branch'
+            )
+          }).toEqual({
+            stages: ['inc-900 land', 'inc-900 pr'],
+            offBranch: false
+          })
+        })
+
+        test('has the branch guard hold only the repos rows still to build work in to the branch', async () => {
+          const prompt = promptOf(
+            await runToLand(),
+            'inc-900 branch-guard:land'
+          )
+
+          expect(prompt).toContain(
+            '- The repos of the rows still to build, this row included: tests. Every one is a repo to check.\n- The repos outside the rows still to build, this row included: ins, animals, plants.'
+          )
+        })
+
+        test('stops off-branch when a repo only done rows built is dirty off the branch', async () => {
+          const run = await runToLand({
+            'inc-900 branch-guard:land': guardReading(
+              onMain('ins'),
+              onMain('animals', true),
+              onMain('plants'),
+              TESTS_ON_THE_BRANCH
+            )
+          })
+
+          expect({
+            outcome: run.result.increments[0].outcome,
+            detail: run.result.increments[0].detail,
+            landRan: labelsOf(run).includes('inc-900 land')
+          }).toEqual({
+            outcome: 'off-branch',
+            detail:
+              'animals is on main, by tim workspace repo-state. tests is on the branch',
+            landRan: false
+          })
+        })
+
+        const ONLY_PLANTS_LEFT_TO_BUILD = {
+          ...ONLY_TESTS_LEFT_TO_BUILD,
+          todoRows: [{ id: 'inc-900', repos: ['plants'], rigour: null }],
+          branchStates: [
+            { key: 'ins', branch: 'main', openPr: false },
+            { key: 'animals', branch: 'main', openPr: false },
+            { key: 'plants', branch: WORKING_BRANCH, openPr: true },
+            { key: 'tests', branch: 'main', openPr: false }
+          ]
+        }
+        const runPlantsRowWith = (args) =>
+          runLoop(scriptPath, {
+            args: { ...BRANCH_ARGS, ...args },
+            answers: (prompt, { label }) => {
+              const answers = {
+                ...STAGES,
+                preflight: ONLY_PLANTS_LEFT_TO_BUILD,
+                'inc-900 branch': {
+                  ...ROW,
+                  repos: ['plants'],
+                  heads: [{ repo: 'plants', head: 'abc1234' }]
+                },
+                'inc-900 plan': { ...PLAN, repos: ['plants'] },
+                'inc-900 implement': {
+                  ...IMPLEMENTED,
+                  changedFiles: ['plants:src/auth.js']
+                }
+              }
+              if (Object.hasOwn(answers, label)) return answers[label]
+              return /^inc-900 (style:|review:|consistency$)/.test(label)
+                ? NO_FINDINGS
+                : null
+            }
+          })
+        const ladderGateRepoFlags = (run) =>
+          promptOf(run, 'inc-900 ladder').match(
+            /tim build gate shared\/args-fixture --phase \w+ [^`]*?((?: --repo \w+)*) --with-workspace-changes --narrow-stack/
+          )[1]
+
+        test('gates the ladder on the repos rows still to build work in, and not on the clean repos on main', async () => {
+          const run = await runToLand()
+
+          expect(ladderGateRepoFlags(run)).toBe(' --repo tests')
+        })
+
+        test('keeps the end-to-end suite’s repo in a local end-to-end gate when no row still to build works there', async () => {
+          const run = await runPlantsRowWith({ e2e: 'local' })
+
+          expect(ladderGateRepoFlags(run)).toBe(' --repo plants --repo tests')
+        })
+
+        test('gates only the repos rows still to build work in when the pull requests or targeted runs prove end to end', async () => {
+          const run = await runPlantsRowWith({ e2e: 'targeted' })
+
+          expect(ladderGateRepoFlags(run)).toBe(' --repo plants')
+        })
+
+        test('tells the land stage to push only repos on the branch', async () => {
+          const prompt = promptOf(await runToLand(), 'inc-900 land')
+
+          expect(prompt).toContain(
+            'Leave a clean repo on any other branch alone: no row still to build works there.'
+          )
+        })
+
+        describe("a row that changes the workspace's own code as well", () => {
+          const CODE_COMMITTED = {
+            ok: true,
+            markedDone: true,
+            workspaceCodeCommit: 'eee5555',
+            workspacePushed: true,
+            workspaceCommit: 'ddd4444',
+            summary: 'committed tim, recorded the row and pushed'
+          }
+
+          test('tells the implementor to leave its workspace edits unstaged, for the gate to prove and the done stage to commit', async () => {
+            const prompt = promptOf(await runToLand(), 'inc-900 implement')
+
+            expect(prompt).toContain(
+              "THE WORKSPACE'S OWN CODE: any row may change the workspace repo as well — tim, docs, skills. Leave those edits in the\nworking tree, never staged or committed, and report each as `workspace:<path relative to the workspace root>`.\nEvery gate command carries `--with-workspace-changes`, so the gate runs tim's own rungs whenever the workspace has a\nchange of its own, and the done stage commits and pushes every file `tim build workspace-changes` lists with the row."
+            )
+          })
+
+          test('has the done stage commit every file the workspace changed outside its run state, by explicit path, before the record', async () => {
+            const prompt = promptOf(await runToLand(), 'inc-900 done')
+
+            expect(prompt).toContain(
+              "3. COMMIT THE WORKSPACE'S OWN CHANGES. Run `tim build workspace-changes --workspace ~/ws --json`. Its `result.paths` are the files changed\n   in the workspace outside `workareas/` and `openspec/`, deletions included: every tracked change, and every untracked\n   file under tim, docs, `.claude/`, `config/` or `tools/`. The main sync found none at the start of the row, so they\n   are the row's. The gate already ran tim's rungs against them. Take `result.paths`."
+            )
+            expect(prompt).toContain(
+              '`git -C ~/ws commit -m "<type>(args-fixture): <the increment\'s title> (inc-900)" -- <every path you staged>`'
+            )
+          })
+
+          test('has the done stage push the workspace only once it has committed code of its own', async () => {
+            const prompt = promptOf(await runToLand(), 'inc-900 done')
+
+            expect(prompt).toContain(
+              `5. PUSH, only when step 3 made a commit: \`git -C ~/ws push origin ${WORKING_BRANCH}\`, so the workspace's pull request\n   carries the code the row's other repos now depend on. The push carries step 4's record commit with it. Report\n   workspacePushed. When step 3 made no commit, push nothing: the record stays local, as every row's does.`
+            )
+          })
+
+          test('has the main sync refuse a workspace whose own code already has changes', async () => {
+            const prompt = promptOf(await runToLand(), 'inc-900 main sync')
+
+            expect(prompt).toContain(
+              "Then\n   `tim build workspace-changes --workspace ~/ws --json`, whose `result.paths` must be empty: an untracked file under tim, docs,\n   `.claude/`, `config/` or `tools/` would otherwise be committed with this row's own workspace changes. When it\n   lists any, outcome:failed naming them, and touch nothing."
+            )
+          })
+
+          test('reports the commit that carries the workspace’s own changes beside the one that records the row', async () => {
+            const run = await runToLand({ 'inc-900 done': CODE_COMMITTED })
+
+            expect(run.result.increments[0]).toMatchObject({
+              outcome: 'landed',
+              workspaceCodeCommit: 'eee5555',
+              workspaceCommit: 'ddd4444'
+            })
+          })
+
+          test('stops at done-failed, saying to commit and push the workspace, when the push is refused', async () => {
+            const run = await runToLand({
+              'inc-900 done': {
+                ok: false,
+                markedDone: true,
+                workspaceCodeCommit: 'eee5555',
+                workspacePushed: false,
+                summary: 'git push refused: the remote has work you do not'
+              }
+            })
+
+            expect(run.result.stopped).toEqual({
+              reason: 'done-failed',
+              detail: `inc-900: git push refused: the remote has work you do not. The row is marked done, but the workspace is not committed and pushed: commit workareas/shared/args-fixture/backlog.json, workareas/shared/args-fixture/plans/inc-900.md and every path \`tim build workspace-changes --workspace ~/ws --json\` lists, by explicit path on ${WORKING_BRANCH}, and push it before the next run, or its main sync finds the workspace dirty`
+            })
+          })
+        })
+      })
+
+      test('runs only the gate phases the row owes, one call each under the run’s lease, on the repos rows still to build work in, stopping at the first red', async () => {
         const prompt = promptOf(await runMergeRow(null), 'inc-900 baseline')
 
         expect(prompt).toContain(
           [
-            `   1. \`tim build gate shared/args-fixture --phase unit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-unit.json --detach\``,
-            `   2. \`tim build gate shared/args-fixture --phase fit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-fit.json --detach\``,
+            `   1. \`tim build gate shared/args-fixture --phase unit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --repo tests --with-workspace-changes --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-unit.json --detach\``,
+            `   2. \`tim build gate shared/args-fixture --phase fit --e2e local --workspace ~/ws --json --logs ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline --holder "${RUN_ID}" --repo tests --with-workspace-changes --result ~/ws/workareas/shared/args-fixture/logs/inc-900-baseline/gate-result-fit.json --detach\``,
             '   Stop after the first one that comes back red'
           ].join('\n')
         )
@@ -7861,6 +9126,26 @@ describe('increment-build-loop', () => {
           'runs against the stack the run holds, as THE WORKSPACE STACK below says'
         )
         expect(prompt).not.toContain('SKIP a check that needs')
+      })
+
+      test('holds the machine awake from before the gate until the ladder reports, green or red', async () => {
+        const prompt = promptOf(await runMergeRow(null), 'inc-900 ladder')
+        const hold =
+          'tim build awake ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder/awake.json --workspace ~/ws --json'
+        const release =
+          'tim build awake ~/ws/workareas/shared/args-fixture/logs/inc-900-ladder/awake.json --release --workspace ~/ws --json'
+
+        expect({
+          holdsBeforeTheGate:
+            prompt.indexOf(hold) < prompt.indexOf('1. THE GATE.'),
+          releasesLast:
+            prompt.indexOf(
+              `LAST, before you report, green or red: \`${release}\``
+            ) > prompt.indexOf('1. THE GATE.')
+        }).toEqual({ holdsBeforeTheGate: true, releasesLast: true })
+        expect(prompt).toContain(
+          `0. KEEP THE MACHINE AWAKE. First of all, one Bash call: \`${hold}\``
+        )
       })
 
       test('runs every phase the row owes in the ladder, even after a red one', async () => {
@@ -8485,6 +9770,200 @@ describe('increment-build-loop', () => {
         )
       })
 
+      describe('a commit that leaves a tracked change behind', () => {
+        const treesHolding = (...changed) => ({
+          repoState: `${JSON.stringify({
+            ok: true,
+            result: {
+              repos: [{ key: 'tests', branch: WORKING_BRANCH, changed }]
+            }
+          })}\n`
+        })
+        const LEFT_BEHIND = treesHolding(
+          { status: ' M', path: 'src/auth.spec.ts' },
+          { status: '??', path: 'notes.txt' }
+        )
+        const RED_CI = { green: false, failures: ['lint'], summary: 'red' }
+        const CI_FIXED = {
+          ok: true,
+          summary: 'Fixed the lint.',
+          commits: [{ repo: 'tests', sha: 'e1f2a3b' }]
+        }
+        const runMergeRowCheckingTrees = (trees, ...after) =>
+          runLoop(scriptPath, {
+            args: BRANCH_ARGS,
+            trees,
+            answers: [
+              WORKSPACE_ANSWER,
+              { ok: true, summary: '1' },
+              MERGE_ROW,
+              BASELINE,
+              PLAN,
+              MERGE_STARTED,
+              ...reviewedAndLanded,
+              ...after
+            ]
+          })
+
+        test('stops the row at left-uncommitted after the land stage, naming each tracked change and no untracked file', async () => {
+          const run = await runMergeRowCheckingTrees(
+            { 'inc-900 tree check:land': LEFT_BEHIND },
+            FOUND,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect({
+            outcome: run.result.increments[0].outcome,
+            detail: run.result.increments[0].detail,
+            foundPrs: labelsOf(run).includes('inc-900 pr')
+          }).toEqual({
+            outcome: 'left-uncommitted',
+            detail: `inc-900: uncommitted after the land stage: tests still holds src/auth.spec.ts. The next row's branch stage would refuse these trees. Commit each change on ${WORKING_BRANCH} or put it back, by hand, then run again`,
+            foundPrs: false
+          })
+        })
+
+        test('stops the row when the tree check after the land stage reads no repo-state', async () => {
+          const run = await runMergeRowCheckingTrees(
+            { 'inc-900 tree check:land': null },
+            FOUND,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect({
+            outcome: run.result.increments[0].outcome,
+            detail: run.result.increments[0].detail
+          }).toEqual({
+            outcome: 'left-uncommitted',
+            detail: `inc-900: the tree check after the land stage read no repo-state, so whether it left a change uncommitted is unproven. The next row's branch stage would refuse these trees. Commit each change on ${WORKING_BRANCH} or put it back, by hand, then run again`
+          })
+        })
+
+        test('lands the row when the trees hold only untracked files', async () => {
+          const run = await runMergeRowCheckingTrees(
+            {
+              'inc-900 tree check:land': treesHolding({
+                status: '??',
+                path: 'notes.txt'
+              })
+            },
+            FOUND,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect(run.result.increments[0].outcome).toBe('landed')
+        })
+
+        test('stops the row at left-uncommitted after a CI fix commit, before the watcher looks again', async () => {
+          const run = await runMergeRowCheckingTrees(
+            { 'inc-900 tree check:ci-fix-1': LEFT_BEHIND },
+            FOUND,
+            RED_CI,
+            CI_FIXED,
+            NO_FINDINGS,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect({
+            outcome: run.result.increments[0].outcome,
+            detail: run.result.increments[0].detail,
+            watches: labelsOf(run).filter(
+              (label) => label === 'inc-900 ci watch'
+            ).length
+          }).toEqual({
+            outcome: 'left-uncommitted',
+            detail: `inc-900: uncommitted after the CI fix 1: tests still holds src/auth.spec.ts. The next row's branch stage would refuse these trees. Commit each change on ${WORKING_BRANCH} or put it back, by hand, then run again`,
+            watches: 1
+          })
+        })
+
+        test('checks no tree after a CI fix that committed nothing', async () => {
+          const run = await runMergeRowCheckingTrees(
+            {},
+            FOUND,
+            RED_CI,
+            { ok: false, summary: 'Cannot tell what is failing.', commits: [] },
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+
+          expect(labelsOf(run)).not.toContain('inc-900 tree check:ci-fix-1')
+        })
+
+        test('tells the tree check to read the repos rows still to build work in, and change nothing', async () => {
+          const run = await runMergeRowCheckingTrees(
+            {},
+            FOUND,
+            CI_GREEN,
+            MARKED_DONE,
+            NO_GATE
+          )
+          const prompt = promptOf(run, 'inc-900 tree check:land')
+
+          expect({
+            reads: prompt.match(/`tim workspace repo-state [^`]*`/)?.[0],
+            changesNothing: prompt.includes('change nothing')
+          }).toEqual({
+            reads:
+              '`tim workspace repo-state --repos tests:repos/trade-imports-ins-tests --workspace ~/ws --json > ~/ws/workareas/shared/args-fixture/logs/inc-900-tree-check-land-repo-state.json 2> ~/ws/workareas/shared/args-fixture/logs/inc-900-tree-check-land-repo-state.err`',
+            changesNothing: true
+          })
+        })
+
+        test('tells the ladder to stage each repair it makes, a format run included', async () => {
+          const prompt = promptOf(
+            await runMergeRowCheckingTrees(
+              {},
+              FOUND,
+              CI_GREEN,
+              MARKED_DONE,
+              NO_GATE
+            ),
+            'inc-900 ladder'
+          )
+
+          expect({
+            stages: prompt.includes(
+              '- STAGE EVERY EDIT. After your last edit to a file in a backlog repo'
+            ),
+            formatIsAnEdit: prompt.includes(
+              'A repair, a `format` run included, is an edit.'
+            )
+          }).toEqual({ stages: true, formatIsAnEdit: true })
+        })
+
+        test('tells the land stage to stage every tracked change in its repos, not only the untracked files', async () => {
+          const prompt = promptOf(
+            await runMergeRowCheckingTrees(
+              {},
+              FOUND,
+              CI_GREEN,
+              MARKED_DONE,
+              NO_GATE
+            ),
+            'inc-900 land'
+          )
+
+          expect({
+            stagesAll: prompt.includes(
+              'stage every path in its `changed` list by explicit path, `git -C ~/ws/<repoPath> add -- <path>`: modified and\n   deleted files as well as untracked (`??`) ones.'
+            ),
+            provesNoneLeft: prompt.includes(
+              'Then `git -C ~/ws/<repoPath> diff --name-only` must print nothing'
+            )
+          }).toEqual({ stagesAll: true, provesNoneLeft: true })
+        })
+      })
+
       test('style-reviews the branch CI fixer’s commit and sends its findings to one style fix before the watcher looks again', async () => {
         const run = await runMergeRow(
           FOUND,
@@ -8515,11 +9994,12 @@ describe('increment-build-loop', () => {
         const stageOrder = labelsOf(run)
         const firstWatch = stageOrder.indexOf('inc-900 ci watch')
 
-        expect(stageOrder.slice(firstWatch, firstWatch + 5)).toEqual([
+        expect(stageOrder.slice(firstWatch, firstWatch + 6)).toEqual([
           'inc-900 ci watch',
           'inc-900 ci fix 1',
           'inc-900 ci fix 1 review',
           'inc-900 ci fix 1 style',
+          'inc-900 tree check:ci-fix-1',
           'inc-900 ci watch'
         ])
         expect(promptOf(run, 'inc-900 ci fix 1 review')).toContain(
@@ -8665,6 +10145,29 @@ describe('increment-build-loop', () => {
           expect(run.logs).toContain(
             'inc-900: theme origin-pages gets no style review of its whole change — a style reviewer read every row'
           )
+        })
+
+        test('gates the theme fix and the theme ladder on the repos rows still to build work in, so a repo only done rows built is never diffed against the branch', async () => {
+          const run = await runTheme(
+            {
+              preflight: ONLY_TESTS_LEFT_TO_BUILD
+            },
+            { e2e: 'targeted' }
+          )
+          const gateRepoFlags = (label) =>
+            [
+              ...promptOf(run, label).matchAll(
+                /`tim build gate shared\/args-fixture [^`]*?((?: --repo \w+)*) --with-workspace-changes --(?:narrow-stack|result)/g
+              )
+            ].map((match) => match[1])
+
+          expect({
+            fix: gateRepoFlags('inc-900 theme fix'),
+            ladder: gateRepoFlags('inc-900 theme ladder')
+          }).toEqual({
+            fix: [' --repo tests', ' --repo tests'],
+            ladder: [' --repo tests']
+          })
         })
 
         test('names a repo’s siblings to its theme reviewer, so a rule another repo owns and this one copies is reachable', async () => {
@@ -9023,6 +10526,17 @@ describe('increment-build-loop', () => {
             }).toEqual({ range: true, base: true, workspaceOnBranch: true })
           })
 
+          test('lets a repo no row still to build works in sit on main only when the branch has no open pull request there', async () => {
+            const prompt = promptOf(
+              await runThemeSignedOff({}),
+              'inc-900 theme signed off'
+            )
+
+            expect(prompt).toContain(
+              `   \`git -C ~/ws/repos/trade-imports-ins-tests fetch origin main\`, then \`git -C ~/ws/repos/trade-imports-ins-tests rev-parse --abbrev-ref HEAD\` must print \`${WORKING_BRANCH}\` or \`main\`. Where it prints \`main\`, \`gh pr list --repo DEFRA/trade-imports-ins-tests --head ${WORKING_BRANCH} --state open --json number\` must print \`[]\``
+            )
+          })
+
           test('still checks the theme when its engineering review stopped the run', async () => {
             const run = await runThemeSignedOff({}, RED_THEME_LADDER)
 
@@ -9373,6 +10887,20 @@ describe('increment-build-loop', () => {
             { ok: true, summary: 'patches saved, merge aborted' }
           )
 
+        test('copies the steps done and the next step word for word into the row note', async () => {
+          const prompt = promptOf(
+            await runToRedLadder(),
+            'inc-900 preserve'
+          ).replace(/\s+/g, ' ')
+
+          expect(prompt).toContain(
+            "--note 'ATTEMPT FAILED: <what went red>; <steps done and next step>; merge of"
+          )
+          expect(prompt).toContain(
+            "<steps done and next step> is the EVIDENCE's own sentence naming the steps done and the next step, copied word for word"
+          )
+        })
+
         test('preserves the attempt as patches and aborts the merge, committing nothing', async () => {
           const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')
 
@@ -9382,6 +10910,51 @@ describe('increment-build-loop', () => {
           )
           expect(prompt).toContain('inc-900-preserve-<repoKey>.staged.patch')
           expect(prompt).toContain('--diff-filter=U')
+        })
+
+        test("saves and stashes the attempt's workspace code, so the next row's main sync finds it clean", async () => {
+          const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')
+
+          expect(prompt).toContain(
+            [
+              '   `git -C ~/ws diff HEAD --binary -- <every listed path> > ~/ws/workareas/shared/args-fixture/logs/inc-900-preserve-workspace.patch`',
+              '   `git -C ~/ws status --short -- <every listed path> > ~/ws/workareas/shared/args-fixture/logs/inc-900-preserve-workspace.status.txt`',
+              '   then free the name with `tim build preserved-stash --name failed-inc-900-workspace --branch <the workspace branch> --relabel-earlier --workspace ~/ws --json`',
+              '   and stash them,',
+              '   `git -C ~/ws stash push -u -m "failed-inc-900-workspace" -- <every listed path>`, and confirm',
+              "   `tim build workspace-changes --workspace ~/ws --json` now lists nothing, so the next row's main sync finds the workspace clean."
+            ].join('\n')
+          )
+        })
+
+        test('frees each stash name through tim before it stashes, so an earlier attempt keeps its stash under a new name', async () => {
+          const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')
+          const freeThenStash = (freeCommand, stashCommand) =>
+            prompt.indexOf(freeCommand) !== -1 &&
+            prompt.indexOf(freeCommand) < prompt.indexOf(stashCommand)
+
+          expect({
+            repo: freeThenStash(
+              `tim build preserved-stash --name failed-inc-900 --branch ${WORKING_BRANCH} --repo ~/ws/<repoPath> --relabel-earlier --workspace ~/ws --json`,
+              '`git -C ~/ws/<repoPath> stash push -u -m "failed-inc-900"`'
+            ),
+            spec: freeThenStash(
+              'tim build preserved-stash --name failed-inc-900 --branch <the workspace branch> --relabel-earlier --workspace ~/ws --json',
+              '`git -C ~/ws stash push -u -m "failed-inc-900" -- openspec/`'
+            ),
+            workspace: freeThenStash(
+              'tim build preserved-stash --name failed-inc-900-workspace --branch <the workspace branch> --relabel-earlier --workspace ~/ws --json',
+              '`git -C ~/ws stash push -u -m "failed-inc-900-workspace" -- <every listed path>`'
+            ),
+            neverByHand: prompt.includes(
+              'Never drop or rename a stash yourself.'
+            )
+          }).toEqual({
+            repo: true,
+            spec: true,
+            workspace: true,
+            neverByHand: true
+          })
         })
 
         test('moves commits a stage made back off the shared branch, saved as a patch, before stashing them', async () => {
@@ -9423,6 +10996,19 @@ describe('increment-build-loop', () => {
           )
         })
 
+        test('records the branch the workspace stashes were saved on, so the restore finds only those', async () => {
+          const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')
+
+          expect({
+            records: prompt.includes(
+              '"work":{"kind":"patches","stashBranch":"<the branch the workspace is on>","files":['
+            ),
+            readsIt: prompt.includes(
+              'read it once, as its own Bash call, `git -C ~/ws branch --show-current`'
+            )
+          }).toEqual({ records: true, readsIt: true })
+        })
+
         test('tells the preserve stage to take the time from the clock, not to write one itself', async () => {
           const prompt = promptOf(await runToRedLadder(), 'inc-900 preserve')
 
@@ -9446,7 +11032,14 @@ describe('increment-build-loop', () => {
         const REPORT_FILE =
           'workspace:workareas/shared/frontend-alignment/report.md'
 
-        const runDocsRow = (changedFiles = [REPORT_FILE]) =>
+        const RECORDED = {
+          ok: true,
+          markedDone: true,
+          workspaceCommit: 'ddd4444',
+          summary: 'marked done and committed its record'
+        }
+
+        const runDocsRow = (changedFiles = [REPORT_FILE], done = RECORDED) =>
           runBranch(
             {},
             { ...ROW, repos: [], gatePhases: [] },
@@ -9462,7 +11055,7 @@ describe('increment-build-loop', () => {
             GREEN_LADDER,
             ON_BRANCH,
             { landed: true, pushed: true, summary: 'nothing to commit' },
-            MARKED_DONE,
+            done,
             NO_GATE
           )
 
@@ -9490,27 +11083,80 @@ describe('increment-build-loop', () => {
           ])
         })
 
-        test('reports the workspace edits it left for the orchestrator to commit', async () => {
+        test('reports the workspace commit that records the row, and leaves nothing uncommitted', async () => {
           const run = await runDocsRow()
 
           expect(run.result.increments[0]).toMatchObject({
             outcome: 'landed',
-            leftUncommitted: [
-              'workspace:workareas/shared/frontend-alignment/report.md'
-            ],
+            workspaceCommit: 'ddd4444',
             ci: 'none: the row changes no backlog repo'
           })
+          expect(run.result.increments[0]).not.toHaveProperty('leftUncommitted')
         })
 
-        test('leaves the spec files the land stage commits out of the edits it reports', async () => {
-          const run = await runDocsRow([
-            REPORT_FILE,
-            'workspace:openspec/specs/live-animals/journey-pages/origin-of-import/spec.md'
-          ])
+        test('commits the backlog, the plan and the workspace edits by explicit path on the branch, so the next sync finds the workspace clean', async () => {
+          const prompt = promptOf(await runDocsRow(), 'inc-900 done')
 
-          expect(run.result.increments[0].leftUncommitted).toEqual([
-            REPORT_FILE
-          ])
+          expect(prompt).toContain(
+            [
+              '   - workareas/shared/args-fixture/backlog.json',
+              '   - workareas/shared/args-fixture/plans/inc-900.md',
+              '   - workareas/shared/frontend-alignment/report.md'
+            ].join('\n')
+          )
+          expect(prompt).toContain(
+            '`git -C ~/ws rev-parse --abbrev-ref HEAD` must print `feat/NO_JIRA-frontend-alignment`'
+          )
+          expect(prompt).toContain(
+            '`git -C ~/ws commit -m "chore(args-fixture): record inc-900 as built, with its plan" -- <every path you staged>`'
+          )
+        })
+
+        test('commits a reported workspace path outside workareas/ with the code, not with the record', async () => {
+          const prompt = promptOf(
+            await runDocsRow([REPORT_FILE, 'workspace:docs/new-guide.md']),
+            'inc-900 done'
+          )
+
+          expect({
+            withTheCode: prompt.includes(
+              '   belong in the same commit wherever they are:\n   - docs/new-guide.md\n'
+            ),
+            record: prompt.includes(
+              [
+                '   - workareas/shared/args-fixture/backlog.json',
+                '   - workareas/shared/args-fixture/plans/inc-900.md',
+                '   - workareas/shared/frontend-alignment/report.md',
+                '   `git -C ~/ws status --short --'
+              ].join('\n')
+            )
+          }).toEqual({ withTheCode: true, record: true })
+        })
+
+        test('leaves the spec files the land stage commits out of the record it commits', async () => {
+          const prompt = promptOf(
+            await runDocsRow([
+              REPORT_FILE,
+              'workspace:openspec/specs/live-animals/journey-pages/origin-of-import/spec.md'
+            ]),
+            'inc-900 done'
+          )
+
+          expect(prompt).not.toContain('openspec/specs/live-animals')
+        })
+
+        test('stops at done-failed naming the paths to commit when the row is marked done but its record is not committed', async () => {
+          const run = await runDocsRow([REPORT_FILE], {
+            ok: false,
+            markedDone: true,
+            summary: 'git commit refused: index.lock exists'
+          })
+
+          expect(run.result.stopped).toEqual({
+            reason: 'done-failed',
+            detail:
+              'inc-900: git commit refused: index.lock exists. The row is marked done, but the workspace is not committed and pushed: commit workareas/shared/args-fixture/backlog.json, workareas/shared/args-fixture/plans/inc-900.md, workareas/shared/frontend-alignment/report.md and every path `tim build workspace-changes --workspace ~/ws --json` lists, by explicit path on feat/NO_JIRA-frontend-alignment, and push it before the next run, or its main sync finds the workspace dirty'
+          })
         })
 
         test('tells the implementor to leave the workspace edits unstaged', async () => {
@@ -9795,6 +11441,7 @@ describe('increment-build-loop', () => {
           'inc-014 ladder',
           'inc-014 branch-guard:land',
           'inc-014 land',
+          'inc-014 tree check:land',
           'inc-014 pr',
           'inc-014 ci watch',
           'inc-014 signed off',
@@ -10744,6 +12391,7 @@ describe('increment-build-loop', () => {
           'inc-020 branch-guard:land',
           'inc-020 land',
           'inc-020 workspace commit',
+          'inc-020 tree check:land',
           'inc-020 pr',
           'inc-020 ci watch',
           'inc-020 signed off',
@@ -10917,11 +12565,12 @@ describe('increment-build-loop', () => {
         test('style-reviews the CI fixer’s commit, then sends its findings to one style fix before the watcher looks again', async () => {
           const run = await runCiFix()
 
-          expect(ciLabels(run).slice(0, 5)).toEqual([
+          expect(ciLabels(run).slice(0, 6)).toEqual([
             'inc-020 ci watch',
             'inc-020 ci fix 1',
             'inc-020 ci fix 1 review',
             'inc-020 ci fix 1 style',
+            'inc-020 tree check:ci-fix-1',
             'inc-020 ci watch'
           ])
         })

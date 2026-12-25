@@ -1,10 +1,5 @@
 import { runStreamed } from '../exec/exec.js'
 
-// Everything the capture needs is forced on the command line, so the repo's
-// own playwright.config.js and its specs are never edited: tracing on for
-// every project, artifacts into a folder tim owns rather than the repo's
-// test-results/, and the list reporter so no HTML report is written into the
-// repo either.
 const captureArgs = ({ projects, outputDir }) => [
   '--trace',
   'on',
@@ -17,30 +12,30 @@ const captureArgs = ({ projects, outputDir }) => [
 /**
  * The exact `npm` argument list the capture runs.
  *
- * @param {{fitScript: string, projects: string[], outputDir: string}} args
+ * @param {{fitScript: string, projects: string[], outputDir: string, workers?: number}} args
  * @returns {string[]}
  */
-export const fitArgs = ({ fitScript, projects, outputDir }) => [
+export const fitArgs = ({ fitScript, projects, outputDir, workers }) => [
   'run',
   fitScript,
   '--',
-  ...captureArgs({ projects, outputDir })
+  ...captureArgs({ projects, outputDir }),
+  ...(workers ? [`--workers=${workers}`] : [])
 ]
 
-// The suite streams live, but onto stderr: stdout belongs to the command's
-// own report, which in --json mode is one parseable line.
 const PARENT_STDERR = 2
 const STREAM_TO_STDERR = ['ignore', PARENT_STDERR, PARENT_STDERR]
 
 /**
- * Run the repo's own FIT suite with tracing on. A suite that fails still
- * leaves traces behind, so the exit code is reported rather than thrown.
+ * Run the repo's own FIT suite with tracing on. A failing suite is reported,
+ * not thrown.
  *
  * @param {object} args
  * @param {string} args.repoPath
  * @param {string} args.fitScript
  * @param {string[]} args.projects
  * @param {string} args.outputDir
+ * @param {number} [args.workers] - Playwright workers to run with; the script's own count when absent
  * @param {Function} [args.run] - The subprocess seam; defaults to runStreamed
  * @returns {Promise<{command: string, exitCode: number, durationMs: number, passed: boolean}>}
  */
@@ -49,9 +44,10 @@ export const runFitSuite = async ({
   fitScript,
   projects,
   outputDir,
+  workers,
   run = runStreamed
 }) => {
-  const args = fitArgs({ fitScript, projects, outputDir })
+  const args = fitArgs({ fitScript, projects, outputDir, workers })
   const { exitCode, durationMs } = await run('npm', args, {
     cwd: repoPath,
     stdio: STREAM_TO_STDERR

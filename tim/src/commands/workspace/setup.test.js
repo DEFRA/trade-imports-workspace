@@ -1,58 +1,68 @@
-import { markWorkspaceRoot } from '../../test-support/workspace-marker.js'
-import { describe, test, expect, beforeEach, afterEach } from 'vitest'
+import { describe, test, expect } from 'vitest'
 import { execa } from 'execa'
-import {
-  mkdtempSync,
-  mkdirSync,
-  writeFileSync,
-  chmodSync,
-  rmSync
-} from 'node:fs'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { tmpdir } from 'node:os'
+import { mkdirSync, writeFileSync, chmodSync } from 'node:fs'
+import { join } from 'node:path'
 import { upstreamOf } from '../../constants/repos.js'
 import { bundledRoster, timWorkspaceRoot } from '../../test-support/roster.js'
-
-const { repos: REPOS } = bundledRoster
-const upstreamOfRepo = (repo) => upstreamOf(timWorkspaceRoot, repo)
+import {
+  TIM_CLI_PATH,
+  useCliWorkspaceAndFixtures
+} from '../../test-support/tim-cli.js'
 import {
   createBareRepo,
   createFatClone
 } from '../../test-support/git-fixtures.js'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const cliPath = join(here, '..', '..', 'cli.js')
+const { repos: REPOS } = bundledRoster
+const upstreamOfRepo = (repo) => upstreamOf(timWorkspaceRoot, repo)
 
-let workspace
-let fixturesDir
+const folders = useCliWorkspaceAndFixtures('setup')
 
-// A real (if empty) repo, not a hand-rolled `.git` dir — so the upstream
-// remote checks this suite exercises can run genuine `git config`/`git
-// remote` commands against it, the same as against a real clone.
-const fakeClone = async (repo) => {
-  await execa('git', ['init', '--quiet', join(workspace, 'repos', repo)])
+const initEmptyClone = async (repo) => {
+  await execa('git', [
+    'init',
+    '--quiet',
+    join(folders.workspace, 'repos', repo)
+  ])
 }
 
-const fakeCloneAllExcept = async (realRepo) => {
-  for (const repo of REPOS.filter((repo) => repo !== realRepo)) {
-    await fakeClone(repo)
+const initEmptyClonesExcept = async (clonedRepo) => {
+  for (const repo of REPOS.filter((repo) => repo !== clonedRepo)) {
+    await initEmptyClone(repo)
   }
 }
 
 const runSetup = (env = {}) =>
   execa(
     'node',
-    [cliPath, 'workspace', 'setup', '--workspace', workspace, '--json'],
+    [
+      TIM_CLI_PATH,
+      'workspace',
+      'setup',
+      '--workspace',
+      folders.workspace,
+      '--json'
+    ],
     { reject: false, env }
   )
 
-// Reports git 2.25.1 (too old for negative refspecs) but otherwise
-// proxies to the real git, so a scenario that shouldn't need a version
-// check at all can still exercise its other git reads/writes for real.
+const replaceGitConfig = (dir, key, value) =>
+  execa('git', ['-C', dir, 'config', '--replace-all', key, value])
+
+const runSetupFromFixtures = () =>
+  runSetup({ TIM_GITHUB_BASE_URL: `file://${folders.fixturesDir}` })
+
+const resultEntryOf = (payload, repo) =>
+  payload.result.find((entry) => entry.repo === repo)
+
+const GH_PAGES_EXCLUDED_REFSPECS = [
+  '+refs/heads/*:refs/remotes/origin/*',
+  '^refs/heads/gh-pages'
+]
+
 const oldGitShim = async () => {
   const { stdout: realGit } = await execa('which', ['git'])
-  const shimDir = join(workspace, 'shim-bin')
+  const shimDir = join(folders.workspace, 'shim-bin')
   mkdirSync(shimDir)
   const shim = join(shimDir, 'git')
   writeFileSync(
@@ -99,21 +109,9 @@ const remoteBranches = async (dir) => {
   return stdout
 }
 
-beforeEach(() => {
-  workspace = mkdtempSync(join(tmpdir(), 'tim-setup-'))
-  fixturesDir = mkdtempSync(join(tmpdir(), 'tim-setup-fixtures-'))
-  markWorkspaceRoot(workspace)
-  mkdirSync(join(workspace, 'repos'))
-})
-
-afterEach(() => {
-  rmSync(workspace, { recursive: true, force: true })
-  rmSync(fixturesDir, { recursive: true, force: true })
-})
-
 describe('tim workspace setup CLI', () => {
   test('reports every repo as already-cloned when all are present', async () => {
-    for (const repo of REPOS) await fakeClone(repo)
+    for (const repo of REPOS) await initEmptyClone(repo)
 
     const { stdout, exitCode } = await runSetup()
     expect(exitCode).toBe(0)
@@ -125,20 +123,15 @@ describe('tim workspace setup CLI', () => {
 
   test('clones with a fetch refspec that excludes gh-pages', async () => {
     const repo = REPOS[0]
-    const { shas } = await createBareRepo(fixturesDir, repo)
-    await fakeCloneAllExcept(repo)
+    const { shas } = await createBareRepo(folders.fixturesDir, repo)
+    await initEmptyClonesExcept(repo)
 
-    const { stdout, exitCode } = await runSetup({
-      TIM_GITHUB_BASE_URL: `file://${fixturesDir}`
-    })
+    const { stdout, exitCode } = await runSetupFromFixtures()
 
     expect(exitCode).toBe(0)
     expect(JSON.parse(stdout.trim()).ok).toBe(true)
-    const dir = join(workspace, 'repos', repo)
-    expect(await fetchRefspecs(dir)).toEqual([
-      '+refs/heads/*:refs/remotes/origin/*',
-      '^refs/heads/gh-pages'
-    ])
+    const dir = join(folders.workspace, 'repos', repo)
+    expect(await fetchRefspecs(dir)).toEqual(GH_PAGES_EXCLUDED_REFSPECS)
     const branches = await remoteBranches(dir)
     expect(branches).toContain('origin/feature/example')
     expect(branches).not.toContain('gh-pages')
@@ -161,41 +154,33 @@ describe('tim workspace setup CLI', () => {
 
   test('clones a repo whose remote has no gh-pages branch', async () => {
     const repo = REPOS[0]
-    await createBareRepo(fixturesDir, repo, { withGhPages: false })
-    await fakeCloneAllExcept(repo)
+    await createBareRepo(folders.fixturesDir, repo, { withGhPages: false })
+    await initEmptyClonesExcept(repo)
 
-    const { stdout, exitCode } = await runSetup({
-      TIM_GITHUB_BASE_URL: `file://${fixturesDir}`
-    })
+    const { stdout, exitCode } = await runSetupFromFixtures()
 
     expect(exitCode).toBe(0)
     expect(JSON.parse(stdout.trim()).ok).toBe(true)
-    const dir = join(workspace, 'repos', repo)
-    expect(await fetchRefspecs(dir)).toEqual([
-      '+refs/heads/*:refs/remotes/origin/*',
-      '^refs/heads/gh-pages'
-    ])
+    const dir = join(folders.workspace, 'repos', repo)
+    expect(await fetchRefspecs(dir)).toEqual(GH_PAGES_EXCLUDED_REFSPECS)
     expect(await remoteBranches(dir)).toContain('origin/feature/example')
   }, 60_000)
 
   test('heals an already-cloned repo that still fetches gh-pages', async () => {
     const repo = REPOS[0]
-    const { barePath, shas } = await createBareRepo(fixturesDir, repo)
-    const dir = join(workspace, 'repos', repo)
+    const { barePath, shas } = await createBareRepo(folders.fixturesDir, repo)
+    const dir = join(folders.workspace, 'repos', repo)
     await createFatClone(barePath, dir)
-    await fakeCloneAllExcept(repo)
+    await initEmptyClonesExcept(repo)
 
     const { stdout, exitCode } = await runSetup()
 
     expect(exitCode).toBe(0)
     const payload = JSON.parse(stdout.trim())
     expect(payload.ok).toBe(true)
-    const healed = payload.result.find((entry) => entry.repo === repo)
+    const healed = resultEntryOf(payload, repo)
     expect(healed.label).toContain('gh-pages excluded')
-    expect(await fetchRefspecs(dir)).toEqual([
-      '+refs/heads/*:refs/remotes/origin/*',
-      '^refs/heads/gh-pages'
-    ])
+    expect(await fetchRefspecs(dir)).toEqual(GH_PAGES_EXCLUDED_REFSPECS)
     expect(await remoteBranches(dir)).not.toContain('gh-pages')
     const ghPagesObject = await execa(
       'git',
@@ -206,7 +191,7 @@ describe('tim workspace setup CLI', () => {
   }, 60_000)
 
   test('reports a clear error when git is older than 2.29', async () => {
-    await fakeCloneAllExcept(REPOS[0])
+    await initEmptyClonesExcept(REPOS[0])
 
     const { stdout, exitCode } = await runSetup({ PATH: await oldGitShim() })
 
@@ -218,7 +203,7 @@ describe('tim workspace setup CLI', () => {
   }, 60_000)
 
   test('does not need git 2.29 when every repo is already cloned and healed', async () => {
-    for (const repo of REPOS) await fakeClone(repo)
+    for (const repo of REPOS) await initEmptyClone(repo)
 
     const { stdout, exitCode } = await runSetup({ PATH: await oldGitShim() })
 
@@ -230,31 +215,33 @@ describe('tim workspace setup CLI', () => {
     const repoWithUpstream = REPOS.find((repo) => upstreamOfRepo(repo))
     const repoWithoutUpstream = REPOS.find((repo) => !upstreamOfRepo(repo))
     const upstreamTarget = upstreamOfRepo(repoWithUpstream)
+    const fixtureUpstreamRemoteConfig = () => ({
+      url: `file://${folders.fixturesDir}/${upstreamTarget}.git`,
+      fetch: [UPSTREAM_FETCH_REFSPEC],
+      tagOpt: '--no-tags',
+      pushurl: 'DISABLED'
+    })
 
     test('adds the upstream remote on a fresh clone', async () => {
-      await createBareRepo(fixturesDir, repoWithUpstream)
-      await fakeCloneAllExcept(repoWithUpstream)
+      await createBareRepo(folders.fixturesDir, repoWithUpstream)
+      await initEmptyClonesExcept(repoWithUpstream)
 
-      const { stdout, exitCode } = await runSetup({
-        TIM_GITHUB_BASE_URL: `file://${fixturesDir}`
-      })
+      const { stdout, exitCode } = await runSetupFromFixtures()
 
       expect(exitCode).toBe(0)
       const payload = JSON.parse(stdout.trim())
       expect(payload.ok).toBe(true)
-      const entry = payload.result.find((r) => r.repo === repoWithUpstream)
+      const entry = resultEntryOf(payload, repoWithUpstream)
       expect(entry.label).toContain('upstream remote added')
 
-      const dir = join(workspace, 'repos', repoWithUpstream)
-      const config = await upstreamRemoteConfig(dir)
-      expect(config.url).toBe(`file://${fixturesDir}/${upstreamTarget}.git`)
-      expect(config.fetch).toEqual([UPSTREAM_FETCH_REFSPEC])
-      expect(config.tagOpt).toBe('--no-tags')
-      expect(config.pushurl).toBe('DISABLED')
+      const dir = join(folders.workspace, 'repos', repoWithUpstream)
+      expect(await upstreamRemoteConfig(dir)).toEqual(
+        fixtureUpstreamRemoteConfig()
+      )
     }, 60_000)
 
     test('corrects an upstream remote that is misconfigured', async () => {
-      const dir = join(workspace, 'repos', repoWithUpstream)
+      const dir = join(folders.workspace, 'repos', repoWithUpstream)
       await execa('git', ['init', '--quiet', dir])
       await execa('git', [
         '-C',
@@ -264,90 +251,62 @@ describe('tim workspace setup CLI', () => {
         'upstream',
         'https://example.invalid/wrong-repo.git'
       ])
-      await execa('git', [
-        '-C',
+      await replaceGitConfig(
         dir,
-        'config',
-        '--replace-all',
         'remote.upstream.fetch',
         '+refs/heads/*:refs/remotes/upstream/*'
-      ])
-      await fakeCloneAllExcept(repoWithUpstream)
+      )
+      await initEmptyClonesExcept(repoWithUpstream)
 
-      const { stdout, exitCode } = await runSetup({
-        TIM_GITHUB_BASE_URL: `file://${fixturesDir}`
-      })
+      const { stdout, exitCode } = await runSetupFromFixtures()
 
       expect(exitCode).toBe(0)
       const payload = JSON.parse(stdout.trim())
       expect(payload.ok).toBe(true)
-      const entry = payload.result.find((r) => r.repo === repoWithUpstream)
+      const entry = resultEntryOf(payload, repoWithUpstream)
       expect(entry.label).toContain('upstream remote corrected')
 
-      const config = await upstreamRemoteConfig(dir)
-      expect(config.url).toBe(`file://${fixturesDir}/${upstreamTarget}.git`)
-      expect(config.fetch).toEqual([UPSTREAM_FETCH_REFSPEC])
-      expect(config.tagOpt).toBe('--no-tags')
-      expect(config.pushurl).toBe('DISABLED')
+      expect(await upstreamRemoteConfig(dir)).toEqual(
+        fixtureUpstreamRemoteConfig()
+      )
     }, 60_000)
 
     test('leaves an already-correct upstream remote untouched', async () => {
-      const dir = join(workspace, 'repos', repoWithUpstream)
-      const url = `file://${fixturesDir}/${upstreamTarget}.git`
+      const dir = join(folders.workspace, 'repos', repoWithUpstream)
+      const url = `file://${folders.fixturesDir}/${upstreamTarget}.git`
       await execa('git', ['init', '--quiet', dir])
       await execa('git', ['-C', dir, 'remote', 'add', 'upstream', url])
-      await execa('git', [
-        '-C',
+      await replaceGitConfig(
         dir,
-        'config',
-        '--replace-all',
         'remote.upstream.fetch',
         UPSTREAM_FETCH_REFSPEC
-      ])
-      await execa('git', [
-        '-C',
-        dir,
-        'config',
-        '--replace-all',
-        'remote.upstream.tagOpt',
-        '--no-tags'
-      ])
-      await execa('git', [
-        '-C',
-        dir,
-        'config',
-        '--replace-all',
-        'remote.upstream.pushurl',
-        'DISABLED'
-      ])
-      await fakeCloneAllExcept(repoWithUpstream)
+      )
+      await replaceGitConfig(dir, 'remote.upstream.tagOpt', '--no-tags')
+      await replaceGitConfig(dir, 'remote.upstream.pushurl', 'DISABLED')
+      await initEmptyClonesExcept(repoWithUpstream)
 
-      const { stdout, exitCode } = await runSetup({
-        TIM_GITHUB_BASE_URL: `file://${fixturesDir}`
-      })
+      const { stdout, exitCode } = await runSetupFromFixtures()
 
       expect(exitCode).toBe(0)
       const payload = JSON.parse(stdout.trim())
       expect(payload.ok).toBe(true)
-      const entry = payload.result.find((r) => r.repo === repoWithUpstream)
+      const entry = resultEntryOf(payload, repoWithUpstream)
       expect(entry.label).not.toContain('upstream remote added')
       expect(entry.label).not.toContain('upstream remote corrected')
 
-      const config = await upstreamRemoteConfig(dir)
-      expect(config.url).toBe(url)
-      expect(config.fetch).toEqual([UPSTREAM_FETCH_REFSPEC])
-      expect(config.tagOpt).toBe('--no-tags')
-      expect(config.pushurl).toBe('DISABLED')
+      expect(await upstreamRemoteConfig(dir)).toEqual(
+        fixtureUpstreamRemoteConfig()
+      )
     }, 60_000)
 
     test('adds no upstream remote for a repo the manifest declares none for', async () => {
-      for (const repo of REPOS) await fakeClone(repo)
+      for (const repo of REPOS) await initEmptyClone(repo)
 
       const { stdout, exitCode } = await runSetup()
 
       expect(exitCode).toBe(0)
       expect(JSON.parse(stdout.trim()).ok).toBe(true)
-      const dir = join(workspace, 'repos', repoWithoutUpstream)
+      const dir = join(folders.workspace, 'repos', repoWithoutUpstream)
       const config = await upstreamRemoteConfig(dir)
       expect(config.url).toBeNull()
     }, 60_000)

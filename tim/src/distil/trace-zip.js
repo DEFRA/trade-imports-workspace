@@ -16,6 +16,8 @@ const DEFLATED = 8
 const CONTEXT_TRACE = /^(?:[0-9]+-)?trace\.trace$/
 const SEMVER = /^([0-9]+)\.([0-9]+)\.([0-9]+)/
 
+export const isContextTraceEntry = (name) => CONTEXT_TRACE.test(name)
+
 const endRecordOffsetOf = (buffer) => {
   const lowest = Math.max(
     0,
@@ -49,8 +51,7 @@ const centralEntryAt = (buffer, offset) => {
 
 /**
  * Every entry a zip's central directory lists, with where its data starts.
- * A zip64 archive or a damaged one gives null: the callers treat its
- * contents as unknown rather than fail.
+ * A zip64 archive or a damaged one gives null.
  *
  * @param {Buffer} buffer - The whole zip
  * @returns {{name: string, method: number, compressedSize: number, localOffset: number}[]|null}
@@ -100,11 +101,30 @@ const versionInFirstEvent = (line) => {
   }
 }
 
+const contextTraceOf = (buffer) =>
+  (zipEntriesOf(buffer) ?? [])
+    .filter((entry) => isContextTraceEntry(entry.name))
+    .sort((left, right) => left.name.localeCompare(right.name))[0]
+
+/**
+ * Whether the file at a path is a Playwright trace zip tim can read: its
+ * central directory reads and it holds a context trace entry.
+ *
+ * @param {string} zipPath
+ * @returns {boolean}
+ */
+export const isReadableTraceZip = (zipPath) => {
+  try {
+    return Boolean(contextTraceOf(readFileSync(zipPath)))
+  } catch {
+    return false
+  }
+}
+
 /**
  * The Playwright version that recorded a trace zip, from the first event of
  * its context trace (`{"type":"context-options", "playwrightVersion": ...}`).
- * Null when the file cannot be read or records no version, so the caller
- * falls back to its own Playwright rather than refusing.
+ * Null when the file cannot be read or records no version.
  *
  * @param {string} zipPath
  * @returns {string|null} Such as `1.63.0`
@@ -112,10 +132,7 @@ const versionInFirstEvent = (line) => {
 export const recordedPlaywrightVersionOf = (zipPath) => {
   try {
     const buffer = readFileSync(zipPath)
-    const entries = zipEntriesOf(buffer) ?? []
-    const contextTrace = entries
-      .filter((entry) => CONTEXT_TRACE.test(entry.name))
-      .sort((left, right) => left.name.localeCompare(right.name))[0]
+    const contextTrace = contextTraceOf(buffer)
     const data = contextTrace ? zipEntryData(buffer, contextTrace) : null
     return data ? versionInFirstEvent(firstLineOf(data)) : null
   } catch {

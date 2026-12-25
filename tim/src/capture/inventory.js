@@ -13,17 +13,6 @@ const sectionsSchema = z
   )
   .min(1)
 
-/**
- * The one place tim runs a repo's own source. The flow module is a list of
- * sections holding page objects, so importing it is how the inventory stays
- * the app's own answer rather than a copy that drifts. Nothing else in
- * `capture/` imports repo code — everything downstream works on the plain
- * rows this returns.
- *
- * @param {string} flowFile - Absolute path to the flow module
- * @returns {Promise<{sections: unknown}>}
- * @throws {TimError} PARSE
- */
 const importFlow = async (flowFile) => {
   try {
     return await import(pathToFileURL(flowFile).href)

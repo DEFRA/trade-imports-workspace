@@ -334,6 +334,65 @@ describe('runGate — unit and FIT rungs', () => {
     ])
   })
 
+  describe('with the workspace’s own changes', () => {
+    const WORKSPACE_TIM_RUNGS = {
+      'trade-imports-workspace': {
+        rungs: [{ name: 'unit', phase: 'unit', run: 'test', cwd: 'tim' }]
+      }
+    }
+
+    const workspaceWithTim = async () => {
+      const env = workspaceWith({
+        gates: { ...unitOnly().gates, ...WORKSPACE_TIM_RUNGS },
+        repos: unitOnly().repos
+      })
+      writeFiles(root, {
+        'tim/package.json': JSON.stringify({
+          name: 'tim',
+          version: '0.0.0',
+          scripts: { test: 'echo tim tested' }
+        }),
+        'tim/src/kept.js': 'kept\n'
+      })
+      await execa('git', ['init', '--quiet', '-b', 'main', root])
+      await commitAll(root, 'workspace')
+      return env
+    }
+
+    test('runs the workspace’s rungs as well when it has a change of its own', async () => {
+      const env = await workspaceWithTim()
+      writeFileSync(join(root, 'tim/src/kept.js'), 'edited\n')
+
+      const outcome = await gate(env, {
+        phase: 'unit',
+        repoKeys: ['frontend'],
+        withWorkspaceChanges: true
+      })
+
+      expect(outcomeOf(outcome.rungs)).toEqual([
+        'frontend:format:pass',
+        'frontend:unit:pass',
+        'trade-imports-workspace:unit:pass'
+      ])
+    })
+
+    test('leaves the workspace out when its only changes are its run state', async () => {
+      const env = await workspaceWithTim()
+      writeFiles(root, { 'workareas/shared/programme/notes.md': 'notes\n' })
+
+      const outcome = await gate(env, {
+        phase: 'unit',
+        repoKeys: ['frontend'],
+        withWorkspaceChanges: true
+      })
+
+      expect(outcomeOf(outcome.rungs)).toEqual([
+        'frontend:format:pass',
+        'frontend:unit:pass'
+      ])
+    })
+  })
+
   test('refuses a --repo the envelope does not have', async () => {
     const env = workspaceWith(unitOnly())
 

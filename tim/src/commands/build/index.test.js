@@ -495,7 +495,7 @@ describe('tim build gate-wait', () => {
     expect({
       exitCode: wait.exitCode,
       code: envelopeOf(wait).errors[0].code
-    }).toEqual({ exitCode: 1, code: 'GATE_STILL_RUNNING' })
+    }).toEqual({ exitCode: 1, code: 'STILL_RUNNING' })
   })
 
   test('prints the result of a gate started with --detach, which returned before the gate finished', async () => {
@@ -548,7 +548,7 @@ describe('tim build gate-wait', () => {
     expect({
       exitCode: wait.exitCode,
       code: envelopeOf(wait).errors[0].code
-    }).toEqual({ exitCode: 1, code: 'GATE_DIED' })
+    }).toEqual({ exitCode: 1, code: 'DIED_WITHOUT_RESULT' })
   })
 
   test('refuses a wait longer than the Bash tool allows', async () => {

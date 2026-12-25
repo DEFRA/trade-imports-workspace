@@ -551,3 +551,114 @@ describe('tim backlog unmerge', () => {
     ])
   })
 })
+
+describe('tim backlog move-criteria', () => {
+  const writeRowsToSplit = () =>
+    writeBacklog([
+      row({
+        acceptanceCriteria: ['First.', 'Second.', 'Third.'],
+        repos: ['frontend']
+      }),
+      row({ id: 'inc-002', dependsOn: ['inc-001'] })
+    ])
+
+  const moveArgs = () => [
+    'move-criteria',
+    WORKAREA,
+    'inc-001',
+    '--to-new',
+    writeScratch(
+      'inc-003.json',
+      JSON.stringify({
+        id: 'inc-003',
+        title: 'The second half',
+        detail: 'What the first half left.'
+      })
+    ),
+    '--criteria',
+    '2,3',
+    '--note',
+    'Too big for one build.'
+  ]
+
+  test('reports the move and writes nothing without --write', async () => {
+    writeRowsToSplit()
+
+    const run = await runTim(moveArgs())
+
+    expect([envelopeOf(run).result, idsOnDisk()]).toEqual([
+      {
+        path: backlogPath(),
+        id: 'inc-001',
+        to: 'inc-003',
+        isNew: true,
+        criteria: [2, 3],
+        moved: ['Second.', 'Third.'],
+        sourceCriteria: 1,
+        receiverCriteria: 2,
+        dependents: ['inc-002'],
+        written: false
+      },
+      ['inc-001', 'inc-002']
+    ])
+  })
+
+  test('with --write, adds the new row after the giving row and makes its dependents wait on it', async () => {
+    writeRowsToSplit()
+
+    await runTim([...moveArgs(), '--write'])
+
+    expect(
+      readRows().map((entry) => [
+        entry.id,
+        entry.acceptanceCriteria,
+        entry.dependsOn
+      ])
+    ).toEqual([
+      ['inc-001', ['First.'], []],
+      ['inc-003', ['Second.', 'Third.'], ['inc-001']],
+      ['inc-002', row().acceptanceCriteria, ['inc-001', 'inc-003']]
+    ])
+  })
+
+  test('keeps the giving row next to build', async () => {
+    writeRowsToSplit()
+
+    await runTim([...moveArgs(), '--write'])
+    const next = await runTim(['next', WORKAREA])
+
+    expect(envelopeOf(next).result.next).toBe('inc-001')
+  })
+
+  test('refuses both --to and --to-new', async () => {
+    writeRowsToSplit()
+
+    const run = await runTim([...moveArgs(), '--to', 'inc-002'])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      'Give --to, the row that takes the criteria, or --to-new, the JSON file holding a new row. Not both.'
+    ])
+  })
+
+  test('refuses criteria that are not numbers', async () => {
+    writeRowsToSplit()
+
+    const run = await runTim([
+      'move-criteria',
+      WORKAREA,
+      'inc-001',
+      '--to',
+      'inc-002',
+      '--criteria',
+      'two',
+      '--note',
+      'Why.'
+    ])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,3.'
+    ])
+  })
+})

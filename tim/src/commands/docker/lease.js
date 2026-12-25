@@ -18,6 +18,13 @@ import { stackOwners } from '../../exec/stack.js'
 import { DOMAIN_NAMES } from '../../stack/definition.js'
 import { stackPlanForWorkarea } from '../build/stack-plan.js'
 import { TimError } from '../../errors.js'
+import { startDetached } from '../../build/detach.js'
+import {
+  clearDetachedResult,
+  recordDetachedProcess,
+  writeDetachedResult
+} from '../../build/detached-result.js'
+import { keepSystemAwakeWhile } from '../../exec/keep-awake.js'
 
 const emit = (text) => process.stdout.write(`${text}\n`)
 const emitError = (text) => process.stderr.write(`${text}\n`)
@@ -53,8 +60,20 @@ const acquireSchema = z.object({
     .optional(),
   forWorkarea: z.string().trim().min(1).optional(),
   e2e: z.enum(['local', 'targeted', 'ci']).optional(),
-  nextRow: z.boolean().optional()
+  nextRow: z.boolean().optional(),
+  result: z.string().trim().min(1).optional(),
+  detach: z.boolean().optional()
 })
+
+const detachNeedsResult = (parsed) => {
+  if (parsed.detach && !parsed.result) {
+    throw new TimError(
+      'USAGE',
+      'Name the file the acquire writes its result to with --result, so you can wait for it with tim build gate-wait.'
+    )
+  }
+  return parsed
+}
 
 const releaseSchema = z.object({
   holder: holderSchema,
@@ -131,14 +150,10 @@ const statusText = ({ up, containers, lease, workspace }) => {
     : `${stack} Nobody holds a lease on it.`
 }
 
-const report = ({ json, ok, result, code, text, timVersion }) => {
-  emit(
-    json
-      ? JSON.stringify(
-          envelopeOf({ ok, result, code, message: text, timVersion })
-        )
-      : text
-  )
+const report = ({ json, ok, result, code, text, timVersion, resultPath }) => {
+  const envelope = envelopeOf({ ok, result, code, message: text, timVersion })
+  if (resultPath) writeDetachedResult(resultPath, envelope)
+  emit(json ? JSON.stringify(envelope) : text)
   process.exit(ok ? OK : ERROR)
 }
 
@@ -155,6 +170,9 @@ const reportError = (error, json, timVersion) => {
   process.exit(exitCodeFor(error))
 }
 
+const resultPathOf = (opts) =>
+  opts.result && !opts.detach ? resolve(opts.result) : null
+
 const leaseAction = (run, timVersion) =>
   async function action(opts) {
     const globalOpts = this.optsWithGlobals()
@@ -166,9 +184,17 @@ const leaseAction = (run, timVersion) =>
       report({
         json: globalOpts.json,
         timVersion,
+        resultPath: resultPathOf(opts),
         ...(await run({ workspaceRoot, leasePath, opts }))
       })
     } catch (error) {
+      const resultPath = resultPathOf(opts)
+      if (resultPath) {
+        writeDetachedResult(
+          resultPath,
+          jsonEnvelope({ ok: false, error: errorPayloadFor(error), timVersion })
+        )
+      }
       reportError(error, globalOpts.json, timVersion)
     }
   }
@@ -203,9 +229,19 @@ export const domainsToStart = ({ workspaceRoot, parsed }) => {
   return plan.needsStack && !plan.everyDomain ? plan.domains : []
 }
 
-const runAcquire = async ({ workspaceRoot, leasePath, opts }) => {
-  const parsed = parseOptions(acquireSchema, opts)
-  if (parsed.mode === 'perf') requireValidStubProfile()
+const startAcquireInBackground = (resultPath) => {
+  clearDetachedResult(resultPath)
+  const pid = startDetached({ resultPath })
+  return {
+    ok: true,
+    result: { detached: true, pid, result: resultPath },
+    text: `The acquire is running in the background as process ${pid}. Wait for it with: tim build gate-wait ${resultPath}`
+  }
+}
+
+const acquireInThisProcess = async ({ workspaceRoot, leasePath, parsed }) => {
+  if (parsed.result) recordDetachedProcess(resolve(parsed.result), process.pid)
+  keepSystemAwakeWhile({ pid: process.pid })
   const outcome = await acquireStack({
     workspaceRoot,
     holder: parsed.holder,
@@ -221,6 +257,13 @@ const runAcquire = async ({ workspaceRoot, leasePath, opts }) => {
     code: outcome.acquired ? null : acquireFailureCode(outcome),
     text: acquireText(outcome)
   }
+}
+
+const runAcquire = async ({ workspaceRoot, leasePath, opts }) => {
+  const parsed = detachNeedsResult(parseOptions(acquireSchema, opts))
+  if (parsed.mode === 'perf') requireValidStubProfile()
+  if (parsed.detach) return startAcquireInBackground(resolve(parsed.result))
+  return acquireInThisProcess({ workspaceRoot, leasePath, parsed })
 }
 
 const runRelease = async ({ workspaceRoot, leasePath, opts }) => {
@@ -303,7 +346,7 @@ export const registerLease = (docker, timVersion) => {
   lease
     .command('acquire')
     .description(
-      'Take the lease. A stack that is down is started and leased to you; one you already hold is reused. A stack leased to anyone else, or up with no lease, is refused and left alone. Exits 1 with STACK_HELD and the holder when refused.'
+      'Take the lease. A stack that is down is started and leased to you; one you already hold is reused. A stack leased to anyone else, or up with no lease, is refused and left alone. Exits 1 with STACK_HELD and the holder when refused. On a Mac it stops the machine sleeping until it ends (caffeinate -s -i), so a cold start is not frozen half built.'
     )
     .option(
       '--holder <text>',
@@ -340,9 +383,17 @@ export const registerLease = (docker, timVersion) => {
       '--next-row',
       "With --for-workarea, size for the next buildable row alone rather than every row left, as tim backlog next derives it. A build run takes its lease this way: each row's gate asks for the domains its own specs run in, so a stack missing one is started again for that row."
     )
+    .option(
+      '--result <file>',
+      'Also write the JSON result to this file when the acquire finishes, taken or not, for `tim build gate-wait` to pick up'
+    )
+    .option(
+      '--detach',
+      'Run the acquire in its own background process and return at once, printing its process id. It needs --result. A cold start from local source can take longer than one shell command may run: wait for it in slices with `tim build gate-wait <file>`. Its own output goes to the result file plus `.out`'
+    )
     .addHelpText(
       'after',
-      '\nExamples:\n  tim docker lease acquire --holder "ibl-20261001T090000Z" --json\n  tim docker lease acquire --holder "ibl-20261001T090000Z" --domain plants\n  tim docker lease acquire --holder "ibl-20261001T090000Z" --for-workarea shared/my-theme --e2e targeted'
+      '\nExamples:\n  tim docker lease acquire --holder "ibl-20261001T090000Z" --json\n  tim docker lease acquire --holder "ibl-20261001T090000Z" --domain plants\n  tim docker lease acquire --holder "ibl-20261001T090000Z" --for-workarea shared/my-theme --e2e targeted\n  tim docker lease acquire --holder "ibl-20261001T090000Z" --json --result logs/lease-acquire-result.json --detach'
     )
     .action(leaseAction(runAcquire, timVersion))
 

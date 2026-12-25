@@ -326,7 +326,7 @@ missing key. The first log line is the resolved configuration.
 | `requireApproval` | Whether *every* PR of an increment needs an approving review on GitHub before the merge stage may merge *any* of them. `null` under the branch lifecycle. A single repo can need approval on its own instead — see [The workspace repo as one of the repos](#the-workspace-repo-as-one-of-the-repos) |
 | `approvalWaitMinutes` | How long the merge stage may wait for those approvals before it stops and leaves every PR open. `null` under the branch lifecycle |
 | `repos` | The backlog envelope's `repos` map, whatever its keys, under either lifecycle: a workspace-relative `path` and a GitHub `github` slug per key, each key a lower-case word, and an optional `requireApproval: true` for a repo whose PR a person must approve. Under the full lifecycle the key `workspace` at path `.` is the workspace repo itself; under the branch lifecycle `workspace` is refused. Give it in full, copied from the envelope. The preflight stops the run before the first increment when a key, path, slug or `requireApproval` differs from the envelope's |
-| `models` | Required. Pass `{}` for the recommended default on every tier (it does not inherit the session model). Three tiers, each optional. `think` (default opus) plans and judges: plan, plan review, judge, the consistency reviewer, the one reviewer that reads a `fast` row's whole change, and a theme's engineering reviewers and judge — and a `fast` row's plan goes to `code` instead. `code` (default sonnet) writes and repairs code: implement, the per-group style and code reviewers (`rigour` decides which of them run), the finding verifiers, fix, the style re-review of the fix, the ladder, CI fix, the style review of a CI fix and the style fix it sends back, a theme's fixer and ladder, and the spec diff comment's writer and checker. `light` (default haiku) runs a command and reports what it said: everything else (start, the plan lint reader, the plan review recorder, branch, branch guard, merge start, baseline, land, preserve, the run's stack lease take and give-back, PR, CI watch, merge, done, the spec diff reader and poster, and the Codex shell and relay). A tier left out takes its default; set it to `'inherit'` to use the session model instead. `heavy` is a deprecated alias that sets both `think` and `code` together, unless the programme also gives one of those its own value |
+| `models` | Required. Pass `{}` for the recommended default on every tier (it does not inherit the session model). Three tiers, each optional. `think` (default opus) plans and judges: plan, plan review, judge, the consistency reviewer, the one reviewer that reads a `fast` row's whole change, and a theme's engineering reviewers and judge — and a `fast` row's plan goes to `code` instead. `code` (default sonnet) writes and repairs code: implement, the per-group style and code reviewers (`rigour` decides which of them run), the finding verifiers, fix, the style re-review of the fix, the ladder, CI fix, the style review of a CI fix and the style fix it sends back, a theme's fixer and ladder, and the spec diff comment's writer and checker. `light` (default haiku) runs a command and reports what it said: everything else (start, the plan lint reader and its code text confirmer, the plan review recorder, branch, branch guard, merge start, baseline, land, the tree check, preserve, the run's stack lease take and give-back, PR, CI watch, merge, done, the spec diff reader and poster, and the Codex shell and relay). A tier left out takes its default; set it to `'inherit'` to use the session model instead. `heavy` is a deprecated alias that sets both `think` and `code` together, unless the programme also gives one of those its own value |
 | `increments` | `null` to drain the backlog — the loop derives each id itself. Or a list of ids, built serially in the order given, as an explicit override |
 | `stopAfter` | How many increments may **land** before the run stops: a positive integer, or `'all'`. It counts landings, not attempts |
 | `e2e` | Where a row's end-to-end proof comes from. `'local'` runs the gate's e2e phase against the workspace stack, scoped to the suites and tags the built services' pull requests run. `'targeted'` keeps that rung and the lease but runs only the spec files the row itself changed (`--base HEAD`, so uncommitted work included, since the ladder runs before the land stage), and under the **branch lifecycle** replaces the baseline's rungs with a read of every check on each repo's open pull request; a repo the row never touched plans no e2e rung at all. `'ci'` runs no local e2e, takes no stack lease and builds no images: the baseline reads each repo's open pull request with `gh pr checks` instead. Every value still stops the run at `ci-red`. Settle it at the launch from what the machine can do — see [The workspace stack lease](#the-workspace-stack-lease) |
@@ -340,7 +340,11 @@ nothing. The same preflight reads the envelope's `repos`, and the script throws 
 name a repo the envelope does not, the envelope names one the args do not, or a key sits at
 another path or slug. It runs for `planOnly` too, so a dry run proves the args before the
 planner starts. A backlog whose envelope has no `repos` is logged and let through; its gate
-goes red at the baseline instead.
+goes red at the baseline instead. Under the branch lifecycle the preflight also reads each
+configured repo's branch and whether `branch` has an open pull request there. It stops the run
+when a repo a `todo` row works in is off the branch or has no open pull request. A repo that
+only `done` rows built may be on `branch`, or on `main` with no open pull request: see
+[which repos must be on the branch](../references/BUILD.md#which-repos-must-be-on-the-branch).
 
 ### Merge order
 
@@ -415,6 +419,13 @@ did, and `stopped` is `{reason, detail}`. It stops:
 - at **`stack-failed`**, before any increment, when the run cannot start the workspace stack;
 - at **`land-leaked`**, when the land stage's workspace commit holds a file the workspace
   carried in, or run state under `workareas/` no stage reported changing. Nothing is pushed;
+- at **`left-uncommitted`**, when a backlog repo still holds a tracked change after the land
+  stage's commit, or after a CI fix's commit. A tree check reads each repo's state with
+  `tim workspace repo-state` after the commit, and the loop stops the row rather than leave
+  the next row's branch stage to refuse a dirty tree. Untracked files do not count. The
+  detail names each file. Under the branch lifecycle the commit is already pushed. Commit
+  each change on the branch or put it back, by hand, then run again. A tree check that reads
+  no repo-state stops the row here too, as unproven;
 - at **`workspace-not-on-base`**, after an increment that built in the workspace repo has
   landed, when the workspace will not go back onto the base branch;
 - at **`pr-conflict`**, when a pull request conflicts with its base. GitHub runs no checks on
@@ -423,7 +434,12 @@ did, and `stopped` is `{reason, detail}`. It stops:
   base into the branch, push, and run again;
 - at **`sync-failed`** (branch lifecycle only), when the main sync could not bring
   `origin/main` into a repo — it was dirty, on another branch, its merge would not start, or a
-  conflict it resolved left a red test. Nothing is built on a repo whose base is unknown;
+  conflict it resolved left a red test. In the workspace only tracked changes count as dirty
+  (`status --untracked-files=no`), since it always carries untracked logs. Nothing is built on a repo whose base is unknown;
+- at **`restore-left-dirty`**, when the restore stage gave up on a resumed row after putting
+  back patches, but a tree it reported is still dirty (in the workspace, tracked changes only), or it reported no
+  repo-state at all. The row is not built from the top on that tree: the detail names each
+  dirty path, and the preserved stash and patches are still the record of the work;
 - at **any stage failure** — `baseline-red`, `implement-failed`, `ladder-red`, `ci-red`,
   `main-red` and the rest, each named in `../references/BUILD.md`;
 - at **`theme-review-red`** (branch lifecycle only), when a theme's engineering review could
@@ -564,18 +580,18 @@ refuses to commit a spec change rather than put it on the base branch with no re
 | Stage | Agents | What it does |
 |---|---|---|
 | Start | 1 light | Full lifecycle only. Runs `tim build start` once and copies the JSON line it prints, which the script reads: derive, ticket and branch in one deterministic call. See [The start stage](#the-start-stage) |
-| Main sync | 1 code | Branch lifecycle only, and before the baseline. Brings `origin/main` into every configured repo and the workspace, so the row is built and proved against what main says today. A repo already holding main is left alone. A conflict is resolved here rather than handed on — both sides kept where both are true, main's where it carries an owner or an expiry, the branch's behaviour kept where main only rewrote how it is said — then the repo's own checks are run before the merge is committed. Every resolution is logged with what it took and why, so a reviewer reads that instead of the diff. Stops the row at `sync-failed` rather than building on a repo whose base is unknown. Drift found here costs one merge; the same drift found at the pull request costs the whole increment |
-| Baseline | 1 | Refuses a dirty tree, then runs `tim build gate --phase all` once — unit, FIT and E2E side by side — into `logs/<id>-baseline/` and reports each rung as tim printed it. Every gate call passes `--detach`, so the gate runs in its own process, outside the Bash tool's 600-second call and its 30-minute limit on background commands, and writes its result to `--result`. The stage waits on it with `tim build gate-wait` in slices. A gate whose process stopped without a result comes back as `GATE_DIED` at once and is red (the ladder and the builders' own checks do the same). A branch-lifecycle row that owes only some phases runs those one at a time and stops at the first red. Baseline green is gate green, so any later red is unambiguously ours |
-| Plan | 2–4 | Reads the row, the live tree, the mechanism each new piece goes through, the repo's docs and the standards `tim backlog standards` resolves for the files, and follows a repo's recipe (`frontend-change` for a frontend journey change). Writes `plans/<id>.md`: decisions, homes and owners, never code text. A light reader greps the plan for code text after each plan. See [The plan contract](#the-plan-contract) and [Plan checks](#plan-checks) |
-| Plan review | 1–5 | A think-tier reviewer checks the plan against the repo's docs and recipes, the layer rules, the house rules and the sibling code, before any code exists, and marks each finding structural or detail. It can send the plan back once; the revised plan is linted and reviewed again. A structural finding still open then stops the increment at `plan-refused`. Detail findings still open are written into the plan by a light agent and built as required work. See [The plan contract](#the-plan-contract) |
-| Implement | 1 | Builds the change the plan decides, across every repo the slice needs, and keeps the Behaviour Spec current (see [The Behaviour Spec](#the-behaviour-spec)). Owns names and code shape. Stages, never commits. Checks itself with `tim build gate --phase unit` and `--phase fit` (Codex: unit only); uses the workspace stack as the run's lease left it, and never starts or stops it |
+| Main sync | 1 code | Branch lifecycle only, and before the baseline. Brings `origin/main` into every repo a `todo` row works in, the row's own and the workspace, so the row is built and proved against what main says today. A repo already holding main is left alone. A conflict is resolved here rather than handed on — both sides kept where both are true, main's where it carries an owner or an expiry, the branch's behaviour kept where main only rewrote how it is said — then the repo's own checks are run before the merge is committed. Every resolution is logged with what it took and why, so a reviewer reads that instead of the diff. Stops the row at `sync-failed` rather than building on a repo whose base is unknown. Drift found here costs one merge; the same drift found at the pull request costs the whole increment |
+| Baseline | 1 | Refuses a dirty tree, then runs `tim build gate --phase all` once — unit, FIT and E2E side by side — into `logs/<id>-baseline/` and reports each rung as tim printed it. Every gate call passes `--detach`, so the gate runs in its own process, outside the Bash tool's 600-second call and its 30-minute limit on background commands, and writes its result to `--result`. The stage waits on it with `tim build gate-wait` in slices. A gate whose process stopped without a result comes back as `DIED_WITHOUT_RESULT` at once and is red (the ladder and the builders' own checks do the same). A branch-lifecycle row that owes only some phases runs those one at a time and stops at the first red. Baseline green is gate green, so any later red is unambiguously ours |
+| Plan | 2–6 | Reads the row, the live tree, the mechanism each new piece goes through, the repo's docs and the standards `tim backlog standards` resolves for the files, and follows a repo's recipe (`frontend-change` for a frontend journey change). Writes `plans/<id>.md`: decisions, homes and owners, never code text. A light reader greps the plan for code text after each plan, and a light confirmer reads any line it flags. See [The plan contract](#the-plan-contract) and [Plan checks](#plan-checks) |
+| Plan review | 1–6 | A think-tier reviewer checks the plan against the repo's docs and recipes, the layer rules, the house rules and the sibling code, before any code exists, and marks each finding structural or detail. It can send the plan back once; the revised plan is linted, its flagged lines confirmed, and reviewed again. A structural finding still open then stops the increment at `plan-refused`. Detail findings still open are written into the plan by a light agent and built as required work. See [The plan contract](#the-plan-contract) |
+| Implement | 1 | Builds the change the plan decides, across every repo the slice needs, and keeps the Behaviour Spec current (see [The Behaviour Spec](#the-behaviour-spec)). Owns names and code shape. Stages, never commits. Checks itself with `tim build gate --phase unit` and `--phase fit` (Codex: unit only); uses the workspace stack as the run's lease left it, and never starts or stops it. A row whose work looks larger than one run is never stopped on that judgement alone: it builds in the plan's order (sections 1 to 3, each step with its tests from section 4), step by step, keeping the tree loading, until its own context or turn budget is near its end, then stops `ok:false` with the work staged and the steps done and the next step named. The preserve stage saves that work and the next attempt resumes at implement from the next step, without assessing the whole row again. Stopping with nothing written because the row looks big is not allowed; a split is a person's or the orchestrator's call, which the implementor may suggest after building as far as it got |
 | Review | 2g+1 at most (Claude) | Codex runs `g + 1` reviews at the same granularity — see Executors. Under Claude: one style reviewer and one code reviewer **per (repo, language) group** of changed files — `g` groups, typically 2–6 — plus a consistency reviewer across the whole change, which also judges the spec write and any `Spec sync: none` reason. Docs (`.md`, `.json`, `.yaml`) get a code reviewer but no style reviewer. A group over 12 files splits into near-equal parts. See [What the reviewers look for](#what-the-reviewers-look-for) |
 | Verify findings | 1 per group with findings | Grouped the same way. Each finding is tested by the default its category sets: a functional finding must survive an agent trying to refute it, and a code-quality finding stands unless the agent quotes code that shows it is factually wrong. See [Findings by kind](#findings-by-kind) |
 | Judge | 1 | Replaces the skills' interactive `WALKER`. Rules each surviving finding fix-now / defer / reject **without asking a human**. Every code-quality finding is fix-now, in each twin |
 | Fix | 1–3 (Claude) | Applies only what the judge ruled fix-now, after recording each repo's staged tree. Checks itself with the gate's unit and FIT phases, like the implementor. A style re-reviewer then reads only the fixer's hunks for code quality, and sends any new finding back to a second fix once |
-| Ladder | 1 | Runs `tim build gate --phase all` once into `logs/<id>-ladder/` (a row that owes only some phases: each of those, every one even after a red), then the plan's sections 5 and 6 checks, then validates the spec write again. Given the implementor's and fixer's notes and every baseline rung with its log |
-| Land | 2–4, plus up to 4 a quality gate fix attempt | A branch guard first: every repo must be on the run's branch, and one on another branch at the same commit is moved back. Then commits on green and records the commit; when the increment builds the workspace repo, a light agent reads back what its commit holds, and a second looks up any path the start stage could not name. Under the branch lifecycle it pushes too, and says why a push did not go: a refusal from the workspace's pre-push quality gate goes to a quality gate fixer, a non-fast-forward rejection does not — see [The CI fixer, the quality gate fixer and a whole theme are reviewed too](#the-ci-fixer-the-quality-gate-fixer-and-a-whole-theme-are-reviewed-too). The increment is not done until its PRs are merged, so the merge stage is what marks it. A red ladder, a failed land, a repo that cannot be moved back, or any other stop after implement goes through the same preserve step — a pushed wip commit — so the tree is left clean and the attempt recoverable |
-| CI fix review | 0–2 per CI fix | A style reviewer reads each commit the CI fixer pushed, for code quality, and sends any finding to one style fix before the watcher looks again. See [The CI fixer, the quality gate fixer and a whole theme are reviewed too](#the-ci-fixer-the-quality-gate-fixer-and-a-whole-theme-are-reviewed-too) |
+| Ladder | 1 | Runs `tim build gate --phase all` once into `logs/<id>-ladder/` (a row that owes only some phases: each of those, every one even after a red), then the plan's sections 5 and 6 checks, then validates the spec write again. Given the implementor's and fixer's notes and every baseline rung with its log. On a Mac the whole stage runs under `tim build awake logs/<id>-ladder/awake.json`, released as its last step, so the plan's own checks and probes are held awake as the gate already holds its rungs: a Mac that sleeps mid-ladder freezes the stack and its tests and turns the ladder red |
+| Land | 3–5, plus up to 4 a quality gate fix attempt | A branch guard first: every repo must be on the run's branch, and one on another branch at the same commit is moved back. Then stages every tracked change and untracked file the increment made, commits on green and records the commit; when the increment builds the workspace repo, a light agent reads back what its commit holds, and a second looks up any path the start stage could not name. A light tree check then reads each backlog repo's state with `tim workspace repo-state`, and a tracked change left behind stops the row at `left-uncommitted`. Under the branch lifecycle it pushes too, and says why a push did not go: a refusal from the workspace's pre-push quality gate goes to a quality gate fixer, a non-fast-forward rejection does not — see [The CI fixer, the quality gate fixer and a whole theme are reviewed too](#the-ci-fixer-the-quality-gate-fixer-and-a-whole-theme-are-reviewed-too). The increment is not done until its PRs are merged, so the merge stage is what marks it. A red ladder, a failed land, a repo that cannot be moved back, or any other stop after implement goes through the same preserve step — a pushed wip commit — so the tree is left clean and the attempt recoverable |
+| CI fix review | 0–3 per CI fix | A style reviewer reads each commit the CI fixer pushed, for code quality, and sends any finding to one style fix before the watcher looks again. When the fix round committed, a light tree check then reads the backlog repos, and a tracked change left behind stops the row at `left-uncommitted`. See [The CI fixer, the quality gate fixer and a whole theme are reviewed too](#the-ci-fixer-the-quality-gate-fixer-and-a-whole-theme-are-reviewed-too) |
 | Signed off | 1, plus 2 when it finds a change | Full lifecycle only: the merge gate, once CI is green and just before the merge. A light agent reads whether the row's `prs` carry `"signedOffHold": true`. A held row whose pull requests are all out of draft merges without a check, because a person approved it; one with a draft left is blocked again and nothing is rebuilt. Otherwise it fetches `origin/<branch>`, checks each of the row's repos is on the row's branch, and runs `tim spec diff --signed-off` with `--repo` for each and `--base origin/<branch>`, adding `--range origin/<branch>...HEAD` when the row builds the workspace. Nothing found: the row merges. A change: a light agent raises the ticket `result.ticketDraft` drafts (the draft stays in `logs/<id>-signed-off-ticket/` if Jira refuses), and a light agent makes each pull request a draft, comments on it, blocks the row with an open question and marks each `prs` entry held. An error holds the row the same way, naming the error, with no ticket. Nothing merges and the loop builds the next row; nothing about the hold stops the run. See [the signed-off check](../references/BUILD.md#the-signed-off-check) |
 | Spec diff comment | 1–3, after the ticket closes | Full lifecycle only. A writer runs `tim spec diff` on the row's workspace merge commit and writes a Jira comment to `tickets/<id>-spec-diff.txt`: the scenarios added, changed and removed on `main`, one line on their coverage, and a link to every merged PR, in plain words with no backlog ids. A checker compares it with the diff and fixes it; a light agent posts it with `tim jira comment`, dry run then `--confirm`. The result carries `specDiffComment`. A failure at any step is recorded there and never stops the run |
 | Theme spec check | 1–3 light, after the gate check | Reads the landed row's theme. Once no row of it is `todo`, checks the spec under every prefix the theme touched, failing only on scenarios the theme's own commits added or re-proved. See [The Behaviour Spec](#the-behaviour-spec) |
@@ -643,6 +659,12 @@ findings refuted across the rows this run built go into `reviewChecks` as one ch
 the hashes as `treesBeforeFix`. A style re-reviewer then reads `git diff-index --cached -p <tree>`, which is the
 fixer's hunks alone, for code-quality defects. Any it finds go back to a second fix once, then the ladder runs. The
 re-review stays on Claude under either executor; the second fix runs on the run's executor.
+
+**Every edit is staged.** The fixers and the ladder's repairs stage each file they change, by explicit path, after
+their last edit to it, and a repair that runs a repo's `format` script counts as an edit. An edit made after a file's
+`git add`, with `sed` or any other tool, is unstaged until the file is added again. The land stage stages every
+tracked change too, so an edit a stage left unstaged still reaches the commit, and a tree check after the commit
+stops the row at `left-uncommitted` if any tracked change is left.
 
 Where the plan lists no standards for a file, the implementor runs `tim backlog standards` for it and reads every
 file it names in full.
@@ -774,15 +796,25 @@ to a person. Every row of the theme is built by then, so nothing re-runs the che
 
 **A plan records decisions, homes and owners. It never writes code text.** No names for new things, no comment
 or doc comment text, no test titles or bodies, no log wording, no code bodies. The implementor writes those and
-may rename anything the plan seems to name. The planner turns every id in the row (`c-NNN`, `inc-NNN`, ruling
+may rename anything the plan seems to name.
+
+**Comments are the implementor's.** A plan says nothing about the comments or doc comments the code will carry: not
+their words, not what they state, not that one exists, and not that new code has one as an exemplar does. The house
+rules already say when a doc comment belongs. The only comments a plan names are existing ones, by file:line: one to
+delete, and in section 12 one the change makes untrue, with the fact it must state now (never its wording). Bad: "Follow `test-support/page-server.js` for shape: one
+CommonJS module exporting one function, with a doc comment stating its contract as that file's does." Good: the same
+line ending at "exporting one function". The planner's brief carries this rule, and a replan sent back for a comment
+line is told the line breaks it.
+
+The planner turns every id in the row (`c-NNN`, `inc-NNN`, ruling
 ids, ticket keys) into the behaviour it names, and keeps ids out of the sections the code is written from.
 
 | Section | What it holds |
 |---|---|
 | 0. Decisions | Every choice the row left open, how it was settled, and the alternative rejected |
 | 1. Moves | Files moved or deleted |
-| 2. Edits | What must change in each file and why, as behaviour, homes and owners. An exemplar for its structure |
-| 3. New files | What each owns, why it is not part of an existing file, and the file whose structure to follow |
+| 2. Edits | What must change in each file and why, as behaviour, homes and owners. An exemplar for its structure, never its comments |
+| 3. New files | What each owns, why it is not part of an existing file, and the file whose structure to follow (its structure, never its comments) |
 | 4. Tests | The behaviour each test proves, and the production line whose removal turns it red. Never a title or a body. A removal is proved by an exact positive assertion |
 | 5, 6. Checks | One runnable check per acceptance criterion, then the checks beyond the gate. See [Plan checks](#plan-checks) |
 | 7. Out of scope | What the implementor leaves alone, then the follow-ups: wider clean-up outside the row's footprint, one line each a backlog row could be written from |
@@ -809,13 +841,29 @@ no more. Wider clean-up goes in section 7 as a follow-up for the backlog.
 
 **The plan is linted for code text.** After each plan a light agent runs one `grep` over the plan file and copies
 what it printed. The loop flags a line that adds, keeps, copies or rewords a comment or doc comment, dictates its
-text, prescribes Arrange/Act/Assert comments or a test title, or quotes a log message. A line that deletes or
-forbids is never flagged, and nor is a line of section 7 or section 12 that reports code text already in the tree:
+text, prescribes Arrange/Act/Assert comments or a test title, or quotes a log message. A comment on a pull request or
+an issue is not a code comment, when that word ends its noun: "a comment on the issue date field" still is. And the text between two code spans is not a quote. Nor is a log line quoted in a relative clause on the file:line it cites, such as "`app/routes.js:66-76`, which warns \"…\"" or "`a.js:12`, which logs \"…\"": that reports what the code says today. "In `app/routes.js:66`, log \"…\"", "Change `a.js:12` so it warns \"…\"" and "`a.js:12` now warns \"…\"" still tell the implementor what to write. A line that deletes or
+forbids is never flagged. A clause saying comments go ("every comment except the credit at :1 goes") deletes too, so
+it is read past, but "where the comments go" places one and is not. An allowance to keep a doc comment that states
+only its contract ("an export may keep a contract-only doc comment") writes no text either, so it is read past when
+it ends its sentence: "states its contract and the callers it serves" or "states its contract: \"…\"" still dictates.
+The rest of a line holding either is still checked. Nor is a line of section 7 or section 12 that reports code text already in the tree:
 those two sections exist to name what the row leaves alone and the doc comments and test titles its change makes
 untrue, so only a dictated form counts in them — text a line tells the implementor to write, a title it renames one
-to, or a log message it quotes. A flagged plan goes back to the planner once, through the same replan as a denied check,
-with each line named; a replan that still writes code text, or a plan the reader cannot read, stops at
-`plan-refused`.
+to, or a log message it quotes.
+
+**A light agent confirms each flagged line.** The patterns above are a cheap first pass, and they flag lines that only
+describe existing text, list comments to delete, restate a house rule or use the word in another sense. So when they
+flag any line, one light agent (label `<id> plan lint confirm`, or `replan lint confirm` and `revise plan lint
+confirm`) reads the plan file and is given each flagged line with its number, section heading and kind. It returns a
+verdict per line: whether it dictates code text, with a one-line reason. A line dictates when it tells the
+implementor to add, keep, copy or reword a comment or doc comment, with or without its words, says the new code
+carries one, says what one should
+say (a paraphrase counts), or gives a test title or a log message to write. Only a confirmed line counts, worded as the pattern flagged it. Each line it
+clears is logged with its reason, so nothing is dropped silently. A line it gives no verdict for still counts, and a
+confirmer that returns nothing leaves every flagged line counting. A plan with a line that still counts goes back to
+the planner once, through the same replan as a denied check, with each line named; a replan that still writes code
+text, or a plan the reader cannot read, stops at `plan-refused`.
 
 **The plan is reviewed before any code exists.** The plan reviewer (think tier) reads each changed repo's `docs/`
 and `src/server/app/docs/`, the recipes, the layer rules, the standards and the code each home and owner names. It
@@ -977,6 +1025,16 @@ gate's unit and FIT phases on the result, and reports every file the work touche
 reader** reads `plans/<id>.md` back into the plan the later stages need, the "Plan review: must
 address" findings included. Neither the planner nor the plan reviewers run again.
 
+**A row that entered at `implement` carries on, never starts over.** Its implement prompt says it
+resumes and names where the saved work is: the wip commits to read with `git show` in the full
+lifecycle, where the tree is clean, or the patches the restore put back in the tree in the branch
+lifecycle. The preserve stage copies the implementor's own "steps done and next step" sentence, word
+for word, into the row's `ATTEMPT FAILED` note and the wip commit's body. The implementor reads both
+and builds on from that next step, in the plan's order: sections 1 to 3 (moves, edits, new files),
+each step with its tests from section 4. It does not assess the whole row again.
+This is how a large row lands: an implementor that runs out of context or turns stops `ok:false`
+with its work staged, the preserve stage saves it, and each attempt adds steps until the row is built.
+
 **Three rules decide where the row actually enters**, because a recorded stage is a claim about
 work on disk and the loop proves it first:
 
@@ -985,6 +1043,21 @@ work on disk and the loop proves it first:
 | `restored: false` | `build` | the work is not here: another machine, a cleaned tree, a deleted patch |
 | `restored: true`, `green: false` | `implement` | the work is here and red, and the implementor is the stage that repairs code — on a plan that still stands |
 | `restored: true`, `green: true` | its recorded stage | the attempt stands |
+
+**A conflict while putting the work back is drift, not a missing attempt.** The branch moved after
+the work was saved, so the restore stage resolves the conflict by the main sync's own rules (one
+shared text in the script), laying the saved work onto HEAD's version, stages the resolved path and
+carries on to the restore gate. A patch git refuses is applied once more with `--3way` for the same
+reason. Only a conflict those rules cannot settle is `restored: false`.
+
+**A restore that gives up leaves clean trees.** Before it returns `restored: false` it proves the
+preserved stash and patches are still there, then puts every tree it touched back to clean HEAD:
+a repo whole, the workspace only at the paths the stash lists. It reports `tim workspace
+repo-state` for the trees, and the loop stops the row at `restore-left-dirty` rather than starting
+the main sync on a tree still dirty. Only a restore that puts back patches applies anything, so
+only that one reports repo-state and is checked: a restore of committed work, or of an attempt
+that saved nothing, changes no tree. The restore stage runs on the code tier, as the main sync
+does, since it resolves conflicts the same way.
 
 **What a resumed row gets in place of the stages it skipped.** The ladder is given the restore
 gate as its comparison point rather than a baseline, and told plainly that it covers the cheap
@@ -1114,7 +1187,12 @@ took the unit rung red twice on 5000ms timeouts in files that pass in 2.85s alon
    out the domains a repo reaches only through its service tags, because the gate runs the row's
    changed specs alone and those tagged specs run on the pull request. A backlog that needs every
    domain, or no stack, starts the whole stack. The agent passes no `--domain`: tim derives them,
-   so no relay can garble the list.
+   so no relay can garble the list. It passes `--result <logs>/lease-acquire-result.json --detach`,
+   so the acquire runs in its own background process, and waits with `tim build gate-wait` on
+   that file, up to 8 waits of about 9 minutes each. A cold start builds every service from local
+   source and can run past the Bash tool's 10-minute limit; a foreground acquire stopped there
+   at `stack-failed` with the stack still starting. On a Mac the acquire also stops the machine
+   sleeping until it ends.
 1b. **Each row's gate sizes the stack to its own specs.** `runE2e` reads the spec files its
    planned E2E rungs will run, maps each to the `tests/<domain>/` it sits in, and passes those
    domains to its acquire. A stack that already covers them is reused; one missing a domain is
@@ -1258,7 +1336,9 @@ Four things to know about codex mode:
 - **Every repo stays on the run's branch.** Each brief says so, and a light branch guard runs
   after every codex stage and again before land. A repo on another branch at the same commit
   is moved back, carrying its staged work; anything else stops the run through the preserve
-  step. The guard and the land stage read each repo's branch and changes from
+  step. Under the branch lifecycle the guard holds only the repos a `todo` row works in, plus
+  the row's own, as the baseline does: any other repo stops it only when it is dirty off the
+  branch. The guard and the land stage read each repo's branch and changes from
   `tim workspace repo-state --json`, never from `git status`, and the loop checks the guard's
   answer against the file the guard last read.
 - **A stage that cannot run stops the loop.** If a review or fix run produces no result —
@@ -1271,33 +1351,60 @@ Per increment, codex mode is at most `40 + 3g` agents against Claude's `32 + 3g`
 ### The branch lifecycle
 
 `lifecycle: 'branch'` builds a backlog straight onto one long-lived branch that already carries an open PR in
-each repo, raising no ticket and merging nothing. When to use it, what it never does and the stop reasons it adds are in
+each repo a row still to build works in, raising no ticket and merging nothing. When to use it, what it never does and the stop reasons it adds are in
 [`../references/BUILD.md`](../references/BUILD.md#branch-lifecycle). The stages differ from the full lifecycle
 like this:
 
 | Stage | Under `lifecycle: 'branch'` |
 |---|---|
 | Start | Does not run, and no row gets a ticket. The only Jira calls in the run are [claiming the run's ticket](#claiming-the-runs-ticket), the one the branch name carries. A drain derives each id with `tim backlog next` in a one-command agent |
-| Branch | Creates nothing. Asserts every repo in the envelope's `repos` (not only the row's) is on `branch`, clean, not mid-merge and fast-forwarded to its origin (`fetch`, then `merge --ff-only`), and that the envelope names exactly the configured repos. Reads the row's `repos`, `merge`, `gatePhases` and `awaitCi`, which the script checks: a merge into a repo the row does not build stops the run as `row-invalid` |
-| Baseline, Ladder | Run only the row's `gatePhases` (all three when it has none; none for `[]`). A ladder without `e2e` does not fail for want of an end-to-end proof: that proof is another row's |
+| Branch | Creates nothing. Asserts every repo a `todo` row works in, plus the row's own, is on `branch`, clean, not mid-merge and fast-forwarded to its origin (`fetch`, then `merge --ff-only`), and that the envelope names exactly the configured repos. Reads the row's `repos`, `merge`, `gatePhases` and `awaitCi`, which the script checks: a merge into a repo the row does not build stops the run as `row-invalid` |
+| Baseline, Ladder | The main sync merges `origin/main` into the same repos and the workspace, and the baseline holds the same repos to `branch` and checks every configured repo is clean. Neither holds a repo only `done` rows built to a branch: the preflight already held it to `branch`, or to `main` with no open pull request. Their gate, like the restore's and the theme end's, runs on the same repos (plus the tests and performance-tests repos under `e2e: 'local'`), so a repo only `done` rows built runs no rung. Run only the row's `gatePhases` (all three when it has none; none for `[]`). A ladder without `e2e` does not fail for want of an end-to-end proof: that proof is another row's |
 | Merge start | Runs only for a row with `merge`, between plan and implement. Fetches and runs `git merge --no-ff --no-commit <ref>` per repo, and reports the conflicted paths. The planner previews the same merge with `git merge-tree` and plans every resolution, reading a resolutions file where the row's notes point at one |
 | Implement to ladder | Every stage is told the merge is in progress on purpose. Reviewers read `git diff --staged` as the merge result against the pre-merge HEAD, and judge the resolutions rather than what the merged ref brought. The branch guard never aborts a merge |
-| Land | Commits each repo, concluding a merge as a real two-parent merge commit (never a squash), records the commit, then pushes with `git push origin refs/heads/<branch>:refs/heads/<branch>`, never `--force`. The tests repo goes first, and the others wait for its branch image to publish |
+| Land | The branch guard before it holds only the repos a `todo` row works in, plus the row's own, to `branch`, so a clean repo only `done` rows built may stay on `main`. Stages every path in each repo's `changed` list by explicit path, tracked changes as well as untracked files, because a fixer's or a ladder repair's edit can be left unstaged and a commit holds only what is staged. `git diff --name-only` must then print nothing. Commits each repo, concluding a merge as a real two-parent merge commit (never a squash), records the commit, then pushes with `git push origin refs/heads/<branch>:refs/heads/<branch>`, never `--force`. The tests repo goes first, and the others wait for its branch image to publish. A tree check then reads every repo a `todo` row works in: a tracked change still there stops the row as `left-uncommitted`, naming each file |
 | Pull request | Finds the one open PR for `branch` in each repo the row names, and records it. Never creates, edits, retitles, un-drafts or merges one. A repo with none stops the run as `no-open-pr` |
-| CI | Reads `mergeable` and `mergeStateStatus` first, retrying while UNKNOWN: GitHub runs no checks on a PR that conflicts with its base, so a conflicting PR stops the row at once as `pr-conflict`, not an API failure and not a fix attempt. Then waits with `gh pr checks <number> --watch --fail-fast` and reads the verdict from one `gh pr checks --json … --jq` call, whose filter the prompt carries: `SUMMARY: green`, `red`, `pending` (wait again) or `stale`, and gh's own "no checks reported", still there after the watch has re-run every 30s five times so checks that register late after a push are still watched, stops the row as `no-checks`. **A failing check that started before the PR's head commit is a stale rollup, not a red** — GitHub does not re-run a PR's checks when its base moves, so the verdict compares each failing check's start time with the head commit's own and says `stale` when every one of them predates it. The watcher re-runs those jobs and waits again, up to twice, spending a watch window rather than a fix attempt; the CI fixer confirms the same before it changes a line and refuses rather than fix a check that never saw the code. **An E2E check goes stale a second way**: it drives the workspace stack built from every repo's branch image, so a run that started before a sibling repo's image finished publishing tested that repo's previous image, however fresh its own head is. The fixer compares the check's start with each pushed repo's `publish / Publish branch-tagged index` completion, and on a stale image re-runs the failed jobs rather than editing code — an app rendering copy the branch has already changed is an old image, never a defect. A CI fixer commits onto `branch` and pushes the same way. A row with `awaitCi: false` skips this stage |
+| CI | Reads `mergeable` and `mergeStateStatus` first, retrying while UNKNOWN: GitHub runs no checks on a PR that conflicts with its base, so a conflicting PR stops the row at once as `pr-conflict`, not an API failure and not a fix attempt. Then waits with `gh pr checks <number> --watch --fail-fast` and reads the verdict from one `gh pr checks --json … --jq` call, whose filter the prompt carries: `SUMMARY: green`, `red`, `pending` (wait again) or `stale`, and gh's own "no checks reported", still there after the watch has re-run every 30s five times so checks that register late after a push are still watched, stops the row as `no-checks`. **A failing check that started before the PR's head commit is a stale rollup, not a red** — GitHub does not re-run a PR's checks when its base moves, so the verdict compares each failing check's start time with the head commit's own and says `stale` when every one of them predates it. The watcher re-runs those jobs and waits again, up to twice, spending a watch window rather than a fix attempt; the CI fixer confirms the same before it changes a line and refuses rather than fix a check that never saw the code. **An E2E check goes stale a second way**: it drives the workspace stack built from every repo's branch image, so a run that started before a sibling repo's image finished publishing tested that repo's previous image, however fresh its own head is. The fixer compares the check's start with each pushed repo's `publish / Publish branch-tagged index` completion, and on a stale image re-runs the failed jobs rather than editing code — an app rendering copy the branch has already changed is an old image, never a defect. A CI fixer commits onto `branch` and pushes the same way. After a fix round that committed, a tree check reads the repos as it does after the land stage, and a tracked change still there stops the row as `left-uncommitted` before the watcher looks again. A row with `awaitCi: false` skips this stage |
 | Merge | Does not run |
-| Done | `tim backlog set <workarea> <id> --status done --commit <sha>`. No ticket to move |
+| Done | `tim backlog set <workarea> <id> --status done --commit <sha>`. No ticket to move. Then, on `branch`, by explicit path, it makes up to two commits and one push, in this order. First the code: every file `tim build workspace-changes` lists (the workspace's own changes outside `workareas/` and `openspec/`, which the gate proved with tim's rungs), with any path outside `workareas/` the implementor reported. Then the record: `backlog.json`, `plans/<id>.md` and the row's reported edits under `workareas/`. Then, only when it made the code commit, it pushes the workspace, which carries both commits. The next row's main sync needs a clean workspace, and the land stage commits only `openspec/` there. The result's entry names the commits as `workspaceCodeCommit` and `workspaceCommit`. A commit or push that fails stops the run as `done-failed`, naming what to commit and push by hand |
 
 A failure after implement never commits to the shared branch. The preserve step saves the staged and unstaged
 diffs, the unresolved paths and the status to `<workarea>/logs/<id>-preserve-<repo>.*`, aborts any merge in
 progress with `git merge --abort`, stashes whatever is left, and records all of it in the row's `notes`. The tree
 is clean for the next run, and nothing half-resolved ever reaches a reviewer.
 
+Before each stash it saves, the preserve step frees the name with
+`tim build preserved-stash --name <name> --branch <branch> [--repo <repo>] --relabel-earlier`. A second failed
+attempt at one row would otherwise save a second `failed-<id>` (or `failed-<id>-workspace`) on the same branch, and
+the restore refuses two stashes of one name. tim stores each earlier stash of that name again as
+`<name>-attempt-<n>`, keeping its work, so the newest attempt always holds the plain name. The preserve step never
+drops or renames a stash itself.
+
 A row with `repos: []` changes no backlog repo: its whole output is in the workspace repo, usually under
-`workareas/`. The workspace is not a backlog repo, so the loop leaves those edits unstaged and uncommitted, reviews
-them against HEAD, and lists them in the result's `leftUncommitted` for the orchestrator to commit. Edits under
-`openspec/` are not listed: the land stage commits those itself. Such a row
+`workareas/`. The workspace is not a backlog repo, so the loop leaves those edits unstaged until the done stage,
+reviews them against HEAD, and the done stage commits them with the row's backlog record. Edits under `openspec/`
+are not among them: the land stage commits those itself. Such a row
 normally also sets `gatePhases: []`.
+
+Any row may change the workspace's own code (tim, docs, skills) beside its backlog repos, with no repo key for it.
+Every branch-lifecycle gate command carries `--with-workspace-changes`, so the gate adds the workspace's own rungs
+whenever the workspace has a change outside `workareas/` and `openspec/`. The workspace added this way runs its
+own rungs only: it does not widen an e2e rung's scope, so a plants-only row still runs the plants suites. The done
+stage commits every file `tim build workspace-changes` lists, deletions included, then the record, then pushes the
+workspace. It reads the change from git as well as from the implementor's report, which misses deletions and the
+fix stages' edits.
+
+`tim build workspace-changes` lists every tracked change and every untracked file under `tim/`, `docs/`,
+`.claude/`, `config/` and `tools/`. Two stages keep that list the row's own:
+
+- The main sync refuses to start a row while the list is not empty.
+- The preserve step of a failed row saves the list's changes to `<workarea>/logs/<id>-preserve-workspace.patch`
+  and stashes them as `failed-<id>-workspace`, recording the workspace's branch as `stashBranch` in the attempt.
+  The restore stage finds that stash with `tim build preserved-stash`, on that branch under that exact name, and
+  applies it again. An attempt recorded without `stashBranch` is looked up on the run's branch.
+
+A change another session makes in the workspace's own code while a row runs still lands in that row's commit.
+Do not edit tim, docs or skills in this checkout while a branch-lifecycle run is going.
 
 The worked example for the frontend alignment sync:
 

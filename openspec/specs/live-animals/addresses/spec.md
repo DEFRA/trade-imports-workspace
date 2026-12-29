@@ -239,7 +239,6 @@ The system MUST let the user edit the details of an address copied onto the noti
 - **WHEN** the user chooses to edit that address's details
 - **THEN** the Country list offers "Select a country" then "United Kingdom", and no other country
 - **AND** "United Kingdom" is selected for a copy held in the United Kingdom
-- **AND** no country is selected for a copy held outside the United Kingdom
 
 #### Scenario: A consignee, importer or place of destination edit with a country other than United Kingdom is refused
 **ID**: SCN-ADDR-014-J
@@ -255,6 +254,12 @@ The system MUST let the user edit the details of an address copied onto the noti
 - **THEN** the Country list offers every country the address book offers
 - **WHEN** they save with a country outside the United Kingdom from that list, such as the United States
 - **THEN** the edit is saved with that country
+
+#### Scenario: A consignee, importer or place of destination copy held outside the United Kingdom opens with no country selected
+**ID**: SCN-ADDR-014-L
+- **GIVEN** a consignee, importer or place of destination address held outside the United Kingdom has been copied onto a draft notification
+- **WHEN** the user chooses to edit that address's details
+- **THEN** no country is selected in the Country list
 
 ### Requirement: A submitted notification keeps its copied addresses, through amendment and cancellation
 **ID**: REQ-ADDR-013

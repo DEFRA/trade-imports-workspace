@@ -55,6 +55,15 @@ const runSetupFromFixtures = () =>
 const resultEntryOf = (payload, repo) =>
   payload.result.find((entry) => entry.repo === repo)
 
+const runSetupCloningOnly = async (clonedRepo) => {
+  await initEmptyClonesExcept(clonedRepo)
+  const { stdout, exitCode } = await runSetupFromFixtures()
+  expect(exitCode).toBe(0)
+  const payload = JSON.parse(stdout.trim())
+  expect(payload.ok).toBe(true)
+  return payload
+}
+
 const GH_PAGES_EXCLUDED_REFSPECS = [
   '+refs/heads/*:refs/remotes/origin/*',
   '^refs/heads/gh-pages'
@@ -124,12 +133,9 @@ describe('tim workspace setup CLI', () => {
   test('clones with a fetch refspec that excludes gh-pages', async () => {
     const repo = REPOS[0]
     const { shas } = await createBareRepo(folders.fixturesDir, repo)
-    await initEmptyClonesExcept(repo)
 
-    const { stdout, exitCode } = await runSetupFromFixtures()
+    await runSetupCloningOnly(repo)
 
-    expect(exitCode).toBe(0)
-    expect(JSON.parse(stdout.trim()).ok).toBe(true)
     const dir = join(folders.workspace, 'repos', repo)
     expect(await fetchRefspecs(dir)).toEqual(GH_PAGES_EXCLUDED_REFSPECS)
     const branches = await remoteBranches(dir)
@@ -155,12 +161,9 @@ describe('tim workspace setup CLI', () => {
   test('clones a repo whose remote has no gh-pages branch', async () => {
     const repo = REPOS[0]
     await createBareRepo(folders.fixturesDir, repo, { withGhPages: false })
-    await initEmptyClonesExcept(repo)
 
-    const { stdout, exitCode } = await runSetupFromFixtures()
+    await runSetupCloningOnly(repo)
 
-    expect(exitCode).toBe(0)
-    expect(JSON.parse(stdout.trim()).ok).toBe(true)
     const dir = join(folders.workspace, 'repos', repo)
     expect(await fetchRefspecs(dir)).toEqual(GH_PAGES_EXCLUDED_REFSPECS)
     expect(await remoteBranches(dir)).toContain('origin/feature/example')
@@ -224,13 +227,9 @@ describe('tim workspace setup CLI', () => {
 
     test('adds the upstream remote on a fresh clone', async () => {
       await createBareRepo(folders.fixturesDir, repoWithUpstream)
-      await initEmptyClonesExcept(repoWithUpstream)
 
-      const { stdout, exitCode } = await runSetupFromFixtures()
+      const payload = await runSetupCloningOnly(repoWithUpstream)
 
-      expect(exitCode).toBe(0)
-      const payload = JSON.parse(stdout.trim())
-      expect(payload.ok).toBe(true)
       const entry = resultEntryOf(payload, repoWithUpstream)
       expect(entry.label).toContain('upstream remote added')
 
@@ -256,13 +255,9 @@ describe('tim workspace setup CLI', () => {
         'remote.upstream.fetch',
         '+refs/heads/*:refs/remotes/upstream/*'
       )
-      await initEmptyClonesExcept(repoWithUpstream)
 
-      const { stdout, exitCode } = await runSetupFromFixtures()
+      const payload = await runSetupCloningOnly(repoWithUpstream)
 
-      expect(exitCode).toBe(0)
-      const payload = JSON.parse(stdout.trim())
-      expect(payload.ok).toBe(true)
       const entry = resultEntryOf(payload, repoWithUpstream)
       expect(entry.label).toContain('upstream remote corrected')
 
@@ -283,13 +278,9 @@ describe('tim workspace setup CLI', () => {
       )
       await replaceGitConfig(dir, 'remote.upstream.tagOpt', '--no-tags')
       await replaceGitConfig(dir, 'remote.upstream.pushurl', 'DISABLED')
-      await initEmptyClonesExcept(repoWithUpstream)
 
-      const { stdout, exitCode } = await runSetupFromFixtures()
+      const payload = await runSetupCloningOnly(repoWithUpstream)
 
-      expect(exitCode).toBe(0)
-      const payload = JSON.parse(stdout.trim())
-      expect(payload.ok).toBe(true)
       const entry = resultEntryOf(payload, repoWithUpstream)
       expect(entry.label).not.toContain('upstream remote added')
       expect(entry.label).not.toContain('upstream remote corrected')

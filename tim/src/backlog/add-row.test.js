@@ -1,13 +1,12 @@
 import { describe, test, expect } from 'vitest'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { loadBacklogSchema } from './backlog-schema.js'
 import { addRow } from './add-row.js'
-import { backlogOf, row } from './__fixtures__/backlog-rows.js'
+import {
+  backlogOf,
+  loadWorkspaceBacklogSchema,
+  row
+} from './__fixtures__/backlog-rows.js'
 
-const here = dirname(fileURLToPath(import.meta.url))
-
-const schema = loadBacklogSchema(join(here, '..', '..', '..'))
+const schema = loadWorkspaceBacklogSchema()
 
 const idsOf = (backlog) => backlog.increments.map((candidate) => candidate.id)
 

@@ -2,24 +2,23 @@ import { describe, test, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  loadBacklogSchema,
-  loadIntakeSchema,
-  statusesOf
-} from './backlog-schema.js'
+import { timWorkspaceRoot } from '../test-support/roster.js'
+import { loadIntakeSchema, statusesOf } from './backlog-schema.js'
 import {
   WITHHELD_STATUSES,
   checkBacklog as checkAgainst,
   nextBuildable,
   setRowFields
 } from './shape.js'
-import { backlogOf, row } from './__fixtures__/backlog-rows.js'
+import {
+  backlogOf,
+  loadWorkspaceBacklogSchema,
+  row
+} from './__fixtures__/backlog-rows.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
-const workspaceRoot = join(here, '..', '..', '..')
-
-const schema = loadBacklogSchema(workspaceRoot)
+const schema = loadWorkspaceBacklogSchema()
 
 const checkBacklog = (backlog) => checkAgainst(backlog, schema)
 
@@ -49,7 +48,7 @@ describe('checkBacklog', () => {
 
   test('keeps a backlog with no ticket to its own result, whatever record it is given', () => {
     const result = checkAgainst(backlogOf(row()), schema, {
-      intakeRecord: { record: null, schema: loadIntakeSchema(workspaceRoot) }
+      intakeRecord: { record: null, schema: loadIntakeSchema(timWorkspaceRoot) }
     })
 
     expect(result).toEqual({

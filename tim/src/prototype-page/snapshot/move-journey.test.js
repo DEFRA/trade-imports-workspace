@@ -54,6 +54,15 @@ const recordOf = (journey = fixture.journey) =>
 const designerEdits = (path, transform) =>
   fixture.commitDesignerChanges([{ path, transform }])
 
+const crossingPagePath = () =>
+  pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
+
+const designerChangesCrossingRoadToLorry = async () => {
+  await designerEdits(crossingPagePath(), (text) =>
+    text.replace('By road', 'By lorry')
+  )
+}
+
 const moveOnto = (...engineeringChanges) =>
   fixture.moveAfterChanges({
     engineeringChanges,
@@ -149,34 +158,22 @@ describe('#moveJourney', () => {
   })
 
   test('keeps a page only the designer changed exactly as they left it', async () => {
-    await designerEdits(
-      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
-      (text) => text.replace('By road', 'By lorry')
-    )
-    const designerPage = read(
-      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
-    )
+    await designerChangesCrossingRoadToLorry()
+    const designerPage = read(crossingPagePath())
 
     await moveOnto(
       retitleChange('origin', 'Where was the consignment sent from?')
     )
 
-    expect(
-      read(pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }))
-    ).toBe(designerPage)
+    expect(read(crossingPagePath())).toBe(designerPage)
   })
 
   test('takes engineering string and keeps the designer string when both changed different strings of one page', async () => {
-    await designerEdits(
-      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
-      (text) => text.replace('By road', 'By lorry')
-    )
+    await designerChangesCrossingRoadToLorry()
 
     const { moved } = await moveOnto(engineeringRetitlesCrossing)
 
-    const page = read(
-      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
-    )
+    const page = read(crossingPagePath())
     expect(page).toContain(`# ${ENGINEERING_CROSSING_HEADING}`)
     expect(page).toContain('By lorry')
     expect(page).not.toContain('By road')
@@ -188,9 +185,7 @@ describe('#moveJourney', () => {
 
     const { moved } = await moveOnto(engineeringRetitlesCrossing)
 
-    expect(
-      read(pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }))
-    ).toContain(`# ${DESIGNER_CROSSING_HEADING}`)
+    expect(read(crossingPagePath())).toContain(`# ${DESIGNER_CROSSING_HEADING}`)
     expect(moved.clashes).toEqual([
       {
         pageId: 'crossing',
@@ -206,7 +201,7 @@ describe('#moveJourney', () => {
   test('lists a page the designer deleted that engineering changed, keeping the deletion', async () => {
     await fixture.commitDesignerChanges([
       {
-        path: pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
+        path: crossingPagePath(),
         remove: true
       }
     ])
@@ -219,20 +214,12 @@ describe('#moveJourney', () => {
         where: 'page',
         path: ['page'],
         kind: 'designerRemoved',
-        engineering: await fixture.prototypeTextAt(
-          'HEAD^2',
-          pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
-        )
+        engineering: await fixture.prototypeTextAt('HEAD^2', crossingPagePath())
       }
     ])
-    expect(
-      existsSync(
-        join(
-          fixture.prototypeDir,
-          pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
-        )
-      )
-    ).toBe(false)
+    expect(existsSync(join(fixture.prototypeDir, crossingPagePath()))).toBe(
+      false
+    )
   })
 
   test('joins a page the designer added after the page it followed, leading on to the page the new flow gives it', async () => {
@@ -262,10 +249,7 @@ describe('#moveJourney', () => {
 
   test('makes one commit with the commit before it and a commit holding the new snapshot as parents, and records the new commit', async () => {
     const before = (await fixture.prototypeGit('rev-parse', 'HEAD')).trim()
-    await designerEdits(
-      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
-      (text) => text.replace('By road', 'By lorry')
-    )
+    await designerChangesCrossingRoadToLorry()
     const beforeMove = (await fixture.prototypeGit('rev-parse', 'HEAD')).trim()
     const { commit } = await moveOnto(engineeringRetitlesCrossing)
 
@@ -274,18 +258,14 @@ describe('#moveJourney', () => {
     ).split(' ')
     const theirsPage = await fixture.prototypeTextAt(
       'HEAD^2',
-      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
+      crossingPagePath()
     )
     expect(parents[1]).toBe(beforeMove)
     expect(beforeMove).not.toBe(before)
     expect(theirsPage).toContain('By road')
     expect(theirsPage).toContain(`# ${ENGINEERING_CROSSING_HEADING}`)
     expect(recordOf().source.commit).toBe(commit)
-    expect(
-      recordOf().files[
-        pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
-      ]
-    ).toBe(blobIdOf(theirsPage))
+    expect(recordOf().files[crossingPagePath()]).toBe(blobIdOf(theirsPage))
     expect(await fixture.prototypeGit('status', '--porcelain')).toBe('')
   })
 
@@ -421,13 +401,8 @@ describe('#moveJourney', () => {
   })
 
   test('keeps a page engineering removed and the designer changed whole: its file and its entry in journey.yaml, with one clash', async () => {
-    await designerEdits(
-      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
-      (text) => text.replace('By road', 'By lorry')
-    )
-    const designerPage = read(
-      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' })
-    )
+    await designerChangesCrossingRoadToLorry()
+    const designerPage = read(crossingPagePath())
     const designerEntry = yaml
       .load(read(`content/${fixture.journey}/journey.yaml`))
       .pages.find(({ id }) => id === 'crossing')
@@ -437,9 +412,7 @@ describe('#moveJourney', () => {
     const pages = yaml.load(
       read(`content/${fixture.journey}/journey.yaml`)
     ).pages
-    expect(
-      read(pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }))
-    ).toBe(designerPage)
+    expect(read(crossingPagePath())).toBe(designerPage)
     expect(pages.find(({ id }) => id === 'crossing')).toEqual(designerEntry)
     expect(pages.at(-1).id).toBe('crossing')
     expect(
@@ -716,10 +689,7 @@ describe('#moveJourney Not built yet list', () => {
   })
 
   test('lists a page engineering removed and the designer changed as Not built yet and Built differently, with none of its old items Built', async () => {
-    await designerEdits(
-      pageFilePathOf({ journey: fixture.journey, pageId: 'crossing' }),
-      (text) => text.replace('By road', 'By lorry')
-    )
+    await designerChangesCrossingRoadToLorry()
     const crossingRequirements = recordOf().pages.crossing.requirements
 
     await moveOnto(engineeringRemovesCrossingFromFlow)

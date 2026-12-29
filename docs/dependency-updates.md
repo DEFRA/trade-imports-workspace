@@ -111,16 +111,39 @@ A set is packages that must move together.
   together inside one repo. Dependabot groups them, majors included.
   apache-httpcomponents is a Maven set: `httpclient5` fails at runtime
   on an `httpcore5` older than the one it was built against, and the AWS
-  SDK's default sync client (`apache5-client`) runs on that pair. Every
-  Java service takes the pair from Spring Boot, so a Spring Boot parent
-  bump moves both together. The group stops a repo that pins them from
-  getting them in separate pull requests. The AWS SDK is not in the
-  group: it releases on its own schedule, and each repo takes every SDK
-  module from one BOM import, so Dependabot moves the whole SDK with one
-  version. Each Java service that uses the SDK guards the pair in its own
-  build, with an enforcer rule, and with an HTTPS-through-proxy
-  integration test where it makes a live AWS call, so the pull request
-  that breaks the pair goes red whichever group it is in.
+  SDK's sync client (`apache5-client`) runs on that pair.
+  - No repo declares a version for either: every Java service takes the
+    pair from the Spring Boot parent, so a Boot bump moves both together.
+    The group therefore raises nothing today. It is there so a repo that
+    pins them later gets the client and core in one pull request.
+  - The group does not keep Spring Boot and the AWS SDK together. The SDK
+    releases on its own schedule, and each repo takes every SDK module
+    from one BOM import, so the Boot parent and the SDK BOM come as two
+    pull requests.
+  - The SDK is built against `httpclient5` 5.6.4 and `httpcore5` 5.4.3,
+    and Spring Boot 3.5 manages them down to 5.5.2 and 5.3.6. The services
+    run on Boot's pair because their HTTPS-through-proxy integration tests
+    prove the SDK works on it. When a Boot or SDK bump turns one of those
+    tests red, override Boot's `httpclient5.version` and
+    `httpcore5.version` together, to the pair the SDK names.
+  - What goes red on a bad pair is each service's own build, not the
+    group. The services that run `apache5-client`, animals-backend (S3 and
+    SNS) and ins-backend (STS), each have three checks.
+    `HttpClientPairTest` fails when the `httpcore5` on the classpath is
+    older than the one the `httpclient5` there was built against, which
+    catches a lone override of one Boot property. The
+    `http-client-convergence` enforcer execution fails when one
+    HttpComponents or AWS SDK artifact resolves to two versions, such as a
+    hand-pinned `httpclient5` beside the SDK's. It does not catch a lone
+    property override, because Boot's dependency management makes every
+    path in the tree agree. The integration test calls the service's own
+    client over HTTPS through a Squid proxy, the path CDP takes, and fails
+    on a pair the SDK cannot run on, such as `httpclient5` 5.7 on
+    `httpcore5` 5.4.4.
+  - dynamics-gateway builds only an async SQS client on Netty, and its
+    enforcer bans HttpComponents from its runtime classpath.
+    reference-data, address-book, auth, plants-backend and the stub make
+    no AWS SDK call and carry no SDK.
 - **Cross-repo sets** (govuk-frontend, Playwright, Node) move in every repo
   on one version, on one branch name (CLAUDE.md rule 2). Dependabot ignores
   them. Merge every repo's pull request in the same session, or none, so a

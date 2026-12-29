@@ -15,8 +15,10 @@ import {
   CHECKOUT_WORKSPACE_ROOT,
   createDepsWorkspace,
   trackFiles,
+  OUTBOUND_PROXY_SET,
   SPRINGDOC_HOLD,
   fixtureDependencySets,
+  fixtureDependencySetsAdding,
   fixtureDependencySetsHolding
 } from '../test-support/deps-workspace.js'
 
@@ -34,7 +36,8 @@ afterEach(() => {
 const generated = () =>
   renderDependabotConfig({
     repo: REPO,
-    dependencySets: fixtureDependencySets()
+    dependencySets: fixtureDependencySets(),
+    packageNames: []
   })
 
 const seedConfig = (text) => {
@@ -136,7 +139,8 @@ describe('#syncDependabotConfig', () => {
     seedConfig(
       renderDependabotConfig({
         repo: REPO,
-        dependencySets: fixtureDependencySetsHolding([AXE_HOLD])
+        dependencySets: fixtureDependencySetsHolding([AXE_HOLD]),
+        packageNames: []
       })
     )
 
@@ -270,6 +274,7 @@ describe('#syncDependabotConfig', () => {
       onDisk: renderDependabotConfig({
         repo: 'tim',
         dependencySets: fixtureDependencySets(),
+        packageNames: [],
         directories: {
           npm: '/tim',
           actions: ['/', '/.github/actions/*']
@@ -361,5 +366,55 @@ describe('#syncDependabotConfig for Docker files git does not track', () => {
       ['npm', '/'],
       ['github-actions', '/']
     ])
+  })
+})
+
+const npmGroupNames = (content) =>
+  Object.keys(
+    yaml
+      .load(content)
+      .updates.find((update) => update['package-ecosystem'] === 'npm').groups
+  )
+
+describe('#syncDependabotConfig for the packages a repo names', () => {
+  test("Should group a repo-scoped set when the repo's package.json or package-lock.json names a member", async () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([OUTBOUND_PROXY_SET])
+    })
+    trackFiles(join(root, 'repos', REPO), {
+      'package.json': JSON.stringify({ devDependencies: { vitest: '^4.0.0' } }),
+      'package-lock.json': JSON.stringify({
+        packages: { 'node_modules/global-agent': {} }
+      })
+    })
+
+    const { content } = await syncDependabotConfig({
+      workspaceRoot: root,
+      repo: REPO,
+      mode: 'print'
+    })
+
+    expect(npmGroupNames(content)).toEqual([
+      'vitest',
+      'outbound-proxy',
+      'patch-and-minor'
+    ])
+  })
+
+  test('Should give a repo naming no member of a set no group for it', async () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([OUTBOUND_PROXY_SET])
+    })
+    trackFiles(join(root, 'repos', REPO), {
+      'package.json': JSON.stringify({ dependencies: { eslint: '^9.0.0' } })
+    })
+
+    const { content } = await syncDependabotConfig({
+      workspaceRoot: root,
+      repo: REPO,
+      mode: 'print'
+    })
+
+    expect(npmGroupNames(content)).toEqual(['eslint', 'patch-and-minor'])
   })
 })

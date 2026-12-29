@@ -55,6 +55,14 @@ export const HTTPCOMPONENTS_SET = {
   reason: 'httpclient5 fails at runtime on an older httpcore5.'
 }
 
+export const OUTBOUND_PROXY_SET = {
+  name: 'outbound-proxy',
+  members: ['undici', 'global-agent'],
+  scope: 'repo',
+  policy: 'ci-is-enough',
+  reason: 'Every outbound call goes through the proxy these packages wire.'
+}
+
 /**
  * The fixture dependency sets with these sets added after its own.
  *

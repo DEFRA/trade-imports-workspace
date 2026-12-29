@@ -55,7 +55,7 @@ const SET_GROUPS_COMMENT =
   'Dependabot puts a dependency in the first group it matches, so each coupled set comes before the catch-all. A set takes every update type, so even a major arrives as one PR for the whole set.'
 
 const npmGroups = (repoSets) => [
-  ...wrapComment(SET_GROUPS_COMMENT, '    '),
+  ...(repoSets.length > 0 ? wrapComment(SET_GROUPS_COMMENT, '    ') : []),
   '    groups:',
   ...repoSets.flatMap((set) => [...setGroup(set), '']),
   ...wrapComment(
@@ -155,13 +155,35 @@ const directoryLines = (directories) =>
     ? [`    directory: ${directories[0]}`]
     : listOf('directories', directories, '    ')
 
-const npmUpdate = (repo, npmDirectory, { defaults, sets, holds }) => [
+const patternMatcherOf = (member) => {
+  const escaped = member
+    .split('*')
+    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+  return new RegExp(`^${escaped.join('.*')}$`)
+}
+
+const isNamedByRepo = ({ members }, packageNames) =>
+  members
+    .map(patternMatcherOf)
+    .some((matcher) => packageNames.some((name) => matcher.test(name)))
+
+const repoSetsNamedBy = (repoSets, packageNames) =>
+  packageNames === undefined
+    ? repoSets
+    : repoSets.filter((set) => isNamedByRepo(set, packageNames))
+
+const npmUpdate = (
+  repo,
+  npmDirectory,
+  { defaults, sets, holds },
+  packageNames
+) => [
   '  # Update npm packages',
   '  - package-ecosystem: npm',
   `    directory: ${npmDirectory}`,
   `    open-pull-requests-limit: ${defaults.dependabot.openPullRequestsLimit}`,
   '',
-  ...npmGroups(repoSetsFor(sets, 'npm')),
+  ...npmGroups(repoSetsNamedBy(repoSetsFor(sets, 'npm'), packageNames)),
   ...npmIgnores(
     sets.filter(
       (set) => set.scope === 'cross-repo' && setEcosystemOf(set) === 'npm'
@@ -266,7 +288,13 @@ const mavenUpdate = (repo, mavenDirectory, { defaults, maven, sets, holds }) =>
     scheduleLines(maven.dependabot.schedule)
   )
 
-const updatesOf = (repo, ecosystem, directories, dependencySets) =>
+const updatesOf = ({
+  repo,
+  ecosystem,
+  directories,
+  dependencySets,
+  packageNames
+}) =>
   ecosystem === 'maven'
     ? [
         ...mavenUpdate(repo, directories.maven, dependencySets),
@@ -277,7 +305,7 @@ const updatesOf = (repo, ecosystem, directories, dependencySets) =>
         )
       ]
     : [
-        ...npmUpdate(repo, directories.npm, dependencySets),
+        ...npmUpdate(repo, directories.npm, dependencySets, packageNames),
         '',
         ...githubActionsUpdate(
           directories.actions,
@@ -496,6 +524,7 @@ const DEFAULT_DIRECTORIES = {
  * @param {'npm'|'maven'} [args.ecosystem='npm'] - The package manager to update beside GitHub Actions. npm takes the sets, `defaults` and npm holds; Maven takes `maven` and Maven holds
  * @param {{npm?: string, maven?: string, actions: string[]}} [args.directories] - Folders relative to the GitHub repo's root: the project's, keyed by its package manager, and those holding the workflows and composite actions to update
  * @param {{path: string, ecosystem: 'docker'|'docker-compose', images: object[]}[]} [args.dockerFiles] - From `findDockerFiles`, with paths relative to the GitHub repo's root. Each folder holding an image no set moves gets a `docker` or `docker-compose` update
+ * @param {string[]} [args.packageNames] - The npm packages the project names, from `packageNamesIn`. An npm repo-scoped set gets a group only when one of them matches a member; without them every such set gets one
  * @returns {string}
  */
 export const renderDependabotConfig = ({
@@ -503,7 +532,8 @@ export const renderDependabotConfig = ({
   dependencySets,
   ecosystem = 'npm',
   directories = DEFAULT_DIRECTORIES[ecosystem],
-  dockerFiles = []
+  dockerFiles = [],
+  packageNames
 }) => {
   const dockerPlans = dockerPlansOf(dockerFiles, dependencySets)
   return [
@@ -514,7 +544,13 @@ export const renderDependabotConfig = ({
     '',
     ...multiEcosystemGroupLines(dockerPlans, dependencySets),
     'updates:',
-    ...updatesOf(repo, ecosystem, directories, dependencySets),
+    ...updatesOf({
+      repo,
+      ecosystem,
+      directories,
+      dependencySets,
+      packageNames
+    }),
     ...dockerUpdates(dockerPlans, dependencySets),
     ''
   ].join('\n')

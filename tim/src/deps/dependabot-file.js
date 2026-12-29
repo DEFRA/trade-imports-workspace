@@ -10,6 +10,7 @@ import {
 import { renderDependabotConfig } from './dependabot.js'
 import { WORKSPACE_NPM_PROJECT, depsCheckoutPath } from './checkout.js'
 import { findDockerFiles } from './docker-images.js'
+import { packageNamesIn } from './package-names.js'
 
 export const DEPENDABOT_MODES = ['print', 'write', 'check']
 
@@ -55,7 +56,9 @@ const readCurrent = (path) =>
  * Generate a repo's `.github/dependabot.yml` from the workspace's coupled
  * package sets, then print it, write it or compare it with the file. A
  * repo in scope for Maven updates gets Maven and GitHub Actions updates;
- * any other gets npm and GitHub Actions updates. For `tim` the file is the
+ * any other gets npm and GitHub Actions updates, with a group for each
+ * repo-scoped set its `package.json` or `package-lock.json` names a
+ * member of. For `tim` the file is the
  * workspace's own, at its root, with npm updates for the `tim` folder and
  * GitHub Actions updates for its workflows and composite actions. Each
  * folder of the checkout holding a Dockerfile or Compose file with an
@@ -84,7 +87,8 @@ export const syncDependabotConfig = async ({ workspaceRoot, repo, mode }) => {
     dependencySets,
     ecosystem,
     directories,
-    dockerFiles: await dockerFilesOf(workspaceRoot, repo)
+    dockerFiles: await dockerFilesOf(workspaceRoot, repo),
+    packageNames: packageNamesIn(depsCheckoutPath(workspaceRoot, repo))
   })
   const upToDate = readCurrent(absolutePath) === content
   const written = mode === 'write' && !upToDate

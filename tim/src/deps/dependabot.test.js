@@ -6,6 +6,7 @@ import { loadDependencySets } from './dependency-sets.js'
 import {
   AXE_HOLD,
   HTTPCOMPONENTS_SET,
+  OUTBOUND_PROXY_SET,
   SPRINGDOC_HOLD,
   CHECKOUT_WORKSPACE_ROOT,
   fixtureDependencySets,
@@ -774,5 +775,40 @@ describe("#renderDependabotConfig for Docker images, with the workspace's own se
     )
 
     expect(updateFor(config, 'docker')).toBeUndefined()
+  })
+})
+
+const renderNaming = (packageNames) =>
+  renderDependabotConfig({
+    repo: 'trade-imports-animals-frontend',
+    dependencySets: fixtureDependencySetsAdding([OUTBOUND_PROXY_SET]),
+    packageNames
+  })
+
+describe('#renderDependabotConfig for the packages a repo names', () => {
+  test('Should list a group only for each repo-scoped set a named package matches', () => {
+    const config = yaml.load(renderNaming(['undici', '@vitest/coverage-v8']))
+
+    expect(Object.keys(npmUpdate(config).groups)).toEqual([
+      'vitest',
+      'outbound-proxy',
+      'patch-and-minor'
+    ])
+  })
+
+  test('Should write no set group, set reason or set-ordering comment when no named package matches a set', () => {
+    const text = renderNaming(['@hapi/hapi'])
+
+    expect({
+      groups: Object.keys(npmUpdate(yaml.load(text)).groups),
+      mentionsProxy: text.includes(OUTBOUND_PROXY_SET.reason),
+      mentionsSetOrder: text.includes(
+        '# Dependabot puts a dependency in the first group'
+      )
+    }).toEqual({
+      groups: ['patch-and-minor'],
+      mentionsProxy: false,
+      mentionsSetOrder: false
+    })
   })
 })

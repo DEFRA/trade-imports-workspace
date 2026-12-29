@@ -60,6 +60,52 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
   A newer release is not a sign that the jobs are behind. Most of the
   list is inside the cooldown or held on purpose.
 
+## Which pins the bots move
+
+Every version a repo pins is in a file a Dependabot ecosystem scans, or
+in a set a nightly job moves. A pin in neither stays where it is until
+someone remembers it.
+
+| Pin | Where it is written | What moves it |
+|---|---|---|
+| An npm package a repo names | `package.json` and `package-lock.json` | Dependabot `npm`, grouped by repo-scoped set |
+| A transitive npm package | `package-lock.json`, inside its parents' ranges | Dependabot security updates, or the deps-fix job's lockfile refresh |
+| A Maven dependency or BOM | `pom.xml` | Dependabot `maven`, one group per Maven set ahead of patch-and-minor |
+| A third-party GitHub action | a workflow's `uses:`, as a full commit SHA with its release in a comment | Dependabot `github-actions`, which moves the SHA and the comment together |
+| An image in a Dockerfile `FROM` line, a Java service's base image included | `Dockerfile`, with a full tag | Dependabot `docker` |
+| An image in a Compose file | `compose.yml`, `docker/stack/*.compose.yml` | Dependabot `docker-compose` |
+| A container image the Java integration tests run | `src/test/resources/containers/<name>.Dockerfile`, one `FROM` line each, which the tests read | Dependabot `docker` |
+| govuk-frontend | `package.json`, exact version | the changelog-driven job, in every repo at once |
+| Playwright and its image | `package.json` and the image tag that goes with it | the cross-repo-sets job, in every repo at once |
+| Node, the DEFRA base image and the npm `packageManager` names | `ARG PARENT_VERSION`, `.nvmrc`, `engines`, `packageManager`, setup-node's `node-version` | the cross-repo-sets job, through `tim deps node` |
+| A version in npm `overrides` | `package.json` | nothing: Dependabot never edits `overrides`. Write a reference to a root dependency, such as `"$joi"`, so the override follows it |
+
+`tim deps check <repo>` fails on three pins no bot moves: a version
+written in npm `overrides`, a cross-repo set member declared with a
+range, and a GitHub action pinned other than as the policy in
+[`best-practices/github-actions.md`](best-practices/github-actions.md#12-pin-every-action-to-a-commit-sha)
+says. It also fails when a test image in
+`src/test/resources/containers/` names a tag other than the one the
+workspace stack runs for the same image. `tim deps node status` fails on
+a Node version in a form `tim deps node move` cannot move, such as a
+`FROM node:` line or an `ARG` ending in `NODE_VERSION`.
+
+## Versions left floating
+
+A version that floats is read from one place, so the tests and the
+stack never disagree about it.
+
+| Version | Why it floats | The one place it is read from |
+|---|---|---|
+| Each trade imports service image in the stack | The stack runs the newest published image of every service, or the image of a matching branch with `tim docker up -b <branch>`, so end-to-end tests run against what is deployed next | the `${TRADE_IMPORTS_<SERVICE>:-latest}` default in each `docker/stack/*.compose.yml` |
+| `DEFRA/cdp-build-action` and the workspace's reusable workflows and actions, at `@main` | CDP's build action follows the CDP platform, and the workspace workflows change only through a reviewed pull request in this workspace | `actions.mainBranchAllowed` in `config/dependency-sets.json` lists the repos that may be used at `@main` |
+| The GitHub-hosted runner, `ubuntu-latest` | GitHub keeps the image patched, and Dependabot does not move a runner label | each workflow's `runs-on` |
+| A transitive npm package's patch and minor | npm resolves it inside the range its parent declares | `package-lock.json`, which `npm ci` installs exactly |
+| A Maven dependency a BOM or parent manages | the Spring Boot parent and the imported BOMs set it, so it moves when they do | the parent or BOM version in `pom.xml` |
+| `defradigital/cdp-uploader:latest`, `amazon/aws-cli` with no tag and `mcr.microsoft.com/mssql/server:2022-latest` in the stack | Dependabot reads no version in these tags, so it cannot move them | `docker/stack/infrastructure.compose.yml`. dynamics-gateway's tests still run SQL Server `2022-CU14-ubuntu-22.04` |
+| The patch release under `mongo:7.0` and `nginx:1.30-alpine` in the stack | the tag names a minor line, so Docker Hub moves the patch under it. Dependabot moves the minor | `docker/stack/database.compose.yml` and `docker/stack/frontend.compose.yml` |
+| The JDK and AWS CLI in the ins-tests image | `apt-get install openjdk-17-jre-headless` and the AWS CLI's unversioned zip take the newest release at build time | the ins-tests `Dockerfile` |
+
 ## Version updates and security updates
 
 | | Version updates | Security updates |

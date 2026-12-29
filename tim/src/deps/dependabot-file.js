@@ -9,6 +9,7 @@ import {
 } from './dependency-sets.js'
 import { renderDependabotConfig } from './dependabot.js'
 import { WORKSPACE_NPM_PROJECT, depsCheckoutPath } from './checkout.js'
+import { findDockerFiles } from './docker-images.js'
 
 export const DEPENDABOT_MODES = ['print', 'write', 'check']
 
@@ -27,6 +28,11 @@ const dependabotTargetOf = (repo, ecosystem) => {
     directories: { [ecosystem]: '/', actions: ['/'] }
   }
 }
+
+const dockerFilesOf = (workspaceRoot, repo) =>
+  repo === WORKSPACE_NPM_PROJECT
+    ? findDockerFiles(workspaceRoot, { skipFolders: ['repos', 'workareas'] })
+    : findDockerFiles(depsCheckoutPath(workspaceRoot, repo))
 
 const ecosystemOfRepo = (repo, scopes) =>
   scopes.maven.includes(repo) ? 'maven' : 'npm'
@@ -51,7 +57,10 @@ const readCurrent = (path) =>
  * repo in scope for Maven updates gets Maven and GitHub Actions updates;
  * any other gets npm and GitHub Actions updates. For `tim` the file is the
  * workspace's own, at its root, with npm updates for the `tim` folder and
- * GitHub Actions updates for its workflows and composite actions.
+ * GitHub Actions updates for its workflows and composite actions. Each
+ * folder of the checkout holding a Dockerfile or Compose file with an
+ * image no set moves gets a `docker` or `docker-compose` update; for `tim`
+ * that is the workspace outside `repos/` and `workareas/`.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -74,7 +83,8 @@ export const syncDependabotConfig = ({ workspaceRoot, repo, mode }) => {
     repo,
     dependencySets,
     ecosystem,
-    directories
+    directories,
+    dockerFiles: dockerFilesOf(workspaceRoot, repo)
   })
   const upToDate = readCurrent(absolutePath) === content
   const written = mode === 'write' && !upToDate

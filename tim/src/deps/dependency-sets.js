@@ -11,7 +11,7 @@ export const DEPENDENCY_SETS_FILE = 'config/dependency-sets.json'
 const POLICIES = ['ci-is-enough', 'changelog-driven']
 
 const NPM_PACKAGE_PATTERN = /^[@a-z0-9*][a-z0-9*./_-]*$/
-const MAVEN_PACKAGE_PATTERN = /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.*-]+$/
+const MAVEN_PACKAGE_PATTERN = /^[A-Za-z0-9_.*-]+:[A-Za-z0-9_.*-]+$/
 
 const packagePattern = z
   .string()
@@ -162,12 +162,29 @@ const mavenSchema = z
       .object({
         schedule: scheduleSchema,
         openPullRequestsLimit: z.number().int().min(0),
-        cooldownDays: cooldownDaysSchema.optional(),
         groupPatchAndMinor: z.boolean()
       })
       .strict()
   })
   .strict()
+
+const dockerSchema = z
+  .object({
+    dependabot: z
+      .object({
+        schedule: scheduleSchema,
+        openPullRequestsLimit: z.number().int().min(0)
+      })
+      .strict()
+  })
+  .strict()
+
+const dockerImage = z
+  .string()
+  .regex(
+    /^([a-z0-9.-]+(:\d+)?\/)?[a-z0-9._-]+(\/[a-z0-9._-]+)*$/,
+    'must be a Docker image with no tag, such as mcr.microsoft.com/playwright'
+  )
 
 const isRegularExpression = (pattern) => {
   try {
@@ -236,6 +253,7 @@ const setSchema = z
       .regex(/^[a-z0-9-]+$/, 'must be lower-case words joined by -'),
     members: z.array(packagePattern),
     pins: z.array(z.string().min(1)).optional(),
+    images: z.array(dockerImage).optional(),
     scope: z.enum(['repo', 'cross-repo']),
     policy: z.enum(POLICIES),
     reason: z.string().min(1),
@@ -269,6 +287,7 @@ const configSchema = z
       })
       .strict(),
     maven: mavenSchema,
+    docker: dockerSchema,
     sets: z.array(setSchema).min(1),
     holds: z.array(holdSchema),
     approvedChanges: z.array(approvedChangeSchema).default([])
@@ -336,7 +355,7 @@ const readJson = (path, label) => {
  * `config/dependency-sets.json`.
  *
  * @param {string} workspaceRoot
- * @returns {{defaults: object, sets: object[], holds: object[], approvedChanges: object[]}}
+ * @returns {{defaults: object, maven: object, docker: object, sets: object[], holds: object[], approvedChanges: object[]}}
  * @throws {TimError} NOT_FOUND when the file is missing, PARSE when it is malformed
  */
 export const loadDependencySets = (workspaceRoot) =>

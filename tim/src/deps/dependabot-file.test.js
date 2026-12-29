@@ -7,6 +7,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import { join } from 'node:path'
+import * as yaml from 'js-yaml'
 import { syncDependabotConfig } from './dependabot-file.js'
 import { renderDependabotConfig } from './dependabot.js'
 import {
@@ -274,5 +275,68 @@ describe('#syncDependabotConfig', () => {
         }
       })
     })
+  })
+})
+
+const writeInto = (folder, files) => {
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(join(folder, path, '..'), { recursive: true })
+    writeFileSync(join(folder, path), text)
+  }
+}
+
+const updateDirectories = (content) =>
+  yaml
+    .load(content)
+    .updates.map((update) => [
+      update['package-ecosystem'],
+      update.directories ?? update.directory
+    ])
+
+describe('#syncDependabotConfig for Docker images', () => {
+  test('Should give a repo a Docker update for each kind of file its checkout holds, by folder', () => {
+    root = createDepsWorkspace()
+    writeInto(join(root, 'repos', REPO), {
+      Dockerfile: 'FROM grafana/k6:2.3.0\n',
+      'src/test/resources/floci/Dockerfile': 'FROM floci/floci:2.7.0\n',
+      'compose.yml': 'services:\n  db:\n    image: mongo:7.0.28\n'
+    })
+
+    const { content } = syncDependabotConfig({
+      workspaceRoot: root,
+      repo: REPO,
+      mode: 'print'
+    })
+
+    expect(updateDirectories(content)).toEqual([
+      ['npm', '/'],
+      ['github-actions', '/'],
+      ['docker', ['/', '/src/test/resources/floci']],
+      ['docker-compose', '/']
+    ])
+  })
+
+  test("Should give tim's file a Docker update for the workspace's own Compose files, leaving out the repos and generated files", () => {
+    root = createDepsWorkspace({ cloned: ['tim', REPO] })
+    writeInto(root, {
+      'docker/stack/infrastructure.compose.yml':
+        'services:\n  redis:\n    image: redis:7.2.3\n',
+      'docker/stack/.staged/compose.yml':
+        'services:\n  redis:\n    image: redis:6\n',
+      'workareas/scratch/compose.yml': 'services:\n  a:\n    image: redis:5\n',
+      [`repos/${REPO}/Dockerfile`]: 'FROM grafana/k6:2.3.0\n'
+    })
+
+    const { content } = syncDependabotConfig({
+      workspaceRoot: root,
+      repo: 'tim',
+      mode: 'print'
+    })
+
+    expect(updateDirectories(content)).toEqual([
+      ['npm', '/tim'],
+      ['github-actions', ['/', '/.github/actions/*']],
+      ['docker-compose', '/docker/stack']
+    ])
   })
 })

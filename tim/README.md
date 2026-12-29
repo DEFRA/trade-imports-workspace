@@ -2323,18 +2323,47 @@ both set by `maven.dependabot`:
 - the Maven update looks in `/`, takes `openPullRequestsLimit` and
   `schedule`, and updates direct dependencies only
 - a Maven group for each set of Maven members (`groupId:artifactId`
-  patterns, such as `org.apache.httpcomponents.client5:*`), listed before
+  patterns, with `*` as a wildcard in either part, such as
+  `org.apache.httpcomponents.client5:*`), listed before
   the `patch-and-minor` catch-all and taking every update type, as an npm
   set's group does. A Maven set must have `"scope": "repo"`
 - a Maven `ignore` entry, with `versions`, for each Maven hold that lists
   the repo, with the same comment an npm hold gets
 - a `patch-and-minor` group on both updates only when
-  `groupPatchAndMinor` is true, and a `cooldown` on both only when
-  `cooldownDays` is set
+  `groupPatchAndMinor` is true
+- a `cooldown` of `defaults.cooldownDays` on both, the same as npm, so a
+  broken Maven release is usually withdrawn before Dependabot proposes it
 - no `versioning-strategy`: Dependabot does not support it for Maven
 
 The npm sets and npm holds never reach a Maven repo's file, and the Maven
 sets and Maven holds never reach an npm repo's file.
+
+Every repo's file, npm or Maven, also gets Docker updates. tim searches
+the checkout for Dockerfiles (any file whose name holds `Dockerfile`) and
+Compose files (`compose.yml`, `docker-compose.yml` or `<name>.compose.yml`,
+and the `.yaml` forms), leaving out hidden folders, `node_modules` and
+`target`. For `tim` it searches the workspace, leaving out `repos/` and
+`workareas/` too. It reads the images each `FROM` line and each `image:`
+line names, and leaves out `scratch`, an earlier build stage, and any image
+whose name or tag a variable sets, such as `defradigital/node:${PARENT_VERSION}`.
+An image a set lists in `images` or `runtime.images` is the set's to move.
+
+- a `docker` update for every folder holding a Dockerfile with an image no
+  set moves, and a `docker-compose` update for every folder holding such a
+  Compose file, as `directory` for one folder or `directories` for several
+- a group for each image written in more than one file of one update,
+  named after the image without its registry (`mssql-server` for
+  `mcr.microsoft.com/mssql/server`), so one pull request moves it
+  everywhere
+- when one image is written in both a Dockerfile and a Compose file, both
+  updates join the `docker-images` multi-ecosystem group, which holds the
+  schedule, so one pull request moves every image in the repo
+- an `ignore` entry, taking every version update type, for each image a
+  set moves that sits in a folder Dependabot reads, with the set's reason
+- a `cooldown` of `defaults.cooldownDays`, and the schedule and pull
+  request limit from `docker.dependabot`
+
+A folder whose images a set moves or a variable sets gets no Docker update.
 
 `tim` is the name the sets give this folder, so a set or hold that lists
 `tim` applies here. tim is not its own GitHub repo, so `tim deps dependabot
@@ -2385,7 +2414,9 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | `defaults.repos`                              | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
 | `defaults.dependabot`                         | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
 | `maven.repos`                                 | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
-| `maven.dependabot`                            | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
+| `maven.dependabot`                            | `schedule`, `openPullRequestsLimit` and `groupPatchAndMinor` for the Maven and GitHub Actions updates of those repos. Their cooldown is `defaults.cooldownDays`              |
+| `docker.dependabot`                           | `schedule` and `openPullRequestsLimit` for every repo's `docker` and `docker-compose` updates. Their cooldown is `defaults.cooldownDays`                                     |
+| `sets[].images`                               | Optional. Docker images the set moves with its members, with no tag, such as `mcr.microsoft.com/playwright`. Dependabot ignores them                                         |
 | `sets[].name`                                 | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
 | `sets[].members`                              | npm package names, or Maven `groupId:artifactId` patterns, never both, with `*` as a wildcard. Empty for a set no package manager manages                                    |
 | `sets[].pins`                                 | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |

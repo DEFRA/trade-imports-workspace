@@ -197,6 +197,93 @@ describe('#loadDependencySets', () => {
     )
   })
 
+  test('Should read a Maven set whose groupId holds a wildcard', () => {
+    const jacksonSet = {
+      ...HTTPCOMPONENTS_SET,
+      name: 'jackson',
+      members: ['com.fasterxml.jackson.*:*']
+    }
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([jacksonSet])
+    })
+
+    const { sets } = loadDependencySets(root)
+
+    expect(sets.at(-1)).toEqual(jacksonSet)
+  })
+
+  test('Should read the Docker images a set moves', () => {
+    const playwrightImage = setsWith((config) => ({
+      ...config,
+      sets: config.sets.map((set) =>
+        set.name === 'playwright'
+          ? { ...set, images: ['mcr.microsoft.com/playwright'] }
+          : set
+      )
+    }))
+    root = createDepsWorkspace({ dependencySets: playwrightImage })
+
+    const { sets } = loadDependencySets(root)
+
+    expect(sets.find(({ name }) => name === 'playwright').images).toEqual([
+      'mcr.microsoft.com/playwright'
+    ])
+  })
+
+  test('Should refuse a set image with a tag, naming where', () => {
+    root = createDepsWorkspace({
+      dependencySets: setsWith((config) => ({
+        ...config,
+        sets: [{ ...config.sets[0], images: ['grafana/k6:2.3.0'] }]
+      }))
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: sets.0.images.0 must be a Docker image with no tag, such as mcr.microsoft.com/playwright'
+      })
+    )
+  })
+
+  test('Should read the Docker schedule and pull request limit', () => {
+    root = createDepsWorkspace()
+
+    const { docker } = loadDependencySets(root)
+
+    expect(docker).toEqual({
+      dependabot: {
+        schedule: {
+          interval: 'weekly',
+          time: '10:30',
+          timezone: 'Europe/London'
+        },
+        openPullRequestsLimit: 10
+      }
+    })
+  })
+
+  test('Should refuse a Maven cooldown of its own, since Maven takes defaults.cooldownDays', () => {
+    root = createDepsWorkspace({
+      dependencySets: setsWith((config) => ({
+        ...config,
+        maven: {
+          ...config.maven,
+          dependabot: { ...config.maven.dependabot, cooldownDays: 3 }
+        }
+      }))
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: maven.dependabot Unrecognized key: "cooldownDays"'
+      })
+    )
+  })
+
   test('Should refuse two sets with the same name', () => {
     root = createDepsWorkspace({
       dependencySets: setsWith((config) => ({

@@ -77,7 +77,8 @@ const checkoutFolderOf = (workspaceRoot, repo) => {
  * image tag: the tag, the Node version it carries and, when given, an npm
  * version. Markdown lines naming the repo's current Node version move
  * with it. With no tag, the repo keeps its Node and tag and only npm
- * moves. Commits nothing.
+ * moves. A pin `readNodePins` marks `managed: false` stays as it is, and
+ * `left` lists it. Commits nothing.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -85,7 +86,7 @@ const checkoutFolderOf = (workspaceRoot, repo) => {
  * @param {string} [args.tag] - A base image tag every image of the set has; required when `npm` is not given
  * @param {string} [args.npm] - The npm version `packageManager` moves to; required when `tag` is not given
  * @param {{tags: Function}} args.dockerHub - From `createDockerHubClient`
- * @returns {Promise<{repo: string, from: {node: string|null, tag: string|null, npm: string|null}, to: {node: string, tag: string|null, npm: string|null}, changed: object[]}>}
+ * @returns {Promise<{repo: string, from: {node: string|null, tag: string|null, npm: string|null}, to: {node: string, tag: string|null, npm: string|null}, changed: object[], left: {file: string, line: number, text: string}[]}>}
  * @throws {TimError} USAGE for a repo out of scope, a repo that takes its pins from an upstream, neither a tag nor an npm version, or a tag the pattern does not read, NOT_FOUND for a tag an image lacks or a repo with no checkout, PARSE for a pin in a form it cannot move or, with no tag, a repo whose Node it cannot read
  */
 export const moveRepoNodePins = async ({
@@ -127,6 +128,9 @@ export const moveRepoNodePins = async ({
     repo,
     from: { node: current.node, tag: current.tag, npm: current.npm },
     to: { node, tag: tag ?? current.tag, npm: npm ?? null },
-    changed
+    changed,
+    left: pins
+      .filter(({ managed }) => !managed)
+      .map(({ file, line, text }) => ({ file, line, text }))
   }
 }

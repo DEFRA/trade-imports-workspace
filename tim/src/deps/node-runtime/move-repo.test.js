@@ -147,6 +147,35 @@ describe('#moveRepoNodePins', () => {
     ).toBe('v26.15.1\n')
   })
 
+  test('Should move the pins it can and list the ones it leaves behind, such as a FROM node: line', async () => {
+    let repoPath
+    ;({ root, repoPath } = await createNodeSetWorkspace({
+      repoFiles: {
+        ...REPO_FILES,
+        'Dockerfile.e2e': 'FROM node:26.13.1-bookworm-slim\n'
+      }
+    }))
+    answerNodeSetNetwork(mockPool)
+
+    const moved = await moveTo('3.2.13-node26.15.1')
+
+    expect({
+      left: moved.left,
+      nvmrc: readFileSync(join(repoPath, '.nvmrc'), 'utf8'),
+      e2e: readFileSync(join(repoPath, 'Dockerfile.e2e'), 'utf8')
+    }).toEqual({
+      left: [
+        {
+          file: 'Dockerfile.e2e',
+          line: 1,
+          text: 'FROM node:26.13.1-bookworm-slim'
+        }
+      ],
+      nvmrc: 'v26.15.1\n',
+      e2e: 'FROM node:26.13.1-bookworm-slim\n'
+    })
+  })
+
   test('Should refuse a repo that takes its pins from its upstream, leaving its pins as they were', async () => {
     ;({ root } = await createNodeSetWorkspace({
       otherRepos: { [UPSTREAM_SYNCED_REPO]: REPO_FILES }

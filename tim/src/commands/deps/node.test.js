@@ -8,7 +8,11 @@ import {
   createNodeSetWorkspace
 } from '../../test-support/node-set-workspace.js'
 import { envelopeOf, runTimInWorkspace } from '../../test-support/tim-cli.js'
-import { renderNodeMoveText, renderNodeStatusText } from './node.js'
+import {
+  renderNodeMoveLeftText,
+  renderNodeMoveText,
+  renderNodeStatusText
+} from './node.js'
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000
 const daysAgo = (days) => new Date(Date.now() - days * ONE_DAY_MS)
@@ -426,5 +430,32 @@ describe('#renderNodeMoveText', () => {
         changed: []
       })
     ).toBe('tim: every Node pin is already at 3.2.13-node26.15.1.')
+  })
+})
+
+describe('#renderNodeMoveLeftText', () => {
+  test('Should name each Node pin the move left behind', () => {
+    expect(
+      renderNodeMoveLeftText({
+        repo: 'trade-imports-ins-tests',
+        left: [
+          {
+            file: 'Dockerfile',
+            line: 1,
+            text: 'FROM node:26.15.1-bookworm-slim'
+          }
+        ]
+      })
+    ).toBe(
+      [
+        'trade-imports-ins-tests: tim deps node does not move these Node pins, so they stay as they were:',
+        '  Dockerfile:1: FROM node:26.15.1-bookworm-slim',
+        'Take each from ARG PARENT_VERSION, or teach tim deps node to move it.'
+      ].join('\n')
+    )
+  })
+
+  test('Should print nothing when the move left no pin behind', () => {
+    expect(renderNodeMoveLeftText({ repo: 'tim', left: [] })).toBe('')
   })
 })

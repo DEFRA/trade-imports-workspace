@@ -2692,8 +2692,8 @@ default; `--fetch` fetches first) and changes nothing:
   `defradigital/node` or `defradigital/node-development` with its tag
   written out. `unmanaged` lists each one in a reported repo, with its
   repo, file, line, kind, text and value. When there is any, `status`
-  names each on stderr and exits 1, and `move` refuses the repo, since a
-  Node move would leave the pin behind. Derive it from
+  names each on stderr and exits 1. `move` moves the repo's other pins,
+  leaves each such pin as it was, names it on stderr and lists it in `left`. Derive it from
   `ARG PARENT_VERSION`, or teach `tim deps node` to move it. Its Node
   version counts towards `consistent`.
 - Each repo gives the Node it runs (`.nvmrc`, else the image tag's Node,

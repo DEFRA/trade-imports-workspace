@@ -180,6 +180,24 @@ export const renderNodeMoveText = ({ repo, to, changed }) =>
         )
       ].join('\n')
 
+/**
+ * What `tim deps node move` prints to stderr when it left Node pins it
+ * does not move. Empty when there is none.
+ *
+ * @param {{repo: string, left: {file: string, line: number, text: string}[]}} result
+ * @returns {string}
+ */
+export const renderNodeMoveLeftText = ({ repo, left }) =>
+  left.length === 0
+    ? ''
+    : [
+        `${repo}: tim deps node does not move these Node pins, so they stay as they were:`,
+        ...left.map(
+          ({ file, line, text }) => `  ${file}:${line}: ${text.trim()}`
+        ),
+        'Take each from ARG PARENT_VERSION, or teach tim deps node to move it.'
+      ].join('\n')
+
 const registerStatus = (node, { timVersion }) => {
   node
     .command('status')
@@ -242,7 +260,7 @@ const registerMove = (node, { timVersion }) => {
     .option('--npm <version>', 'The npm version packageManager moves to')
     .addHelpText(
       'after',
-      '\nGive --to, --npm or both. It refuses a repo with an upstream in repos.json, which takes its pins from that repo when it syncs. It refuses a tag that any base image in the runtime of config/dependency-sets.json lacks on Docker Hub, and a pin in a form it cannot move, naming the file and line. A workflow node-version moves only when it names another major, or a full version. It does not regenerate package-lock.json: run npm install in the repo afterwards.\n' +
+      '\nGive --to, --npm or both. It refuses a repo with an upstream in repos.json, which takes its pins from that repo when it syncs. It refuses a tag that any base image in the runtime of config/dependency-sets.json lacks on Docker Hub, and a pin in a form it cannot move, naming the file and line. It leaves a Node pin it does not move, such as a FROM node: line, as it was, names it on stderr and lists it in result.left. A workflow node-version moves only when it names another major, or a full version. It does not regenerate package-lock.json: run npm install in the repo afterwards.\n' +
         '\nExamples:\n' +
         '  tim deps node move --repo trade-imports-animals-frontend --to 3.2.13-node26.15.1 --npm 11.21.0\n' +
         '  tim deps node move --repo tim --to 3.2.13-node26.15.1 --json\n' +
@@ -260,6 +278,7 @@ const registerMove = (node, { timVersion }) => {
             dockerHub: createDockerHubClient()
           }),
         renderText: renderNodeMoveText,
+        renderTextError: renderNodeMoveLeftText,
         timVersion
       })
     )

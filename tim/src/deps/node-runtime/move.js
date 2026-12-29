@@ -65,10 +65,7 @@ const lineMovers = {
   workflowNodeVersion: workflowNodeVersionLine,
   workflowNodeVersionFile: (pin) => pin.text,
   docMention: (pin, { node, fromNode }) =>
-    pin.text.replace(wholeVersionPattern(fromNode), node),
-  nodeArg: (pin) => refuse(pin, 'tim deps node does not move this ARG'),
-  fromNodeImage: (pin) =>
-    refuse(pin, 'tim deps node does not move a tag written in a FROM line')
+    pin.text.replace(wholeVersionPattern(fromNode), node)
 }
 
 /**
@@ -77,16 +74,18 @@ const lineMovers = {
  * `>=` it, `packageManager` to the npm version, `engines.npm` to `>=` it
  * only when the npm major changes, a workflow's `node-version` to the
  * target's major (or full version, when it names one), and a Markdown
- * mention of `fromNode` to the Node version. A `node-version-file` and a
- * workflow expression stay as they are.
+ * mention of `fromNode` to the Node version. A `node-version-file`, a
+ * workflow expression and a pin `readNodePins` marks `managed: false`
+ * stay as they are.
  *
  * @param {object[]} pins - From `readNodePins`
  * @param {{tag: string|null, node: string, npm: string|null, fromNode: string}} to
  * @returns {{file: string, line: number, from: string, to: string}[]} Only the lines that change
- * @throws {TimError} PARSE naming a pin in a form it cannot move, or a pin `readNodePins` marks `managed: false`
+ * @throws {TimError} PARSE naming a pin in a form it cannot move
  */
 export const pinMoves = (pins, to) =>
   pins
+    .filter(({ managed }) => managed !== false)
     .map((pin) => ({
       file: pin.file,
       line: pin.line,

@@ -304,7 +304,9 @@ does not exist.
   person approved"), or its blocker clears (see "A parked upgrade whose
   blocker clears"). `group` and `groupMembers` name the Dependabot group
   the parked package blocks, if any: deps-fix holds it back so the group
-  can move without it.
+  can move without it. Every entry has `package`, `to`, `reason` and
+  `date`, the day it was parked as YYYY-MM-DD, under those names:
+  `tim deps drift` refuses the state file when one is missing.
 - `blockedBy` is set when what stops the upgrade is another package's
   declared range: `package` is the blocker, `dependency` the package whose
   range it declares (usually the parked package itself) and `mustAccept`

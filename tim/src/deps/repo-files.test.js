@@ -1,7 +1,7 @@
 import { execa } from 'execa'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
 import { commitAll, writeFiles } from '../test-support/branched-repo.js'
 import { trackedFilesAt, trackedFilesOnDisk } from './repo-files.js'
@@ -46,5 +46,16 @@ describe('#trackedFilesOnDisk', () => {
       paths: await files.files(),
       text: await files.read('a.txt')
     }).toEqual({ paths: ['a.txt'], text: 'edited\n' })
+  })
+})
+
+describe('#trackedFilesOnDisk in a folder that is not a checkout', () => {
+  test('Should refuse to list the files, naming the folder', async () => {
+    folder = mkdtempSync(join(tmpdir(), 'tim-not-a-checkout-'))
+
+    await expect(trackedFilesOnDisk(folder).files()).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: `Can't list the tracked files of ${basename(folder)}. Check it is a git checkout.`
+    })
   })
 })

@@ -146,6 +146,21 @@ describe('#checkRepo', () => {
     expect([placesOf(atMain).length, placesOf(onDisk).length]).toEqual([1, 0])
   })
 
+  test('Should refuse a ref the repo does not have, naming the ref and the repo', async () => {
+    ;({ root } = await workspaceWithFindings())
+
+    await expect(
+      checkRepo({
+        workspaceRoot: root,
+        repo: NODE_SET_REPO,
+        ref: 'origin/no-such-branch'
+      })
+    ).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+      message: `Can't find origin/no-such-branch in ${NODE_SET_REPO}. Fetch the repo, or give a ref it has.`
+    })
+  })
+
   test('Should refuse a repo repos.json does not list', async () => {
     ;({ root } = await workspaceWithFindings())
 

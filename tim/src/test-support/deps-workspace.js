@@ -1,10 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execa } from 'execa'
+import { execa, execaSync } from 'execa'
 import { createCliWorkspace } from './tim-cli.js'
 import { prettierJson } from '../deps/json-layout.js'
-import { depsCheckoutPath } from '../deps/checkout.js'
+import { WORKSPACE_NPM_PROJECT, depsCheckoutPath } from '../deps/checkout.js'
 
 export const CHECKOUT_WORKSPACE_ROOT = fileURLToPath(
   new URL('../../../', import.meta.url)
@@ -142,8 +142,8 @@ const REPOS_JSON = {
 
 /**
  * A temporary workspace holding dependency sets (the fixture unless given),
- * a small `repos.json` and a checkout folder for each repo named in
- * `cloned`: a clone under `repos/`, or the workspace's own `tim` folder.
+ * a small `repos.json` and a git checkout for each repo named in `cloned`:
+ * a clone under `repos/`, or, for `tim`, the workspace itself.
  *
  * @param {object} [options]
  * @param {object} [options.dependencySets]
@@ -163,8 +163,25 @@ export const createDepsWorkspace = ({
     dependencySetsText
   )
   writeFileSync(join(root, 'repos.json'), JSON.stringify(REPOS_JSON))
-  for (const repo of cloned) mkdirSync(depsCheckoutPath(root, repo))
+  for (const repo of cloned) {
+    mkdirSync(depsCheckoutPath(root, repo))
+    const gitFolder =
+      repo === WORKSPACE_NPM_PROJECT ? root : depsCheckoutPath(root, repo)
+    execaSync('git', ['init', '--quiet'], { cwd: gitFolder })
+  }
   return root
+}
+
+/**
+ * Write files into a git checkout and add them to its index, so they are
+ * tracked.
+ *
+ * @param {string} folder - A git checkout
+ * @param {Record<string, string>} files - Contents by relative path
+ */
+export const trackFiles = (folder, files) => {
+  writeFiles(folder, files)
+  execaSync('git', ['add', '--', ...Object.keys(files)], { cwd: folder })
 }
 
 const writeFiles = (folder, files) => {

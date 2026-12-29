@@ -1,6 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
+import { execaSync } from 'execa'
 import { describe, test, expect } from 'vitest'
 import {
   findDockerFiles,
@@ -8,13 +9,12 @@ import {
   imagesInComposeFile,
   imagesInDockerfile
 } from './docker-images.js'
+import { trackFiles } from '../test-support/deps-workspace.js'
 
 const checkoutHolding = (files) => {
   const root = mkdtempSync(join(tmpdir(), 'tim-docker-images-'))
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(root, path)), { recursive: true })
-    writeFileSync(join(root, path), text)
-  }
+  execaSync('git', ['init', '--quiet'], { cwd: root })
+  trackFiles(root, files)
   return root
 }
 
@@ -120,7 +120,7 @@ describe('#imagesInComposeFile', () => {
 })
 
 describe('#findDockerFiles', () => {
-  test('Should find every Dockerfile and Compose file, with its images, sorted by path', () => {
+  test('Should find every Dockerfile and Compose file git tracks, with its images, sorted by path', async () => {
     const root = checkoutHolding({
       Dockerfile: 'FROM grafana/k6:2.3.0\n',
       'compose.yml': 'services:\n  k6:\n    image: grafana/k6:2.3.0\n',
@@ -130,7 +130,7 @@ describe('#findDockerFiles', () => {
       'README.md': 'FROM nothing:1\n'
     })
 
-    expect(findDockerFiles(root)).toEqual([
+    expect(await findDockerFiles(root)).toEqual([
       {
         path: 'compose.yml',
         ecosystem: 'docker-compose',
@@ -154,7 +154,7 @@ describe('#findDockerFiles', () => {
     ])
   })
 
-  test('Should not search hidden folders, node_modules, target or the top-level folders it is told to skip', () => {
+  test('Should leave out files in hidden folders, node_modules, target or the top-level folders it is told to skip', async () => {
     const root = checkoutHolding({
       'docker/stack/compose.yml': 'services:\n  a:\n    image: redis:7\n',
       'docker/stack/.staged/compose.yml':
@@ -166,7 +166,20 @@ describe('#findDockerFiles', () => {
     })
 
     expect(
-      findDockerFiles(root, { skipFolders: ['repos'] }).map(({ path }) => path)
+      (await findDockerFiles(root, { skipFolders: ['repos'] })).map(
+        ({ path }) => path
+      )
     ).toEqual(['docker/stack/compose.yml', 'tools/repos/Dockerfile'])
+  })
+})
+
+describe('#findDockerFiles in a checkout with untracked files', () => {
+  test('Should leave out a Dockerfile git does not track', async () => {
+    const root = checkoutHolding({ Dockerfile: 'FROM grafana/k6:2.3.0\n' })
+    writeFileSync(join(root, 'Dockerfile.scratch'), 'FROM grafana/k6:2.4.0\n')
+
+    const paths = (await findDockerFiles(root)).map(({ path }) => path)
+
+    expect(paths).toEqual(['Dockerfile'])
   })
 })

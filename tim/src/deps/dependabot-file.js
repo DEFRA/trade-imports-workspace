@@ -66,12 +66,12 @@ const readCurrent = (path) =>
  * @param {string} args.workspaceRoot
  * @param {string} args.repo - A repo in scope for the sets or for Maven updates, cloned under `repos/`, or `tim`
  * @param {'print'|'write'|'check'} args.mode
- * @returns {{repo: string, path: string, mode: string, upToDate: boolean, written: boolean, content: string}}
+ * @returns {Promise<{repo: string, path: string, mode: string, upToDate: boolean, written: boolean, content: string}>}
  *   `path` is relative to the workspace root. `upToDate` says whether the
  *   file matched the generated text before anything was written.
- * @throws {TimError} USAGE when the repo, or a repo a hold covers, is not in scope; NOT_FOUND when the repo is not cloned
+ * @throws {TimError} USAGE when the repo, or a repo a hold covers, is not in scope; NOT_FOUND when the repo is not cloned, or git cannot list its files
  */
-export const syncDependabotConfig = ({ workspaceRoot, repo, mode }) => {
+export const syncDependabotConfig = async ({ workspaceRoot, repo, mode }) => {
   const dependencySets = loadDependencySets(workspaceRoot)
   const scopes = holdScopesOf(workspaceRoot, dependencySets)
   assertHoldsInScope(dependencySets.holds, scopes)
@@ -84,7 +84,7 @@ export const syncDependabotConfig = ({ workspaceRoot, repo, mode }) => {
     dependencySets,
     ecosystem,
     directories,
-    dockerFiles: dockerFilesOf(workspaceRoot, repo)
+    dockerFiles: await dockerFilesOf(workspaceRoot, repo)
   })
   const upToDate = readCurrent(absolutePath) === content
   const written = mode === 'write' && !upToDate

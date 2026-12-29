@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, posix } from 'node:path'
+import { posix } from 'node:path'
+import { trackedFilesOnDisk } from './repo-files.js'
 
 const isRegistryHost = (component) =>
   component.includes('.') ||
@@ -104,42 +104,48 @@ const ecosystemOfFile = (fileName) => {
 
 const ALWAYS_SKIPPED_FOLDERS = ['node_modules', 'target']
 
-const isSkippedFolder = (name, skipFolders) =>
-  name.startsWith('.') ||
-  ALWAYS_SKIPPED_FOLDERS.includes(name) ||
-  skipFolders.includes(name)
+const isInSkippedFolder = (path, skipFolders) => {
+  const folders = path.split('/').slice(0, -1)
+  return (
+    skipFolders.includes(folders[0]) ||
+    folders.some(
+      (name) => name.startsWith('.') || ALWAYS_SKIPPED_FOLDERS.includes(name)
+    )
+  )
+}
 
 const imagesOfFile = (ecosystem, text) =>
   ecosystem === 'docker' ? imagesInDockerfile(text) : imagesInComposeFile(text)
 
-const dockerFilesUnder = (root, relativeFolder, skipFolders) =>
-  readdirSync(join(root, relativeFolder), { withFileTypes: true })
-    .sort((left, right) => left.name.localeCompare(right.name))
-    .flatMap((entry) => {
-      const relativePath = posix.join(relativeFolder, entry.name)
-      if (entry.isDirectory()) {
-        return isSkippedFolder(entry.name, skipFolders)
-          ? []
-          : dockerFilesUnder(root, relativePath, [])
-      }
-      const ecosystem = entry.isFile() ? ecosystemOfFile(entry.name) : undefined
-      if (!ecosystem) return []
-      const text = readFileSync(join(root, relativePath), 'utf8')
-      return [
-        { path: relativePath, ecosystem, images: imagesOfFile(ecosystem, text) }
-      ]
-    })
+const readDockerFile = async (source, { path, ecosystem }) => {
+  const text = await source.read(path)
+  return text === null
+    ? []
+    : [{ path, ecosystem, images: imagesOfFile(ecosystem, text) }]
+}
 
 /**
- * Every Dockerfile and Compose file under a checkout, with the images
- * each names, sorted by path. Hidden folders, `node_modules`, `target` and
- * the top-level folders `skipFolders` names are not searched.
+ * Every Dockerfile and Compose file git tracks in a checkout, as it is on
+ * disk, with the images each names, sorted by path. Files in hidden
+ * folders, `node_modules`, `target` and the top-level folders
+ * `skipFolders` names are left out.
  *
  * @param {string} root - The checkout's folder
  * @param {object} [options]
  * @param {string[]} [options.skipFolders] - Folders directly under `root` to leave out
- * @returns {{path: string, ecosystem: 'docker'|'docker-compose', images: object[]}[]}
+ * @returns {Promise<{path: string, ecosystem: 'docker'|'docker-compose', images: object[]}[]>}
  *   `path` is relative to `root`, with `/` between folders
+ * @throws {TimError} NOT_FOUND when `root` is not a git checkout
  */
-export const findDockerFiles = (root, { skipFolders = [] } = {}) =>
-  dockerFilesUnder(root, '', skipFolders)
+export const findDockerFiles = async (root, { skipFolders = [] } = {}) => {
+  const source = trackedFilesOnDisk(root)
+  const candidates = (await source.files())
+    .filter((path) => !isInSkippedFolder(path, skipFolders))
+    .map((path) => ({ path, ecosystem: ecosystemOfFile(posix.basename(path)) }))
+    .filter(({ ecosystem }) => ecosystem)
+    .sort((left, right) => left.path.localeCompare(right.path))
+  const found = await Promise.all(
+    candidates.map((candidate) => readDockerFile(source, candidate))
+  )
+  return found.flat()
+}

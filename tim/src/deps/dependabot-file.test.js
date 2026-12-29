@@ -14,6 +14,7 @@ import {
   AXE_HOLD,
   CHECKOUT_WORKSPACE_ROOT,
   createDepsWorkspace,
+  trackFiles,
   SPRINGDOC_HOLD,
   fixtureDependencySets,
   fixtureDependencySetsHolding
@@ -42,10 +43,10 @@ const seedConfig = (text) => {
 }
 
 describe('#syncDependabotConfig', () => {
-  test('Should return the generated text without writing it in print mode', () => {
+  test('Should return the generated text without writing it in print mode', async () => {
     root = createDepsWorkspace()
 
-    const result = syncDependabotConfig({
+    const result = await syncDependabotConfig({
       workspaceRoot: root,
       repo: REPO,
       mode: 'print'
@@ -67,10 +68,10 @@ describe('#syncDependabotConfig', () => {
     })
   })
 
-  test('Should write the generated text into the repo in write mode', () => {
+  test('Should write the generated text into the repo in write mode', async () => {
     root = createDepsWorkspace()
 
-    const result = syncDependabotConfig({
+    const result = await syncDependabotConfig({
       workspaceRoot: root,
       repo: REPO,
       mode: 'write'
@@ -82,11 +83,11 @@ describe('#syncDependabotConfig', () => {
     }).toEqual({ written: true, onDisk: generated() })
   })
 
-  test('Should leave a file that already matches untouched in write mode', () => {
+  test('Should leave a file that already matches untouched in write mode', async () => {
     root = createDepsWorkspace()
     seedConfig(generated())
 
-    const result = syncDependabotConfig({
+    const result = await syncDependabotConfig({
       workspaceRoot: root,
       repo: REPO,
       mode: 'write'
@@ -98,12 +99,12 @@ describe('#syncDependabotConfig', () => {
     })
   })
 
-  test('Should report a hand-edited file as out of date in check mode and leave it as it is', () => {
+  test('Should report a hand-edited file as out of date in check mode and leave it as it is', async () => {
     root = createDepsWorkspace()
     const handEdited = generated().replace('default-days: 7', 'default-days: 1')
     seedConfig(handEdited)
 
-    const result = syncDependabotConfig({
+    const result = await syncDependabotConfig({
       workspaceRoot: root,
       repo: REPO,
       mode: 'check'
@@ -115,13 +116,13 @@ describe('#syncDependabotConfig', () => {
     }).toEqual({ upToDate: false, onDisk: handEdited })
   })
 
-  test('Should report a file that lacks a hold on the repo as out of date in check mode', () => {
+  test('Should report a file that lacks a hold on the repo as out of date in check mode', async () => {
     root = createDepsWorkspace({
       dependencySets: fixtureDependencySetsHolding([AXE_HOLD])
     })
     seedConfig(generated())
 
-    const result = syncDependabotConfig({
+    const result = await syncDependabotConfig({
       workspaceRoot: root,
       repo: REPO,
       mode: 'check'
@@ -130,7 +131,7 @@ describe('#syncDependabotConfig', () => {
     expect(result.upToDate).toBe(false)
   })
 
-  test('Should report a file that still carries a lifted hold as out of date in check mode', () => {
+  test('Should report a file that still carries a lifted hold as out of date in check mode', async () => {
     root = createDepsWorkspace()
     seedConfig(
       renderDependabotConfig({
@@ -139,7 +140,7 @@ describe('#syncDependabotConfig', () => {
       })
     )
 
-    const result = syncDependabotConfig({
+    const result = await syncDependabotConfig({
       workspaceRoot: root,
       repo: REPO,
       mode: 'check'
@@ -148,16 +149,16 @@ describe('#syncDependabotConfig', () => {
     expect(result.upToDate).toBe(false)
   })
 
-  test('Should refuse a repo the sets do not cover, listing the npm and Maven repos they do', () => {
+  test('Should refuse a repo the sets do not cover, listing the npm and Maven repos they do', async () => {
     root = createDepsWorkspace({ cloned: ['trade-imports-plants-prototype'] })
 
-    expect(() =>
+    await expect(
       syncDependabotConfig({
         workspaceRoot: root,
         repo: 'trade-imports-plants-prototype',
         mode: 'print'
       })
-    ).toThrow(
+    ).rejects.toThrow(
       expect.objectContaining({
         code: 'USAGE',
         message:
@@ -166,13 +167,13 @@ describe('#syncDependabotConfig', () => {
     )
   })
 
-  test('Should write Maven and GitHub Actions updates for a repo whose stack is java, with its Maven hold', () => {
+  test('Should write Maven and GitHub Actions updates for a repo whose stack is java, with its Maven hold', async () => {
     root = createDepsWorkspace({
       dependencySets: fixtureDependencySetsHolding([SPRINGDOC_HOLD]),
       cloned: [JAVA_REPO]
     })
 
-    const result = syncDependabotConfig({
+    const result = await syncDependabotConfig({
       workspaceRoot: root,
       repo: JAVA_REPO,
       mode: 'write'
@@ -191,16 +192,16 @@ describe('#syncDependabotConfig', () => {
     })
   })
 
-  test('Should refuse a Maven hold on a repo whose stack is not java, naming the Maven repos', () => {
+  test('Should refuse a Maven hold on a repo whose stack is not java, naming the Maven repos', async () => {
     root = createDepsWorkspace({
       dependencySets: fixtureDependencySetsHolding([
         { ...SPRINGDOC_HOLD, repos: [REPO] }
       ])
     })
 
-    expect(() =>
+    await expect(
       syncDependabotConfig({ workspaceRoot: root, repo: REPO, mode: 'check' })
-    ).toThrow(
+    ).rejects.toThrow(
       expect.objectContaining({
         code: 'USAGE',
         message: `config/dependency-sets.json: the hold on ${SPRINGDOC_HOLD.package} covers a repo out of scope. ${REPO} is not in scope for Maven updates. Repos in scope: ${JAVA_REPO}.`
@@ -210,16 +211,16 @@ describe('#syncDependabotConfig', () => {
 
   test.each(['write', 'check'])(
     'Should refuse a config whose hold covers a repo out of scope in %s mode, naming the hold and the repo',
-    (mode) => {
+    async (mode) => {
       root = createDepsWorkspace({
         dependencySets: fixtureDependencySetsHolding([
           { ...AXE_HOLD, repos: ['trade-imports-animals-bakend'] }
         ])
       })
 
-      expect(() =>
+      await expect(
         syncDependabotConfig({ workspaceRoot: root, repo: REPO, mode })
-      ).toThrow(
+      ).rejects.toThrow(
         expect.objectContaining({
           code: 'USAGE',
           message:
@@ -229,12 +230,12 @@ describe('#syncDependabotConfig', () => {
     }
   )
 
-  test('Should refuse a repo in scope that is not cloned under repos/', () => {
+  test('Should refuse a repo in scope that is not cloned under repos/', async () => {
     root = createDepsWorkspace({ cloned: [] })
 
-    expect(() =>
+    await expect(
       syncDependabotConfig({ workspaceRoot: root, repo: REPO, mode: 'print' })
-    ).toThrow(
+    ).rejects.toThrow(
       expect.objectContaining({
         code: 'NOT_FOUND',
         message: `Can't find ${REPO} at ${join(root, 'repos', REPO)}. This command writes Dependabot config for repos cloned under repos/, and for the workspace's own tim folder.`
@@ -242,8 +243,8 @@ describe('#syncDependabotConfig', () => {
     )
   })
 
-  test("Should find the workspace's committed Dependabot config matches its dependency sets", () => {
-    const result = syncDependabotConfig({
+  test("Should find the workspace's committed Dependabot config matches its dependency sets", async () => {
+    const result = await syncDependabotConfig({
       workspaceRoot: CHECKOUT_WORKSPACE_ROOT,
       repo: 'tim',
       mode: 'check'
@@ -252,10 +253,10 @@ describe('#syncDependabotConfig', () => {
     expect(result.upToDate).toBe(true)
   })
 
-  test("Should write tim's config as the workspace's own file, with npm updates for the tim folder", () => {
+  test("Should write tim's config as the workspace's own file, with npm updates for the tim folder", async () => {
     root = createDepsWorkspace({ cloned: ['tim'] })
 
-    const result = syncDependabotConfig({
+    const result = await syncDependabotConfig({
       workspaceRoot: root,
       repo: 'tim',
       mode: 'write'
@@ -278,13 +279,6 @@ describe('#syncDependabotConfig', () => {
   })
 })
 
-const writeInto = (folder, files) => {
-  for (const [path, text] of Object.entries(files)) {
-    mkdirSync(join(folder, path, '..'), { recursive: true })
-    writeFileSync(join(folder, path), text)
-  }
-}
-
 const updateDirectories = (content) =>
   yaml
     .load(content)
@@ -294,15 +288,15 @@ const updateDirectories = (content) =>
     ])
 
 describe('#syncDependabotConfig for Docker images', () => {
-  test('Should give a repo a Docker update for each kind of file its checkout holds, by folder', () => {
+  test('Should give a repo a Docker update for each kind of file its checkout holds, by folder', async () => {
     root = createDepsWorkspace()
-    writeInto(join(root, 'repos', REPO), {
+    trackFiles(join(root, 'repos', REPO), {
       Dockerfile: 'FROM grafana/k6:2.3.0\n',
       'src/test/resources/floci/Dockerfile': 'FROM floci/floci:2.7.0\n',
       'compose.yml': 'services:\n  db:\n    image: mongo:7.0.28\n'
     })
 
-    const { content } = syncDependabotConfig({
+    const { content } = await syncDependabotConfig({
       workspaceRoot: root,
       repo: REPO,
       mode: 'print'
@@ -316,18 +310,20 @@ describe('#syncDependabotConfig for Docker images', () => {
     ])
   })
 
-  test("Should give tim's file a Docker update for the workspace's own Compose files, leaving out the repos and generated files", () => {
+  test("Should give tim's file a Docker update for the workspace's own Compose files, leaving out the repos and generated files", async () => {
     root = createDepsWorkspace({ cloned: ['tim', REPO] })
-    writeInto(root, {
+    trackFiles(root, {
       'docker/stack/infrastructure.compose.yml':
         'services:\n  redis:\n    image: redis:7.2.3\n',
       'docker/stack/.staged/compose.yml':
         'services:\n  redis:\n    image: redis:6\n',
-      'workareas/scratch/compose.yml': 'services:\n  a:\n    image: redis:5\n',
-      [`repos/${REPO}/Dockerfile`]: 'FROM grafana/k6:2.3.0\n'
+      'workareas/scratch/compose.yml': 'services:\n  a:\n    image: redis:5\n'
+    })
+    trackFiles(join(root, 'repos', REPO), {
+      Dockerfile: 'FROM grafana/k6:2.3.0\n'
     })
 
-    const { content } = syncDependabotConfig({
+    const { content } = await syncDependabotConfig({
       workspaceRoot: root,
       repo: 'tim',
       mode: 'print'
@@ -337,6 +333,33 @@ describe('#syncDependabotConfig for Docker images', () => {
       ['npm', '/tim'],
       ['github-actions', ['/', '/.github/actions/*']],
       ['docker-compose', '/docker/stack']
+    ])
+  })
+})
+
+describe('#syncDependabotConfig for Docker files git does not track', () => {
+  test('Should give no Docker update for a Dockerfile or Compose file git does not track', async () => {
+    root = createDepsWorkspace()
+    const checkout = join(root, 'repos', REPO)
+    mkdirSync(join(checkout, 'build'))
+    writeFileSync(
+      join(checkout, 'build', 'Dockerfile'),
+      'FROM grafana/k6:2.3.0\n'
+    )
+    writeFileSync(
+      join(checkout, 'compose.yml'),
+      'services:\n  db:\n    image: mongo:7.0.28\n'
+    )
+
+    const { content } = await syncDependabotConfig({
+      workspaceRoot: root,
+      repo: REPO,
+      mode: 'print'
+    })
+
+    expect(updateDirectories(content)).toEqual([
+      ['npm', '/'],
+      ['github-actions', '/']
     ])
   })
 })

@@ -2338,8 +2338,8 @@ both set by `maven.dependabot`:
 The npm sets and npm holds never reach a Maven repo's file, and the Maven
 sets and Maven holds never reach an npm repo's file.
 
-Every repo's file, npm or Maven, also gets Docker updates. tim searches
-the checkout for Dockerfiles (any file whose name holds `Dockerfile`) and
+Every repo's file, npm or Maven, also gets Docker updates. tim reads the files
+git tracks in the checkout, as they are on disk, for Dockerfiles (any file whose name holds `Dockerfile`) and
 Compose files (`compose.yml`, `docker-compose.yml` or `<name>.compose.yml`,
 and the `.yaml` forms), leaving out hidden folders, `node_modules` and
 `target`. For `tim` it searches the workspace, leaving out `repos/` and

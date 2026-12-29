@@ -65,7 +65,10 @@ const lineMovers = {
   workflowNodeVersion: workflowNodeVersionLine,
   workflowNodeVersionFile: (pin) => pin.text,
   docMention: (pin, { node, fromNode }) =>
-    pin.text.replace(wholeVersionPattern(fromNode), node)
+    pin.text.replace(wholeVersionPattern(fromNode), node),
+  nodeArg: (pin) => refuse(pin, 'tim deps node does not move this ARG'),
+  fromNodeImage: (pin) =>
+    refuse(pin, 'tim deps node does not move a tag written in a FROM line')
 }
 
 /**
@@ -80,7 +83,7 @@ const lineMovers = {
  * @param {object[]} pins - From `readNodePins`
  * @param {{tag: string|null, node: string, npm: string|null, fromNode: string}} to
  * @returns {{file: string, line: number, from: string, to: string}[]} Only the lines that change
- * @throws {TimError} PARSE naming a pin in a form it cannot move
+ * @throws {TimError} PARSE naming a pin in a form it cannot move, or a pin `readNodePins` marks `managed: false`
  */
 export const pinMoves = (pins, to) =>
   pins

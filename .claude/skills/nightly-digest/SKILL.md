@@ -373,8 +373,13 @@ tim deps node status --json
 ```
 
 Step 7's drift already fetched every repo, so this reads `origin/main` as
-it stands. Write a "Node" block at the end of "Drift" (see step 10):
+it stands. It exits 1 when `result.unmanaged` lists a Node pin tim does
+not move. The envelope is still `ok: true`, so read the rest as usual.
+Write a "Node" block at the end of "Drift" (see step 10):
 
+- One line under "Needs you" for each entry of `result.unmanaged`: its
+  repo, file, line and text. A Node move leaves it behind, and the
+  cross-repo-sets job leaves its repo out of every Node move.
 - One line per repo: its Node, its base image tag and its npm, and
   `behind` with its `jump`, or "up to date". Name a repo with `read: false`
   and put one line under "Needs you": the cross-repo-sets job makes only

@@ -106,6 +106,14 @@ describe('#pinMoves', () => {
     [
       'a workflow node-version it cannot read',
       pinOf('workflowNodeVersion', 'lts/*')
+    ],
+    [
+      'a FROM line on the official Node image',
+      pinOf('fromNodeImage', '26.13.1-bookworm-slim')
+    ],
+    [
+      'an ARG naming a Node version',
+      pinOf('nodeArg', '26.13.1', 'ARG FRONTEND_NODE_VERSION=26.13.1')
     ]
   ])('Should refuse %s, naming the file and line', (_case, pin) => {
     expect(() => pinMoves([pin], TO_26_15_1)).toThrow(

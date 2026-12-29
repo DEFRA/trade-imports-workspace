@@ -107,6 +107,20 @@ const readEachRepo = async (repos, request) => {
   return results
 }
 
+const unmanagedPinsOf = (repoStates) =>
+  repoStates.flatMap(({ repo, pins }) =>
+    pins
+      .filter(({ managed }) => !managed)
+      .map(({ file, line, kind, text, value }) => ({
+        repo,
+        file,
+        line,
+        kind,
+        text,
+        value
+      }))
+  )
+
 const installableNpmVersions = async (npm, cutoff) =>
   (await publishedVersionsOf('npm', { npm }, { cutoff })).versions
 
@@ -120,7 +134,8 @@ const installableNpmVersions = async (npm, cutoff) =>
  * read, from its local ref, and marked `fetched: false`. A repo with no
  * checkout, or no pin at the ref, is `read: false`. Each repo's `upstream`
  * is the repo it takes its pins from when it syncs, as `repos.json` names
- * it, or null.
+ * it, or null. `unmanaged` lists each pin in a reported repo that
+ * `readNodePins` marks `managed: false`, with its repo.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -131,7 +146,7 @@ const installableNpmVersions = async (npm, cutoff) =>
  * @param {{releases: Function}} args.nodejs - From `createNodejsDistClient`
  * @param {{publishedVersions: Function, publishTimes: Function}} args.npm - From `createNpmRegistryClient`
  * @param {Date} [args.now]
- * @returns {Promise<{ref: string, policy: object, line: number|null, target: object|null, security: object|null, olderLines: object[], major: object|null, repos: object[]}>}
+ * @returns {Promise<{ref: string, policy: object, line: number|null, target: object|null, security: object|null, olderLines: object[], major: object|null, repos: object[], unmanaged: {repo: string, file: string, line: number, kind: string, text: string, value: string}[]}>}
  * @throws {TimError} USAGE naming each repo given that is not in scope, NOT_FOUND when no set has a runtime
  */
 export const nodeSetState = async ({
@@ -175,6 +190,9 @@ export const nodeSetState = async ({
     now
   })
   const reported = repos ?? inScope
+  const reportedStates = repoStates.filter(({ repo }) =>
+    reported.includes(repo)
+  )
   return {
     ref,
     policy: {
@@ -185,6 +203,7 @@ export const nodeSetState = async ({
       securityReleasesSkipCooldown: set.runtime.securityReleasesSkipCooldown
     },
     ...standing,
-    repos: standing.repos.filter(({ repo }) => reported.includes(repo))
+    repos: standing.repos.filter(({ repo }) => reported.includes(repo)),
+    unmanaged: unmanagedPinsOf(reportedStates)
   }
 }

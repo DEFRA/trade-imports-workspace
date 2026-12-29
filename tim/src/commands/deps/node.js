@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ERROR, OK } from '../../constants/exitCodes.js'
 import { createDockerHubClient } from '../../clients/docker-hub-client.js'
 import { createNodejsDistClient } from '../../clients/nodejs-dist-client.js'
 import { createNpmRegistryClient } from '../../clients/npm-registry-client.js'
@@ -143,6 +144,26 @@ export const renderNodeStatusText = ({
   ].join('\n')
 
 /**
+ * What `tim deps node status` prints to stderr when a repo holds a Node
+ * pin it does not move: each pin, and what to do about it. Empty when
+ * there is none.
+ *
+ * @param {{unmanaged: {repo: string, file: string, line: number, text: string}[]}} result
+ * @returns {string}
+ */
+export const renderUnmanagedPinsText = ({ unmanaged }) =>
+  unmanaged.length === 0
+    ? ''
+    : [
+        'tim deps node does not move these Node pins, so a Node move would leave them behind:',
+        ...unmanaged.map(
+          ({ repo, file, line, text }) =>
+            `  ${repo} ${file}:${line}: ${text.trim()}`
+        ),
+        'Take each from ARG PARENT_VERSION, or teach tim deps node to move it.'
+      ].join('\n')
+
+/**
  * The plain-text report of `tim deps node move`.
  *
  * @param {{repo: string, to: {tag: string}, changed: {file: string, line: number, from: string, to: string}[]}} result
@@ -177,7 +198,7 @@ const registerStatus = (node, { timVersion }) => {
     )
     .addHelpText(
       'after',
-      "\nThe Node set covers every repo in repos.json on the stack runtime.repos names in config/dependency-sets.json, plus its include, less its exclude. It reads each repo's Dockerfile ARG PARENT_VERSION, .nvmrc, package.json engines and packageManager, and GitHub workflow node-version. tim is the workspace: tim/package.json and the workspace's own workflows. A repo with an upstream in repos.json takes its pins from that repo when it syncs: its upstream names it, and tim deps node move refuses it.\n" +
+      "\nThe Node set covers every repo in repos.json on the stack runtime.repos names in config/dependency-sets.json, plus its include, less its exclude. It reads each repo's Dockerfile ARG PARENT_VERSION, .nvmrc, package.json engines and packageManager, and GitHub workflow node-version. It also reads two kinds of Node pin it does not move: a Dockerfile ARG whose name ends in NODE_VERSION or _PARENT_VERSION, and a FROM line on node, defradigital/node or defradigital/node-development with its tag written out. When any repo it reports holds one, it names each on stderr and exits 1, and result.unmanaged lists them. tim is the workspace: tim/package.json and the workspace's own workflows. A repo with an upstream in repos.json takes its pins from that repo when it syncs: its upstream names it, and tim deps node move refuses it.\n" +
         '\nThe current line is the highest Node major any repo runs. The target is the newest tag on that line that every base image in the runtime of config/dependency-sets.json has, whose Node release and image push are both older than defaults.cooldownDays. A Node release nodejs.org marks as a security release skips the cooldown when runtime.securityReleasesSkipCooldown is true: result.security names it, the target is installable now, and result.security.waitingForImage says when no base image carries it yet. A repo on a lower major moves under runtime.majorPolicy, and its changelogs name every Node changelog to read. The to of each repo is the tag, Node and npm to move it to. A repo on the target, or on a newer Node or image, is never moved down: it is behind only on npm, and its to keeps its own Node. result.olderLines lists each lower major with a security release newer than a repo on it, and the image on that major that carries the fix. result.major is a newer even major nodejs.org marks LTS that has a base image: it is never the target.\n' +
         '\nTags come from Docker Hub (DOCKER_HUB_URL when set, else https://hub.docker.com), Node releases from NODEJS_DIST_URL when set, else https://nodejs.org/dist, and npm releases from the npm registry.\n' +
         '\nExamples:\n' +
@@ -199,6 +220,9 @@ const registerStatus = (node, { timVersion }) => {
             npm: createNpmRegistryClient()
           }),
         renderText: renderNodeStatusText,
+        renderTextError: renderUnmanagedPinsText,
+        exitCodeForResult: ({ unmanaged }) =>
+          unmanaged.length > 0 ? ERROR : OK,
         timVersion
       })
     )

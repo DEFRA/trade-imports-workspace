@@ -136,6 +136,68 @@ describe('tim deps node status', () => {
       ]
     })
   })
+
+  test('Should fail and name each Node pin tim does not manage', async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      otherRepos: {
+        'trade-imports-plants-frontend': {
+          Dockerfile: [
+            'ARG PARENT_VERSION=3.2.8-node26.13.1',
+            'FROM node:26.13.1-bookworm-slim AS node',
+            ''
+          ].join('\n')
+        }
+      }
+    }))
+    network = await startNetwork()
+
+    const run = await runTimInWorkspace(root, ['deps', 'node', 'status'], {
+      env: network.env
+    })
+
+    expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
+      exitCode: 1,
+      stderr: [
+        'tim deps node does not move these Node pins, so a Node move would leave them behind:',
+        '  trade-imports-plants-frontend Dockerfile:2: FROM node:26.13.1-bookworm-slim AS node',
+        'Take each from ARG PARENT_VERSION, or teach tim deps node to move it.'
+      ].join('\n')
+    })
+  })
+
+  test('Should list the Node pins tim does not manage in the JSON result', async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      otherRepos: {
+        'trade-imports-plants-frontend': {
+          Dockerfile: 'ARG FRONTEND_NODE_VERSION=26.13.1\n'
+        }
+      }
+    }))
+    network = await startNetwork()
+
+    const run = await runTimInWorkspace(
+      root,
+      ['deps', 'node', 'status', '--json'],
+      { env: network.env }
+    )
+
+    expect({
+      exitCode: run.exitCode,
+      unmanaged: envelopeOf(run).result.unmanaged
+    }).toEqual({
+      exitCode: 1,
+      unmanaged: [
+        {
+          repo: 'trade-imports-plants-frontend',
+          file: 'Dockerfile',
+          line: 1,
+          kind: 'nodeArg',
+          text: 'ARG FRONTEND_NODE_VERSION=26.13.1',
+          value: '26.13.1'
+        }
+      ]
+    })
+  })
 })
 
 describe('tim deps node move', () => {

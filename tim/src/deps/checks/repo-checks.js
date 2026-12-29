@@ -108,9 +108,9 @@ const stackComposeFilesOf = async (workspaceRoot) => {
  * - `action-refs`: a GitHub Actions `uses:` that is neither a full commit
  *   SHA with a version comment nor `@main` on a repo
  *   `actions.mainBranchAllowed` names
- * - `stack-images`: an image in `src/test/resources/containers/*.Dockerfile`
+ * - `stack-images`: an image in a test Dockerfile ({@link TEST_IMAGE_FILE})
  *   at a tag other than the one the workspace stack runs, and an image
- *   Java or TypeScript test code under `src/test/` writes as a string
+ *   test code ({@link TEST_SOURCE_FILE}) writes as a string
  *
  * A repo is read at `ref` when given, else as it is on disk. The workspace
  * stack is always read as it is on disk. For `tim`, the manifest is

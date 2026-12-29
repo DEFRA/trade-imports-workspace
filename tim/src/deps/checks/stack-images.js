@@ -5,11 +5,13 @@ import {
 } from '../docker-images.js'
 
 /**
- * Where the Java integration tests name each container image: one
- * Dockerfile per image, holding its `FROM` line.
+ * Where the tests name each container image: one Dockerfile per image,
+ * holding its `FROM` line. The Java integration tests keep them under
+ * `src/test/resources/containers/`, and the Node tests beside the
+ * helper that starts the container, in a `test-helpers` folder.
  */
 export const TEST_IMAGE_FILE =
-  /^src\/test\/resources\/containers\/[^/]+\.Dockerfile$/
+  /^src\/test\/resources\/containers\/[^/]+\.Dockerfile$|(^|\/)test-helpers\/(.+\/)?[^/]+\.Dockerfile$/
 
 /**
  * The Compose files the workspace stack runs from.
@@ -67,9 +69,20 @@ export const stackImageMismatchesIn = (testImageFiles, stackComposeFiles) => {
 
 /**
  * The test code that can start a container: Java and TypeScript under
- * `src/test/`.
+ * `src/test/`, and in a Node repo a `*.test.js` file or JavaScript in a
+ * `test-helpers` folder.
  */
-export const TEST_SOURCE_FILE = /^src\/test\/.+\.(java|ts)$/
+export const TEST_SOURCE_FILE =
+  /^src\/test\/.+\.(java|ts)$|\.test\.js$|(^|\/)test-helpers\/.+\.js$/
+
+const JAVA_TEST_SOURCE_FILE = /^src\/test\/.+\.(java|ts)$/
+
+const imageFileFor = (testSourceFile, imageName) => {
+  const fileName = `${imageName.split('/').at(-1)}.Dockerfile`
+  return JAVA_TEST_SOURCE_FILE.test(testSourceFile)
+    ? `src/test/resources/containers/${fileName}`
+    : `containers/${fileName} in the repo's test-helpers folder`
+}
 
 const IMAGE_STRING_ARGUMENT =
   /(?:DockerImageName\.parse|(?<![.\w])parse|Container(?:<[^<>()]*>)?)\(\s*(["'])([^"'$\s]+)\1/g
@@ -98,14 +111,16 @@ const literalFinding = ({ file, index, line, image, stackImages }) => ({
   file,
   line: index + 1,
   text: line.trim(),
-  message: `The tests write the image ${image.reference} as a string, so Dependabot cannot move it. Write it in src/test/resources/containers/${image.name.split('/').at(-1)}.Dockerfile and read it from there.${stackTagNote(stackImages, image)}`
+  message: `The tests write the image ${image.reference} as a string, so Dependabot cannot move it. Write it in ${imageFileFor(file, image.name)} and read it from there.${stackTagNote(stackImages, image)}`
 })
 
 /**
  * Each image test code writes as a string passed to `DockerImageName.parse`,
  * a static `parse` or a container's constructor, when the string names a
- * tag. When the workspace stack runs the same image at another tag, the
- * finding names the stack's tag too.
+ * tag. The finding names the Dockerfile to write it in: under
+ * `src/test/resources/containers/` for Java and TypeScript, else under
+ * `containers/` in the repo's `test-helpers` folder. When the workspace stack runs the same image at another
+ * tag, the finding names the stack's tag too.
  *
  * @param {{file: string, text: string}[]} testSourceFiles - Files matching {@link TEST_SOURCE_FILE}
  * @param {{file: string, text: string}[]} stackComposeFiles - Files matching {@link STACK_COMPOSE_FILE}, with `file` relative to the workspace

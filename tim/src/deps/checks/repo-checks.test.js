@@ -101,6 +101,34 @@ describe('#checkRepo', () => {
     ])
   })
 
+  test("Should compare a Node repo's test helper images with the stack, and name an image its test code writes as a string, leaving out code that is not a test", async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      repoFiles: {
+        'package.json': '{}\n',
+        'src/server/common/test-helpers/floci/floci.Dockerfile':
+          'FROM floci/floci:2.8.0\n',
+        'src/server/common/helpers/cache.test.js':
+          "const mongo = await new GenericContainer('mongo:7.0').start()\n",
+        'src/server/common/helpers/cache.js':
+          "const image = new GenericContainer('mongo:7.0')\n"
+      },
+      workspaceFiles: {
+        'docker/stack/infrastructure.compose.yml': STACK_COMPOSE
+      }
+    }))
+
+    const result = await checkRepo({
+      workspaceRoot: root,
+      repo: NODE_SET_REPO,
+      checks: ['stack-images']
+    })
+
+    expect(placesOf(result)).toEqual([
+      'stack-images src/server/common/test-helpers/floci/floci.Dockerfile:1',
+      'stack-images src/server/common/helpers/cache.test.js:1'
+    ])
+  })
+
   test("Should check tim/package.json and the workspace's own workflows for tim", async () => {
     ;({ root } = await workspaceWithFindings())
 

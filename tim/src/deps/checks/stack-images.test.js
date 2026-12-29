@@ -64,6 +64,36 @@ describe('#stackImageMismatchesIn', () => {
     expect(findings).toEqual([])
   })
 
+  test('Should name a Node test helper Dockerfile whose tag differs from the one the stack runs', () => {
+    const stackWithRedis = [
+      {
+        file: 'docker/stack/infrastructure.compose.yml',
+        text: 'services:\n  redis:\n    image: redis:7.2.3-alpine3.18\n'
+      }
+    ]
+
+    const findings = stackImageMismatchesIn(
+      [
+        {
+          file: 'src/server/common/test-helpers/redis-cluster-tls/redis.Dockerfile',
+          text: 'FROM redis:7.4.1-alpine3.20\n'
+        }
+      ],
+      stackWithRedis
+    )
+
+    expect(findings).toEqual([
+      {
+        check: 'stack-images',
+        file: 'src/server/common/test-helpers/redis-cluster-tls/redis.Dockerfile',
+        line: 1,
+        text: 'FROM redis:7.4.1-alpine3.20',
+        message:
+          'The tests run redis:7.4.1-alpine3.20, but the workspace stack runs redis:7.2.3-alpine3.18 (docker/stack/infrastructure.compose.yml:3). Move both to one version.'
+      }
+    ])
+  })
+
   test('Should name a test image on a patch release when the stack names only its minor line', () => {
     const stackOnMinorLine = [
       {
@@ -140,6 +170,29 @@ describe('#testImageLiteralsIn', () => {
         1,
         'The tests write the image ubuntu/squid:latest as a string, so Dependabot cannot move it. Write it in src/test/resources/containers/squid.Dockerfile and read it from there.'
       ]
+    ])
+  })
+
+  test('Should name an image a Node test helper writes as a string, with the test-helpers Dockerfile to write it in', () => {
+    const findings = testImageLiteralsIn(
+      [
+        testSource(
+          'src/server/common/test-helpers/redis-cluster-tls/redis-cluster-tls.js',
+          "  const container = await new GenericContainer('redis:7.2.3-alpine3.18')"
+        )
+      ],
+      STACK
+    )
+
+    expect(findings).toEqual([
+      {
+        check: 'stack-images',
+        file: 'src/server/common/test-helpers/redis-cluster-tls/redis-cluster-tls.js',
+        line: 1,
+        text: "const container = await new GenericContainer('redis:7.2.3-alpine3.18')",
+        message:
+          "The tests write the image redis:7.2.3-alpine3.18 as a string, so Dependabot cannot move it. Write it in containers/redis.Dockerfile in the repo's test-helpers folder and read it from there."
+      }
     ])
   })
 

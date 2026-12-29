@@ -157,6 +157,62 @@ export const createRepo = async (
 
 export const detachHead = (repo) => git(repo, 'checkout', '--quiet', '--detach')
 
+const commitFile = async (repo, name) => {
+  writeFileSync(join(repo, name), `${name}\n`)
+  await git(repo, 'add', name)
+  await git(repo, 'commit', '--quiet', '-m', `add ${name}`)
+}
+
+/**
+ * Gives a {@link createRepo} repo an origin: a bare repo beside it holding
+ * its main as `branch`, then one more commit on `branch` that the repo has
+ * not fetched.
+ *
+ * @param {string} repo
+ * @param {object} [opts]
+ * @param {string} [opts.branch='main']
+ * @returns {Promise<string>} the commit origin's `branch` is at
+ */
+export const addOriginAhead = async (repo, { branch = 'main' } = {}) => {
+  const origin = `${repo}-origin.git`
+  const otherClone = `${repo}-other`
+  await git(repo, 'init', '--quiet', '--bare', origin)
+  await git(repo, 'remote', 'add', 'origin', origin)
+  await git(repo, 'push', '--quiet', 'origin', `main:${branch}`)
+  await git(repo, 'fetch', '--quiet', 'origin')
+  await git(repo, 'clone', '--quiet', '--branch', branch, origin, otherClone)
+  await commitFile(otherClone, 'later.txt')
+  await git(otherClone, 'push', '--quiet', 'origin', branch)
+  return (await git(otherClone, 'rev-parse', 'HEAD')).stdout
+}
+
+/**
+ * Commits to the repo's local main, leaving it on the branch it was on.
+ *
+ * @param {string} repo
+ */
+export const commitToLocalMain = async (repo) => {
+  const current = (await git(repo, 'branch', '--show-current')).stdout
+  await git(repo, 'switch', '--quiet', 'main')
+  await commitFile(repo, 'local.txt')
+  await git(repo, 'switch', '--quiet', current)
+}
+
+/**
+ * The commit a ref points at, or null when there is no such ref.
+ *
+ * @param {string} repo
+ * @param {string} ref
+ * @returns {Promise<string|null>}
+ */
+export const commitAt = async (repo, ref) => {
+  const result = await execa('git', ['rev-parse', '--verify', '--quiet', ref], {
+    cwd: repo,
+    reject: false
+  })
+  return result.exitCode === 0 ? result.stdout : null
+}
+
 const prJson = `{"number":${PULL_REQUEST.key},"baseRefName":"${PULL_REQUEST.base}"}`
 
 /**

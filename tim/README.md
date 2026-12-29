@@ -2227,6 +2227,12 @@ format:check`, `npm run --if-present lint` and `npm test`, cheapest first,
   `--pull-request` and `--base` (given together) name the pull request
   instead. A detached `HEAD` with no pull request is skipped, because an
   analysis with no branch is recorded against main.
+- Before the build, it fetches from `origin` the branch SonarCloud measures
+  new code against: the pull request's base, else `main`. A local branch of
+  that name is fast-forwarded to it. The scanner reads changed lines from
+  your local branch before `origin`'s, so a stale local `main` would count
+  every line since it as new code. When git cannot fast-forward it (it has
+  commits `origin` does not), the check says so and carries on.
 - It needs `SONAR_TOKEN` and skips, saying how to set it, without one.
 - Exit codes: `0` when the check passed or was skipped, `2` when it blocks
   the push. Its text goes to stderr; `--json` puts `{outcome, exitCode,

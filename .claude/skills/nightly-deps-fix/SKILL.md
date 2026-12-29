@@ -481,9 +481,14 @@ Actions major comes back `changelog-driven`, so this job leaves it to the
 changelog-driven job, as it does an npm major. That job decides it from
 the action's release notes.
 
-A Docker or Compose pull request (`docker` or `docker-compose` in its
-labels or branch, `dependabot/docker/...` or
-`dependabot/docker_compose/...`) is classified by each image it moves, as
+A Docker or Compose pull request is one with `docker` or
+`docker-compose` in its labels or branch (`dependabot/docker/...` or
+`dependabot/docker_compose/...`), or `docker-images`, the
+multi-ecosystem group's name, in its title or branch. Dependabot's
+branch name for that group has not been seen on a real pull request
+yet: when you meet the first one, put its branch name in the digest
+under "Needs you", so a person writes its prefix here. It is classified
+by each image it moves, as
 "Docker, Compose and Maven-set pull requests" in `nightly.md` says. Read
 `Bumps <image> from <old> to <new>`, or each `Updates <image> from <old>
 to <new>` line of a group, and run `tim deps policy <image> --from

@@ -91,6 +91,11 @@ when test code writes an image as a string. `tim deps node status` fails on
 a Node version in a form `tim deps node move` cannot move, such as a
 `FROM node:` line or an `ARG` ending in `NODE_VERSION`.
 
+tim CI runs `tim deps check tim` with `overrides` and `set-ranges` on
+every workspace pull request. `action-refs` joins it once the
+workspace's own actions are pinned to commit SHAs. No repo's own checks
+run `tim deps check` yet.
+
 ## Versions left floating
 
 A version that floats is read from one place, so the tests and the

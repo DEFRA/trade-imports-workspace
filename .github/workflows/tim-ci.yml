@@ -63,6 +63,10 @@ jobs:
 
       - run: npm run lint
 
+      # action-refs joins once the workspace's own actions are pinned to commit SHAs.
+      - name: Check the workspace's dependency declarations
+        run: node src/cli.js deps check tim --only overrides --only set-ranges
+
       - run: npm run coverage
         env:
           CI: 'true'

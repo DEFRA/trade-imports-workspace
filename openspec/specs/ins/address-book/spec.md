@@ -1299,6 +1299,13 @@ The system MUST, on the add form opened from the address book, follow the contac
 - **WHEN** they choose France and save the form
 - **THEN** the address is stored with the country France
 
+#### Scenario: Switching to Destination, Consignee or Importer after a refused save opens the form on United Kingdom
+**ID**: SCN-INS-ADDR-044-K
+- **GIVEN** the user has chosen 'Origin or Consignor', chosen France and saved the add form, which refuses the save
+- **WHEN** they select 'Back', choose 'Destination, Consignee or Importer' and select 'Continue'
+- **THEN** the add form shows the other address and contact details entered
+- **AND** the Country select has 'United Kingdom' selected
+
 ### Requirement: An address added from a notification journey is saved with the role of the party it is for
 **ID**: REQ-INS-ADDR-045
 The system MUST save an address added from a role's picker with that role and every other role on the role's side that the trader ticked. The role a party implies is the same whichever notification journey the add came from.

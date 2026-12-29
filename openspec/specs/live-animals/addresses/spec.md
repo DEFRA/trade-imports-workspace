@@ -239,6 +239,7 @@ The system MUST let the user edit the details of an address copied onto the noti
 - **WHEN** the user chooses to edit that address's details
 - **THEN** the Country list offers "Select a country" then "United Kingdom", and no other country
 - **AND** "United Kingdom" is selected for a copy held in the United Kingdom
+- **AND** no country is selected for a copy held outside the United Kingdom
 
 #### Scenario: A consignee, importer or place of destination edit with a country other than United Kingdom is refused
 **ID**: SCN-ADDR-014-J

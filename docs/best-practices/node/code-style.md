@@ -271,8 +271,10 @@ notification.ownerId
 headers['User-Id']
 const { userId } = request.auth
 notification.userId
-logger.info(messageNaming('Notification saved', { userId }))
+logger.info(userFields({ userId }), 'Notification saved')
 ```
+
+Which log field holds the user is in [`../logging.md`](../logging.md).
 
 ---
 

@@ -76,7 +76,9 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/notification-helper.test.js", "test": "Should show a moment as the day it happened in London", "strength": "full", "notes": "2026-09-10T23:35:39.455Z reads '11 Sep 2026'" },
-            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/notification-helper.test.js", "test": "Should read a moment with no zone as UTC", "strength": "partial", "notes": "a zoneless wire value is read as UTC before the London day is taken" }
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/notification-helper.test.js", "test": "Should read a moment with no zone as UTC", "strength": "partial", "notes": "a zoneless wire value is read as UTC before the London day is taken" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/notification-helper.test.js", "test": "Should show a moment as the day it happened in London with the process zone %s of UTC, for %s", "strength": "full", "notes": "2026-09-10T23:35:39 with and without Z reads '11 Sep 2026' east and west of UTC; red-probed by dropping the UTC label on a zoneless time (east row reads 10 Sep)" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/index.test.js", "test": "Should show created and submitted as the UK day a late-evening UTC moment fell on", "strength": "full", "notes": "red-probed by rendering created, then submitted, through the calendar-date renderer (10 Sep)" }
           ]
         },
         {
@@ -85,6 +87,16 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/index.test.js", "test": "Should name a territory of origin with its country", "strength": "full", "notes": "ES-CN reads 'Canary Islands (Spain)'" }
+          ]
+        },
+        {
+          "id": "SCN-PLANTS-DASH-003-D",
+          "name": "A notification's arrival is dated the day the user entered",
+          "coverage": "full",
+          "tests": [
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/view-model/row/index.test.js", "test": "Should show the arrival as the day given with the service zone west of UTC, where a moment moves back a day", "strength": "full", "notes": "2026-07-21 reads '21 Jul 2026' with SERVICE_TIME_ZONE swapped west of UTC; red-probed by rendering the arrival through the moment renderer (20 Jul)" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/sets/high-risk-plants/journeys/linear/features/dashboard/notification-helper.test.js", "test": "Should format the arrival day the wire carries with the process zone %s of UTC", "strength": "full", "notes": "2026-07-21 reads '21 Jul 2026' east and west of UTC; red-probed by dropping the UTC label on a date-only value (east row reads 20 Jul)" },
+            { "type": "unit", "repo": "trade-imports-plants-frontend", "file": "src/server/app/services/persistence/records/stub/marshal/list-item.test.js", "test": "Should carry the saved arrival date as YYYY-MM-DD", "strength": "full", "notes": "saved { day: '3', month: '10', year: '2026' } lists as 2026-10-03; red-probed by reading the wrong answer key (null)" }
           ]
         }
       ]

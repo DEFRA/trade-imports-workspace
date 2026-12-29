@@ -208,6 +208,25 @@ export const createHeaderEvidenceWorkspace = async () => {
   return { root, repoPath }
 }
 
+export const OLD_CHECKOUT_LINE = 'uses: actions/checkout@v6'
+
+/**
+ * A workspace whose `repos/trade-imports-animals-frontend` tracks a
+ * workflow using the old checkout action, and a doc quoting that line.
+ *
+ * @returns {Promise<{root: string, repoPath: string}>}
+ */
+export const createWorkflowEvidenceWorkspace = async () => {
+  const root = createDepsWorkspace({ cloned: [] })
+  const repoPath = await createEvidenceRepo(root, EVIDENCE_REPO, {
+    tracked: {
+      '.github/workflows/ci.yml': `steps:\n  - ${OLD_CHECKOUT_LINE}\n`,
+      'docs/ci.md': `Each job starts with \`${OLD_CHECKOUT_LINE}\`.\n`
+    }
+  })
+  return { root, repoPath }
+}
+
 /**
  * Overwrite files in a repo made by `createEvidenceRepo`, as an edit
  * would, without staging them.

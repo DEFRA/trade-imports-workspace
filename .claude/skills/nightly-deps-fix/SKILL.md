@@ -476,7 +476,10 @@ policy" in `nightly.md`). Note the parents and their ranges in its digest
 line.
 
 A GitHub Actions pull request is classified the same way, by the action's
-name.
+name: `tim deps policy actions/upload-artifact --from v6 --to v7`. An
+Actions major comes back `changelog-driven`, so this job leaves it to the
+changelog-driven job, as it does an npm major. That job decides it from
+the action's release notes.
 
 Take the first row that matches:
 
@@ -485,8 +488,8 @@ Take the first row that matches:
 | A diff that adds an `audit-ci.jsonc` entry, without both nightly marks | Leave it, draft or not. A person merges it, and the digest lists it |
 | A draft | Leave it. A person decides it, and the digest lists it |
 | Any package `held` | Comment `@dependabot recreate` once, so Dependabot rebuilds it without the held version. One digest line |
-| A group whose every `changelog-driven` package is in `parked` in `workareas/nightly/changelog-driven/state.json` at the version the group moves it to | The changelog-driven job will not take it until a person acts, so the group's `ci-is-enough` members are stuck. Follow "Hold back one package" in `nightly.md` for each parked package, with the parked major as the range (`13.x` for npm, `'[13.0.0,14.0.0)'` for Maven), the reason the parked entry gives, `--clashes-with` when it names one, and no failing test. Comment `@dependabot recreate` once the hold's pull requests merge. One digest line |
-| Any package `changelog-driven`, or govuk-frontend at any version | Leave it for the changelog-driven job, which takes that package on its own branch and recreates the group once it merges. One digest line |
+| A group whose every `changelog-driven` package is in `parked` in `workareas/nightly/changelog-driven/state.json` at the version the group moves it to | The changelog-driven job will not take it until a person acts or its blocker clears, so the group's `ci-is-enough` members are stuck. Follow "Hold back one package" in `nightly.md` for each parked package, with the parked major as the range (`13.x` for npm, `'[13.0.0,14.0.0)'` for Maven), the reason the parked entry gives, `--clashes-with` when it names one, and no failing test. Comment `@dependabot recreate` once the hold's pull requests merge. One digest line |
+| Any package `changelog-driven`, a GitHub Actions major included, or govuk-frontend at any version | Leave it for the changelog-driven job, which takes that package on its own branch and recreates the group once it merges. One digest line |
 | A security update for any other cross-repo set member | Leave it: the set's own move takes the fix in every repo on one branch name, as "Dependabot security updates" in `nightly.md` says. The digest lists it |
 | A security update, every package `ci-is-enough` | Into the queue ahead of every version update, sorted by its checks below. For an npm pull request, first check each release it moves to is past the cooldown: `npm view <package> time --json`, whose `<new>` key is its publish time, more than `defaults.cooldownDays` days ago. One that is not is `waiting` until it is |
 | Every package `ci-is-enough` | Into the queue, sorted by its checks below |
@@ -929,6 +932,28 @@ return first. Then:
 5. Watch its checks (see "Waiting"), then lift the hold or close the draft,
    as that section says. A lift joins the waiting queue and goes through
    step 6 like a hold.
+
+A hold raised for a parked upgrade (step 4's parked-group row: no failing
+test, the parked entry's reason) is not re-checked that way. Look up its
+entry in `workareas/nightly/changelog-driven/state.json`. Lift it, raised
+the way a lift is, when no parked entry for that package at that major is
+left, or when the entry has `blockedBy` and the changelog-driven job
+could take at least one of its repos up once the hold is gone. Read it
+from [`nightly-changelog-driven`](../nightly-changelog-driven/SKILL.md) "A
+parked upgrade whose blocker clears", "Checking it", read only, with no
+change to the state file:
+
+- steps 1 to 3 find a clearing release, and
+- in step 4's table, at least one repo of the entry has the blocker not in
+  its `package.json`, already at a release that clears it, or in its
+  `package.json` with a move that is `ci-is-enough`. Leave out the
+  parked package's own `held` policy: that is this hold.
+
+When every repo's blocker move is `changelog-driven` or `held`, the
+changelog-driven job would keep them all parked, so leave the hold:
+lifting it would only bring the parked major back into the group and
+raise the hold again. The changelog-driven job takes the upgrade up in
+its next run after the lift merges.
 
 ### 11. Put the checkouts back
 

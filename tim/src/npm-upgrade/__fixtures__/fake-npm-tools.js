@@ -71,15 +71,14 @@ const chainOf = (rule) =>
     }
   ])
 
-const allowlistedIn = (dir) => {
-  const configPath = join(dir, 'audit-ci.jsonc')
+const allowlistedIn = (configPath) => {
   if (!existsSync(configPath)) return []
   return readJson(configPath).allowlist.flatMap((entry) =>
     typeof entry === 'string' ? [entry] : Object.keys(entry)
   )
 }
 
-const auditByRules = (dir) => {
+const auditByRules = (dir, configPath) => {
   const present = overridePathsIn(dir)
   const rules = control.auditRules.filter(
     (rule) => !rule.unlessOverride || !present.includes(rule.unlessOverride)
@@ -94,7 +93,7 @@ const auditByRules = (dir) => {
     ),
     metadata: { vulnerabilities: { total: rules.length } }
   }
-  const allowed = allowlistedIn(dir)
+  const allowed = allowlistedIn(configPath)
   const failing = rules.some(
     (rule) =>
       SEVERITY_RANK[rule.severity] >= SEVERITY_RANK.high &&
@@ -103,11 +102,11 @@ const auditByRules = (dir) => {
   return { report, exit: failing ? 1 : 0 }
 }
 
-const auditOutcome = (dir) => {
+const auditOutcome = (dir, configPath) => {
   if (control.auditBroken) {
     return { report: 'audit-ci: registry offline', exit: 1 }
   }
-  if (control.auditRules) return auditByRules(dir)
+  if (control.auditRules) return auditByRules(dir, configPath)
   return nextFrom('audit', {
     report: { auditReportVersion: 2, vulnerabilities: {}, metadata: {} },
     exit: 0
@@ -117,16 +116,23 @@ const auditOutcome = (dir) => {
 const reportText = (report) =>
   typeof report === 'string' ? `${report}\n` : jsonText(report)
 
+const asksForFullJsonReport = (configPath) => {
+  if (!existsSync(configPath)) return false
+  const config = readJson(configPath)
+  return config['report-type'] === 'full' && config['output-format'] === 'json'
+}
+
 const runAuditCi = () => {
   const dir = process.cwd()
-  if (
-    argv.join(' ') !==
-    '--no-install audit-ci --config audit-ci.jsonc --report-type full --output-format json'
-  ) {
+  const [noInstall, auditCi, configFlag, configPath, ...rest] = argv
+  const isAuditCiCall =
+    `${noInstall} ${auditCi} ${configFlag}` ===
+      '--no-install audit-ci --config' && rest.length === 0
+  if (!isAuditCiCall || !asksForFullJsonReport(configPath)) {
     complain(`fake npx: unexpected call: ${argv.join(' ')}`)
     process.exit(9)
   }
-  const { report, exit } = auditOutcome(dir)
+  const { report, exit } = auditOutcome(dir, configPath)
   writeFileSync(join(fakeBin, 'last-report.json'), reportText(report))
   complain(`audit-ci: checked ${basename(dir)}`)
   process.stdout.write(reportText(report))

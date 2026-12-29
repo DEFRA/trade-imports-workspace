@@ -66,9 +66,11 @@ const assertOutcomeFits = (row) => {
   assertReasonFits(row)
 }
 
-const hitsBeforeOf = async (repoPath, pattern, countedBefore) => {
+const scopeOf = (within) => (within ? { within } : {})
+
+const hitsBeforeOf = async ({ repoPath, pattern, within, countedBefore }) => {
   if (!pattern) return null
-  return countedBefore ?? countPatternHits(repoPath, pattern)
+  return countedBefore ?? countPatternHits(repoPath, pattern, scopeOf(within))
 }
 
 /**
@@ -104,7 +106,8 @@ const acceptanceOf = ({ acceptedBy, acceptedOn }) =>
  * @param {string} [args.acceptedBy] - Who accepted an applied row with no code change
  * @param {string} [args.acceptedOn] - YYYY-MM-DD; required with `acceptedBy`
  * @param {number|null} [args.countedBefore] - The pattern's hits counted before the change, to keep instead of counting now
- * @returns {Promise<{item: string, pattern: string|null, hitsBefore: number|null, hitsAfter: null, outcome: string, reason: string, acceptedBy?: string, acceptedOn?: string}>}
+ * @param {string} [args.within] - A file or folder in the checkout; only lines under it count, now and on every recount
+ * @returns {Promise<{item: string, pattern: string|null, within?: string, hitsBefore: number|null, hitsAfter: null, outcome: string, reason: string, acceptedBy?: string, acceptedOn?: string}>}
  * @throws {TimError} USAGE when the outcome does not fit the pattern's hits, the acceptance or the reason
  */
 export const recordEvidenceRow = async ({
@@ -115,15 +118,22 @@ export const recordEvidenceRow = async ({
   reason = '',
   acceptedBy,
   acceptedOn,
-  countedBefore
+  countedBefore,
+  within
 }) => {
   if (!item) refuse('Say which changelog item the row covers.')
   if (acceptedBy && !acceptedOn) refuse('Say when the person accepted it.')
-  const hitsBefore = await hitsBeforeOf(repoPath, pattern, countedBefore)
+  const hitsBefore = await hitsBeforeOf({
+    repoPath,
+    pattern,
+    within,
+    countedBefore
+  })
   assertOutcomeFits({ outcome, pattern, reason, hitsBefore, acceptedBy })
   return {
     item,
     pattern: pattern || null,
+    ...scopeOf(within),
     hitsBefore,
     hitsAfter: null,
     outcome,
@@ -133,8 +143,9 @@ export const recordEvidenceRow = async ({
 }
 
 /**
- * The rows with each pattern counted again in the checkout as `hitsAfter`.
- * A row with no pattern keeps a null `hitsAfter`.
+ * The rows with each pattern counted again in the checkout as `hitsAfter`,
+ * under the row's `within` when it has one. A row with no pattern keeps a
+ * null `hitsAfter`.
  *
  * @param {string} repoPath
  * @param {object[]} rows
@@ -145,7 +156,7 @@ export const recountEvidenceRows = (repoPath, rows) =>
     rows.map(async (row) => ({
       ...row,
       hitsAfter: row.pattern
-        ? await countPatternHits(repoPath, row.pattern)
+        ? await countPatternHits(repoPath, row.pattern, scopeOf(row.within))
         : null
     }))
   )

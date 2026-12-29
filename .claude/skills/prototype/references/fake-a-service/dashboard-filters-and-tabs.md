@@ -22,25 +22,25 @@ All the changes are in the release's own dashboard feature,
 `controller.js`, the `template.njk`, the `copy/` pair and, for paging,
 `notification-helper.js`.
 
-## Known gap: Commodity and Arrival in the real journey
+## Known gap: Commodity in the real journey
 
 The real list marshaller
 (`src/server/app/services/persistence/records/stub/marshal/list-item.js`,
-owned by plants-frontend) reads answers the plants pages never save
-(`commodityLines[0].commoditySelection` and `arrivalDateAtPort`; the pages
-save `commodityType` and `arrivalDate`). So the **real journey's** dashboard
-shows an empty Commodity and Arrival on every row.
+owned by plants-frontend) reads a commodity answer the plants pages never
+save (`commodityLines[0].commoditySelection`; the pages save
+`commodityType`). So the **real journey's** dashboard shows an empty
+Commodity on every row. Its Arrival shows the date the user entered.
 
-A design release does not have this gap: the records wrapper fills both
-columns from each notification's own answers
-(`src/server/prototype-support/derived-columns.js`), so the columns
-show and the commodity and date filters match. The commodity shows as its
-type ("Potatoes", "Plants for planting", "Wood and cut trees"), not the
-species. Say so when the design wants the species, and add this design gap
-row whenever a release's dashboard shows either column:
+A design release does not have this gap: the records wrapper fills the
+Commodity column from each notification's own answers
+(`src/server/prototype-support/derived-columns.js`), so the column shows and
+the commodity filter matches. The commodity shows as its type ("Potatoes",
+"Plants for planting", "Wood and cut trees"), not the species. Say so when
+the design wants the species, and add this design gap row whenever a
+release's dashboard shows the column:
 
 ```text
-| dashboard | Commodity and Arrival on every row | Filled by the prototype from each notification's answers | Needs a real service: the real list marshaller reads commodityLines and arrivalDateAtPort, which the plants pages never save, so plants-frontend shows both columns empty. | <frame> |
+| dashboard | Commodity on every row | Filled by the prototype from each notification's answers | Needs a real service: the real list marshaller reads commodityLines, which the plants pages never save, so plants-frontend shows the column empty. | <frame> |
 ```
 
 ## Keep a way to amend

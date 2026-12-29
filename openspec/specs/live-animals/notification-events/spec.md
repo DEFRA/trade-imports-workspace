@@ -40,7 +40,7 @@ The system MUST record a distinctly named outbox event for each of the following
 - **WHEN** each is soft-deleted
 - **THEN** the draft's deletion records a deletion event, and the submitted one's deletion records a distinctly named "submission deleted" event, each showing a status of deleted
 
-#### Scenario: Copying a submitted notification records a content-free creation event, then an edited event carrying the carried answers
+#### Scenario: Copying a submitted notification records a content-free creation event, then an edited event carrying the kept answers
 **ID**: SCN-EVENTS-001-E
 - **GIVEN** a notification has been submitted
 - **WHEN** a user copies it as new

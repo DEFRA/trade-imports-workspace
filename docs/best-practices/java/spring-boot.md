@@ -174,7 +174,7 @@ public ResponseEntity<StreamingResponseBody> downloadFile(@PathVariable String u
                 ? parsed.toString()
                 : MediaType.APPLICATION_OCTET_STREAM_VALUE;
     } catch (InvalidMediaTypeException e) {
-        log.warn("Bad content-type from upstream for uploadId={}: {}", uploadId, fileData.contentType());
+        LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("uploadId", uploadId, "contentType", fileData.contentType())).log("Bad content-type from upstream");
         contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
     }
 
@@ -275,7 +275,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleValidationException(
             MethodArgumentNotValidException ex) {
-        var traceId = MDC.get("traceId");
+        var traceId = MDC.get(LogFields.TRACE_ID);
         var errors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         FieldError::getField,
@@ -294,7 +294,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleNotFoundException(NotFoundException ex) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setType(URI.create("/problems/not-found"));
-        problem.setProperty("traceId", MDC.get("traceId"));
+        problem.setProperty("traceId", MDC.get(LogFields.TRACE_ID));
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
     }
 
@@ -302,7 +302,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleConflictException(ConflictException ex) {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
         problem.setType(URI.create("/problems/conflict"));
-        problem.setProperty("traceId", MDC.get("traceId"));
+        problem.setProperty("traceId", MDC.get(LogFields.TRACE_ID));
         return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
     }
 
@@ -312,7 +312,7 @@ public class GlobalExceptionHandler {
         var problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
         problem.setType(URI.create("/problems/internal-error"));
-        problem.setProperty("traceId", MDC.get("traceId"));
+        problem.setProperty("traceId", MDC.get(LogFields.TRACE_ID));
         return ResponseEntity.internalServerError().body(problem);
     }
 }
@@ -398,10 +398,12 @@ public class CacheConfig {
 # application.yml
 app:
   backend-url: ${BACKEND_URL:http://localhost:8085}
-  admin-secret: ${ADMIN_SECRET}
   aws:
     region: ${AWS_REGION:eu-west-2}
     endpoint-override: ${AWS_ENDPOINT_OVERRIDE:}
+
+admin:
+  secret: ${ADMIN_SECRET}
 
 spring:
   data:
@@ -433,7 +435,6 @@ logging:
 @Validated   // ← required: without this, the @NotBlank etc. are silent decoration
 public record AppConfig(
     @NotBlank String backendUrl,
-    @NotBlank String adminSecret,
     AwsConfig aws
 ) {
     public record AwsConfig(
@@ -475,7 +476,7 @@ EmfMeterRegistry emfMeterRegistry(
     overrideEmfEnvironment(environment);
     EmfMeterRegistry registry = new EmfMeterRegistry(namespace, step, Clock.SYSTEM, MetricsLogger::new);
     registry.start(new NamedThreadFactory("emf-meter-registry"));
-    log.info("Publishing metrics to CloudWatch namespace {} every {}", namespace, step);
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of("namespace", namespace, "step", step)).log("Publishing metrics to CloudWatch");
     return registry;
 }
 
@@ -494,7 +495,7 @@ private static void overrideEmfEnvironment(String environment) {
     }
     EnvironmentConfigurationProvider.getConfig()
         .setEnvironmentOverride(Environments.valueOf(environment));
-    log.info("Writing metrics to the {} EMF environment", environment);
+    LogFields.withTenantMessage(log.atInfo(), NamedValuesText.of("environment", environment)).log("Writing metrics to the EMF environment");
 }
 ```
 
@@ -643,12 +644,15 @@ Admin secret filter (shared-secret auth for internal endpoints):
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 @Slf4j
-@RequiredArgsConstructor
 public class AdminSecretFilter extends OncePerRequestFilter {
 
     public static final String HEADER_NAME = "Trade-Imports-Animals-Admin-Secret";
 
-    private final AppConfig appConfig;
+    private final String adminSecret;
+
+    public AdminSecretFilter(@Value("${admin.secret}") String adminSecret) {
+        this.adminSecret = adminSecret;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -656,26 +660,28 @@ public class AdminSecretFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String provided = request.getHeader(HEADER_NAME);
 
-        String adminSecret = appConfig.adminSecret();
+        if (adminSecret.isBlank()) {
+            refuse(response, "admin-secret-not-configured");
+            return;
+        }
         if (provided == null) {
-            refuse(request, response, "the admin secret header is absent");
+            refuse(response, "admin-secret-header-absent");
             return;
         }
         if (!MessageDigest.isEqual(
                 adminSecret.getBytes(StandardCharsets.UTF_8),
                 provided.getBytes(StandardCharsets.UTF_8))) {
-            refuse(request, response, "the admin secret header does not match");
+            refuse(response, "admin-secret-mismatch");
             return;
         }
 
         chain.doFilter(request, response);
     }
 
-    private void refuse(HttpServletRequest request, HttpServletResponse response,
-            String reason) {
-        log.warn("Refused privileged request: {} {} (trace {}): {}",
-                request.getMethod(), request.getRequestURI(),
-                request.getHeader(RequestTracingFilter.TRACE_HEADER), reason);
+    private void refuse(HttpServletResponse response, String reason) {
+        log.atWarn()
+                .addKeyValue(LogFields.EVENT_REASON, reason)
+                .log("Refused privileged request");
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
     }
 
@@ -696,16 +702,15 @@ Four things in that example are load-bearing:
   destructive routes by prefix rather than by exact path, so a route added later is
   guarded without anyone remembering to extend the filter — and keep the method
   check, or a prefix will also catch the unguarded `GET` listings.
-- **The secret comes from `AppConfig`, like every other setting.** `@NotBlank` on
-  `adminSecret` fails start-up when the secret is missing, empty or whitespace-only,
-  so a service deployed without its secret never starts, rather than admitting
-  everyone. Start-up validation owns that case, so the filter needs no blank check
-  of its own.
+- **A blank secret admits no one.** The filter reads `admin.secret` with
+  `@Value`. When the secret is empty or whitespace-only, it refuses every
+  privileged request with `admin-secret-not-configured` in `event.reason`,
+  rather than admitting everyone.
 - **The refusal logs why.** A silent 401 is the hardest admin failure to diagnose.
-  The line carries the method, path and trace id so support can find the request.
-  It reads the trace id from the header itself, because this filter runs before
-  `RequestTracingFilter` (section 13) and the MDC is not yet populated. It never
-  carries the secret, or the value offered for it.
+  The line carries a kebab-case code in `event.reason` through `LogFields`. Method,
+  path and trace id reach the line from the MDC under the keys `LogFields` owns,
+  which `RequestTracingFilter` (section 13) puts there. It never carries the
+  secret, or the value offered for it.
 
 ---
 
@@ -713,7 +718,7 @@ Four things in that example are load-bearing:
 
 ```java
 @Component
-@Order(1)
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestTracingFilter extends OncePerRequestFilter {
 
     public static final String TRACE_HEADER = "x-cdp-request-id";
@@ -724,8 +729,10 @@ public class RequestTracingFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var traceId = request.getHeader(TRACE_HEADER);
         if (traceId != null && !traceId.isBlank()) {
-            MDC.put("traceId", traceId);
+            MDC.put(LogFields.TRACE_ID, traceId);
         }
+        MDC.put(LogFields.HTTP_REQUEST_METHOD, request.getMethod());
+        MDC.put(LogFields.URL_PATH, request.getRequestURI());
         try {
             chain.doFilter(request, response);
         } finally {
@@ -744,7 +751,7 @@ public class TraceIdPropagationInterceptor implements ClientHttpRequestIntercept
     @Override
     public ClientHttpResponse intercept(HttpRequest request, byte[] body,
             ClientHttpRequestExecution execution) throws IOException {
-        var traceId = MDC.get("traceId");
+        var traceId = MDC.get(LogFields.TRACE_ID);
         if (traceId != null && !traceId.isBlank()) {
             request.getHeaders().add(RequestTracingFilter.TRACE_HEADER, traceId);
         }
@@ -812,26 +819,31 @@ public class BackendHealthIndicator implements HealthIndicator {
 public class NotificationService {
 
     public NotificationDto save(NotificationRequest request, HttpHeaders headers) {
-        // Parameterised — correct
-        log.info("Saving notification for reference: {}", request.referenceNumber());
+        LogFields.withReference(log.atInfo(), request.referenceNumber())
+                .log("Saving notification");
 
-        // Structured with context
-        log.debug("Save request received: referenceNumber={}, userId={}",
-                request.referenceNumber(), headers.getFirst("User-Id"));
+        LogFields.withUserId(
+                        LogFields.withReference(log.atDebug(), request.referenceNumber()),
+                        headers.getFirst("User-Id"))
+                .log("Save request received");
 
         try {
             var result = doSave(request);
-            log.info("Notification saved: referenceNumber={}", result.referenceNumber());
+            LogFields.withReference(log.atInfo(), result.referenceNumber())
+                    .log("Notification saved");
             return result;
         } catch (Exception ex) {
-            // Always log with exception object — not ex.getMessage()
-            log.error("Failed to save notification: referenceNumber={}",
-                    request.referenceNumber(), ex);
+            LogFields.withReference(log.atError(), request.referenceNumber())
+                    .addKeyValue(LogFields.ERROR_TYPE, ex.getClass().getName())
+                    .addKeyValue(LogFields.ERROR_MESSAGE, ex.getMessage())
+                    .log("Failed to save notification");
             throw ex;
         }
     }
 }
 ```
+
+The handler that catches the rethrown exception logs it in full.
 
 Log levels:
 - `TRACE` — very fine-grained, never in production
@@ -856,16 +868,17 @@ if (type.isEmpty() && REPORTED_UNKNOWN_TRAFFIC.add(stripped)) {
 }
 ```
 
-Good: `PortType.fromTraffic` returns `Optional.empty()` and does not log. `PortOfEntry(MdmPortOfEntry)`, which holds the port code, logs:
+Good: `PortType.fromTraffic` returns `Optional.empty()` and does not log. `PortOfEntry(MdmPortOfEntry)`, which holds the port code, logs a fixed message and puts the code and the traffic in `tenant.message`:
 
 ```java
 this.type = PortType.fromTraffic(mdm.getTraffic()).orElse(null);
 if (type == null) {
-  log.warn("Port {} has MDM traffic '{}', which is not a known port type", code, mdm.getTraffic());
+  LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("portCode", code, "traffic", mdm.getTraffic()))
+      .log("Port has an unknown port type");
 }
 ```
 
-**Pass the throwable, never only its message.** Give the exception as the last argument, with no `{}` for it. SLF4J then prints the type, the message, the stack trace and the cause chain. `e.getMessage()` alone drops the type and the cause, and is often null.
+**Pass the throwable.** Give the exception with `setCause`, or as the last argument of a plain call. SLF4J then prints the type, the message, the stack trace and the cause chain. `e.getMessage()` alone drops the type and the cause, and is often null. The rule, and its one exception for a failure that is rethrown and logged in full where it is handled, is the "Log the throwable" bullet in [`code-quality.md`](../../../.claude/rules/code-quality.md) "Logging and errors". "A failure line says why it failed" below shows the exception.
 
 Bad, from `ExternalCallMetrics` in `trade-imports-reference-data` and `trade-imports-dynamics-gateway`:
 
@@ -879,27 +892,31 @@ Good:
 
 ```java
 } catch (RuntimeException e) {
-  log.warn("Could not record external call {}/{}", call.dependency(), call.operation(), e);
+  LogFields.withTenantMessage(log.atWarn(), NamedValuesText.of("dependency", call.dependency(), "operation", call.operation()))
+      .setCause(e)
+      .log("Could not record external call");
 }
 ```
 
-**A failure line says why it failed.** `ExternalCallMetrics.measure` catches the exception, records the call as failed and rethrows. The log line it writes reads `External call <dependency>/<operation> failure in 5 ms`, with no cause and no status. Support sees a failure and cannot tell a timeout from a refusal. Carry the HTTP status, or the exception type when there is no status, into the failure line. If the exception is rethrown and logged in full where it is handled, do not log its stack trace here as well. `ExternalCallRecorder` in `trade-imports-address-book` does this: its failure line carries the cause's class name and message as the key-value pairs `error.type` and `error.message`, with no throwable attached (service-observability's `references/LOGGING.md`).
+**The message is fixed, and the context goes in mapped fields.** [`../logging.md`](../logging.md) says which field holds which context. `EcsEventEncoder` writes the key-value pairs and MDC keys under each prefix [`../logging.md`](../logging.md) "What the Java check cannot see" lists as nested objects, which CDP keeps. It writes any other MDC key flat. Of the other key-value pairs it keeps only these: it nests the `error.code` pair, on any line, and writes an `error.type`, `error.message` or `error.stack_trace` pair flat on a line with no throwable, leaving it off a line that has one, because the throwable writes those three. A key-value pair with any other key, such as `error.id`, is not written, and `EcsEventEncoder` reports a warning naming the key through the logback status manager. [`../logging.md`](../logging.md) "What the Java check cannot see" lists every field the encoder leaves off. `NamedValuesText.of("uploadId", id, "status", status)` writes the `name value, name value` text for `tenant.message`; `LogFields.withReference` adds the notification reference to a line, and `LogFields.withTenantMessage` adds that text; nest them as `LogFields.withTenantMessage(LogFields.withReference(log.atInfo(), reference), NamedValuesText.of(...))`.
 
-**No request or response bodies at INFO.** Bodies hold personal data (names, addresses) and can be large. Log the status and what the code did with the answer, such as a result count. If a body is the only way to tell two failures apart, log a bounded excerpt at WARN on the failure path only.
+**A failure line says why it failed.** `ExternalCallMetrics.measure` catches the exception, records the call as failed and rethrows. A failure line with only a fixed message and the dependency, operation and duration in `event.*` fields says that the call failed but not why. Support sees a failure and cannot tell a timeout from a refusal. Carry the HTTP status, or the exception type when there is no status, into the failure line. If the exception is rethrown and logged in full where it is handled, do not log its stack trace here as well. `ExternalCallRecorder` in every Java backend does this: each line it writes at WARN for a call that threw carries the cause's class name as the key-value pair `error.type` and the cause's message, when it has one, as `error.message`, with no throwable attached. Reference-data's also logs a call the dependency answered with an error status, and that line carries `http.response.status_code` in place of `error.*` (service-observability's `references/LOGGING.md`).
+
+**No request or response bodies, apart from the excerpt below.** Bodies hold personal data (names, addresses) and can be large. Log the status and what the code did with the answer, such as a result count. If a body is the only way to tell two failures apart, log a bounded excerpt that holds no personal data, at WARN, on the failure path only ([`../logging.md`](../logging.md) Rule 6).
 
 Bad, from `AddressLookupClient` in `trade-imports-ins-backend`. Every successful lookup writes the full address list to the log:
 
 ```java
-log.info("Address lookup answered: status={} body={}", response.getStatusCode().value(), responseBody);
+log.info("Address lookup answered, status {} body {}", response.getStatusCode().value(), responseBody);
 ```
 
 Good:
 
 ```java
-log.info("Address lookup answered: status={}", response.getStatusCode().value());
+log.atInfo().addKeyValue(LogFields.HTTP_RESPONSE_STATUS_CODE, response.getStatusCode().value()).log("Address lookup answered");
 ```
 
-`logRefusal` in the same class is the acceptable case: a refusal, at WARN, with the body cut to `MAX_LOGGED_BODY_LENGTH`.
+`logRefusal` in the same class logs a refusal at WARN with the status and the `WWW-Authenticate` header, and no body.
 
 **Do not test diagnostic log lines.** A test that pins a spike or debugging log line keeps it alive after the spike ends. Test the outcome; if a log line is part of the contract (an audit event, an ECS field), test that in an IT such as `EcsLoggingIT`.
 
@@ -908,8 +925,8 @@ log.info("Address lookup answered: status={}", response.getStatusCode().value())
 ```xml
 <configuration>
   <springProfile name="!local">
-    <!-- ECS format for deployed environments. EcsEventEncoder, not EcsEncoder: it writes an
-         external-call line's event.* key-value pairs as the nested event object CDP's OpenSearch keeps. -->
+    <!-- ECS format for deployed environments. EcsEventEncoder, not EcsEncoder: it writes the
+         nested fields CDP's OpenSearch keeps. -->
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
       <encoder class="uk.gov.defra.trade.imports.animals.logging.EcsEventEncoder">
         <serviceName>trade-imports-animals-backend</serviceName>
@@ -921,7 +938,7 @@ log.info("Address lookup answered: status={}", response.getStatusCode().value())
     <!-- Human-readable for local dev -->
     <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
       <encoder>
-        <pattern>%d{HH:mm:ss} %-5level [%X{traceId}] %logger{36} - %msg%n</pattern>
+        <pattern>%d{HH:mm:ss} %-5level [%X{trace.id}] %logger{36} - %msg%n</pattern>
       </encoder>
     </appender>
   </springProfile>

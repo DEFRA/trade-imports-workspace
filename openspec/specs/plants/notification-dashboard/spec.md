@@ -41,7 +41,7 @@ The system MUST list the notifications matching the current view as cards, and M
 
 ### Requirement: A notification card shows the notification's key details
 **ID**: REQ-PLANTS-DASH-003
-The system MUST show, on each notification card, the notification's reference number, its commodity, its origin, its arrival, its consignor, its status, the date it was created and the date it was submitted. The card MUST NOT show a consignee row. The created and submitted dates MUST be the day each happened in UK time, and a territory of origin MUST be named "<territory> (<country>)".
+The system MUST show, on each notification card, the notification's reference number, its commodity, its origin, its arrival, its consignor, its status, the date it was created and the date it was submitted. The card MUST NOT show a consignee row. The created and submitted dates MUST be the day each happened in UK time, the arrival MUST be the calendar day the user entered, whatever time zone the service runs in, and a territory of origin MUST be named "<territory> (<country>)".
 
 #### Scenario: A draft notification's card shows its details
 **ID**: SCN-PLANTS-DASH-003-A
@@ -61,6 +61,12 @@ The system MUST show, on each notification card, the notification's reference nu
 - **GIVEN** a notification whose country of origin is the Canary Islands
 - **WHEN** the user views its card on the dashboard
 - **THEN** its origin reads "Canary Islands (Spain)"
+
+#### Scenario: A notification's arrival is dated the day the user entered
+**ID**: SCN-PLANTS-DASH-003-D
+- **GIVEN** a notification whose arrival date was entered as 21 July 2026
+- **WHEN** the user views its card on the dashboard
+- **THEN** its arrival reads "21 Jul 2026", whatever time zone the service runs in
 
 ### Requirement: The actions offered on a card depend on the notification's status
 **ID**: REQ-PLANTS-DASH-004

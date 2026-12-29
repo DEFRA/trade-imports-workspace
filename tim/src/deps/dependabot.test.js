@@ -16,8 +16,14 @@ import {
 
 const JAVA_REPO = 'trade-imports-animals-backend'
 
-const renderMaven = (dependencySets = fixtureDependencySets()) =>
+const renderNamingEveryMember = (args) =>
   renderDependabotConfig({
+    packageNames: args.dependencySets.sets.flatMap(({ members }) => members),
+    ...args
+  })
+
+const renderMaven = (dependencySets = fixtureDependencySets()) =>
+  renderNamingEveryMember({
     repo: JAVA_REPO,
     dependencySets,
     ecosystem: 'maven'
@@ -36,7 +42,7 @@ const mavenSetsWith = (dependabot) => {
 
 const renderParsed = (dependencySets = fixtureDependencySets()) =>
   yaml.load(
-    renderDependabotConfig({
+    renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets
     })
@@ -146,13 +152,13 @@ describe('#renderDependabotConfig', () => {
   test('Should leave a repo the hold does not list unchanged', () => {
     const elsewhere = { ...AXE_HOLD, repos: ['tim'] }
 
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySetsHolding([elsewhere])
     })
 
     expect(text).toBe(
-      renderDependabotConfig({
+      renderNamingEveryMember({
         repo: 'trade-imports-animals-frontend',
         dependencySets: fixtureDependencySets()
       })
@@ -174,7 +180,7 @@ describe('#renderDependabotConfig', () => {
   })
 
   test("Should write a hold's package, date, reason, failing test, what clears it and link as comments above its entry", () => {
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySetsHolding([AXE_HOLD])
     })
@@ -199,7 +205,7 @@ describe('#renderDependabotConfig', () => {
   test('Should say only the held package clears a hold with no clashesWith, and write no link line without a link', () => {
     const { clashesWith, link, ...plainHold } = AXE_HOLD
 
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySetsHolding([plainHold])
     })
@@ -238,7 +244,7 @@ describe('#renderDependabotConfig', () => {
 
   test('Should point npm at the given folder and GitHub Actions at each given folder', () => {
     const config = yaml.load(
-      renderDependabotConfig({
+      renderNamingEveryMember({
         repo: 'tim',
         dependencySets: fixtureDependencySets(),
         directories: { npm: '/tim', actions: ['/', '/.github/actions/*'] }
@@ -296,7 +302,7 @@ describe('#renderDependabotConfig', () => {
   })
 
   test("Should write each set's reason as a comment above its group", () => {
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySets()
     })
@@ -307,7 +313,7 @@ describe('#renderDependabotConfig', () => {
   })
 
   test('Should name the command that regenerates the file in its header', () => {
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySets()
     })
@@ -411,13 +417,13 @@ describe('#renderDependabotConfig for Maven', () => {
 
     expect({
       maven: renderMaven(fixtureDependencySetsHolding([bothRepos])),
-      npm: renderDependabotConfig({
+      npm: renderNamingEveryMember({
         repo: 'trade-imports-animals-frontend',
         dependencySets: fixtureDependencySetsHolding([springdocInFrontend])
       })
     }).toEqual({
       maven: renderMaven(),
-      npm: renderDependabotConfig({
+      npm: renderNamingEveryMember({
         repo: 'trade-imports-animals-frontend',
         dependencySets: fixtureDependencySets()
       })
@@ -489,13 +495,13 @@ describe('#renderDependabotConfig for Maven', () => {
   })
 
   test('Should leave a Maven set out of the npm update', () => {
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySetsAdding([HTTPCOMPONENTS_SET])
     })
 
     expect(text).toBe(
-      renderDependabotConfig({
+      renderNamingEveryMember({
         repo: 'trade-imports-animals-frontend',
         dependencySets: fixtureDependencySets()
       })
@@ -534,7 +540,7 @@ const renderWithDocker = (
   dockerFiles,
   { dependencySets = fixtureDependencySets(), ecosystem = 'npm' } = {}
 ) =>
-  renderDependabotConfig({
+  renderNamingEveryMember({
     repo: 'trade-imports-performance-tests',
     dependencySets,
     ecosystem,

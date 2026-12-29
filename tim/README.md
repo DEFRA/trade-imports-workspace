@@ -2375,10 +2375,14 @@ is not regenerated.
 
 The generated file has:
 
-- an npm group for each set with `"scope": "repo"`, listed before the
-  `patch-and-minor` catch-all, because Dependabot puts a dependency in the
-  first group it matches. A set's group takes every update type, so a major
-  arrives as one PR for the whole set
+- an npm group, with its reason as a comment, for each set with
+  `"scope": "repo"` that the folder uses: its `package.json` declares a
+  member, or its `package-lock.json` installs one at any depth. A member
+  holding `*`, such as `@vitest/*`, matches as a pattern. The groups come
+  before the `patch-and-minor` catch-all, because Dependabot puts a
+  dependency in the first group it matches. A set's group takes every
+  update type, so a major arrives as one PR for the whole set. A repo that
+  uses no such set gets no set groups and no comment about their order
 - an npm `ignore` entry for every member of each set with
   `"scope": "cross-repo"`, because the nightly job moves those in every repo
   at once on one branch name. Each entry lists every version update type

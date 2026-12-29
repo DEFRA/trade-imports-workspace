@@ -168,9 +168,7 @@ const isNamedByRepo = ({ members }, packageNames) =>
     .some((matcher) => packageNames.some((name) => matcher.test(name)))
 
 const repoSetsNamedBy = (repoSets, packageNames) =>
-  packageNames === undefined
-    ? repoSets
-    : repoSets.filter((set) => isNamedByRepo(set, packageNames))
+  repoSets.filter((set) => isNamedByRepo(set, packageNames))
 
 const npmUpdate = (
   repo,
@@ -524,7 +522,7 @@ const DEFAULT_DIRECTORIES = {
  * @param {'npm'|'maven'} [args.ecosystem='npm'] - The package manager to update beside GitHub Actions. npm takes the sets, `defaults` and npm holds; Maven takes `maven` and Maven holds
  * @param {{npm?: string, maven?: string, actions: string[]}} [args.directories] - Folders relative to the GitHub repo's root: the project's, keyed by its package manager, and those holding the workflows and composite actions to update
  * @param {{path: string, ecosystem: 'docker'|'docker-compose', images: object[]}[]} [args.dockerFiles] - From `findDockerFiles`, with paths relative to the GitHub repo's root. Each folder holding an image no set moves gets a `docker` or `docker-compose` update
- * @param {string[]} [args.packageNames] - The npm packages the project names, from `packageNamesIn`. An npm repo-scoped set gets a group only when one of them matches a member; without them every such set gets one
+ * @param {string[]} args.packageNames - The npm packages the project names, from `packageNamesIn`. An npm repo-scoped set gets a group only when one of them matches a member
  * @returns {string}
  */
 export const renderDependabotConfig = ({

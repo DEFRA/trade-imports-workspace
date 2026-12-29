@@ -387,10 +387,8 @@ Dependabot has two features. Version updates, set by each repo's
 generated `.github/dependabot.yml`, move the packages a repo names
 directly. Security updates, a repo setting, move the package an open
 alert is about to its fixed version, transitive dependencies included.
-The setting is on in every repo but the two prototypes. The plants
-prototype takes its dependencies through its upstream sync.
-`trade-imports-prototype` has it off, so its alerts get no security pull
-request.
+The setting is on in every repo but the plants prototype, which takes
+its dependencies through its upstream sync.
 `gh api repos/DEFRA/<repo>/automated-security-fixes` reads it. A security pull request always targets `main`, and
 Dependabot opens at most 10 at once in a repo.
 

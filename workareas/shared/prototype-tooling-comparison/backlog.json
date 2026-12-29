@@ -2994,7 +2994,7 @@
       "dependsOn": [
         "inc-068"
       ],
-      "status": "todo",
+      "status": "done",
       "kind": "chore",
       "repos": [
         "designproto"
@@ -3009,6 +3009,17 @@
         "If the row does not fit one run, build its pages in flow order as far as they go and stop with the work in the tree, rather than stopping with nothing written: the loop saves partial work and the next attempt resumes from it, as inc-035 did.",
         "Split from inc-042 by version, then by page set: two versions and 58 pages in one row are too much for one implement attempt (inc-038's 28 pages took 3 attempts and 2 review rounds, inc-039's 15 pages with their actions took 4 attempts), so each piece is one version's flow of up to about 12 pages. This row (inc-069): the as-built version's own address book and postcode lookup, 9 pages and its manual address fields.",
         "Known Heroku-side differences (Sam approved, 2026-12-22): in the side-by-side compare, these text differences are Heroku's defects and never fail a row: service updates 'Unread (undefined)'; a trailing comma after the country (e.g. 'Romania,') on template and template review pages; ', United Kingdom' on the private transporter page; and a species Heroku cannot find in its data, shown as a raw name (e.g. 'Bison Bison') with its identification columns in another order, where ours takes the species label and column order from the snapshot's species data. Report each as waiting on the wall; make no code change for it and never write a wall decision. Run the compare for the row's own pair with --pair <id>."
+      ],
+      "openQuestions": [
+        "For the designer: when a transporter is added from the as-built version's address book, Cancel returns to the address book but reads \"Cancel and return to dashboard\". The lifted view hard-codes that text (app/views/heroku/design-release-1-built/transporter-add-private.html:54, transporter-add-commercial.html:58). The lifted route meant otherwise: app/routes/heroku.js:4543-4545 sets cancelButtonText to \"Cancel and return to address book\" when the transporter comes from the address book, and the view ignores it. The code follows the view (content/first-notification-as-built/pages/transporter-add-private.md:31, transporter-add-commercial.md:35, pinned by app/lib/converted-heroku/first-notification-pages.test.js:218). GOV.UK says link and button text should describe where it goes (https://design-system.service.gov.uk/styles/links/). Keep \"Cancel and return to dashboard\", as the lifted view shows, or change to \"Cancel and return to address book\", as the lifted route intends and as the button behaves? (Raised by the inc-069 review, finding 9.)"
+      ],
+      "commit": "b7b7d08",
+      "prs": [
+        {
+          "url": "https://github.com/DEFRA/trade-imports-prototype/pull/5",
+          "repo": "designproto",
+          "number": 5
+        }
       ]
     },
     {

@@ -25,6 +25,13 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
   `runtime.images` (`defradigital/node`) is left to that set's job. An
   image whose tag a variable sets, or that has no version tag, such as
   `latest`, is not a pin, so Dependabot does not move it.
+- **Pins nothing moves yet.** The Maven wrapper's
+  `.mvn/wrapper/maven-wrapper.properties` in a Java service names the
+  Maven release (`distributionUrl`) and its SHA-256
+  (`distributionSha256Sum`). Dependabot's `maven` ecosystem reads only
+  `pom.xml`, and no set moves the wrapper, so a person moves both lines
+  together with `./mvnw wrapper:wrapper -Dmaven=<version> -Dtype=only-script`
+  and the new checksum.
 - **Dependabot security updates** are a repo setting, on in every repo but the plants prototype. When
   an alert opens, Dependabot raises a pull request that moves the package
   the alert is about to its fixed version, transitive dependencies

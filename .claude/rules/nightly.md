@@ -580,7 +580,10 @@ request is left for a person and listed under "Needs you".
 
 An image a set lists in `images` or `runtime.images`, such as
 `mcr.microsoft.com/playwright` or `defradigital/node`, gets no Dependabot
-pull request: the set's own job moves it.
+pull request: the set's own job moves it. The Node set lists the official
+`node` image too, so Node never moves apart from the set. `tim deps node
+move` does not move a `FROM node:` line, so the cross-repo-sets job lists
+each one under "Needs you" for a person to move with the set.
 
 The merge order is the one the repo's other pull requests follow:
 

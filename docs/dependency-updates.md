@@ -21,8 +21,8 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
   folder holding a Dockerfile, and a `docker-compose` update for every
   folder holding a Compose file, that names an image no set moves. An
   image written in several files moves in one pull request. An image a
-  set lists in `images` (`mcr.microsoft.com/playwright`) or
-  `runtime.images` (`defradigital/node`) is left to that set's job. An
+  set lists in `images` (`mcr.microsoft.com/playwright`, and `node` for
+  the Node set) or `runtime.images` (`defradigital/node`) is left to that set's job. An
   image whose tag a variable sets, or that has no version tag, such as
   `latest`, is not a pin, so Dependabot does not move it.
 - **Pins nothing moves yet.** The Maven wrapper's

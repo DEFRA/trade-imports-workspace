@@ -2,10 +2,12 @@ import { describe, test, expect } from 'vitest'
 import * as yaml from 'js-yaml'
 import { renderDependabotConfig } from './dependabot.js'
 import { imageReferenceOf } from './docker-images.js'
+import { loadDependencySets } from './dependency-sets.js'
 import {
   AXE_HOLD,
   HTTPCOMPONENTS_SET,
   SPRINGDOC_HOLD,
+  CHECKOUT_WORKSPACE_ROOT,
   fixtureDependencySets,
   fixtureDependencySetsAdding,
   fixtureDependencySetsHolding
@@ -728,5 +730,49 @@ describe('#renderDependabotConfig for Docker images', () => {
     expect(config.updates.map((update) => update['package-ecosystem'])).toEqual(
       ['maven', 'github-actions', 'docker']
     )
+  })
+})
+
+describe("#renderDependabotConfig for Docker images, with the workspace's own sets", () => {
+  const workspaceSets = () => loadDependencySets(CHECKOUT_WORKSPACE_ROOT)
+
+  test('Should ignore the official node image with the Node set, in a folder Dependabot scans', () => {
+    const config = yaml.load(
+      renderWithDocker(
+        [
+          dockerFile(
+            'Dockerfile',
+            'docker',
+            'node:26.15.1-bookworm-slim',
+            'grafana/k6:2.3.0'
+          )
+        ],
+        { dependencySets: workspaceSets() }
+      )
+    )
+
+    expect(
+      updateFor(config, 'docker').ignore.map(
+        (entry) => entry['dependency-name']
+      )
+    ).toEqual(['node'])
+  })
+
+  test('Should add no Docker update for a Dockerfile built only from the official node and Playwright images', () => {
+    const config = yaml.load(
+      renderWithDocker(
+        [
+          dockerFile(
+            'Dockerfile',
+            'docker',
+            'node:26.15.1-bookworm-slim',
+            'mcr.microsoft.com/playwright:v1.66.1-jammy'
+          )
+        ],
+        { dependencySets: workspaceSets() }
+      )
+    )
+
+    expect(updateFor(config, 'docker')).toBeUndefined()
   })
 })

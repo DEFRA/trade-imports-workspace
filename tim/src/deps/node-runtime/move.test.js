@@ -6,7 +6,8 @@ import {
   createNodeSetWorkspace
 } from '../../test-support/node-set-workspace.js'
 import { pinMoves, writePinMoves } from './move.js'
-import { nodePinScopeOf, readNodePins, workingTreePinSource } from './pins.js'
+import { trackedFilesOnDisk } from '../repo-files.js'
+import { nodePinScopeOf, readNodePins } from './pins.js'
 
 let root
 
@@ -24,7 +25,7 @@ const TO_26_15_1 = {
 
 const repoPins = async (repoPath) =>
   readNodePins({
-    source: workingTreePinSource(repoPath),
+    source: trackedFilesOnDisk(repoPath),
     holdsPins: nodePinScopeOf(root, NODE_SET_REPO).holdsPins,
     docVersions: ['26.13.1']
   })

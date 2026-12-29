@@ -264,6 +264,44 @@ describe('#loadDependencySets', () => {
     })
   })
 
+  test('Should read the repos whose actions may be used at @main, and none when the file names none', () => {
+    const named = createDepsWorkspace({
+      dependencySets: setsWith((config) => ({
+        ...config,
+        actions: { mainBranchAllowed: ['DEFRA/cdp-build-action'] }
+      }))
+    })
+    root = createDepsWorkspace()
+
+    const allowed = [
+      loadDependencySets(named).actions,
+      loadDependencySets(root).actions
+    ]
+    rmSync(named, { recursive: true, force: true })
+
+    expect(allowed).toEqual([
+      { mainBranchAllowed: ['DEFRA/cdp-build-action'] },
+      { mainBranchAllowed: [] }
+    ])
+  })
+
+  test('Should refuse a repo allowed @main that is not a GitHub owner/name', () => {
+    root = createDepsWorkspace({
+      dependencySets: setsWith((config) => ({
+        ...config,
+        actions: { mainBranchAllowed: ['cdp-build-action'] }
+      }))
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: actions.mainBranchAllowed.0 must be a GitHub owner/name, such as DEFRA/cdp-build-action'
+      })
+    )
+  })
+
   test('Should refuse a Maven cooldown of its own, since Maven takes defaults.cooldownDays', () => {
     root = createDepsWorkspace({
       dependencySets: setsWith((config) => ({

@@ -1,7 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import semver from 'semver'
-import { run } from '../../exec/exec.js'
+
 import { WORKSPACE_NPM_PROJECT } from '../checkout.js'
 
 const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/
@@ -47,43 +46,6 @@ export const nodePinScopeOf = (workspaceRoot, repo) =>
       }
 
 const linesOf = (text) => text.split('\n')
-
-const gitLines = async (folder, args) => {
-  const result = await run('git', args, { cwd: folder })
-  return result.exitCode === 0 ? linesOf(result.stdout).filter(Boolean) : []
-}
-
-/**
- * The tracked files of a checkout at a git ref, and a reader for each.
- *
- * @param {string} folder
- * @param {string} ref
- * @returns {{files: () => Promise<string[]>, read: (path: string) => Promise<string|null>}}
- */
-export const pinSourceAt = (folder, ref) => ({
-  files: () => gitLines(folder, ['ls-tree', '-r', '--name-only', ref]),
-  read: async (path) => {
-    const result = await run('git', ['show', `${ref}:./${path}`], {
-      cwd: folder
-    })
-    return result.exitCode === 0 ? result.stdout : null
-  }
-})
-
-/**
- * The tracked files of a checkout as they are on disk, edits included,
- * and a reader for each.
- *
- * @param {string} folder
- * @returns {{files: () => Promise<string[]>, read: (path: string) => Promise<string|null>}}
- */
-export const workingTreePinSource = (folder) => ({
-  files: () => gitLines(folder, ['ls-files']),
-  read: async (path) => {
-    const fullPath = join(folder, path)
-    return existsSync(fullPath) ? readFileSync(fullPath, 'utf8') : null
-  }
-})
 
 const UNMANAGED_KINDS = new Set(['nodeArg', 'fromNodeImage'])
 
@@ -206,7 +168,7 @@ const pinsInFile = (path, text, docVersions) => {
  * written out, are `managed: false`: `tim deps node move` cannot move them.
  *
  * @param {object} args
- * @param {{files: () => Promise<string[]>, read: (path: string) => Promise<string|null>}} args.source - From {@link pinSourceAt} or {@link workingTreePinSource}
+ * @param {{files: () => Promise<string[]>, read: (path: string) => Promise<string|null>}} args.source - From `trackedFilesAt` or `trackedFilesOnDisk`
  * @param {(path: string, options?: {docs?: boolean}) => boolean} args.holdsPins - From {@link nodePinScopeOf}
  * @param {string[]} [args.docVersions] - The Node versions to look for in Markdown files; none reads no Markdown
  * @returns {Promise<{file: string, line: number, kind: string, text: string, value: string, managed: boolean}[]>}

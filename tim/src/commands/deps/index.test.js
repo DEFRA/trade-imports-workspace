@@ -17,7 +17,7 @@ describe('tim deps --help', () => {
     expect(stdout).toMatch(/^ {2}move \[options\]/m)
   })
 
-  test('lists the dependabot, policy, evidence, hold, holds, lift, approvals, drift, versions, source and node subcommands', async () => {
+  test('lists the dependabot, policy, evidence, hold, holds, lift, approvals, drift, versions, source, node and check subcommands', async () => {
     const stdout = await helpOf('deps')
 
     expect(stdout).toContain('dependabot [options] <repo>')
@@ -31,6 +31,7 @@ describe('tim deps --help', () => {
     expect(stdout).toMatch(/^ {2}versions (\[options\] )?<package>/m)
     expect(stdout).toMatch(/^ {2}source (\[options\] )?<package>/m)
     expect(stdout).toMatch(/^ {2}node\b/m)
+    expect(stdout).toMatch(/^ {2}check \[options\] <repo>/m)
     expect(stdout).toContain('config/dependency-sets.json')
   })
 

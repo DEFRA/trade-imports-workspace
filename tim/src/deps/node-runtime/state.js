@@ -9,12 +9,8 @@ import {
   stackReposInScope
 } from '../dependency-sets.js'
 import { installableCutoff, publishedVersionsOf } from '../versions.js'
-import {
-  currentNodeOf,
-  nodePinScopeOf,
-  pinSourceAt,
-  readNodePins
-} from './pins.js'
+import { currentNodeOf, nodePinScopeOf, readNodePins } from './pins.js'
+import { trackedFilesAt } from '../repo-files.js'
 import { baseImageReleases, imageTagParser } from './releases.js'
 import { nodeSetTarget } from './target.js'
 
@@ -85,7 +81,7 @@ const readRepoAt = async ({ workspaceRoot, repo, ref, fetch, imageTagOf }) => {
     : {}
   if (!cloned) return unreadRepo(repo, upstream, fetchedEntry)
   const pins = await readNodePins({
-    source: pinSourceAt(folder, ref),
+    source: trackedFilesAt(folder, ref),
     holdsPins
   })
   if (pins.length === 0) return unreadRepo(repo, upstream, fetchedEntry)

@@ -8,11 +8,10 @@ import {
 import {
   currentNodeOf,
   nodePinScopeOf,
-  pinSourceAt,
   readNodePins,
-  wholeVersionPattern,
-  workingTreePinSource
+  wholeVersionPattern
 } from './pins.js'
+import { trackedFilesAt, trackedFilesOnDisk } from '../repo-files.js'
 import { imageTagParser } from './releases.js'
 
 const imageTagOf = imageTagParser(
@@ -29,7 +28,7 @@ afterEach(() => {
 const pinsAtMain = (repo, options = {}) => {
   const { folder, holdsPins } = nodePinScopeOf(root, repo)
   return readNodePins({
-    source: pinSourceAt(folder, 'origin/main'),
+    source: trackedFilesAt(folder, 'origin/main'),
     holdsPins,
     ...options
   })
@@ -208,7 +207,7 @@ describe('#readNodePins', () => {
     const { holdsPins } = nodePinScopeOf(root, NODE_SET_REPO)
 
     const pins = await readNodePins({
-      source: workingTreePinSource(repoPath),
+      source: trackedFilesOnDisk(repoPath),
       holdsPins
     })
 

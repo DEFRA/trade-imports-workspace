@@ -2416,6 +2416,7 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | `maven.repos`                                 | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
 | `maven.dependabot`                            | `schedule`, `openPullRequestsLimit` and `groupPatchAndMinor` for the Maven and GitHub Actions updates of those repos. Their cooldown is `defaults.cooldownDays`              |
 | `docker.dependabot`                           | `schedule` and `openPullRequestsLimit` for every repo's `docker` and `docker-compose` updates. Their cooldown is `defaults.cooldownDays`                                     |
+| `actions.mainBranchAllowed`                   | Optional. The GitHub owner/name of each repo whose actions and reusable workflows may be used at `@main`. `tim deps check`'s `action-refs` refuses `@main` on any other      |
 | `sets[].images`                               | Optional. Docker images the set moves with its members, with no tag, such as `mcr.microsoft.com/playwright`. Dependabot ignores them                                         |
 | `sets[].name`                                 | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
 | `sets[].members`                              | npm package names, or Maven `groupId:artifactId` patterns, never both, with `*` as a wildcard. Empty for a set no package manager manages                                    |
@@ -2686,6 +2687,15 @@ default; `--fetch` fetches first) and changes nothing:
   `engines.node`, `engines.npm` and `packageManager`, and each GitHub
   workflow `node-version` and `node-version-file`. `tim` is the workspace:
   `tim/package.json` and the workspace's own workflows.
+- Pins tim does not move: a Dockerfile `ARG` whose name ends in
+  `NODE_VERSION` or `_PARENT_VERSION`, and a `FROM` line on `node`,
+  `defradigital/node` or `defradigital/node-development` with its tag
+  written out. `unmanaged` lists each one in a reported repo, with its
+  repo, file, line, kind, text and value. When there is any, `status`
+  names each on stderr and exits 1, and `move` refuses the repo, since a
+  Node move would leave the pin behind. Derive it from
+  `ARG PARENT_VERSION`, or teach `tim deps node` to move it. Its Node
+  version counts towards `consistent`.
 - Each repo gives the Node it runs (`.nvmrc`, else the image tag's Node,
   else the `engines.node` floor), its image tag, its npm, whether its pins
   agree (`consistent`), and whether it is `behind` the target, by which
@@ -2725,7 +2735,7 @@ default; `--fetch` fetches first) and changes nothing:
 - `--repo` limits the repos reported. tim still reads every repo in scope,
   so the line and the target are the same as in the full report.
 - `--json` gives `{ref, policy, line, target, security, olderLines, major,
-repos}`. `policy` carries `runtime.parkedMajorFlagAfterDays`, the days a
+repos, unmanaged}`. `policy` carries `runtime.parkedMajorFlagAfterDays`, the days a
   parked major move waits before the digest lists it under "Needs you".
 
 `move` writes one repo's pins in its checkout as it is on disk and commits
@@ -2744,6 +2754,40 @@ afterwards for its lockfile.
 Tags come from Docker Hub (`DOCKER_HUB_URL` when set, else
 `https://hub.docker.com`), Node releases from `NODEJS_DIST_URL` when set,
 else `https://nodejs.org/dist`, and npm releases from the npm registry.
+
+### `tim deps check` — checks on one repo's dependency declarations
+
+```bash
+tim deps check trade-imports-animals-frontend
+tim deps check trade-imports-animals-backend --only stack-images --json
+tim deps check tim --only action-refs --ref origin/main
+```
+
+Runs these checks against one repo in `repos.json`, or `tim` for the
+workspace, lists each finding with its file and line, and exits 1 when
+there is any. It changes nothing.
+
+| Check          | Fails on                                                                                                                                                                                                       |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `overrides`    | An npm `overrides` entry in `package.json` that writes a version or an `npm:` alias, not a reference to a root dependency such as `"$joi"`. Dependabot never edits `overrides`                                 |
+| `set-ranges`   | A member of a `cross-repo` set that `package.json` declares in `dependencies`, `devDependencies` or `optionalDependencies` as anything but an exact version                                                    |
+| `action-refs`  | A `uses:` in `.github/workflows/*.yml` or `.github/actions/**/action.yml` that is neither a full commit SHA with a version comment (`@<SHA> # v1.2.3`) nor `@main` on a repo `actions.mainBranchAllowed` names |
+| `stack-images` | An image a `src/test/resources/containers/*.Dockerfile` names at a tag other than the one the Compose files under `docker/stack/` give the same image                                                          |
+
+`--only <check>` runs one check, and can be given again. `--ref <ref>`
+reads the repo at a git ref; without it, the repo is read as it is on
+disk. The workspace stack is always read as it is on disk. For `tim`,
+the manifest is `tim/package.json` and the GitHub files are the
+workspace's own. A local action and a `docker://` image are left out of
+`action-refs`.
+
+The Java integration tests name each container image in a Dockerfile of
+its own under `src/test/resources/containers/`, holding one `FROM`
+line, so Dependabot's `docker` ecosystem moves it and the tests read the
+tag from it. `stack-images` compares that tag with the stack's.
+
+`--json` gives `{repo, ref, checks, findings}`, each finding
+`{check, file, line, text, message}`.
 
 ### `tim deps policy` — can an upgrade merge on green CI
 

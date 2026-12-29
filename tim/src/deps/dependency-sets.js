@@ -179,6 +179,19 @@ const dockerSchema = z
   })
   .strict()
 
+const actionsSchema = z
+  .object({
+    mainBranchAllowed: z.array(
+      z
+        .string()
+        .regex(
+          /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
+          'must be a GitHub owner/name, such as DEFRA/cdp-build-action'
+        )
+    )
+  })
+  .strict()
+
 const dockerImage = z
   .string()
   .regex(
@@ -288,6 +301,7 @@ const configSchema = z
       .strict(),
     maven: mavenSchema,
     docker: dockerSchema,
+    actions: actionsSchema.default({ mainBranchAllowed: [] }),
     sets: z.array(setSchema).min(1),
     holds: z.array(holdSchema),
     approvedChanges: z.array(approvedChangeSchema).default([])
@@ -355,7 +369,7 @@ const readJson = (path, label) => {
  * `config/dependency-sets.json`.
  *
  * @param {string} workspaceRoot
- * @returns {{defaults: object, maven: object, docker: object, sets: object[], holds: object[], approvedChanges: object[]}}
+ * @returns {{defaults: object, maven: object, docker: object, actions: {mainBranchAllowed: string[]}, sets: object[], holds: object[], approvedChanges: object[]}}
  * @throws {TimError} NOT_FOUND when the file is missing, PARSE when it is malformed
  */
 export const loadDependencySets = (workspaceRoot) =>

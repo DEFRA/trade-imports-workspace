@@ -1,0 +1,160 @@
+import { rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, describe, expect, test } from 'vitest'
+import { fixtureDependencySets } from '../../test-support/deps-workspace.js'
+import {
+  NODE_SET_REPO,
+  createNodeSetWorkspace
+} from '../../test-support/node-set-workspace.js'
+import { checkRepo } from './repo-checks.js'
+
+const SHA = 'df8fcbf68e4d0aa897a60b23717c13dec6bfe079'
+
+let root
+
+afterEach(() => {
+  if (root) rmSync(root, { recursive: true, force: true })
+  root = undefined
+})
+
+const FRONTEND_PACKAGE_JSON = `${JSON.stringify(
+  {
+    name: 'trade-imports-animals-frontend',
+    dependencies: { 'govuk-frontend': '^6.6.0', joi: '18.3.2' },
+    overrides: { 'hapi-pulse': { joi: '18.3.2' } }
+  },
+  null,
+  2
+)}\n`
+
+const CHECK_WORKFLOW = [
+  'jobs:',
+  '  build:',
+  '    steps:',
+  '      - uses: actions/checkout@v7',
+  `      - uses: actions/setup-node@${SHA} # v7.0.0`,
+  '      - uses: DEFRA/cdp-build-action/build@main',
+  ''
+].join('\n')
+
+const STACK_COMPOSE = [
+  'services:',
+  '  floci:',
+  '    image: floci/floci:2.7.0',
+  ''
+].join('\n')
+
+const workspaceWithFindings = () =>
+  createNodeSetWorkspace({
+    dependencySets: {
+      ...fixtureDependencySets(),
+      actions: { mainBranchAllowed: ['DEFRA/cdp-build-action'] }
+    },
+    repoFiles: {
+      'package.json': FRONTEND_PACKAGE_JSON,
+      '.github/workflows/check-pull-request.yml': CHECK_WORKFLOW
+    },
+    otherRepos: {
+      'trade-imports-animals-backend': {
+        'src/test/resources/containers/floci.Dockerfile':
+          'FROM floci/floci:2.8.0\n'
+      }
+    },
+    workspaceFiles: {
+      'docker/stack/infrastructure.compose.yml': STACK_COMPOSE,
+      '.github/workflows/tim-ci.yml': `      - uses: actions/checkout@${SHA}\n`
+    }
+  })
+
+const placesOf = ({ findings }) =>
+  findings.map(({ check, file, line }) => `${check} ${file}:${line}`)
+
+describe('#checkRepo', () => {
+  test("Should run every check against a repo's files and list what each finds, in check order", async () => {
+    ;({ root } = await workspaceWithFindings())
+
+    const result = await checkRepo({ workspaceRoot: root, repo: NODE_SET_REPO })
+
+    expect({ checks: result.checks, places: placesOf(result) }).toEqual({
+      checks: ['overrides', 'set-ranges', 'action-refs', 'stack-images'],
+      places: [
+        'overrides package.json:9',
+        'set-ranges package.json:4',
+        'action-refs .github/workflows/check-pull-request.yml:4'
+      ]
+    })
+  })
+
+  test("Should compare a Java repo's test images with the stack the workspace runs", async () => {
+    ;({ root } = await workspaceWithFindings())
+
+    const result = await checkRepo({
+      workspaceRoot: root,
+      repo: 'trade-imports-animals-backend'
+    })
+
+    expect(placesOf(result)).toEqual([
+      'stack-images src/test/resources/containers/floci.Dockerfile:1'
+    ])
+  })
+
+  test("Should check tim/package.json and the workspace's own workflows for tim", async () => {
+    ;({ root } = await workspaceWithFindings())
+
+    const result = await checkRepo({ workspaceRoot: root, repo: 'tim' })
+
+    expect(placesOf(result)).toEqual([
+      'action-refs .github/workflows/tim-ci.yml:1'
+    ])
+  })
+
+  test('Should run only the checks asked for', async () => {
+    ;({ root } = await workspaceWithFindings())
+
+    const result = await checkRepo({
+      workspaceRoot: root,
+      repo: NODE_SET_REPO,
+      checks: ['action-refs']
+    })
+
+    expect({ checks: result.checks, places: placesOf(result) }).toEqual({
+      checks: ['action-refs'],
+      places: ['action-refs .github/workflows/check-pull-request.yml:4']
+    })
+  })
+
+  test('Should read the repo at a ref when given one, leaving out an edit on disk', async () => {
+    let repoPath
+    ;({ root, repoPath } = await workspaceWithFindings())
+    writeFileSync(
+      join(repoPath, '.github/workflows/check-pull-request.yml'),
+      ''
+    )
+
+    const atMain = await checkRepo({
+      workspaceRoot: root,
+      repo: NODE_SET_REPO,
+      ref: 'origin/main',
+      checks: ['action-refs']
+    })
+    const onDisk = await checkRepo({
+      workspaceRoot: root,
+      repo: NODE_SET_REPO,
+      checks: ['action-refs']
+    })
+
+    expect([placesOf(atMain).length, placesOf(onDisk).length]).toEqual([1, 0])
+  })
+
+  test('Should refuse a repo repos.json does not list', async () => {
+    ;({ root } = await workspaceWithFindings())
+
+    await expect(
+      checkRepo({ workspaceRoot: root, repo: 'trade-imports-nowhere' })
+    ).rejects.toMatchObject({
+      code: 'USAGE',
+      message:
+        'trade-imports-nowhere is not in repos.json. Give a repo it lists, or tim for the workspace.'
+    })
+  })
+})

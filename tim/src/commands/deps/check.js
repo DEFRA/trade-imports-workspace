@@ -61,7 +61,7 @@ export const register = (program, { timVersion }) => {
         '  overrides     an npm overrides entry in package.json that writes a version or an npm: alias, not a reference to a root dependency such as "$joi". Dependabot never edits overrides.\n' +
         '  set-ranges    a member of a cross-repo set in config/dependency-sets.json that package.json declares as anything but an exact version.\n' +
         '  action-refs   a uses: in .github/workflows or .github/actions that is neither a full commit SHA with a version comment, such as "@<SHA> # v1.2.3", nor @main on a repo actions.mainBranchAllowed names. A local action and a docker:// image are left out.\n' +
-        '  stack-images  an image a src/test/resources/containers/*.Dockerfile names at a tag other than the one the Compose files under docker/stack give the same image. The stack is read as it is on disk.\n' +
+        '  stack-images  an image a src/test/resources/containers/*.Dockerfile names at a tag other than the one the Compose files under docker/stack give the same image, and an image Java or TypeScript test code under src/test writes as a string passed to DockerImageName.parse, a static parse or a container constructor. The stack is read as it is on disk, and compared tag for tag.\n' +
         "\nFor tim, the manifest is tim/package.json and the GitHub files are the workspace's own.\n" +
         '\nExamples:\n' +
         '  tim deps check trade-imports-animals-frontend\n' +

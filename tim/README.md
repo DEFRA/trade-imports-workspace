@@ -2767,12 +2767,12 @@ Runs these checks against one repo in `repos.json`, or `tim` for the
 workspace, lists each finding with its file and line, and exits 1 when
 there is any. It changes nothing.
 
-| Check          | Fails on                                                                                                                                                                                                       |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `overrides`    | An npm `overrides` entry in `package.json` that writes a version or an `npm:` alias, not a reference to a root dependency such as `"$joi"`. Dependabot never edits `overrides`                                 |
-| `set-ranges`   | A member of a `cross-repo` set that `package.json` declares in `dependencies`, `devDependencies` or `optionalDependencies` as anything but an exact version                                                    |
-| `action-refs`  | A `uses:` in `.github/workflows/*.yml` or `.github/actions/**/action.yml` that is neither a full commit SHA with a version comment (`@<SHA> # v1.2.3`) nor `@main` on a repo `actions.mainBranchAllowed` names |
-| `stack-images` | An image a `src/test/resources/containers/*.Dockerfile` names at a tag other than the one the Compose files under `docker/stack/` give the same image                                                          |
+| Check          | Fails on                                                                                                                                                                                                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `overrides`    | An npm `overrides` entry in `package.json` that writes a version or an `npm:` alias, not a reference to a root dependency such as `"$joi"`. Dependabot never edits `overrides`                                                                                                                                                             |
+| `set-ranges`   | A member of a `cross-repo` set that `package.json` declares in `dependencies`, `devDependencies` or `optionalDependencies` as anything but an exact version                                                                                                                                                                                |
+| `action-refs`  | A `uses:` in `.github/workflows/*.yml` or `.github/actions/**/action.yml` that is neither a full commit SHA with a version comment (`@<SHA> # v1.2.3`) nor `@main` on a repo `actions.mainBranchAllowed` names                                                                                                                             |
+| `stack-images` | An image a `src/test/resources/containers/*.Dockerfile` names at a tag other than the one the Compose files under `docker/stack/` give the same image, compared tag for tag, and an image Java or TypeScript test code under `src/test/` writes as a string passed to `DockerImageName.parse`, a static `parse` or a container constructor |
 
 `--only <check>` runs one check, and can be given again. `--ref <ref>`
 reads the repo at a git ref; without it, the repo is read as it is on
@@ -2784,7 +2784,8 @@ workspace's own. A local action and a `docker://` image are left out of
 The Java integration tests name each container image in a Dockerfile of
 its own under `src/test/resources/containers/`, holding one `FROM`
 line, so Dependabot's `docker` ecosystem moves it and the tests read the
-tag from it. `stack-images` compares that tag with the stack's.
+tag from it. `stack-images` compares that tag with the stack's, and
+fails on an image written as a string in test code instead.
 
 `--json` gives `{repo, ref, checks, findings}`, each finding
 `{check, file, line, text, message}`.

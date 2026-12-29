@@ -86,7 +86,8 @@ range, and a GitHub action pinned other than as the policy in
 [`best-practices/github-actions.md`](best-practices/github-actions.md#12-pin-every-action-to-a-commit-sha)
 says. It also fails when a test image in
 `src/test/resources/containers/` names a tag other than the one the
-workspace stack runs for the same image. `tim deps node status` fails on
+workspace stack runs for the same image (the tags must match exactly), or
+when test code writes an image as a string. `tim deps node status` fails on
 a Node version in a form `tim deps node move` cannot move, such as a
 `FROM node:` line or an `ARG` ending in `NODE_VERSION`.
 
@@ -102,8 +103,8 @@ stack never disagree about it.
 | The GitHub-hosted runner, `ubuntu-latest` | GitHub keeps the image patched, and Dependabot does not move a runner label | each workflow's `runs-on` |
 | A transitive npm package's patch and minor | npm resolves it inside the range its parent declares | `package-lock.json`, which `npm ci` installs exactly |
 | A Maven dependency a BOM or parent manages | the Spring Boot parent and the imported BOMs set it, so it moves when they do | the parent or BOM version in `pom.xml` |
-| `defradigital/cdp-uploader:latest`, `amazon/aws-cli` with no tag and `mcr.microsoft.com/mssql/server:2022-latest` in the stack | Dependabot reads no version in these tags, so it cannot move them | `docker/stack/infrastructure.compose.yml`. dynamics-gateway's tests still run SQL Server `2022-CU14-ubuntu-22.04` |
-| The patch release under `mongo:7.0` and `nginx:1.30-alpine` in the stack | the tag names a minor line, so Docker Hub moves the patch under it. Dependabot moves the minor | `docker/stack/database.compose.yml` and `docker/stack/frontend.compose.yml` |
+| `amazon/aws-cli` with no tag and `mcr.microsoft.com/mssql/server:2022-latest` in the stack | Dependabot reads no version in these tags, so it cannot move them | `docker/stack/infrastructure.compose.yml`. dynamics-gateway's tests still run SQL Server `2022-CU14-ubuntu-22.04`, so `tim deps check trade-imports-dynamics-gateway --only stack-images` fails until both name one full tag |
+| The patch release under `nginx:1.30-alpine` in the stack | the tag names a minor line, so Docker Hub moves the patch under it. Dependabot moves the minor. No test names nginx | `docker/stack/frontend.compose.yml` |
 | The JDK and AWS CLI in the ins-tests image | `apt-get install openjdk-17-jre-headless` and the AWS CLI's unversioned zip take the newest release at build time | the ins-tests `Dockerfile` |
 
 ## Version updates and security updates

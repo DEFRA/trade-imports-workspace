@@ -57,7 +57,9 @@ const workspaceWithFindings = () =>
     otherRepos: {
       'trade-imports-animals-backend': {
         'src/test/resources/containers/floci.Dockerfile':
-          'FROM floci/floci:2.8.0\n'
+          'FROM floci/floci:2.8.0\n',
+        'src/test/java/IntegrationBase.java':
+          'var mongo = DockerImageName.parse("mongo:7.0");\n'
       }
     },
     workspaceFiles: {
@@ -85,7 +87,7 @@ describe('#checkRepo', () => {
     })
   })
 
-  test("Should compare a Java repo's test images with the stack the workspace runs", async () => {
+  test("Should compare a Java repo's test images with the stack the workspace runs, and name an image its test code writes as a string", async () => {
     ;({ root } = await workspaceWithFindings())
 
     const result = await checkRepo({
@@ -94,7 +96,8 @@ describe('#checkRepo', () => {
     })
 
     expect(placesOf(result)).toEqual([
-      'stack-images src/test/resources/containers/floci.Dockerfile:1'
+      'stack-images src/test/resources/containers/floci.Dockerfile:1',
+      'stack-images src/test/java/IntegrationBase.java:1'
     ])
   })
 

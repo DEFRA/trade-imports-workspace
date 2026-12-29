@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { stackImageMismatchesIn } from './stack-images.js'
+import { stackImageMismatchesIn, testImageLiteralsIn } from './stack-images.js'
 
 const STACK = [
   {
@@ -57,6 +57,101 @@ describe('#stackImageMismatchesIn', () => {
       [
         testImage('floci', 'floci/floci:2.7.0'),
         testImage('mongo', 'mongo:7.0.50')
+      ],
+      STACK
+    )
+
+    expect(findings).toEqual([])
+  })
+
+  test('Should name a test image on a patch release when the stack names only its minor line', () => {
+    const stackOnMinorLine = [
+      {
+        file: 'docker/stack/database.compose.yml',
+        text: 'services:\n  mongodb:\n    image: mongo:7.0\n'
+      }
+    ]
+
+    const findings = stackImageMismatchesIn(
+      [testImage('mongo', 'mongo:7.0.50')],
+      stackOnMinorLine
+    )
+
+    expect(findings.map(({ message }) => message)).toEqual([
+      'The tests run mongo:7.0.50, but the workspace stack runs mongo:7.0 (docker/stack/database.compose.yml:3). Move both to one version.'
+    ])
+  })
+})
+
+const testSource = (file, ...lines) => ({ file, text: `${lines.join('\n')}\n` })
+
+describe('#testImageLiteralsIn', () => {
+  test('Should name an image written as a string in Java test code, with the stack tag when it differs', () => {
+    const findings = testImageLiteralsIn(
+      [
+        testSource(
+          'src/test/java/uk/gov/defra/IntegrationBase.java',
+          'class IntegrationBase {',
+          '  static final GenericContainer<?> FLOCI = new GenericContainer<>(',
+          '      DockerImageName.parse("floci/floci:latest"));',
+          '}'
+        )
+      ],
+      STACK
+    )
+
+    expect(findings).toEqual([
+      {
+        check: 'stack-images',
+        file: 'src/test/java/uk/gov/defra/IntegrationBase.java',
+        line: 3,
+        text: 'DockerImageName.parse("floci/floci:latest"));',
+        message:
+          'The tests write the image floci/floci:latest as a string, so Dependabot cannot move it. Write it in src/test/resources/containers/floci.Dockerfile and read it from there. The workspace stack runs floci/floci:2.7.0 (docker/stack/infrastructure.compose.yml:3).'
+      }
+    ])
+  })
+
+  test('Should name an image the stack does not run, passed straight to a container in TypeScript or a static parse in Java', () => {
+    const findings = testImageLiteralsIn(
+      [
+        testSource(
+          'src/test/integration/redis.test.ts',
+          "const redis = await new GenericContainer('redis:7.2.3').start()"
+        ),
+        testSource(
+          'src/test/java/uk/gov/defra/Squid.java',
+          'var squid = new GenericContainer<>(parse("ubuntu/squid:latest"));'
+        )
+      ],
+      STACK
+    )
+
+    expect(
+      findings.map(({ file, line, message }) => [file, line, message])
+    ).toEqual([
+      [
+        'src/test/integration/redis.test.ts',
+        1,
+        'The tests write the image redis:7.2.3 as a string, so Dependabot cannot move it. Write it in src/test/resources/containers/redis.Dockerfile and read it from there.'
+      ],
+      [
+        'src/test/java/uk/gov/defra/Squid.java',
+        1,
+        'The tests write the image ubuntu/squid:latest as a string, so Dependabot cannot move it. Write it in src/test/resources/containers/squid.Dockerfile and read it from there.'
+      ]
+    ])
+  })
+
+  test('Should leave out a string that is no image passed to a container, and a parse on another class', () => {
+    const findings = testImageLiteralsIn(
+      [
+        testSource(
+          'src/test/java/uk/gov/defra/ProxyConfigTest.java',
+          'assertThat(address).isEqualTo("proxy.example:3128");',
+          'var time = LocalTime.parse("12:30");',
+          'var image = DockerImageName.parse(imageFrom("floci"));'
+        )
       ],
       STACK
     )

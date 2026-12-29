@@ -11,7 +11,9 @@ import { rangedSetMembersIn } from './set-ranges.js'
 import {
   STACK_COMPOSE_FILE,
   TEST_IMAGE_FILE,
-  stackImageMismatchesIn
+  TEST_SOURCE_FILE,
+  stackImageMismatchesIn,
+  testImageLiteralsIn
 } from './stack-images.js'
 
 const GITHUB_FILE =
@@ -63,7 +65,10 @@ const readMatching = async (source, paths, matches) => {
   return read.filter(({ text }) => text !== null)
 }
 
-const checkRunners = ({ manifests, githubFiles, testImageFiles }, context) => ({
+const checkRunners = (
+  { manifests, githubFiles, testImageFiles, testSourceFiles },
+  context
+) => ({
   overrides: () => manifests.flatMap(literalOverridesIn),
   'set-ranges': () =>
     manifests.flatMap((manifest) =>
@@ -76,10 +81,14 @@ const checkRunners = ({ manifests, githubFiles, testImageFiles }, context) => ({
         context.dependencySets.actions.mainBranchAllowed
       )
     ),
-  'stack-images': async () =>
-    testImageFiles.length === 0
-      ? []
-      : stackImageMismatchesIn(testImageFiles, await context.stackFiles())
+  'stack-images': async () => {
+    if (testImageFiles.length === 0 && testSourceFiles.length === 0) return []
+    const stackFiles = await context.stackFiles()
+    return [
+      ...stackImageMismatchesIn(testImageFiles, stackFiles),
+      ...testImageLiteralsIn(testSourceFiles, stackFiles)
+    ]
+  }
 })
 
 const stackComposeFilesOf = async (workspaceRoot) => {
@@ -100,7 +109,8 @@ const stackComposeFilesOf = async (workspaceRoot) => {
  *   SHA with a version comment nor `@main` on a repo
  *   `actions.mainBranchAllowed` names
  * - `stack-images`: an image in `src/test/resources/containers/*.Dockerfile`
- *   at a tag other than the one the workspace stack runs
+ *   at a tag other than the one the workspace stack runs, and an image
+ *   Java or TypeScript test code under `src/test/` writes as a string
  *
  * A repo is read at `ref` when given, else as it is on disk. The workspace
  * stack is always read as it is on disk. For `tim`, the manifest is
@@ -124,6 +134,10 @@ export const checkRepo = async ({
   assertCheckable(workspaceRoot, repo, folder)
   const source = ref ? trackedFilesAt(folder, ref) : trackedFilesOnDisk(folder)
   const paths = await source.files()
+  const readRepoTestFiles = (pattern) =>
+    repo === WORKSPACE_NPM_PROJECT
+      ? []
+      : readMatching(source, paths, (path) => pattern.test(path))
   const files = {
     manifests: await readMatching(source, paths, (path) =>
       manifests.includes(path)
@@ -131,12 +145,8 @@ export const checkRepo = async ({
     githubFiles: await readMatching(source, paths, (path) =>
       GITHUB_FILE.test(path)
     ),
-    testImageFiles:
-      repo === WORKSPACE_NPM_PROJECT
-        ? []
-        : await readMatching(source, paths, (path) =>
-            TEST_IMAGE_FILE.test(path)
-          )
+    testImageFiles: await readRepoTestFiles(TEST_IMAGE_FILE),
+    testSourceFiles: await readRepoTestFiles(TEST_SOURCE_FILE)
   }
   const runners = checkRunners(files, {
     dependencySets: loadDependencySets(workspaceRoot),

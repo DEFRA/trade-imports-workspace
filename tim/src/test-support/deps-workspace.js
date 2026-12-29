@@ -44,6 +44,28 @@ export const SPRINGDOC_HOLD = {
   since: '2026-11-27'
 }
 
+export const HTTPCOMPONENTS_SET = {
+  name: 'apache-httpcomponents',
+  members: [
+    'org.apache.httpcomponents.client5:*',
+    'org.apache.httpcomponents.core5:*'
+  ],
+  scope: 'repo',
+  policy: 'ci-is-enough',
+  reason: 'httpclient5 fails at runtime on an older httpcore5.'
+}
+
+/**
+ * The fixture dependency sets with these sets added after its own.
+ *
+ * @param {object[]} sets
+ * @returns {object}
+ */
+export const fixtureDependencySetsAdding = (sets) => {
+  const dependencySets = fixtureDependencySets()
+  return { ...dependencySets, sets: [...dependencySets.sets, ...sets] }
+}
+
 export const MOJ_SASS_IMPORTER_APPROVAL = {
   package: '@ministryofjustice/frontend',
   versions: '13.x',

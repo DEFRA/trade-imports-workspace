@@ -107,8 +107,20 @@ and `tim govuk render-evidence` do the same.
 
 A set is packages that must move together.
 
-- **Repo-scoped sets** (eslint, vitest) move together inside one repo.
-  Dependabot groups them.
+- **Repo-scoped sets** (eslint, vitest, apache-httpcomponents) move
+  together inside one repo. Dependabot groups them, majors included.
+  apache-httpcomponents is a Maven set: `httpclient5` fails at runtime
+  on an `httpcore5` older than the one it was built against, and the AWS
+  SDK's default sync client (`apache5-client`) runs on that pair. Every
+  Java service takes the pair from Spring Boot, so a Spring Boot parent
+  bump moves both together. The group stops a repo that pins them from
+  getting them in separate pull requests. The AWS SDK is not in the
+  group: it releases on its own schedule, and each repo takes every SDK
+  module from one BOM import, so Dependabot moves the whole SDK with one
+  version. Each Java service that uses the SDK guards the pair in its own
+  build, with an enforcer rule, and with an HTTPS-through-proxy
+  integration test where it makes a live AWS call, so the pull request
+  that breaks the pair goes red whichever group it is in.
 - **Cross-repo sets** (govuk-frontend, Playwright, Node) move in every repo
   on one version, on one branch name (CLAUDE.md rule 2). Dependabot ignores
   them. Merge every repo's pull request in the same session, or none, so a

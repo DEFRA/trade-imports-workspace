@@ -3,8 +3,10 @@ import * as yaml from 'js-yaml'
 import { renderDependabotConfig } from './dependabot.js'
 import {
   AXE_HOLD,
+  HTTPCOMPONENTS_SET,
   SPRINGDOC_HOLD,
   fixtureDependencySets,
+  fixtureDependencySetsAdding,
   fixtureDependencySetsHolding
 } from '../test-support/deps-workspace.js'
 
@@ -432,6 +434,66 @@ describe('#renderDependabotConfig for Maven', () => {
       patchAndMinor,
       patchAndMinor
     ])
+  })
+
+  test('Should list a group per Maven repo-scoped set, with every update type, before the patch-and-minor catch-all', () => {
+    const withSet = fixtureDependencySetsAdding([HTTPCOMPONENTS_SET])
+    const dependencySets = {
+      ...withSet,
+      maven: {
+        ...withSet.maven,
+        dependabot: { ...withSet.maven.dependabot, groupPatchAndMinor: true }
+      }
+    }
+
+    const config = yaml.load(renderMaven(dependencySets))
+
+    expect(mavenUpdate(config).groups).toEqual({
+      'apache-httpcomponents': {
+        'applies-to': 'version-updates',
+        patterns: [
+          'org.apache.httpcomponents.client5:*',
+          'org.apache.httpcomponents.core5:*'
+        ]
+      },
+      'patch-and-minor': {
+        'applies-to': 'version-updates',
+        'update-types': ['patch', 'minor'],
+        patterns: ['*']
+      }
+    })
+  })
+
+  test('Should list only the Maven set groups when patch and minor bumps are not grouped', () => {
+    const config = yaml.load(
+      renderMaven(fixtureDependencySetsAdding([HTTPCOMPONENTS_SET]))
+    )
+
+    expect(Object.keys(mavenUpdate(config).groups)).toEqual([
+      'apache-httpcomponents'
+    ])
+  })
+
+  test("Should write a Maven set's reason as a comment above its group", () => {
+    const text = renderMaven(fixtureDependencySetsAdding([HTTPCOMPONENTS_SET]))
+
+    expect(text).toContain(
+      '      # httpclient5 fails at runtime on an older httpcore5.\n      apache-httpcomponents:\n'
+    )
+  })
+
+  test('Should leave a Maven set out of the npm update', () => {
+    const text = renderDependabotConfig({
+      repo: 'trade-imports-animals-frontend',
+      dependencySets: fixtureDependencySetsAdding([HTTPCOMPONENTS_SET])
+    })
+
+    expect(text).toBe(
+      renderDependabotConfig({
+        repo: 'trade-imports-animals-frontend',
+        dependencySets: fixtureDependencySets()
+      })
+    )
   })
 
   test('Should apply a Maven cooldown to Maven and GitHub Actions when the config gives one', () => {

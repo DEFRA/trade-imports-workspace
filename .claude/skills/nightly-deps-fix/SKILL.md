@@ -481,6 +481,29 @@ Actions major comes back `changelog-driven`, so this job leaves it to the
 changelog-driven job, as it does an npm major. That job decides it from
 the action's release notes.
 
+A Docker or Compose pull request (`docker` or `docker-compose` in its
+labels or branch, `dependabot/docker/...` or
+`dependabot/docker_compose/...`) is classified by each image it moves, as
+"Docker, Compose and Maven-set pull requests" in `nightly.md` says. Read
+`Bumps <image> from <old> to <new>`, or each `Updates <image> from <old>
+to <new>` line of a group, and run `tim deps policy <image> --from
+<version> --to <version>` on each tag's version without its variant: for
+`1.29-alpine` to `1.30-alpine`, `--from 1.29 --to 1.30`. A tag whose
+variant changes, or that has no version, is `changelog-driven`. The
+`docker-images` multi-ecosystem group moves a Dockerfile and a Compose file
+together: classify every image in it, and take the strictest. A
+`changelog-driven` Docker or Compose pull request goes to the digest under
+"Needs you", not to the changelog-driven job.
+
+A Maven set's group pull request (its branch names the set, such as
+`dependabot/maven/aws-sdk-...`) is classified package by package like any
+group. When one member is `changelog-driven`, the whole group is: leave it
+for the changelog-driven job, which takes the whole set on one branch.
+Never split a member out of a set's group. "Hold back one package" does
+not apply to it either: a hold on one member would split the set. A red
+set's group that a mechanical fix does not turn green is left as a draft
+for a person, as "When to stop" in `nightly.md` says.
+
 Take the first row that matches:
 
 | What you see | What to do |
@@ -696,7 +719,11 @@ needs it next.
 Merge under "Merge policy" in `nightly.md`. Every change on a
 `ci-is-enough` pull request was mechanical, so it merges when every check is
 green, "E2E Tests" included. Merge the green security updates first, then
-the rest.
+the rest. A Docker, Compose or Maven-set pull request merges the same way
+and takes the same turn as any other in its repo: in a repo that deploys,
+one merge at a time. A Compose pull request for the workspace's
+`docker/stack/` changes the stack every repo's "E2E Tests" runs on, so
+merge it only once its own "E2E Tests" check has passed.
 
 For each pull request:
 

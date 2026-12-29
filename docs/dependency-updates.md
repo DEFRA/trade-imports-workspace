@@ -13,10 +13,18 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
 ## Where updates come from
 
 - **Dependabot version updates** raise pull requests in each repo: npm
-  daily, Maven weekly, and GitHub Actions. Do not edit a repo's
-  `.github/dependabot.yml` by hand. Generate it with
+  daily, Maven weekly, GitHub Actions, and Docker images weekly. Do not
+  edit a repo's `.github/dependabot.yml` by hand. Generate it with
   `tim deps dependabot <repo> --write`, and check it with `--check`. In
-  this workspace it covers `tim`.
+  this workspace it covers `tim` and the Compose files in `docker/stack/`.
+- **Docker images.** The generated file has a `docker` update for every
+  folder holding a Dockerfile, and a `docker-compose` update for every
+  folder holding a Compose file, that names an image no set moves. An
+  image written in several files moves in one pull request. An image a
+  set lists in `images` (`mcr.microsoft.com/playwright`) or
+  `runtime.images` (`defradigital/node`) is left to that set's job. An
+  image whose tag a variable sets, or that has no version tag, such as
+  `latest`, is not a pin, so Dependabot does not move it.
 - **Dependabot security updates** are a repo setting, on in every repo but the plants prototype. When
   an alert opens, Dependabot raises a pull request that moves the package
   the alert is about to its fixed version, transitive dependencies
@@ -88,6 +96,13 @@ says which one an upgrade takes.
 | `changelog-driven` | govuk-frontend at every version, every other major, 0.x minors, prereleases and Spring Cloud release-train steps | every check is green and every row of the evidence table is clean |
 | `held` | a version a hold covers | do not move to it |
 
+A Docker image tag takes the same policies: run `tim deps policy` on each
+tag's version without its variant (`1.29` for `1.29-alpine`). A change of
+variant, a tag with no version, or a major is `changelog-driven`, and the
+nightly jobs leave a `changelog-driven` image for a person.
+`.claude/rules/nightly.md` "Docker, Compose and Maven-set pull requests"
+has the merge order.
+
 A changelog-driven pull request carries an evidence table, with a row for
 every changelog item between the old version and the new one:
 
@@ -107,8 +122,13 @@ and `tim govuk render-evidence` do the same.
 
 A set is packages that must move together.
 
-- **Repo-scoped sets** (eslint, vitest, apache-httpcomponents) move
-  together inside one repo. Dependabot groups them, majors included.
+- **Repo-scoped sets** (eslint, vitest, and the Maven families
+  apache-httpcomponents, aws-sdk, azure, testcontainers, shedlock,
+  spring-cloud and bouncycastle) move together inside one repo. Dependabot
+  groups them, majors included, ahead of the patch-and-minor group. The
+  nightly jobs never split a member out of a set's group, and never hold
+  one member back on its own. aws-sdk takes Spring Cloud AWS with the SDK,
+  because Spring Cloud AWS imports its own SDK BOM.
   apache-httpcomponents is a Maven set: `httpclient5` fails at runtime
   on an `httpcore5` older than the one it was built against, and the AWS
   SDK's sync client (`apache5-client`) runs on that pair.
@@ -117,9 +137,8 @@ A set is packages that must move together.
     The group therefore raises nothing today. It is there so a repo that
     pins them later gets the client and core in one pull request.
   - The group does not keep Spring Boot and the AWS SDK together. The SDK
-    releases on its own schedule, and each repo takes every SDK module
-    from one BOM import, so the Boot parent and the SDK BOM come as two
-    pull requests.
+    releases on its own schedule and moves in the aws-sdk group, so the
+    Boot parent and the SDK come as two pull requests.
   - The SDK is built against `httpclient5` 5.6.4 and `httpcore5` 5.4.3,
     and Spring Boot 3.5 manages them down to 5.5.2 and 5.3.6. The services
     run on Boot's pair because their HTTPS-through-proxy integration tests

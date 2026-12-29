@@ -181,7 +181,7 @@ and `tim govuk render-evidence` do the same.
 
 A set is packages that must move together.
 
-- **Repo-scoped sets** (eslint, vitest, and the Maven families
+- **Repo-scoped sets** (eslint, vitest, outbound-proxy, and the Maven families
   apache-httpcomponents, aws-sdk, azure, testcontainers, shedlock,
   spring-cloud and bouncycastle) move together inside one repo. Dependabot
   groups them, majors included, ahead of the patch-and-minor group. The

@@ -80,6 +80,48 @@
       "reason": "httpclient5 is built against one httpcore5 release and fails at runtime on an older one, and the AWS SDK's apache5-client runs on it. No repo declares a version for either today: they come from the Spring Boot parent, so this group raises nothing and only keeps a future pin's client and core in one pull request. A bad pair goes red through each service's own build guard and HTTPS-through-proxy integration test, not through this group."
     },
     {
+      "name": "aws-sdk",
+      "members": ["software.amazon.awssdk:*", "io.awspring.cloud:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "Each AWS SDK artifact is built against the SDK core of the same release, and Spring Cloud AWS imports its own SDK BOM, which a service overrides by importing the SDK BOM first. Moving the SDK BOM, an SDK artifact or the Spring Cloud AWS release train alone leaves a mixed SDK on the classpath, so they move in one pull request."
+    },
+    {
+      "name": "azure",
+      "members": ["com.azure:*", "io.projectreactor.netty:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "azure-messaging-servicebus is built against one azure-core, azure-core-amqp and azure-core-http-netty release, and http-netty runs on reactor-netty. Moving servicebus without azure-sdk-bom mixes them on a websocket path only CDP runs, so the whole family moves in one pull request."
+    },
+    {
+      "name": "testcontainers",
+      "members": ["org.testcontainers:*", "io.floci:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "Every Testcontainers module must match testcontainers-bom, and the Floci module is built against one Testcontainers release, so the BOM, its modules and Floci move in one pull request."
+    },
+    {
+      "name": "shedlock",
+      "members": ["net.javacrumbs.shedlock:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "shedlock-spring and its lock provider are released together and must be on the same version."
+    },
+    {
+      "name": "spring-cloud",
+      "members": ["org.springframework.cloud:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "Spring Cloud supports only the versions of one release train, so spring-cloud-dependencies and every Spring Cloud starter move in one pull request. A step to another train is changelog-driven whatever this says. Spring Cloud AWS, the other train, moves with the aws-sdk set."
+    },
+    {
+      "name": "bouncycastle",
+      "members": ["org.bouncycastle:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "bcprov, bcpkix and bcutil are released together and call into each other, so a mix of releases fails at runtime, and every BouncyCastle artifact a service manages moves in one pull request."
+    },
+    {
       "name": "playwright",
       "members": ["playwright", "playwright-core", "@playwright/*"],
       "images": ["mcr.microsoft.com/playwright"],

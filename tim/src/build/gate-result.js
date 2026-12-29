@@ -35,7 +35,11 @@ export const recordGateProcess = (resultPath, pid) => {
 
 const recordedGateProcess = (resultPath) => {
   try {
-    return Number.parseInt(readFileSync(processFileOf(resultPath), 'utf8'), 10)
+    const pid = Number.parseInt(
+      readFileSync(processFileOf(resultPath), 'utf8'),
+      10
+    )
+    return Number.isNaN(pid) ? null : pid
   } catch (error) {
     if (error.code === 'ENOENT') return null
     throw error

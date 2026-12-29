@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import semver from 'semver'
+import { z } from 'zod'
 import { TimError } from '../errors.js'
 import { daysAfter, wholeDaysBetween } from '../utils/days.js'
 import { govukDateOf } from '../utils/govuk-date.js'
@@ -23,11 +24,35 @@ export const CROSS_REPO_SETS_STATE_FILE = join(
   'state.json'
 )
 
-const parkedListIn = (workspaceRoot, stateFile) => {
-  const path = join(workspaceRoot, stateFile)
-  if (!existsSync(path)) return []
+const parkedDate = z
+  .string({ error: 'is missing: give it as YYYY-MM-DD, such as 2026-12-25' })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'must be a date as YYYY-MM-DD')
+
+const parkedReason = z.string({ error: 'must say why it is parked' })
+
+const changelogDrivenParkedSchema = z.object({
+  package: z.string({ error: 'must name the package' }).min(1),
+  to: z.string({ error: 'must name the target version' }).min(1),
+  repos: z.array(z.string().min(1)).optional(),
+  reason: parkedReason,
+  date: parkedDate
+})
+
+const crossRepoSetsParkedSchema = z.object({
+  set: z.string({ error: 'must name the set' }).min(1),
+  targets: z.record(z.string(), z.string().min(1)).optional(),
+  reason: parkedReason,
+  date: parkedDate
+})
+
+const PARKED_SCHEMAS = {
+  [CHANGELOG_DRIVEN_STATE_FILE]: changelogDrivenParkedSchema,
+  [CROSS_REPO_SETS_STATE_FILE]: crossRepoSetsParkedSchema
+}
+
+const readStateFile = (path, stateFile) => {
   try {
-    return JSON.parse(readFileSync(path, 'utf8')).parked ?? []
+    return JSON.parse(readFileSync(path, 'utf8'))
   } catch (error) {
     throw new TimError(
       'PARSE',
@@ -35,6 +60,26 @@ const parkedListIn = (workspaceRoot, stateFile) => {
       error
     )
   }
+}
+
+const parkedEntryLabel = (entry, index) =>
+  entry?.package ?? entry?.set ?? `number ${index + 1}`
+
+const assertParkedEntry = (stateFile) => (entry, index) => {
+  const parsed = PARKED_SCHEMAS[stateFile].safeParse(entry)
+  if (parsed.success) return entry
+  const [issue] = parsed.error.issues
+  throw new TimError(
+    'PARSE',
+    `${stateFile}: parked entry ${parkedEntryLabel(entry, index)}: ${issue.path.join('.')} ${issue.message}.`
+  )
+}
+
+const parkedListIn = (workspaceRoot, stateFile) => {
+  const path = join(workspaceRoot, stateFile)
+  if (!existsSync(path)) return []
+  const parked = readStateFile(path, stateFile).parked ?? []
+  return parked.map(assertParkedEntry(stateFile))
 }
 
 const changelogDrivenParked = ({
@@ -72,7 +117,7 @@ const crossRepoSetsParked = ({ set, targets = {}, reason, date }) =>
  *
  * @param {string} workspaceRoot
  * @returns {{job: 'changelog-driven'|'cross-repo-sets', package: string, set: string|null, to: string, repos: string[]|null, reason: string, date: string}[]}
- * @throws {TimError} PARSE when a state file is not valid JSON
+ * @throws {TimError} PARSE when a state file is not valid JSON, or a parked entry lacks its package (or set), target, reason or `date` as YYYY-MM-DD
  */
 export const loadParkedUpgrades = (workspaceRoot) => [
   ...parkedListIn(workspaceRoot, CHANGELOG_DRIVEN_STATE_FILE).map(

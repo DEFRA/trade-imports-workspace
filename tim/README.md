@@ -674,7 +674,11 @@ tim npm exec --repo trade-imports-animals-frontend -- install date-fns@4.3.0
 - `gate` prints `{status, reason, allowlisted}` and exits 0 green, 1 red,
   2 when the audit cannot run.
 - `exec` runs `npm --prefix <real path>` with the arguments after `--`,
-  and exits with npm's exit code. A missing repo or argument exits 1.
+  in that real path, and exits with npm's exit code. A command npm starts,
+  such as the one `npm exec` runs, runs in the checkout too, so
+  `tim npm exec --repo <repo> -- exec --yes --package npm@<version> -- npm install --package-lock-only`
+  regenerates the repo's lockfile under that npm. A missing repo or
+  argument exits 1.
 
 ### `tim npm upgrade-one`, `run-manual`, `run-auto`, `refresh-lockfile` and `reset-overrides` — change a repo
 
@@ -2399,6 +2403,12 @@ format:check`, `npm run --if-present lint` and `npm test`, cheapest first,
   `--pull-request` and `--base` (given together) name the pull request
   instead. A detached `HEAD` with no pull request is skipped, because an
   analysis with no branch is recorded against main.
+- Before the build, it fetches from `origin` the branch SonarCloud measures
+  new code against: the pull request's base, else `main`. A local branch of
+  that name is fast-forwarded to it. The scanner reads changed lines from
+  your local branch before `origin`'s, so a stale local `main` would count
+  every line since it as new code. When git cannot fast-forward it (it has
+  commits `origin` does not), the check says so and carries on.
 - It needs `SONAR_TOKEN` and skips, saying how to set it, without one.
 - Exit codes: `0` when the check passed or was skipped, `2` when it blocks
   the push. Its text goes to stderr; `--json` puts `{outcome, exitCode,

@@ -97,6 +97,20 @@ describe('detached result file', () => {
     expect(wait).toEqual({ state: 'running' })
   })
 
+  test('the wait keeps waiting while the process file is empty, as it is part-way through being written', async () => {
+    const resultPath = seedFolder()
+    recordDetachedProcess(resultPath, process.pid)
+    writeFileSync(`${resultPath}.pid`, '')
+
+    const wait = await waitForDetachedResult({
+      resultPath,
+      seconds: 0.05,
+      pollIntervalMs: 10
+    })
+
+    expect(wait).toEqual({ state: 'running' })
+  })
+
   test('a result the run wrote before its process ended is what the wait returns', async () => {
     const resultPath = seedFolder()
     recordDetachedProcess(resultPath, await pidOfEndedProcess())

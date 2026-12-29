@@ -2745,6 +2745,10 @@ both set by `maven.dependabot`:
 
 - the Maven update looks in `/`, takes `openPullRequestsLimit` and
   `schedule`, and updates direct dependencies only
+- a Maven group for each set of Maven members (`groupId:artifactId`
+  patterns, such as `org.apache.httpcomponents.client5:*`), listed before
+  the `patch-and-minor` catch-all and taking every update type, as an npm
+  set's group does. A Maven set must have `"scope": "repo"`
 - a Maven `ignore` entry, with `versions`, for each Maven hold that lists
   the repo, with the same comment an npm hold gets
 - a `patch-and-minor` group on both updates only when
@@ -2752,8 +2756,8 @@ both set by `maven.dependabot`:
   `cooldownDays` is set
 - no `versioning-strategy`: Dependabot does not support it for Maven
 
-The sets and npm holds never reach a Maven repo's file, and Maven holds
-never reach an npm repo's file.
+The npm sets and npm holds never reach a Maven repo's file, and the Maven
+sets and Maven holds never reach an npm repo's file.
 
 `tim` is the name the sets give this folder, so a set or hold that lists
 `tim` applies here. tim is not its own GitHub repo, so `tim deps dependabot
@@ -2806,7 +2810,7 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | `maven.repos`                                 | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
 | `maven.dependabot`                            | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
 | `sets[].name`                                 | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
-| `sets[].members`                              | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
+| `sets[].members`                              | npm package names, or Maven `groupId:artifactId` patterns, never both, with `*` as a wildcard. Empty for a set no package manager manages                                    |
 | `sets[].pins`                                 | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
 | `sets[].scope`                                | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
 | `sets[].policy`                               | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |

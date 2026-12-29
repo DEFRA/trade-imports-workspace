@@ -591,6 +591,57 @@ describe('#loadParkedUpgrades', () => {
     ])
   })
 
+  test('Should refuse a changelog-driven parked entry with no date, naming the file, the package and the field', () => {
+    writeState(
+      CHANGELOG_DRIVEN_STATE_FILE,
+      JSON.stringify({
+        runs: {},
+        parked: [
+          {
+            package: 'sass',
+            to: '2.1.0',
+            repos: [FRONTEND],
+            reason: 'vite declares peerOptional sass ^1.70.0',
+            parkedOn: '2026-12-25'
+          }
+        ]
+      })
+    )
+
+    expect(() => loadParkedUpgrades(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'workareas/nightly/changelog-driven/state.json: parked entry sass: date is missing: give it as YYYY-MM-DD, such as 2026-12-25.'
+      })
+    )
+  })
+
+  test('Should refuse a cross-repo-sets parked entry whose date is not YYYY-MM-DD, naming the set', () => {
+    writeState(
+      CROSS_REPO_SETS_STATE_FILE,
+      JSON.stringify({
+        runs: {},
+        parked: [
+          {
+            set: 'playwright',
+            targets: { '@playwright/test': '2.0.0' },
+            reason: 'changelog-driven: a new major',
+            date: '25 December 2026'
+          }
+        ]
+      })
+    )
+
+    expect(() => loadParkedUpgrades(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'workareas/nightly/cross-repo-sets/state.json: parked entry playwright: date must be a date as YYYY-MM-DD.'
+      })
+    )
+  })
+
   test('Should refuse a state file that is not valid JSON, naming it', () => {
     writeState(CROSS_REPO_SETS_STATE_FILE, '{')
 

@@ -1,4 +1,8 @@
-import { DEPENDENCY_SETS_FILE, holdEcosystemOf } from './dependency-sets.js'
+import {
+  DEPENDENCY_SETS_FILE,
+  holdEcosystemOf,
+  setEcosystemOf
+} from './dependency-sets.js'
 
 const holdsOn = (holds, { repo, ecosystem }) =>
   holds.filter(
@@ -46,11 +50,11 @@ const patchAndMinorGroup = [
   ...listOf('patterns', ['*'], '        ')
 ]
 
+const SET_GROUPS_COMMENT =
+  'Dependabot puts a dependency in the first group it matches, so each coupled set comes before the catch-all. A set takes every update type, so even a major arrives as one PR for the whole set.'
+
 const npmGroups = (repoSets) => [
-  ...wrapComment(
-    'Dependabot puts a dependency in the first group it matches, so each coupled set comes before the catch-all. A set takes every update type, so even a major arrives as one PR for the whole set.',
-    '    '
-  ),
+  ...wrapComment(SET_GROUPS_COMMENT, '    '),
   '    groups:',
   ...repoSets.flatMap((set) => [...setGroup(set), '']),
   ...wrapComment(
@@ -59,6 +63,11 @@ const npmGroups = (repoSets) => [
   ),
   ...patchAndMinorGroup
 ]
+
+const repoSetsFor = (sets, ecosystem) =>
+  sets.filter(
+    (set) => set.scope === 'repo' && setEcosystemOf(set) === ecosystem
+  )
 
 export const VERSION_UPDATE_TYPES = [
   'version-update:semver-major',
@@ -151,9 +160,11 @@ const npmUpdate = (repo, npmDirectory, { defaults, sets, holds }) => [
   `    directory: ${npmDirectory}`,
   `    open-pull-requests-limit: ${defaults.dependabot.openPullRequestsLimit}`,
   '',
-  ...npmGroups(sets.filter((set) => set.scope === 'repo')),
+  ...npmGroups(repoSetsFor(sets, 'npm')),
   ...npmIgnores(
-    sets.filter((set) => set.scope === 'cross-repo'),
+    sets.filter(
+      (set) => set.scope === 'cross-repo' && setEcosystemOf(set) === 'npm'
+    ),
     holdsOn(holds, { repo, ecosystem: 'npm' })
   ),
   '',
@@ -207,7 +218,7 @@ const mavenActionsSettings = ({ maven: { dependabot } }) => ({
   schedule: dependabot.schedule
 })
 
-const mavenGroupLines = [
+const mavenPatchAndMinorLines = [
   ...wrapComment(
     'One rolling PR for every patch and minor bump. Majors match no group, so Dependabot raises each one on its own.',
     '    '
@@ -216,7 +227,31 @@ const mavenGroupLines = [
   ...patchAndMinorGroup
 ]
 
-const mavenUpdate = (repo, mavenDirectory, { maven, holds }) =>
+const mavenSetGroupLines = (repoSets, { groupPatchAndMinor }) => [
+  ...wrapComment(SET_GROUPS_COMMENT, '    '),
+  '    groups:',
+  ...repoSets.flatMap((set, index) => [
+    ...(index === 0 ? [] : ['']),
+    ...setGroup(set)
+  ]),
+  ...(groupPatchAndMinor
+    ? [
+        '',
+        ...wrapComment(
+          'One rolling PR for every other patch and minor bump. Every other major matches no group, so Dependabot raises each one on its own.',
+          '      '
+        ),
+        ...patchAndMinorGroup
+      ]
+    : [])
+]
+
+const mavenGroupLines = (repoSets, dependabot) => {
+  if (repoSets.length > 0) return mavenSetGroupLines(repoSets, dependabot)
+  return dependabot.groupPatchAndMinor ? mavenPatchAndMinorLines : []
+}
+
+const mavenUpdate = (repo, mavenDirectory, { maven, sets, holds }) =>
   blankLineBetween(
     [
       '  # Update Maven packages',
@@ -224,7 +259,7 @@ const mavenUpdate = (repo, mavenDirectory, { maven, holds }) =>
       `    directory: ${mavenDirectory}`,
       `    open-pull-requests-limit: ${maven.dependabot.openPullRequestsLimit}`
     ],
-    maven.dependabot.groupPatchAndMinor ? mavenGroupLines : [],
+    mavenGroupLines(repoSetsFor(sets, 'maven'), maven.dependabot),
     ignoreLines([], holdsOn(holds, { repo, ecosystem: 'maven' })),
     maven.dependabot.cooldownDays === undefined
       ? []

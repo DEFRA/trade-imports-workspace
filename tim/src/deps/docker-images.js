@@ -114,7 +114,31 @@ const isInSkippedFolder = (path, skipFolders) => {
   )
 }
 
-const imagesOfFile = (ecosystem, text) =>
+/**
+ * Whether a tracked path is a Dockerfile or a Compose file Dependabot
+ * scans: `docker`, `docker-compose`, or undefined for any other file and
+ * for a file in a hidden folder, `node_modules`, `target` or a top-level
+ * folder `skipFolders` names.
+ *
+ * @param {string} path - Relative to the checkout, with `/` between folders
+ * @param {object} [options]
+ * @param {string[]} [options.skipFolders] - Folders directly under the checkout to leave out
+ * @returns {'docker'|'docker-compose'|undefined}
+ */
+export const dockerEcosystemOfPath = (path, { skipFolders = [] } = {}) =>
+  isInSkippedFolder(path, skipFolders)
+    ? undefined
+    : ecosystemOfFile(posix.basename(path))
+
+/**
+ * The images a Dockerfile or Compose file names, as `imagesInDockerfile`
+ * or `imagesInComposeFile` gives them.
+ *
+ * @param {'docker'|'docker-compose'} ecosystem
+ * @param {string} text
+ * @returns {object[]}
+ */
+export const imagesOfFile = (ecosystem, text) =>
   ecosystem === 'docker' ? imagesInDockerfile(text) : imagesInComposeFile(text)
 
 const readDockerFile = async (source, { path, ecosystem }) => {
@@ -140,8 +164,10 @@ const readDockerFile = async (source, { path, ecosystem }) => {
 export const findDockerFiles = async (root, { skipFolders = [] } = {}) => {
   const source = trackedFilesOnDisk(root)
   const candidates = (await source.files())
-    .filter((path) => !isInSkippedFolder(path, skipFolders))
-    .map((path) => ({ path, ecosystem: ecosystemOfFile(posix.basename(path)) }))
+    .map((path) => ({
+      path,
+      ecosystem: dockerEcosystemOfPath(path, { skipFolders })
+    }))
     .filter(({ ecosystem }) => ecosystem)
     .sort((left, right) => left.path.localeCompare(right.path))
   const found = await Promise.all(

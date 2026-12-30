@@ -3,9 +3,12 @@ import { join } from 'node:path'
 import { rosterOf } from '../../constants/repos.js'
 import { TimError } from '../../errors.js'
 import { WORKSPACE_NPM_PROJECT } from '../checkout.js'
-import { loadDependencySets } from '../dependency-sets.js'
+import { loadDependencySets, mavenReposInScope } from '../dependency-sets.js'
+import { dockerEcosystemOfPath } from '../docker-images.js'
+import { npmProjectFoldersNaming, packageJsonPathsIn } from '../npm-projects.js'
 import { trackedFilesAt, trackedFilesOnDisk } from '../repo-files.js'
 import { unpinnedActionRefsIn } from './action-refs.js'
+import { npmInstallFindingsIn } from './dockerfile-npm.js'
 import { literalOverridesIn } from './overrides.js'
 import { rangedSetMembersIn } from './set-ranges.js'
 import {
@@ -15,6 +18,7 @@ import {
   stackImageMismatchesIn,
   testImageLiteralsIn
 } from './stack-images.js'
+import { MAVEN_WRAPPER_FILE, unmovedPinsIn } from './unmoved-pins.js'
 
 const GITHUB_FILE =
   /^\.github\/(workflows\/[^/]+|actions\/(.+\/)?action)\.ya?ml$/
@@ -26,16 +30,32 @@ export const REPO_CHECKS = [
   'overrides',
   'set-ranges',
   'action-refs',
-  'stack-images'
+  'stack-images',
+  'unmoved-pins',
+  'dockerfile-npm'
 ]
 
 const scopeOf = (workspaceRoot, repo) =>
   repo === WORKSPACE_NPM_PROJECT
-    ? { folder: workspaceRoot, manifests: ['tim/package.json'] }
+    ? {
+        folder: workspaceRoot,
+        manifests: ['tim/package.json'],
+        skipFolders: ['repos', 'workareas']
+      }
     : {
         folder: join(workspaceRoot, 'repos', repo),
-        manifests: ['package.json']
+        manifests: ['package.json'],
+        skipFolders: []
       }
+
+const isUnderSkippedFolder = (path, skipFolders) =>
+  skipFolders.includes(path.split('/')[0])
+
+const npmFoldersOf = async ({ workspaceRoot, repo, source, paths }, sets) => {
+  if (repo === WORKSPACE_NPM_PROJECT) return [`/${WORKSPACE_NPM_PROJECT}`]
+  if (!mavenReposInScope(workspaceRoot, sets).includes(repo)) return ['/']
+  return npmProjectFoldersNaming(source, paths, sets.maven.npmProjectsNaming)
+}
 
 const assertCheckable = (workspaceRoot, repo, folder) => {
   if (
@@ -66,7 +86,15 @@ const readMatching = async (source, paths, matches) => {
 }
 
 const checkRunners = (
-  { manifests, githubFiles, testImageFiles, testSourceFiles },
+  {
+    manifests,
+    githubFiles,
+    testImageFiles,
+    testSourceFiles,
+    wrapperFiles,
+    packageJsonFiles,
+    dockerFiles
+  },
   context
 ) => ({
   overrides: () => manifests.flatMap(literalOverridesIn),
@@ -88,7 +116,21 @@ const checkRunners = (
       ...stackImageMismatchesIn(testImageFiles, stackFiles),
       ...testImageLiteralsIn(testSourceFiles, stackFiles)
     ]
-  }
+  },
+  'unmoved-pins': async () =>
+    unmovedPinsIn(
+      { wrapperFiles, packageJsonFiles, dockerFiles },
+      await context.npmFolders(),
+      context.dependencySets.acceptedUnmovedPins
+    ),
+  'dockerfile-npm': () =>
+    dockerFiles
+      .filter(({ ecosystem }) => ecosystem === 'docker')
+      .flatMap((dockerfile) =>
+        npmInstallFindingsIn(dockerfile, {
+          npmrcTracked: context.npmrcTracked
+        })
+      )
 })
 
 const stackComposeFilesOf = async (workspaceRoot) => {
@@ -130,14 +172,17 @@ export const checkRepo = async ({
   ref,
   checks = REPO_CHECKS
 }) => {
-  const { folder, manifests } = scopeOf(workspaceRoot, repo)
+  const { folder, manifests, skipFolders } = scopeOf(workspaceRoot, repo)
   assertCheckable(workspaceRoot, repo, folder)
   const source = ref ? trackedFilesAt(folder, ref) : trackedFilesOnDisk(folder)
-  const paths = await source.files()
+  const paths = (await source.files()).filter(
+    (path) => !isUnderSkippedFolder(path, skipFolders)
+  )
   const readRepoTestFiles = (pattern) =>
     repo === WORKSPACE_NPM_PROJECT
       ? []
       : readMatching(source, paths, (path) => pattern.test(path))
+  const packageJsonPaths = packageJsonPathsIn(paths)
   const files = {
     manifests: await readMatching(source, paths, (path) =>
       manifests.includes(path)
@@ -146,11 +191,26 @@ export const checkRepo = async ({
       GITHUB_FILE.test(path)
     ),
     testImageFiles: await readRepoTestFiles(TEST_IMAGE_FILE),
-    testSourceFiles: await readRepoTestFiles(TEST_SOURCE_FILE)
+    testSourceFiles: await readRepoTestFiles(TEST_SOURCE_FILE),
+    wrapperFiles: await readMatching(
+      source,
+      paths,
+      (path) => path === MAVEN_WRAPPER_FILE
+    ),
+    packageJsonFiles: await readMatching(source, paths, (path) =>
+      packageJsonPaths.includes(path)
+    ),
+    dockerFiles: (
+      await readMatching(source, paths, (path) => dockerEcosystemOfPath(path))
+    ).map((file) => ({ ...file, ecosystem: dockerEcosystemOfPath(file.file) }))
   }
+  const dependencySets = loadDependencySets(workspaceRoot)
   const runners = checkRunners(files, {
-    dependencySets: loadDependencySets(workspaceRoot),
-    stackFiles: () => stackComposeFilesOf(workspaceRoot)
+    dependencySets,
+    stackFiles: () => stackComposeFilesOf(workspaceRoot),
+    npmFolders: () =>
+      npmFoldersOf({ workspaceRoot, repo, source, paths }, dependencySets),
+    npmrcTracked: paths.includes('.npmrc')
   })
   const ordered = REPO_CHECKS.filter((check) => checks.includes(check))
   const findings = await Promise.all(ordered.map((check) => runners[check]()))

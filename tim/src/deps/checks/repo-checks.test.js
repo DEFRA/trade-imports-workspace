@@ -78,7 +78,14 @@ describe('#checkRepo', () => {
     const result = await checkRepo({ workspaceRoot: root, repo: NODE_SET_REPO })
 
     expect({ checks: result.checks, places: placesOf(result) }).toEqual({
-      checks: ['overrides', 'set-ranges', 'action-refs', 'stack-images'],
+      checks: [
+        'overrides',
+        'set-ranges',
+        'action-refs',
+        'stack-images',
+        'unmoved-pins',
+        'dockerfile-npm'
+      ],
       places: [
         'overrides package.json:9',
         'set-ranges package.json:4',
@@ -202,5 +209,94 @@ describe('#checkRepo', () => {
       message:
         'trade-imports-nowhere is not in repos.json. Give a repo it lists, or tim for the workspace.'
     })
+  })
+})
+
+const LOG_CHECK_PACKAGE_JSON = `${JSON.stringify({
+  dependencies: { '@defra/cdp-log-pipeline': '0.1.0' }
+})}\n`
+
+const javaRepoWorkspace = ({ npmProjectsNaming, acceptedUnmovedPins }) => {
+  const dependencySets = fixtureDependencySets()
+  return createNodeSetWorkspace({
+    dependencySets: {
+      ...dependencySets,
+      maven: { ...dependencySets.maven, npmProjectsNaming },
+      acceptedUnmovedPins
+    },
+    repoFiles: { 'package.json': '{}\n' },
+    otherRepos: {
+      'trade-imports-animals-backend': {
+        '.mvn/wrapper/maven-wrapper.properties':
+          'distributionUrl=https://repo.maven.apache.org/apache-maven-3.10.3-bin.zip\n',
+        '.github/scripts/package.json': LOG_CHECK_PACKAGE_JSON,
+        'compose.yml':
+          'services:\n  floci:\n    image: hectorvent/floci:latest-aws\n'
+      }
+    }
+  })
+}
+
+describe('#checkRepo unmoved-pins', () => {
+  test("Should name a Java repo's Maven wrapper, an npm project no update covers and a floating image", async () => {
+    ;({ root } = await javaRepoWorkspace({
+      npmProjectsNaming: [],
+      acceptedUnmovedPins: []
+    }))
+
+    const result = await checkRepo({
+      workspaceRoot: root,
+      repo: 'trade-imports-animals-backend',
+      checks: ['unmoved-pins']
+    })
+
+    expect(placesOf(result)).toEqual([
+      'unmoved-pins .mvn/wrapper/maven-wrapper.properties:1',
+      'unmoved-pins .github/scripts/package.json:1',
+      'unmoved-pins compose.yml:3'
+    ])
+  })
+
+  test('Should leave out an npm project the generated config covers and each pin the accepted list names', async () => {
+    ;({ root } = await javaRepoWorkspace({
+      npmProjectsNaming: ['@defra/cdp-log-pipeline'],
+      acceptedUnmovedPins: [
+        { kind: 'maven-wrapper', movedBy: 'A person.', reason: 'No bot.' },
+        {
+          kind: 'floating-image',
+          image: 'hectorvent/floci:latest-aws',
+          movedBy: 'Nothing.',
+          reason: 'No versioned tag.'
+        }
+      ]
+    }))
+
+    const result = await checkRepo({
+      workspaceRoot: root,
+      repo: 'trade-imports-animals-backend',
+      checks: ['unmoved-pins']
+    })
+
+    expect(result.findings).toEqual([])
+  })
+})
+
+describe('#checkRepo dockerfile-npm', () => {
+  test("Should name an npm ci in a repo's Dockerfile that runs before .npmrc is copied, when the repo tracks .npmrc", async () => {
+    ;({ root } = await createNodeSetWorkspace({
+      repoFiles: {
+        'package.json': '{}\n',
+        '.npmrc': 'min-release-age=7\n',
+        Dockerfile: 'FROM node:26.13.1\nCOPY package*.json ./\nRUN npm ci\n'
+      }
+    }))
+
+    const result = await checkRepo({
+      workspaceRoot: root,
+      repo: NODE_SET_REPO,
+      checks: ['dockerfile-npm']
+    })
+
+    expect(placesOf(result)).toEqual(['dockerfile-npm Dockerfile:3'])
   })
 })

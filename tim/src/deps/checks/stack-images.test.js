@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest'
-import { stackImageMismatchesIn, testImageLiteralsIn } from './stack-images.js'
+import {
+  TEST_IMAGE_FILE,
+  TEST_SOURCE_FILE,
+  stackImageMismatchesIn,
+  testImageLiteralsIn
+} from './stack-images.js'
 
 const STACK = [
   {
@@ -210,5 +215,77 @@ describe('#testImageLiteralsIn', () => {
     )
 
     expect(findings).toEqual([])
+  })
+})
+
+describe('#testImageLiteralsIn for a string that names a stack image', () => {
+  test('Should name an image the stack runs written in a constant under a top-level test folder, once on a line that also passes it to a container', () => {
+    const findings = testImageLiteralsIn(
+      [
+        testSource(
+          'test/support/redis.js',
+          "  const floci = 'floci/floci:2.7.0'",
+          "  const sql = new GenericContainer('mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04')"
+        )
+      ],
+      STACK
+    )
+
+    expect(findings.map(({ file, line }) => `${file}:${line}`)).toEqual([
+      'test/support/redis.js:1',
+      'test/support/redis.js:2'
+    ])
+  })
+
+  test('Should leave out a host and port that look like a stack image, a string naming an image the stack does not run, and a stack image named in a comment or a template literal', () => {
+    const findings = testImageLiteralsIn(
+      [
+        testSource(
+          'test/support/endpoints.js',
+          "  const endpoint = 'floci/floci:4566'",
+          "  const other = 'ubuntu/squid:6.6-24.04_beta'",
+          " * @returns {string} the image, such as 'floci/floci:2.7.0'",
+          "// the stack runs 'floci/floci:2.7.0'",
+          '  const example = `floci/floci:2.7.0`'
+        )
+      ],
+      STACK
+    )
+
+    expect(findings).toEqual([])
+  })
+})
+
+describe('#TEST_IMAGE_FILE and #TEST_SOURCE_FILE', () => {
+  test('Should match test Dockerfiles in the Java resources, a test-helpers folder and a top-level test folder, and nothing else', () => {
+    const paths = [
+      'src/test/resources/containers/floci.Dockerfile',
+      'src/server/common/test-helpers/containers/redis.Dockerfile',
+      'test/test-helpers/containers/redis.Dockerfile',
+      'test/containers/redis.Dockerfile',
+      'Dockerfile',
+      'docker/app.Dockerfile'
+    ]
+
+    expect(paths.filter((path) => TEST_IMAGE_FILE.test(path))).toEqual(
+      paths.slice(0, 4)
+    )
+  })
+
+  test('Should match test code in src/test, test files, a test-helpers folder and a top-level test folder, and leave out application code', () => {
+    const paths = [
+      'src/test/java/IntegrationBase.java',
+      'src/server/cache.test.js',
+      'src/server/cache.test.mjs',
+      'src/server/common/test-helpers/redis.js',
+      'test/support/redis.js',
+      'test/integration/s3.test.ts',
+      'src/server/cache.js',
+      'src/server/config.ts'
+    ]
+
+    expect(paths.filter((path) => TEST_SOURCE_FILE.test(path))).toEqual(
+      paths.slice(0, 6)
+    )
   })
 })

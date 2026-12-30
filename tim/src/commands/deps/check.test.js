@@ -102,7 +102,7 @@ describe('tim deps check', () => {
     expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
       exitCode: 2,
       stderr:
-        'Give --only as one of overrides, set-ranges, action-refs, stack-images.'
+        'Give --only as one of overrides, set-ranges, action-refs, stack-images, unmoved-pins, dockerfile-npm.'
     })
   })
 })

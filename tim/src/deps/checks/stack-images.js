@@ -8,10 +8,11 @@ import {
  * Where the tests name each container image: one Dockerfile per image,
  * holding its `FROM` line. The Java integration tests keep them under
  * `src/test/resources/containers/`, and the Node tests beside the
- * helper that starts the container, in a `test-helpers` folder.
+ * helper that starts the container, in a `test-helpers` folder or
+ * anywhere under a top-level `test` folder.
  */
 export const TEST_IMAGE_FILE =
-  /^src\/test\/resources\/containers\/[^/]+\.Dockerfile$|(^|\/)test-helpers\/(.+\/)?[^/]+\.Dockerfile$/
+  /^src\/test\/resources\/containers\/[^/]+\.Dockerfile$|(^|\/)test-helpers\/(.+\/)?[^/]+\.Dockerfile$|^test\/(.+\/)?[^/]+\.Dockerfile$/
 
 /**
  * The Compose files the workspace stack runs from.
@@ -69,11 +70,12 @@ export const stackImageMismatchesIn = (testImageFiles, stackComposeFiles) => {
 
 /**
  * The test code that can start a container: Java and TypeScript under
- * `src/test/`, and in a Node repo a `*.test.js` file or JavaScript in a
- * `test-helpers` folder.
+ * `src/test/`, and in a Node repo a `*.test.js`, `*.test.mjs` or
+ * `*.test.ts` file, or JavaScript or TypeScript in a `test-helpers` folder
+ * or anywhere under a top-level `test` folder.
  */
 export const TEST_SOURCE_FILE =
-  /^src\/test\/.+\.(java|ts)$|\.test\.js$|(^|\/)test-helpers\/.+\.js$/
+  /^src\/test\/.+\.(java|ts)$|\.test\.(js|mjs|ts)$|(^|\/)test-helpers\/.+\.(js|mjs|ts)$|^test\/.+\.(js|mjs|ts)$/
 
 const JAVA_TEST_SOURCE_FILE = /^src\/test\/.+\.(java|ts)$/
 
@@ -92,10 +94,33 @@ const taggedImageOf = (reference) => {
   return image?.tag === undefined ? [] : [{ ...image, reference }]
 }
 
-const imageStringsOnLine = (line) =>
-  [...line.matchAll(IMAGE_STRING_ARGUMENT)].flatMap((match) =>
-    taggedImageOf(match[2])
+const STRING_LITERAL = /(["'])([^"'$\s]+)\1/g
+
+const COMMENT_LINE = /^\s*(\*|\/\/|\/\*)/
+
+const isStackImageString = (reference, stackImageNames) => {
+  const image = imageReferenceOf(reference)
+  return (
+    image?.tag !== undefined &&
+    !/^\d+$/.test(image.tag) &&
+    stackImageNames.includes(image.image)
   )
+}
+
+const imageStringsOnLine = (line, stackImageNames) => {
+  const passedToContainers = [...line.matchAll(IMAGE_STRING_ARGUMENT)].map(
+    (match) => match[2]
+  )
+  const quoted = COMMENT_LINE.test(line)
+    ? []
+    : [...line.matchAll(STRING_LITERAL)]
+  const namingStackImages = quoted
+    .map((match) => match[2])
+    .filter((reference) => isStackImageString(reference, stackImageNames))
+  return [...new Set([...passedToContainers, ...namingStackImages])].flatMap(
+    taggedImageOf
+  )
+}
 
 const stackTagNote = (stackImages, { image, tag }) => {
   const stackImage = stackImages.find(
@@ -115,12 +140,15 @@ const literalFinding = ({ file, index, line, image, stackImages }) => ({
 })
 
 /**
- * Each image test code writes as a string passed to `DockerImageName.parse`,
- * a static `parse` or a container's constructor, when the string names a
- * tag. The finding names the Dockerfile to write it in: under
+ * Each image test code writes as a string, when the string names a tag:
+ * one passed to `DockerImageName.parse`, a static `parse` or a container's
+ * constructor, and any other quoted string outside a comment line, such
+ * as a constant's value, that names an image the workspace stack runs at
+ * a tag other than a bare number. The finding names the Dockerfile to write it in: under
  * `src/test/resources/containers/` for Java and TypeScript, else under
- * `containers/` in the repo's `test-helpers` folder. When the workspace stack runs the same image at another
- * tag, the finding names the stack's tag too.
+ * `containers/` in the repo's `test-helpers` folder. When the workspace
+ * stack runs the same image at another tag, the finding names the stack's
+ * tag too.
  *
  * @param {{file: string, text: string}[]} testSourceFiles - Files matching {@link TEST_SOURCE_FILE}
  * @param {{file: string, text: string}[]} stackComposeFiles - Files matching {@link STACK_COMPOSE_FILE}, with `file` relative to the workspace
@@ -128,11 +156,12 @@ const literalFinding = ({ file, index, line, image, stackImages }) => ({
  */
 export const testImageLiteralsIn = (testSourceFiles, stackComposeFiles) => {
   const stackImages = taggedImagesOf(stackComposeFiles, imagesInComposeFile)
+  const stackImageNames = stackImages.map(({ image }) => image)
   return testSourceFiles.flatMap(({ file, text }) =>
     text
       .split('\n')
       .flatMap((line, index) =>
-        imageStringsOnLine(line).map((image) =>
+        imageStringsOnLine(line, stackImageNames).map((image) =>
           literalFinding({ file, index, line, image, stackImages })
         )
       )

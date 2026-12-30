@@ -64,3 +64,12 @@ export const newLockfileGaps = (before, after) => {
   const known = new Set(before.map(gapId))
   return after.filter((gap) => !known.has(gapId(gap)))
 }
+
+const gapText = ({ name, neededBy }) => `${name} (for ${neededBy})`
+
+/**
+ * @param {{name: string, neededBy: string}[]} gaps - The gaps an `npm update` added
+ * @returns {string} The reason a command that ran the update gives for undoing it
+ */
+export const npmUpdateGapsReason = (gaps) =>
+  `npm update left entries that npm ci needs out of package-lock.json: ${gaps.map(gapText).join(', ')}`

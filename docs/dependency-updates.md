@@ -108,7 +108,6 @@ stack never disagree about it.
 | The GitHub-hosted runner, `ubuntu-latest` | GitHub keeps the image patched, and Dependabot does not move a runner label | each workflow's `runs-on` |
 | A transitive npm package's patch and minor | npm resolves it inside the range its parent declares | `package-lock.json`, which `npm ci` installs exactly |
 | A Maven dependency a BOM or parent manages | the Spring Boot parent and the imported BOMs set it, so it moves when they do | the parent or BOM version in `pom.xml` |
-| `amazon/aws-cli` with no tag and `mcr.microsoft.com/mssql/server:2022-latest` in the stack | Dependabot reads no version in these tags, so it cannot move them | `docker/stack/infrastructure.compose.yml`. dynamics-gateway's tests still run SQL Server `2022-CU14-ubuntu-22.04`, so `tim deps check trade-imports-dynamics-gateway --only stack-images` fails until both name one full tag |
 | The patch release under `nginx:1.30-alpine` in the stack | the tag names a minor line, so Docker Hub moves the patch under it. Dependabot moves the minor. No test names nginx | `docker/stack/frontend.compose.yml` |
 | The JDK and AWS CLI in the ins-tests image | `apt-get install openjdk-17-jre-headless` and the AWS CLI's unversioned zip take the newest release at build time | the ins-tests `Dockerfile` |
 

@@ -50,6 +50,9 @@ once, and 3 push-and-watch cycles on one pull request.
   already running, and any upgrade it has already started (its pull
   requests opened, nothing merged), puts the checkouts back, writes its
   digest section and ends. What it did not reach waits for the next window.
+  The `digest` job is the exception: it runs after the window closes, and
+  commits, raises and merges its own report pull request then (see "The
+  report").
 - **The jobs take turns.** The work jobs fire every hour (see
   `config/nightly-jobs.json`), and the session runs one prompt at a time: a
   cron that fires while another job runs waits, and starts once that job
@@ -75,8 +78,8 @@ once, and 3 push-and-watch cycles on one pull request.
 1. Run `tim nightly window --json`. If `result.open` is false, end the run
    and write nothing: the work jobs fire every hour so they can work
    through the weekend, and outside the window they find it closed. The
-   digest job is the exception: it only reads, so it runs after the window
-   closes.
+   digest job is the exception: it only reads, apart from committing its
+   report to this workspace, so it runs after the window closes.
 2. Run `tim nightly stopped --json`. If `result.stopped` is true, write one
    line to the digest dated `result.digestDate` from step 1, saying the job
    did not run and why, then end the run. Do nothing else.
@@ -109,8 +112,10 @@ The jobs own this machine, so a job may, without asking:
 - create the `nightly` label in a repo that does not have it
 - merge a pull request when the merge policy below allows it
 - write to `workareas/nightly/`
-- publish the digest page and send the push notification (the `digest`
-  job only: see "The digest page" and "The push notification")
+- commit and push `reports/dependency-updates.md`, raise its pull request
+  in this workspace, merge it on green and close an earlier morning's one,
+  and send the push notification (the `digest` job only: see "The report"
+  and "The push notification")
 
 Before switching a repo's branch, a job checks it has no uncommitted changes.
 If it has, the job leaves that repo alone and reports it in the digest. It
@@ -118,7 +123,8 @@ never stashes, resets or deletes someone else's work.
 
 ## What a job never does
 
-- Start new work while the window is closed (see "The window").
+- Start new work while the window is closed (see "The window"), other than
+  the `digest` job's report.
 - Start the app's Docker Compose stack: no `tim docker`, no
   `npm run test:docker-compose`. End-to-end proof is CI's "E2E Tests" check,
   watched with `gh pr checks`.
@@ -130,7 +136,11 @@ never stashes, resets or deletes someone else's work.
 - Add an audit allowlist entry other than as "An advisory the Security audit
   fails on" says, or extend one beyond what that section allows.
 - Write to a CDP platform repo (CLAUDE.md rule 3).
+- Change the design prototype's `content/` folder
+  (`repos/trade-imports-prototype`). That folder is the designers' own work.
 - Edit `.claude/settings.json`, `.claude/hooks/`, this file or CLAUDE.md.
+- Add, widen or remove an entry in `approvedChanges` (see "A change a
+  person approved").
 - Run a command the hooks refuse, or write a script to get round one.
   [`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Commands the
   hooks refuse" gives the form to use instead.
@@ -143,7 +153,7 @@ names the change:
 
 - `chore/EUDPA-802-govuk-frontend-6.6.0`
 - `chore/EUDPA-802-vitest-4.2`
-- `chore/EUDPA-802-node-24.12`
+- `chore/EUDPA-802-node-26.15.1-image-3.2.13`
 
 A change across repos uses the same branch name in every repo it touches
 (CLAUDE.md rule 2). A job that fixes a Dependabot pull request pushes to
@@ -180,6 +190,13 @@ A job may only make mechanical changes. A mechanical change is one of:
 - a cross-repo set member's version written outside `package.json`, such
   as a Docker image tag or a script's default image, moved to the version
   the set moves to, when that image is published
+- the Node set's pins (`ARG PARENT_VERSION`, `.nvmrc`, `engines`,
+  `packageManager`, a workflow's `node-version` and a Markdown line naming
+  the version) moved by `tim deps node move` to the target
+  `tim deps node status` gives, the lockfile regenerated under the npm
+  `packageManager` names, and, in a move to another major, `@types/node`
+  moved to that major. A move to another Node major is mechanical only as far as this:
+  its evidence decides whether it merges (see "Merge policy")
 - keeping one package of a Dependabot group at its current version, in
   `package.json` and the lockfile, with a hold recorded by `tim deps hold`
 - a test's set-up (a mock, a fixture or a test-support helper) changed so the
@@ -189,23 +206,54 @@ A job may only make mechanical changes. A mechanical change is one of:
   audit fails on" says
 - removing an audit allowlist entry with `tim npm audit remove`, in the
   change that takes the fix
+- a lockfile-only refresh: `npm update <package>` for a package that is
+  only in `package-lock.json`, so the lockfile takes an open Dependabot
+  alert's fixed version within the ranges its parents declare, for an alert
+  Dependabot has raised no pull request for (see "Dependabot security
+  updates"). Nothing but `package-lock.json` changes
 - merging `main` into a nightly branch whose only conflicts are in
   `package.json` and `package-lock.json`, or in `pom.xml` lines the
   branch did not move: keeping `main`'s side of every line the branch did
   not move, and regenerating the lockfile
+- a change a person approved in advance, exactly as its entry in
+  `approvedChanges` describes it, for that package, in those repos, while
+  moving to a version in that range (see "A change a person approved")
 
-It does not change what the code does at runtime.
+It does not change what the code does at runtime, apart from an approved
+change.
 
 Example: nock 15's `delay()` holds back only the body, so a timeout test
 that asserted a 504 from late headers got a 408. The fix replies through a
 helper that holds back the headers too, and the 504 assertion stays.
+
+### A change a person approved
+
+A person can approve one change that is not mechanical before a job needs
+it. The approval lives in `approvedChanges` in
+[`config/dependency-sets.json`](../../config/dependency-sets.json). Each
+entry names the package, the version range, the repos, exactly what change
+is approved, a fixed string each repo holds once the change is in it, who
+approved it, when and why. `tim deps approvals <package> --to <target>
+--repo <repo>` lists the entries that cover one upgrade.
+
+- Only a person adds, widens or removes an entry, through a reviewed pull
+  request. A job never writes one.
+- The job makes the change the entry describes and nothing more. Anything
+  beyond it is not mechanical, and "When to stop" applies.
+- The upgrade's evidence table carries a row for it: `applied`, naming the
+  entry, its approver and date, and the search for its fixed string. That
+  search must find at least 1 hit in the repo before the job pushes, and
+  again before it merges.
+- An entry stays until a person removes it. Once no upgrade it covers is
+  left, remove it in a pull request of its own.
 
 ## When to stop
 
 Stop work on the change, leave a draft pull request and report it in the
 digest when any of these is true:
 
-- a fix would change runtime behaviour
+- a fix would change runtime behaviour, unless it is a change a person
+  approved, exactly as its entry describes
 - a fix would edit a test assertion
 - the change has grown past about 10 files
 - the job has used 3 push-and-watch cycles on this pull request, counted
@@ -218,7 +266,11 @@ digest when any of these is true:
 When the local build is red, the pre-push gate refuses the push, so there is
 no branch to leave a draft pull request on. The job puts the checkout back
 clean, keeps the log, records the change as parked in its state and lists it
-under "Needs you" in the digest.
+under "Needs you" in the digest. When what refused it is another package's
+declared range, the parked entry names that package and the version its
+range must accept. The job retries the change by itself once an
+installable release of that package accepts it, and the digest lists it
+under "Waiting" until then.
 
 ## Hold back one package
 
@@ -246,9 +298,12 @@ change (see "A mechanical change"). The job works in this order:
 
 A Dependabot group is held back the same way when its only
 `changelog-driven` members are ones the changelog-driven job has parked:
-that job will not take them until a person acts, so the group's other
-members would wait with them. The range held is the parked major, and the
-reason is the one the parked entry gives.
+that job will not take them until a person acts or the blocker the parked
+entry names clears, so the group's other members would wait with them.
+The range held is the parked major, and the reason is the one the parked
+entry gives. Such a hold has no failing test: the job lifts it once the
+parked entry is gone, or its blocker has cleared and the changelog-driven
+job can take at least one of its repos up.
 
 `tim npm upgrade --unattended` leaves a held package out of its run, and
 `tim deps policy <package> --repo <repo>` reports a held version as `held`.
@@ -288,6 +343,14 @@ until the job can take the fix:
 | The fix is published but inside the cooldown | `--until-installable`. It expires on the day after the day the fix becomes installable: a fix installable on 7 December gives 8 December |
 | No fixed release, or a parent package pins the vulnerable range | `--expiry-days 7`, with `--blocked-by "<parent> pins <range>"` when a fixed release exists. The job renews it for 7 days more each time it is about to expire, while the fix still cannot be taken |
 
+tim's Security audit is the `security-audit` step of tim CI, with its
+allowlist in `tim/audit-ci.jsonc`. It runs on every workspace pull
+request, so an advisory there turns them all red. The job takes it
+through every step below, in this workspace, in its own run rather than
+a fixer, with `--repo trade-imports-workspace --repo-path tim` on each
+`tim npm audit` command and `npm --prefix tim run security-audit` as the
+audit script.
+
 1. In each affected repo, on one branch name such as
    `chore/EUDPA-802-audit-allow-cross-spawn`, it:
    1. creates the branch from `origin/main`
@@ -320,16 +383,132 @@ until the job can take the fix:
    green. When a fix can be taken but taking it fails, the job renews for 7
    days with `--blocked-by` naming why, and lists it under "Needs you".
 
+## Dependabot security updates
+
+Dependabot has two features. Version updates, set by each repo's
+generated `.github/dependabot.yml`, move the packages a repo names
+directly. Security updates, a repo setting, move the package an open
+alert is about to its fixed version, transitive dependencies included.
+The setting is on in every repo but the plants prototype, which takes
+its dependencies through its upstream sync.
+`gh api repos/DEFRA/<repo>/automated-security-fixes` reads it. A security pull request always targets `main`, and
+Dependabot opens at most 10 at once in a repo.
+
+What the generated config does to a security update:
+
+- An `ignore` entry that names `update-types` does not apply to security
+  updates. Each cross-repo set member's entry names every version update
+  type, so a security pull request for a set member still comes.
+- An `ignore` entry that names `versions` does apply. A hold blocks every
+  security fix inside its range: Dependabot raises no pull request and
+  records an error on the alert. A fix released below the held range is not
+  blocked.
+- An `allow` entry does apply: GitHub's options reference marks it as
+  one that changes security updates, so `dependency-type: direct` would
+  stop every security pull request for a transitive dependency. The
+  generated config has no `allow`. Version updates still move only the
+  dependencies a manifest names, which is Dependabot's default.
+- `cooldown`, `groups` with `applies-to: version-updates`,
+  `open-pull-requests-limit` and `schedule` do not apply to security
+  updates. npm's `min-release-age` does
+  not either, so a security pull request can move a package to a release
+  younger than `defaults.cooldownDays`.
+
+How each security fix reaches `main`:
+
+| The alert is on | Route |
+|---|---|
+| Any other package, with a Dependabot security pull request | The deps-fix job takes it before every version update in its queue, under the merge policy: `ci-is-enough`, unless `tim deps policy` says `changelog-driven` (a major), which leaves it for the changelog-driven job. An npm pull request merges only once each release it moves to was published more than `defaults.cooldownDays` days ago. Until then it is `waiting`, and the Security audit allowlist covers a red audit as "An advisory the Security audit fails on" says |
+| A cross-repo set member | The set's own move takes it: the job that moves the set moves it to its newest installable release in every repo, which reaches the fix once the fix is past the cooldown. A Node security release does not wait out the cooldown (see "A Node security release"). Never merge the one-repo security pull request: Dependabot closes it once the move merges. The digest lists the alert under "Needs you" until then |
+| A held package, fixed only inside the held range | No pull request comes. The digest lists the alert under "Needs you": a person lifts or narrows the hold, or takes the fix another way. The deps-fix job's hold re-check tries each new release, the fixed one included |
+| A transitive npm package with no Dependabot pull request | The deps-fix job refreshes the lockfile, a mechanical change (see "A mechanical change"), on one branch name across the repos, when the fixed version is within its parents' ranges. A parent that pins a vulnerable range is "When to stop" |
+| A Maven dependency whose version a BOM or parent manages, a renamed artifact, or an advisory with no fixed version | Not mechanical. The digest lists it under "Needs you" with its age |
+
+The digest shows every repo's open alerts as counts by severity, with the
+oldest alert's age. An alert with a fixed version, open more than 7 days
+with no pull request, goes under "Needs you" with its repo and link only.
+The public report holds those counts, and never one alert's package,
+severity, advisory summary or fixed version (see "The report").
+
+## A Node security release
+
+The nightly jobs own Node, its DEFRA base image and the npm `packageManager`
+names. No person keeps them current. The cross-repo-sets job moves them as
+the Node set (see "A cross-repo set moves together").
+
+A Node release that fixes a vulnerability must not wait out the cooldown.
+`tim deps node status` reads the nodejs.org release index, which marks each
+security release `security: true`:
+
+- When a security release on the current line is newer than some repo's
+  Node, `result.security` names it, and `result.target` is the first base
+  image release at or above it, whatever its age. `result.target.reason`
+  says why it skips the cooldown. The job copies that reason into the pull
+  request body, its state and its digest line.
+- A repo on an older major than the others is checked on its own major.
+  Each entry of `result.olderLines` is a security release on a lower
+  major newer than a repo on it, and its `target` is the first image on
+  that major that carries the fix. The job moves those repos there, on
+  their own major, in the same way, while their move to the current line
+  waits on its evidence.
+- When no base image carries the release yet,
+  `result.security.waitingForImage`, or an `olderLines` entry with no
+  `target`, says so. The job lists it under "Waiting", and under "Needs
+  you" once it has waited `flagAfterDays` days, and reads it again every
+  run.
+- A Node move already open on the same major below the security release is
+  superseded: the job closes its pull requests and deletes their branches,
+  then starts the security move first.
+- A security move goes ahead in every repo it can read. A repo with no
+  checkout or no pin to read is listed under "Needs you"; it does not hold
+  the fix back from the others.
+- Every other rule here still holds: the window, one merge at a time in the
+  repos that deploy, the margin, 3 push-and-watch cycles, mechanical
+  changes only, and every repo of the move in one window or none.
+
+A fix to the base image alone, such as an operating system package, carries
+no nodejs.org security flag. tim does not read GitHub, so it cannot tell
+one apart, and such an image release waits out the cooldown. Nor does tim
+read when a Node major reaches end of life: a repo on such a major gets no
+more security releases on it, so it waits for its catch-up move like any
+other repo a major behind.
+
 ## Merge policy
 
 Each package has a policy in `config/dependency-sets.json`. A package with
 none is `ci-is-enough` for a minor or patch, and `changelog-driven` for a
 major.
 
+A major of a transitive npm dependency is the exception. When no
+`package.json` in the repo names the package, and every package that
+depends on it already declares a range that accepts the new major, the
+code that calls it has said it works with that major, so the move is
+`ci-is-enough`. When one parent's range does not accept it, the move stays
+`changelog-driven`. `tim deps policy <package> --from <old> --to <new>
+--repo <repo> --ref <ref>` reads the parents' ranges from the repo's
+`package-lock.json` at `<ref>`: for a Dependabot pull request, its branch,
+`origin/<headRefName>`. `result.parents` lists each parent with its range.
+
 | Policy | Covers | A job merges when |
 |---|---|---|
-| `ci-is-enough` | minors and patches of most packages | every change was mechanical and every CI check is green, "E2E Tests" included |
-| `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
+| `ci-is-enough` | minors and patches of most packages, and a major of a transitive npm dependency every parent's range accepts | every change was mechanical and every CI check is green, "E2E Tests" included |
+| `changelog-driven` | govuk-frontend at every version, and, as `tim deps policy` says, every other major, 0.x minor, prerelease target and Spring Cloud release-train step of any package | every change was mechanical, every CI check is green, and every row of the evidence table is clean |
+
+The Node set takes its policy from `tim deps node status`, not
+`tim deps policy`. A move inside one Node major, or to a newer image release
+on the same Node, is `ci-is-enough`. A move to another Node major, and a
+repo a major behind the others, is `changelog-driven`
+(`runtime.majorPolicy`). A new major is a candidate only once it is even,
+nodejs.org marks it LTS and both base images carry it past the cooldown.
+Its evidence rows come from the semver-major changes and end-of-life
+deprecations in every major's changelog between the old version and the
+new one, the odd major between two LTS lines included (`changelogs` in
+`tim deps node status`). A move the job cannot make clean is parked, not
+handed to a person: the job tries it again on each newer patch or image of
+that major, and lists it under "Waiting". It goes under "Needs you" only
+once it has been parked `runtime.parkedMajorFlagAfterDays` days in
+`config/dependency-sets.json`. A parked major never holds back a move or a
+security release on any line.
 
 For `changelog-driven`, a green CI is needed but not enough. The pull request
 description carries an evidence table with a row for every changelog item
@@ -342,7 +521,11 @@ between the old version and the new one:
 | Header layout changes | needs a person | visual change to every page |
 
 A row is clean when its outcome is "applied", with a search that now finds
-nothing, or "not applicable", with the reason. "Needs a person" is never clean.
+nothing, or "not applicable", with the reason. A row for a change a person
+approved is "applied" with no such search. It is clean when it names the
+entry's `approvedBy` and `approvedOn`, and `tim deps evidence count` finds
+the entry's `inPlacePattern` at least once (see "A change a person
+approved"). "Needs a person" is never clean.
 A package with no changelog to read is "needs a person".
 
 A job applies a deprecation as soon as the minor that announces it arrives,
@@ -367,6 +550,10 @@ pull request.
 A job that cannot merge leaves the pull request as a draft, with the reason in
 its description, and reports it in the digest.
 
+The `digest` job's report pull request changes no package, so it has no
+policy here. The job merges it when every check is `pass` or `skipping`,
+and leaves it open, not as a draft, when it cannot (see "The report").
+
 ### A cross-repo set moves together
 
 A set whose `scope` is `cross-repo` in `config/dependency-sets.json` moves in
@@ -375,6 +562,12 @@ every repo on one version: the frontends share one design system
 recorded it. So a move of a cross-repo set merges in every repo it moves in
 the same window, or in none. The changelog-driven job moves govuk-frontend
 and the cross-repo-sets job moves every other set.
+
+The Node set is one of them: Node, its DEFRA base image (the
+`ARG PARENT_VERSION` tag, which carries the image release and the Node
+version together) and the npm `packageManager` names, in every Node repo
+and tim, at the target `tim deps node status` gives. CI, the Docker images
+and local installs must run one Node. Dependabot moves none of these pins.
 
 The job merges none of a move's pull requests until every one is ready,
 green and, for a `changelog-driven` set, clean, at once. It then starts the
@@ -396,11 +589,13 @@ that becomes a draft stops the rest of that run, and a person decides it.
 ### One merge at a time in a repo that deploys
 
 A repo deploys on merge when `DEFRA/cdp-app-deployments` has a file for it
-under `environments/dev/`. Today that is every service repo in `repos.json`,
-the routing proxy and the plants prototype included. Each push to its `main`
-publishes an image, and CDP deploys it to dev. The dev services run one
-instance each and every deployment runs its family's e2e suites against
-them, so two deployments close together fail each other's runs.
+under `environments/dev/` and it is not in the list of repos deployed by
+hand below. Today that is every service repo in `repos.json`, the routing
+proxy and the plants prototype included, except the repos deployed by hand
+listed below. Each push to its `main` publishes an image, and CDP deploys
+it to dev. The dev services run one instance each and every deployment
+runs its family's e2e suites against them, so two deployments close
+together fail each other's runs.
 
 Across all of those repos, a job merges one pull request at a time. Before it
 merges the next one, in any of them, it waits for:
@@ -419,7 +614,8 @@ merges the next one, in any of them, it waits for:
 3. 20 minutes more after both, for the deployment's test runs to finish. A
    repo with no run after a deployment in
    [`docs/testing/e2e-tests-cdp.md`](../../docs/testing/e2e-tests-cdp.md),
-   such as the routing proxy and the plants prototype, skips this wait
+   such as the routing proxy, the plants prototype and the design prototype
+   (`trade-imports-prototype`), skips this wait
 
 A job finishes these waits once it has started them, even after the window
 closes. It starts a merge here only when the window has the margin "The
@@ -445,9 +641,22 @@ earlier digest, so it does not stop this window's merges.
 
 A repo with no file under `environments/dev/` does not deploy on merge, so a
 job merges there on green without waiting: this workspace (tim),
-`trade-imports-ins-tests`, `trade-imports-performance-tests` and
-`trade-imports-schemas`. The tests repo publishes the test-suite image CDP
-runs, but CDP does not deploy it as a service.
+`trade-imports-ins-tests`, `trade-imports-performance-tests`,
+`trade-imports-prototype` and `trade-imports-schemas`. The tests repo
+publishes the test-suite image CDP runs, but CDP does not deploy it as a
+service.
+
+A repo deployed by hand has a file under `environments/dev/`, but CDP does
+not deploy it on merge: a person deploys it from the CDP Portal. A job
+treats it as a repo that does not deploy. It merges there on green, with no
+Publish, deployment or settle wait, and leaves it out of the cross-job
+check above: a missing deployment there is not a failure. The repos
+deployed by hand are:
+
+- none today
+
+When a person moves one of them to deploy on merge, they remove it from
+this list in a reviewed pull request.
 
 ## Red tests
 
@@ -495,6 +704,12 @@ note a run writes when the kill switch is on goes the same way.
 
 - Playwright 1.65: @playwright/test is ready, playwright-core is not.
 
+## Security alerts
+
+| Repo | Critical | High | Moderate | Low | Oldest |
+|---|---|---|---|---|---|
+| routing-proxy | 0 | 2 | 5 | 4 | 36 days |
+
 ## deps-fix, Tuesday 21:13
 
 What the job did, one line per pull request, with its link and outcome.
@@ -504,31 +719,40 @@ What the job did, one line per pull request, with its link and outcome.
 each with its link and the one thing a person must decide. A window with
 nothing to report still gets a digest that says so.
 
-### The digest page
+### The report
 
-`digest.md` is the record the jobs append to. The person reads a Claude
-artifact page instead. Each morning, once it has written `digest.md`, the
-`digest` job publishes it as one private artifact page, titled "Nightly
-digest", updated in place at the same URL every morning, so the link never
-changes:
+`digest.md` is the record the jobs append to. The person reads the report
+instead: `reports/dependency-updates.md` in this workspace, at
+<https://github.com/DEFRA/trade-imports-workspace/blob/main/reports/dependency-updates.md>.
+Each morning, once it has written `digest.md`, the `digest` job overwrites
+the report with it, so the link never changes and git keeps every
+morning's report:
 
-- The URL is kept between runs in
-  `workareas/nightly/digest-artifact.json`, with the page file the job
-  rebuilds, `workareas/nightly/digest-page/index.html`. Neither is
-  committed.
-- The page is built only from that morning's
-  `workareas/nightly/<yyyy-mm-dd>/digest.md`, with the last
-  published page as its layout. Nothing on it comes from anywhere else, and
-  nothing in the digest is left off.
-- The page follows the artifact-design guidance, loaded through the
-  Artifact tool's `quickstart`.
-- When the URL file is missing, or the artifact is gone, the job publishes
-  a new page and records its URL there. The notification says the link is
-  new.
-- When the publish is refused, the job says so in the notification line,
-  with the reason, and links `workareas/nightly/<yyyy-mm-dd>/digest.md`
-  instead. It never fails silently.
-- The page stays private. A job never shares it, pins it or deletes it.
+- The report is built only from that morning's
+  `workareas/nightly/<yyyy-mm-dd>/digest.md`. Nothing in it comes from
+  anywhere else, and nothing in the digest is left out, with one
+  exception.
+- This workspace is public, and open Dependabot alerts are visible only to
+  a repo's admins. So the report gives an alert only as its repo, its link
+  and what a person decides: never the package, severity, advisory summary
+  or fixed-in version. Those stay in the digest file, which is not
+  committed. Each repo's alert counts by severity, and its oldest alert's
+  age, are in both.
+- It is Markdown, so GitHub shows it formatted. Each job's run section is
+  folded under its own `<details>` block.
+- `main` takes no direct push, so the report goes through a pull request
+  on `chore/EUDPA-802-digest-<yyyy-mm-dd>`, marked as in "Marking a
+  nightly pull request", that changes only the report. The job merges it
+  on green with `gh pr merge --squash --delete-branch`. This workspace
+  does not deploy, so there is no Publish run or settle to wait for, and
+  the window does not apply.
+- Before it switches the workspace's branch, the job checks the checkout
+  has no changes, and afterwards it puts it back on the branch it was on.
+- A report pull request left open from an earlier morning is closed, since
+  the new one replaces it.
+- When a check is red or the merge is refused, the job leaves the pull
+  request open and says so in the notification, with its link. It never
+  fails silently.
 
 [`nightly-digest`](../skills/nightly-digest/SKILL.md) step 11 has the
 steps.
@@ -536,11 +760,11 @@ steps.
 ## The push notification
 
 The `digest` job sends one push notification with the `PushNotification` tool
-when it has published the digest page. One line, under 200 characters,
-leading with what needs a person, ending with the page's link:
+when it has committed the report. One line, under 200 characters,
+leading with what needs a person, ending with the report's link:
 
 ```text
-Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. https://claude.ai/artifact/9S2qFJNULijiUXTWJs4c4e
+Nightly: 2 need you (govuk-frontend 6.6.0 draft, ins-tests red main), 3 merged. https://github.com/DEFRA/trade-imports-workspace/blob/main/reports/dependency-updates.md
 ```
 
 No other job sends one.
@@ -549,10 +773,12 @@ The person is never at the always-on Mac, so the notification must reach
 their phone. A phone push goes only through Remote Control: the tool sends
 a desktop notification otherwise, which a headless Mac never shows. So:
 
-- The always-on session runs with Remote Control on and the presence check
-  off, and the phone has the Claude app signed in to the same account.
+- The always-on session runs with Remote Control on, and the phone has the
+  Claude app signed in to the same account.
   [`nightly-start`](../skills/nightly-start/SKILL.md) checks this and sends
-  a test push each time it registers the jobs.
+  a test push each time it registers the jobs. Turning the presence check
+  off (`CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK=1`) may help a push
+  through while the terminal looks active, but it is not required.
 - The digest job runs in the main session, from its own cron prompt. A
   subagent may not have the `PushNotification` tool, its push is not tied
   to the session's Remote Control, and its Write of the digest can be
@@ -568,5 +794,8 @@ a desktop notification otherwise, which a headless Mac never shows. So:
   foreground and tries once more. When the tool is missing, it does not
   retry. When the push is still not sent, it writes
   `Push not delivered: <result>` as the first line under the digest's
-  heading, in the digest file and on the page, and ends. It never retries in a
-  loop, and never treats an unsent notification as sent.
+  heading, in the digest file and in the report, and ends. The report
+  carries the line through a second pull request. If that one does not
+  merge, no second push is sent, and the line stays in the digest file and
+  that pull request. It never retries in a loop, and never treats an
+  unsent notification as sent.

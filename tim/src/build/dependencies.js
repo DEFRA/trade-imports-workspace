@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { runToLog } from '../exec/exec.js'
+import { playwrightTestRunner } from '../exec/playwright-test-runner.js'
 
 const PLAYWRIGHT_TEST = '@playwright/test'
 
@@ -74,15 +75,11 @@ const installSteps = (path) => [
     ? [
         {
           name: 'browsers',
-          command: 'npm',
-          args: [
-            'exec',
-            '--',
-            'playwright',
+          ...playwrightTestRunner(path, [
             'install',
             'chromium',
             'chromium-headless-shell'
-          ]
+          ])
         }
       ]
     : [])

@@ -44,6 +44,63 @@ export const SPRINGDOC_HOLD = {
   since: '2026-11-27'
 }
 
+export const HTTPCOMPONENTS_SET = {
+  name: 'apache-httpcomponents',
+  members: [
+    'org.apache.httpcomponents.client5:*',
+    'org.apache.httpcomponents.core5:*'
+  ],
+  scope: 'repo',
+  policy: 'ci-is-enough',
+  reason: 'httpclient5 fails at runtime on an older httpcore5.'
+}
+
+/**
+ * The fixture dependency sets with these sets added after its own.
+ *
+ * @param {object[]} sets
+ * @returns {object}
+ */
+export const fixtureDependencySetsAdding = (sets) => {
+  const dependencySets = fixtureDependencySets()
+  return { ...dependencySets, sets: [...dependencySets.sets, ...sets] }
+}
+
+export const MOJ_SASS_IMPORTER_APPROVAL = {
+  package: '@ministryofjustice/frontend',
+  versions: '13.x',
+  repos: ['trade-imports-animals-frontend'],
+  change:
+    "Add NodePackageImporter to sassOptions.importers in webpack.config.js, imported from the repo's Sass package.",
+  inPlacePattern: 'new NodePackageImporter()',
+  approvedBy: 'Sam Farrington',
+  approvedOn: '2026-12-15',
+  reason: "13.0.0's Sass imports govuk-frontend through pkg: URLs.",
+  link: 'https://github.com/DEFRA/trade-imports-animals-frontend/pull/501'
+}
+
+export const SPRINGDOC_APPROVAL = {
+  package: 'org.springdoc:springdoc-openapi-starter-webmvc-ui',
+  versions: '[3.0.0,4.0.0)',
+  repos: ['trade-imports-animals-backend'],
+  change: 'Rename springdoc.swagger-ui.path to springdoc.swagger-ui.url.',
+  inPlacePattern: 'springdoc.swagger-ui.url',
+  approvedBy: 'Sam Farrington',
+  approvedOn: '2026-12-15',
+  reason: 'The path moves with springdoc-openapi 3.'
+}
+
+/**
+ * The fixture dependency sets with these approved changes.
+ *
+ * @param {object[]} approvedChanges
+ * @returns {object}
+ */
+export const fixtureDependencySetsApproving = (approvedChanges) => ({
+  ...fixtureDependencySets(),
+  approvedChanges
+})
+
 /**
  * The fixture dependency sets with these holds.
  *
@@ -70,9 +127,15 @@ const REPOS_JSON = {
       npmUpgradeDefault: false
     },
     {
-      name: 'trade-imports-plants-prototype',
+      name: 'trade-imports-plants-frontend',
       stack: 'node',
       npmUpgradeDefault: false
+    },
+    {
+      name: 'trade-imports-plants-prototype',
+      stack: 'node',
+      npmUpgradeDefault: false,
+      upstream: 'trade-imports-plants-frontend'
     }
   ]
 }
@@ -163,6 +226,25 @@ export const createHeaderEvidenceWorkspace = async () => {
       'nested/package-lock.json': lockfile
     },
     untracked: { 'untracked.txt': `${OLD_HEADER_CLASS}\n` }
+  })
+  return { root, repoPath }
+}
+
+export const OLD_CHECKOUT_LINE = 'uses: actions/checkout@v6'
+
+/**
+ * A workspace whose `repos/trade-imports-animals-frontend` tracks a
+ * workflow using the old checkout action, and a doc quoting that line.
+ *
+ * @returns {Promise<{root: string, repoPath: string}>}
+ */
+export const createWorkflowEvidenceWorkspace = async () => {
+  const root = createDepsWorkspace({ cloned: [] })
+  const repoPath = await createEvidenceRepo(root, EVIDENCE_REPO, {
+    tracked: {
+      '.github/workflows/ci.yml': `steps:\n  - ${OLD_CHECKOUT_LINE}\n`,
+      'docs/ci.md': `Each job starts with \`${OLD_CHECKOUT_LINE}\`.\n`
+    }
   })
   return { root, repoPath }
 }

@@ -192,7 +192,7 @@ The system MUST let the user edit the details of an address copied onto the noti
 **ID**: SCN-ADDR-014-B
 - **GIVEN** a role's address has been chosen for a draft notification
 - **WHEN** the user chooses to edit that address's details
-- **THEN** the form shows name, both address lines, town or city, county, postcode, country, telephone and email, filled in with the copied values
+- **THEN** the form shows name, both address lines, town or city, county, postcode, country, phone number and email, filled in with the copied values
 
 #### Scenario: An edit that breaks the address book's rules is refused with its messages
 **ID**: SCN-ADDR-014-C
@@ -217,8 +217,21 @@ The system MUST let the user edit the details of an address copied onto the noti
 **ID**: SCN-ADDR-014-F
 - **GIVEN** the user is editing a copied address
 - **WHEN** the edit is checked
-- **THEN** name, address line 1, town or city, postcode, country, telephone and email are required, and address line 2 and county are optional
+- **THEN** name, address line 1, town or city, postcode, country, phone number and email are required, and address line 2 and county are optional
 - **AND** each field is held to the address book's length limit, the email must be in the correct format, and the country must be one from the list
+
+#### Scenario: An edit with a phone number holding anything but digits, spaces and + ( ) - is refused
+**ID**: SCN-ADDR-014-G
+- **GIVEN** the user is editing a copied address for any consignment role
+- **WHEN** they save with a phone number holding a letter
+- **THEN** the save is refused, "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192" is shown at the top of the page and against the phone number field, and nothing is saved
+- **AND** a phone number over 20 characters is refused with "Phone number must be 20 characters or fewer" instead
+
+#### Scenario: An edit with a phone number of digits, spaces and + ( ) - is saved
+**ID**: SCN-ADDR-014-H
+- **GIVEN** the user is editing a copied address for any consignment role
+- **WHEN** they save with a phone number of 20 characters using digits, spaces, "+", "(", ")" and "-"
+- **THEN** the edit is saved with that phone number
 
 ### Requirement: A submitted notification keeps its copied addresses, through amendment and cancellation
 **ID**: REQ-ADDR-013

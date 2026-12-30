@@ -138,7 +138,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
-              "test": "Should send the edited fields with the stored roles and no address type, ignoring any posted roles, and redirect to the address book",
+              "test": "Should send the edited fields with the stored roles and no address type, ignoring any posted roles, and redirect to the address's tab",
               "strength": "full",
               "notes": "red-probed: fails when the edit save sends only the validated fields"
             },
@@ -533,6 +533,30 @@
               "test": "an edit replaces the whole record, clearing the optional fields left blank, and the list confirms it by name",
               "strength": "partial",
               "notes": ""
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fit/edit.fit.spec.js",
+              "test": "saving changes to a destination address lands on the Destination, Consignee and Importer tab with the updated banner",
+              "strength": "full",
+              "notes": ""
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/edit/edit.controller.test.js",
+              "test": "Should redirect to the destination tab and show the updated banner",
+              "strength": "full",
+              "notes": ""
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
+              "test": "saving an edit to a ${role} address returns to the Destination, Consignee and Importer tab and confirms the update",
+              "strength": "partial",
+              "notes": "written but not yet run against the stack, so not probed"
             }
           ]
         }
@@ -727,6 +751,30 @@
               "notes": ""
             },
             {
+              "type": "fit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fit/delete.fit.spec.js",
+              "test": "confirming deletion of a destination address lands on the Destination, Consignee and Importer tab with the deleted banner",
+              "strength": "full",
+              "notes": ""
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/delete/delete.controller.test.js",
+              "test": "Should redirect to the destination tab and show the deleted banner after deleting a destination address",
+              "strength": "full",
+              "notes": ""
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
+              "test": "confirming the delete of a ${role} address returns to the Destination, Consignee and Importer tab and confirms the deletion",
+              "strength": "partial",
+              "notes": "written but not yet run against the stack, so not probed"
+            },
+            {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-delete.spec.ts",
@@ -738,7 +786,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/delete/delete.controller.test.js",
-              "test": "Should send the delete for the organisation and redirect to the address book",
+              "test": "Should send the delete for the organisation and redirect to the address's tab",
               "strength": "partial",
               "notes": "the delete reaches the address book and the user is redirected to it; the banner is asserted in its own test"
             },
@@ -1217,16 +1265,40 @@
         },
         {
           "id": "SCN-INS-ADDR-015-C",
-          "name": "Back from the view page returns to the address book",
+          "name": "Back from the view page returns to the address's tab of the address book",
           "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/fit/view.fit.spec.js",
-              "test": "Back returns to the address book",
+              "test": "Back returns to the Origin and Consignor tab for an origin address",
               "strength": "full",
               "notes": ""
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fit/view.fit.spec.js",
+              "test": "Back returns to the Destination, Consignee and Importer tab for a destination address",
+              "strength": "full",
+              "notes": ""
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/view/view.controller.test.js",
+              "test": "Should link Back to the tab of its roles for %s",
+              "strength": "full",
+              "notes": "origin and consignor, destination and consignee, and importer addresses"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
+              "test": "Back on a ${role} address returns to the Destination, Consignee and Importer tab",
+              "strength": "partial",
+              "notes": "written but not yet run against the stack, so not probed"
             }
           ]
         },
@@ -1470,7 +1542,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "validate_producesOnlyTheDeclaredMessageOnAnInvalidField",
+              "test": "validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid",
               "strength": "partial",
               "notes": "the message per blank field (the blank name, postcode, countryCode and phone cases)"
             }
@@ -1961,6 +2033,14 @@
               "notes": ""
             },
             {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/delete/delete.controller.test.js",
+              "test": "Should land on an INS return rather than the address's tab",
+              "strength": "full",
+              "notes": "a destination address, so the tab would differ from the return"
+            },
+            {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-delete.spec.ts",
@@ -1972,14 +2052,14 @@
         },
         {
           "id": "SCN-INS-ADDR-024-D",
-          "name": "Confirming deletion with a return to one of the deleted address's own pages lands on the address book",
+          "name": "Confirming deletion with a return to one of the deleted address's own pages lands on the address's tab of the address book",
           "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/fit/delete.fit.spec.js",
-              "test": "Yes, delete with a return to the deleted address's own page lands on the list",
+              "test": "Yes, delete with a return to the deleted address's own page lands on the address's tab",
               "strength": "full",
               "notes": ""
             },
@@ -1987,7 +2067,7 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/ins/e2e/features/address-book/address-book-delete.spec.ts",
-              "test": "a return to the deleted address's own page lands on the address book",
+              "test": "a return to the deleted address's own page lands on the address's tab",
               "strength": "full",
               "notes": ""
             },
@@ -1995,7 +2075,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/delete/delete.controller.test.js",
-              "test": "Should land on the address book for a return to the deleted address's own page",
+              "test": "Should land on the address's tab for a return to the deleted address's own page",
               "strength": "full",
               "notes": ""
             },
@@ -2003,9 +2083,9 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/return-to.test.js",
-              "test": "Should give the address book for %s",
+              "test": "Should give the fallback for %s",
               "strength": "full",
-              "notes": "Pins the view, edit and delete-page returns going to the list"
+              "notes": "the address's own pages, or no return, give the fallback the caller passes"
             }
           ]
         },
@@ -2104,7 +2184,7 @@
               "type": "unit",
               "repo": "trade-imports-ins-frontend",
               "file": "src/server/app/features/address-book/view/view.controller.test.js",
-              "test": "Should point Back at the address book and carry no return for a return on another origin",
+              "test": "Should point Back at the address's tab and carry no return for a return on another origin",
               "strength": "full",
               "notes": ""
             }
@@ -3931,7 +4011,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "validate_producesOnlyTheDeclaredMessageOnAnInvalidField",
+              "test": "validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid",
               "strength": "partial",
               "notes": "the table rows for a missing and a blank type and for missing and empty roles; not red-probed"
             },
@@ -4001,7 +4081,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "validate_producesOnlyTheDeclaredMessageOnAnInvalidField",
+              "test": "validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid",
               "strength": "partial",
               "notes": "parameterised cases for roles from two groups; the request alone, not the service"
             },
@@ -4040,7 +4120,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "countryCodeIsPresenceOnlyAndAcceptsAnyNonBlankValue",
+              "test": "validate_shouldAcceptAnyNonBlankCountryCode_forEveryRole",
               "strength": "partial",
               "notes": "any role with any non-blank country accepted; the request alone"
             },
@@ -4056,7 +4136,7 @@
               "type": "unit",
               "repo": "trade-imports-address-book",
               "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
-              "test": "validate_findsNoViolationForRolesOneAddressCanHoldTogether",
+              "test": "validate_shouldFindNoViolations_whenTheRolesCanBeHeldTogether",
               "strength": "partial",
               "notes": "validates the request only; nothing is saved or read back"
             }
@@ -4267,6 +4347,52 @@
               "test": "following another tab after a role filter keeps the search, resets the role filter and lists that tab",
               "strength": "partial",
               "notes": "passed against the stack; not red-probed; follows Destination, Consignee and Importer from Origin and Consignor with Consignor chosen"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-038-G",
+          "name": "Back, saving and deleting return to the tab of the address's roles",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
+              "test": "Back on a ${role} address returns to the Destination, Consignee and Importer tab",
+              "strength": "partial",
+              "notes": "written but not yet run against the stack, so not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
+              "test": "saving an edit to a ${role} address returns to the Destination, Consignee and Importer tab and confirms the update",
+              "strength": "partial",
+              "notes": "written but not yet run against the stack, so not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/ins/e2e/features/address-book/address-book-tabs.spec.ts",
+              "test": "confirming the delete of a ${role} address returns to the Destination, Consignee and Importer tab and confirms the deletion",
+              "strength": "partial",
+              "notes": "written but not yet run against the stack, so not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-038-H",
+          "name": "An address with roles on two tabs returns to the tab of its first role",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/return-to.test.js",
+              "test": "Should give the tab of the first role when the roles %j span tabs",
+              "strength": "full",
+              "notes": "the first role's tab wins in either order"
             }
           ]
         }
@@ -6063,6 +6189,113 @@
               "test": "shows the add page, offers Back and Cancel to the germinal products return, and Save and select stores the consignor address the form was given and hands back its id with the select landing",
               "strength": "partial",
               "notes": "for the consignor only; compares the stored record with the shared trader address and the party's own role, not with a record saved from live animals; not red-probed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-INS-ADDR-049",
+      "name": "A phone number holds only digits, spaces and the symbols + ( ) -",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-INS-ADDR-049-A",
+          "name": "A phone number holding letters is refused with the value preserved",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fit/add.fit.spec.js",
+              "test": "a phone number holding letters links to and focuses the preserved value",
+              "strength": "full",
+              "notes": "add form; the edit form builds from the same address rules; red-probed: fails when the address rules' phone entry loses its phone flag"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fields.test.js",
+              "test": "Should refuse a phone number holding letters with its format message",
+              "strength": "partial",
+              "notes": "the address rules the add and edit forms share; proves the format message only, not the error link, focus or the kept value, which the fit link proves; red-probed: fails when the phone character pattern accepts any character"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/lib/validate/validate.test.js",
+              "test": "Should reject the phone number %s with the format message",
+              "strength": "partial",
+              "notes": "the phone factory alone, for letters and for '.' and '#'; red-probed: fails when the phone character pattern accepts any character"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-049-B",
+          "name": "A phone number of up to 20 digits, spaces and + ( ) - is accepted",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/features/address-book/fields.test.js",
+              "test": "Should accept a phone number of digits, spaces and + ( ) -",
+              "strength": "full",
+              "notes": "the address rules the add and edit forms share; red-probed: fails when the phone character pattern leaves out ')'"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/lib/validate/validate.test.js",
+              "test": "Should accept a number at the cap using digits, spaces and + ( ) - and hand it back trimmed",
+              "strength": "partial",
+              "notes": "the phone factory alone, at 20 characters; not red-probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-049-C",
+          "name": "A phone number over 20 characters that also holds letters shows only the length error",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-ins-frontend",
+              "file": "src/server/app/lib/validate/validate.test.js",
+              "test": "Should tell an over-long value holding letters about its length, not its characters",
+              "strength": "partial",
+              "notes": "the phone factory alone, not the rendered form; red-probed: fails when the character check runs before the length check"
+            }
+          ]
+        },
+        {
+          "id": "SCN-INS-ADDR-049-D",
+          "name": "The address book refuses a phone number holding letters, keyed by phone, and accepts 20 allowed characters",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-address-book",
+              "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
+              "test": "validate_shouldReportOnlyTheDeclaredMessage_whenAFieldIsInvalid",
+              "strength": "full",
+              "notes": "the 'phone with letters' case, on the request record create and update both validate; red-probed: fails when the phone pattern accepts any character"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-address-book",
+              "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/address/AddressRequestValidationTest.java",
+              "test": "validate_shouldFindNoViolations_whenAFieldIsAtItsMaximumLength",
+              "strength": "full",
+              "notes": "the 'phone at max' case, 20 characters using every allowed symbol; red-probed: fails when the phone pattern leaves out ')'"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-address-book",
+              "file": "src/test/java/uk/gov/defra/trade/imports/addressbook/integration/AddressCrudIT.java",
+              "test": "post_shouldReturn400KeyedByPhoneAndSaveNothing_whenThePhoneHasLetters",
+              "strength": "full",
+              "notes": "over HTTP: a 400 validation problem keyed by phone and nothing saved; red-probed: fails with a 201 when the phone pattern accepts any character"
             }
           ]
         }

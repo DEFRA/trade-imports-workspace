@@ -1,0 +1,154 @@
+name: IDM Contract Tests
+
+# trade-imports-ins-frontend's IDM contract tests run against this stack's IDM
+# stub, the trade-imports-idm-stub image: its tag for the branch when one is
+# published, else latest. A pull request here that changes how the stack runs
+# the stub, or how tim starts it, runs them. trade-imports-idm-stub calls this
+# workflow once its branch image is published, so a pull request there runs
+# them too.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - ready_for_review
+  workflow_call:
+    inputs:
+      branch:
+        description: 'Branch name to probe for the stub image and to check the workspace and trade-imports-ins-frontend out on'
+        required: true
+        type: string
+
+concurrency:
+  group: idm-contract-tests-${{ github.repository == 'DEFRA/trade-imports-workspace' && (github.event.pull_request.number || github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  changes:
+    name: IDM stub changes
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - name: Decide whether to run the contract tests
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
+          if grep -qE '^(docker/stack/|tim/src/stack/|tim/src/commands/docker/|tim/package(-lock)?\.json$|\.github/workflows/idm-contract-tests\.yml$)' <<< "$changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "This pull request changes neither the IDM stub nor how tim starts it"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  stub:
+    name: Against the stack's IDM stub
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TIM_NO_AUTO_PULL: '1'
+      INS_FRONTEND: repos/trade-imports-ins-frontend
+      BRANCH: ${{ inputs.branch || github.head_ref || github.ref_name }}
+    steps:
+      - name: Resolve the workspace and trade-imports-ins-frontend refs
+        id: refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ref_enc=$(printf 'heads/%s' "$BRANCH" | jq -sRr @uri)
+          for output_and_repo in workspace:trade-imports-workspace ins-frontend:trade-imports-ins-frontend; do
+            output="${output_and_repo%%:*}"
+            repo="${output_and_repo#*:}"
+            if gh api "repos/DEFRA/${repo}/git/ref/${ref_enc}" >/dev/null 2>&1; then
+              echo "${output}=${BRANCH}" >> "$GITHUB_OUTPUT"
+              echo "${repo} ref: ${BRANCH}"
+            else
+              echo "${output}=main" >> "$GITHUB_OUTPUT"
+              echo "${repo} ref: main (no branch ${BRANCH})"
+            fi
+          done
+
+      - name: Checkout the workspace
+        uses: actions/checkout@v7
+        with:
+          repository: DEFRA/trade-imports-workspace
+          ref: ${{ steps.refs.outputs.workspace }}
+
+      - name: Checkout trade-imports-ins-frontend
+        uses: actions/checkout@v7
+        with:
+          repository: DEFRA/trade-imports-ins-frontend
+          ref: ${{ steps.refs.outputs.ins-frontend }}
+          path: ${{ env.INS_FRONTEND }}
+
+      - name: Set up Node for tim
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: tim/package-lock.json
+
+      - name: Install tim
+        working-directory: tim
+        run: npm ci
+
+      - name: Start the IDM stub
+        run: node tim/src/cli.js docker up --workspace "$GITHUB_WORKSPACE" --branch "$BRANCH" --profile idm
+
+      - name: Set up Node for the contract tests
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ${{ env.INS_FRONTEND }}/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.INS_FRONTEND }}/package-lock.json
+
+      - name: Install the contract tests' dependencies
+        working-directory: ${{ env.INS_FRONTEND }}
+        run: npm ci
+
+      - name: Run the contract tests against the stub
+        working-directory: ${{ env.INS_FRONTEND }}
+        run: npm run test:contract
+
+      - name: Show the IDM stub's logs
+        if: failure()
+        run: node tim/src/cli.js docker logs --workspace "$GITHUB_WORKSPACE" --no-follow trade-imports-idm-stub
+
+  result:
+    name: IDM contract tests
+    needs: [changes, stub]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report the contract tests' result
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          STUB: ${{ needs.stub.result }}
+        run: |
+          echo "IDM stub changes: $CHANGES, against the stack's IDM stub: $STUB"
+          for result in "$CHANGES" "$STUB"; do
+            case "$result" in
+              success | skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

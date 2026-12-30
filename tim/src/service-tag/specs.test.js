@@ -1,7 +1,13 @@
 import { describe, expect, test } from 'vitest'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { listReport } from '../commands/service-tag/__fixtures__/service-tag-workspace.js'
 import { listPlaywrightTests, listSpecs, specsFromReport } from './specs.js'
 
@@ -102,7 +108,45 @@ describe('#listSpecs', () => {
   })
 })
 
+const writeScript = (path, body) => {
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, body)
+  chmodSync(path, 0o755)
+}
+
+const reportPrinter = (suiteTitle) =>
+  `#!/usr/bin/env node\nconsole.log(JSON.stringify({ suites: [{ title: '${suiteTitle}', args: process.argv.slice(2) }] }))\n`
+
 describe('#listPlaywrightTests', () => {
+  test("Should list the tests with @playwright/test's runner, not the playwright bin npm hoisted", async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'tim-specs-'))
+    writeScript(
+      join(folder, 'node_modules', '@playwright', 'test', 'cli.js'),
+      reportPrinter('@playwright/test')
+    )
+    writeScript(
+      join(folder, 'node_modules', '.bin', 'playwright'),
+      reportPrinter('hoisted playwright')
+    )
+
+    const listing = await listPlaywrightTests(folder)
+
+    expect(listing).toEqual({
+      suites: [
+        {
+          title: '@playwright/test',
+          args: [
+            'test',
+            '--list',
+            '--reporter=json',
+            '--config=playwright.docker-compose.config.ts'
+          ]
+        }
+      ]
+    })
+    rmSync(folder, { recursive: true, force: true })
+  })
+
   test('Should refuse when Playwright prints no readable report', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'tim-specs-'))
     mkdirSync(join(folder, 'node_modules'))

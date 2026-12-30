@@ -54,13 +54,13 @@ describe('#nvmDirOf', () => {
 })
 
 describe('#onRepoNode', () => {
-  test('Should run the command after nvm use, in the folder whose .nvmrc it reads', async () => {
+  test('Should run the command after nvm install, in the folder whose .nvmrc it reads', async () => {
     const repo = tempFolder()
     writeFileSync(join(repo, '.nvmrc'), 'v24.22.1\n')
 
     const result = await runIn(repo, { NVM_DIR: stageNvm() })
 
-    expect(result).toMatchObject({ exitCode: 0, stdout: 'use v24.22.1' })
+    expect(result).toMatchObject({ exitCode: 0, stdout: 'install v24.22.1' })
   })
 
   test('Should run the command as it is when nvm is not installed', async () => {

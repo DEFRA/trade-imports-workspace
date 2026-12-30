@@ -185,7 +185,7 @@ const registerRefreshLockfile = (npm, { timVersion }) =>
   repoCommand(
     npm,
     'refresh-lockfile',
-    'Run npm update in one repo, which moves transitive dependencies within their ranges, then its tests, lint and audit, and commit the lockfile. A failure rolls package.json and package-lock.json back. Prints one JSON line: repo, status (committed, no_change or rolled_back), commit, reason and log. Exits 0 when committed or nothing changed, 1 when rolled back, and 2 when the repo has uncommitted changes.'
+    'Run npm update in one repo, which moves transitive dependencies within their ranges, check the new lockfile still has every entry npm ci needs on any platform, then run its tests, lint and audit, and commit the lockfile. A failure rolls package.json and package-lock.json back. Prints one JSON line: repo, status (committed, no_change or rolled_back), commit, reason and log. Exits 0 when committed or nothing changed, 1 when rolled back, and 2 when the repo has uncommitted changes.'
   )
     .addHelpText(
       'after',
@@ -214,7 +214,7 @@ const registerResetOverrides = (npm, { timVersion }) =>
   repoCommand(
     npm,
     'reset-overrides',
-    'Phase 4 for one repo: remove every npm override in a throwaway worktree, put back only the ones a failing audit, test, lint or build needs, and commit "Remove overrides" with a table of the ones kept. Prints one JSON line: repo, status (committed, no_overrides, unchanged or stopped), commit, kept, removed, below_threshold, reason and worktree. Exits 0 when done, 1 when stopped (the worktree stays), and 2 when the repo has uncommitted changes.'
+    'Phase 4 for one repo: remove every npm override in a throwaway worktree, put back only the ones a failing audit, test, lint or build needs, check the lockfile still has every entry npm ci needs on any platform that it has at HEAD after each npm install and npm update, in each trial and in the repo after copying the trial back, and commit "Remove overrides" with a table of the ones kept. Prints one JSON line: repo, status (committed, no_overrides, unchanged or stopped), commit, kept, removed, below_threshold, reason and worktree. An npm install or npm update that loses such an entry stops the reset: a trial puts package.json and package-lock.json in the worktree back as they were before that command, and the copy-back puts the repo back to HEAD. Exits 0 when done, 1 when stopped (the worktree stays), and 2 when the repo has uncommitted changes.'
   )
     .addHelpText(
       'after',

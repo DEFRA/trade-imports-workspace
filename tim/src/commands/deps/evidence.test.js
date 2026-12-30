@@ -5,9 +5,11 @@ import { z } from 'zod'
 import { runTimInWorkspace, envelopeOf } from '../../test-support/tim-cli.js'
 import {
   EVIDENCE_REPO,
+  OLD_CHECKOUT_LINE,
   OLD_HEADER_CLASS,
   createDepsWorkspace,
   createHeaderEvidenceWorkspace,
+  createWorkflowEvidenceWorkspace,
   editEvidenceRepo,
   layoutUsing
 } from '../../test-support/deps-workspace.js'
@@ -305,6 +307,39 @@ describe('tim deps evidence add', () => {
       exitCode: 0,
       stdout: `Added the row for "Remove the header link class" in ${file}: applied, pattern "${OLD_HEADER_CLASS}" has 2 hits.`,
       rows: [{ item: 'Remove the header link class', hitsBefore: 2 }]
+    })
+  })
+
+  test('Should count only the lines under --within and keep it on the row', async () => {
+    root = (await createWorkflowEvidenceWorkspace()).root
+    const file = join(root, 'rows.json')
+
+    const run = await runTimInWorkspace(root, [
+      'deps',
+      'evidence',
+      'add',
+      '--file',
+      file,
+      '--repo',
+      EVIDENCE_REPO,
+      '--item',
+      'Move the checkout action to v7',
+      '--outcome',
+      'applied',
+      '--pattern',
+      OLD_CHECKOUT_LINE,
+      '--within',
+      '.github'
+    ])
+
+    expect({
+      exitCode: run.exitCode,
+      rows: JSON.parse(readFileSync(file, 'utf8')).map(
+        ({ within, hitsBefore }) => ({ within, hitsBefore })
+      )
+    }).toEqual({
+      exitCode: 0,
+      rows: [{ within: '.github', hitsBefore: 1 }]
     })
   })
 

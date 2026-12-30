@@ -92,7 +92,7 @@ The system MUST show a "Before the consignment is imported" section, telling the
 
 #### Scenario: A submission with an ITAHC carries no outstanding-work section
 **ID**: SCN-CONFIRM-006-C
-- **GIVEN** a notification was submitted with an ITAHC uploaded and every animal its commodity lines declare identified
+- **GIVEN** a notification was submitted with an ITAHC uploaded and every field asked of its identification records filled
 - **WHEN** the user reads the confirmation page
 - **THEN** the panel is followed by "Transporting the consignment", and the page's sections are exactly transporting, view or amend, and help
 
@@ -107,42 +107,48 @@ The system MUST offer an action on the confirmation page that starts a fresh not
 - **THEN** a new notification is started and its own entry page (origin of the import) is shown
 - **AND** the new notification has its own reference number, different from the one just submitted
 
-### Requirement: The page tells the user to complete the animal identifier information when a line holds fewer identified animals than it declares
+### Requirement: The page tells the user to complete the animal identifier information while a field asked of a saved identification record is blank
 **ID**: REQ-CONFIRM-008
-The system MUST list 'complete the animal identifier information in the notification' in the "Before the consignment is imported" section, after any ITAHC item, whenever a commodity line whose species asks for identifiers holds fewer identified animal records than the animals it declares, an animal counting as identified once one identifier is filled. The system MUST NOT list it when every such line holds as many identified records as animals it declares.
+The system MUST list 'complete the animal identifier information in the notification' in the "Before the consignment is imported" section, after any ITAHC item, whenever a saved identification record leaves blank any field its commodity and species are asked for on that record — an identifier, a description or identification details, an egg mark, an identification mark or a batch number, a classification or a date — and MUST NOT list it when every such field on every record is filled. This holds for every commodity, those identified once per species included. A classification or a date counts here only: on its own it does not satisfy the rule that each record carries an identifier (see `live-animals/journey-pages/identification-details`).
 
-#### Scenario: A line declaring more animals than it has identified lists the identifier item
-**ID**: SCN-CONFIRM-008-A
-- **GIVEN** a notification was submitted with no ITAHC and a commodity line declaring 2 animals with one animal identified
-- **WHEN** the user reads the confirmation page
-- **THEN** the section lists exactly 'upload the ITAHC and any other required documents' then 'complete the animal identifier information in the notification'
-
-#### Scenario: A single-species consignment with no identifier saved lists the identifier item
-**ID**: SCN-CONFIRM-008-B
-- **GIVEN** a notification was submitted with no ITAHC and one commodity line declaring 1 animal with no identifier saved
-- **WHEN** the user reads the confirmation page
-- **THEN** the section lists exactly 'upload the ITAHC and any other required documents' then 'complete the animal identifier information in the notification'
-
-#### Scenario: A notification whose identifiers are complete lists no identifier item
+#### Scenario: A notification whose identification records have every asked field filled lists no identifier item
 **ID**: SCN-CONFIRM-008-C
-- **GIVEN** a notification was submitted with no ITAHC and every animal its commodity lines declare identified
+- **GIVEN** a notification was submitted with no ITAHC, a cattle line whose record has every field it is asked for filled, and a chicken line declaring 500 animals whose one record has every field it is asked for filled, its classification and hatching date included
 - **WHEN** the user reads the confirmation page
 - **THEN** the section lists exactly 'upload the ITAHC and any other required documents'
 
-#### Scenario: An ITAHC uploaded with identifiers incomplete lists only the identifier item
-**ID**: SCN-CONFIRM-008-D
-- **GIVEN** a notification was submitted with an ITAHC uploaded and a commodity line declaring more animals than it has identified
+#### Scenario: An identifier filled and another identifier blank lists the identifier item
+**ID**: SCN-CONFIRM-008-G
+- **GIVEN** a notification was submitted with no ITAHC and a horse record holding a microchip and no passport
+- **WHEN** the user reads the confirmation page
+- **THEN** the section lists exactly 'upload the ITAHC and any other required documents' then 'complete the animal identifier information in the notification'
+
+#### Scenario: A commodity identified once per species whose record leaves an asked field blank lists the identifier item
+**ID**: SCN-CONFIRM-008-H
+- **GIVEN** a notification was submitted with no ITAHC and a chicken line declaring 500 animals whose one record holds a flock ID and no description
+- **WHEN** the user reads the confirmation page
+- **THEN** the section lists exactly 'upload the ITAHC and any other required documents' then 'complete the animal identifier information in the notification'
+
+#### Scenario: A blank classification lists the identifier item
+**ID**: SCN-CONFIRM-008-I
+- **GIVEN** a notification was submitted with no ITAHC and a chicken record with every identifier and free-text field filled and its classification blank
+- **WHEN** the user reads the confirmation page
+- **THEN** the section lists exactly 'upload the ITAHC and any other required documents' then 'complete the animal identifier information in the notification'
+
+#### Scenario: A blank date the record is asked for lists the identifier item
+**ID**: SCN-CONFIRM-008-J
+- **GIVEN** a notification was submitted with no ITAHC and a chicken record with every identifier, free-text field and classification filled and its hatching date blank, or a hatching-egg record with every mark and its batch number filled and its collection date blank
+- **WHEN** the user reads the confirmation page
+- **THEN** the section lists exactly 'upload the ITAHC and any other required documents' then 'complete the animal identifier information in the notification'
+
+#### Scenario: An ITAHC uploaded with an asked field blank lists only the identifier item
+**ID**: SCN-CONFIRM-008-K
+- **GIVEN** a notification was submitted with an ITAHC uploaded and a cattle record holding an ear tag and no passport
 - **WHEN** the user reads the confirmation page
 - **THEN** the section lists exactly 'complete the animal identifier information in the notification'
 
-#### Scenario: A line whose species is not asked for identifiers lists no identifier item
-**ID**: SCN-CONFIRM-008-E
-- **GIVEN** a notification was submitted with no ITAHC and one commodity line, of a species not asked for identifiers, declaring 2 animals with none identified
-- **WHEN** the user reads the confirmation page
-- **THEN** the section lists exactly 'upload the ITAHC and any other required documents'
-
-#### Scenario: A later line short of identified animals lists the identifier item
-**ID**: SCN-CONFIRM-008-F
-- **GIVEN** a notification was submitted with no ITAHC, a first commodity line with every animal identified, and a second line, of a species asked for identifiers, holding fewer identified records than it declares
+#### Scenario: A later line with an asked field blank lists the identifier item
+**ID**: SCN-CONFIRM-008-L
+- **GIVEN** a notification was submitted with no ITAHC, a first commodity line whose record has every asked field filled, and a second line whose record leaves an asked field blank
 - **WHEN** the user reads the confirmation page
 - **THEN** the section lists exactly 'upload the ITAHC and any other required documents' then 'complete the animal identifier information in the notification'

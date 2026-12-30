@@ -72,7 +72,13 @@ Services started:
 | cdp-uploader | 7337 | `defradigital/cdp-uploader` |
 | MongoDB | 27017 | `mongo:7.0` |
 | Redis | 6379 | `redis:7` |
-| Floci | 4566 | `floci/floci:latest` |
+| Floci | 4566 | `floci/floci:2.7.0` |
+
+Floci is pinned to an exact tag because it publishes no major-version tag,
+and an unpinned `:latest` lets a Floci release change the stack's behaviour
+without notice. Floci refuses an SNS `String` message attribute with an empty
+value, as real AWS SNS does. Move the tag on deliberately, and check the
+stack's E2E Tests and smoke run on the new version.
 
 To run images published from a feature branch (falls back to `:latest` per
 service when no branch-tagged image exists):
@@ -130,10 +136,8 @@ images. To go back to published images, run `tim docker up`.
 ## Option 3 — One service natively, the rest in the stack
 
 Exclude the service you're developing from the stack and run it from source.
-Valid exclude labels: `frontend`, `backend`, `admin`, `ins-frontend`,
-`routing-proxy`, `ins-backend`, `plants-frontend`, `plants-backend`, `stub`, `defra-id-stub`,
-`reference-data`, `address-book`, `gateway` (the authoritative list is the
-`SERVICES` in `tim/src/stack/definition.js`).
+Valid exclude labels: the labels in `SERVICES` in
+`tim/src/stack/definition.js`, which `tim docker up --help` lists.
 
 ```bash
 # Terminal 1 — everything except the backend
@@ -188,12 +192,15 @@ The OIDC discovery URL is:
 http://localhost:3007/idphub/b2c/b2c_1a_cui_cpdev_signupsigninsfi/.well-known/openid-configuration
 ```
 
-The IDM (Defra Customer Identity) team's own stub runs on port 3200 under the
-opt-in `idm` profile. Nothing signs in through it by default. How to start
-it, and its test users, starting with Luke Skywalker
+The IDM (Defra Customer Identity) stub, `trade-imports-idm-stub`, our copy of
+the IDM team's stub, runs on port 3200 under the opt-in `idm` profile.
+Nothing signs in through it by default. How to start it, and its test users, starting with Luke Skywalker
 (`luke.skywalker@example.com`), are in
 [`docker/stack/AGENTS.md`](../docker/stack/AGENTS.md) under "Signing in
-through the IDM stub".
+through the IDM stub". The INS auth service, `trade-imports-auth`, signs users in
+through it end to end on port 8092, and signs in only with
+`--with idm --with auth`; see
+"Signing in end to end through the auth service" there.
 
 ---
 
@@ -216,6 +223,7 @@ through the IDM stub".
 | Address book | 8089 |
 | INS backend | 8090 |
 | Plants backend | 8091 |
+| INS auth service (`--profile auth` only) | 8092 |
 | Trade imports stub — STS simulator (EUDPA-390, dev/local only) | 8098 |
 | cdp-uploader | 7337 |
 | Floci | 4566 |

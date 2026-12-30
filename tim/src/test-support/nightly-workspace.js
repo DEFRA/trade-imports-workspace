@@ -2,6 +2,7 @@ import { execa } from 'execa'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { repoPath } from '../constants/repos.js'
+import { fixtureDependencySetsText } from './deps-workspace.js'
 import { createCliWorkspace } from './tim-cli.js'
 
 const IDENTITY = [
@@ -69,17 +70,39 @@ export const commitWorkspaceFile = async (root, relativePath, text) => {
   await commitAll(root, relativePath)
 }
 
+export const NIGHTLY_ROSTER = [
+  { name: 'trade-imports-stub', stack: 'java', npmUpgradeDefault: false }
+]
+
+const writeRoster = (root, repos) =>
+  writeFileSync(
+    join(root, 'repos.json'),
+    JSON.stringify({ reposDir: 'repos', githubOrg: 'DEFRA', repos })
+  )
+
 /**
  * A committed, clean workspace repo holding `config/nightly-jobs.json` with
- * the default window and the given jobs, ignoring `repos/`, and `workareas/`
- * apart from `workareas/shared/`, as the real workspace does.
+ * the default window and the given jobs, the fixture dependency sets, a
+ * `repos.json` of `roster` and a `tim` folder, ignoring `repos/`, and
+ * `workareas/` apart from `workareas/shared/`, as the real workspace does.
  *
  * @param {object[]} [jobs]
+ * @param {object} [options]
+ * @param {object[]} [options.roster] - The `repos` of `repos.json`
  * @returns {Promise<string>} The workspace root
  */
-export const createNightlyWorkspace = async (jobs = [nightlyJob()]) => {
+export const createNightlyWorkspace = async (
+  jobs = [nightlyJob()],
+  { roster = NIGHTLY_ROSTER } = {}
+) => {
   const root = createCliWorkspace('tim-nightly-')
   writeNightlyJobs(root, { window: nightlyWindow(), jobs })
+  writeFileSync(
+    join(root, 'config', 'dependency-sets.json'),
+    fixtureDependencySetsText()
+  )
+  writeRoster(root, roster)
+  mkdirSync(join(root, 'tim'))
   writeFileSync(
     join(root, '.gitignore'),
     '/repos/\nworkareas/*\n!workareas/shared/\n'

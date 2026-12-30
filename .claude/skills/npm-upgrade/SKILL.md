@@ -179,7 +179,8 @@ automatically. Each package is audited after its tests; pass
 `--allowlist-owner` and `--expiry-days` so a new advisory with no fix
 is allowlisted rather than demoting the package. Each repo's batch
 ends with `tim npm refresh-lockfile` (transitive dependencies within their
-ranges).
+ranges, rolled back if the new lockfile loses an entry `npm ci` needs,
+such as another platform's optional binary).
 
 Present its report verbatim. **Gate:** "Phase 2 complete. Proceed to
 Phase 3 handoff?"
@@ -224,13 +225,18 @@ tim npm upgrade {run-id} --phase 4 --branch {branch}
 Per repo (in parallel), `tim npm reset-overrides` does every trial in a
 throwaway git worktree under the run's workarea, so the repo checkout
 never sees a red state. With no overrides it runs install, update,
-audit, test, lint and `build:frontend`. A failing advisory (high and
+audit, test, lint and `build:frontend`. After every install and update,
+in each trial and in the repo after the copy-back, it checks the
+lockfile still has every entry `npm ci` needs that the lockfile at HEAD
+has, such as another platform's optional binary, and stops the reset
+when one is lost. A failing advisory (high and
 above) puts back the overrides on its package or on a package that depends on it; a failing test, lint
 or build puts overrides back one at a time, then drops any that turn
 out not to matter. It commits "Remove overrides" with a table of kept
 overrides and their reasons, and records each override in
 `overrides.{repo}.json`. A repo that stops (an advisory no override
-covers, or a check that fails with every override back) is reported
+covers, a check that fails with every override back, or an install
+or update that loses a lockfile entry) is reported
 for a decision, with its worktree kept.
 
 ## Failures
@@ -322,6 +328,14 @@ these lines to every spawn prompt:
 Mode: unattended
 Policy: {policy}
 Set: {set}
+```
+
+When the job's prompt gives approved changes for a repo (see "A change a
+person approved" in `.claude/rules/nightly.md`), add them to that repo's
+spawn prompts, in U3 and in U5, as the job gives them:
+
+```
+Approved changes: {the entries, as JSON}
 ```
 
 Each planner then follows the "Unattended mode" section of

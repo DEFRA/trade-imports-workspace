@@ -1,8 +1,8 @@
 import { describe, test, expect } from 'vitest'
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { timWorkspaceRoot } from '../test-support/roster.js'
 import {
   BACKLOG_SCHEMA_PATH,
   INTAKE_SCHEMA_PATH,
@@ -14,15 +14,9 @@ import {
   statusesOf
 } from './backlog-schema.js'
 import { validateJson } from './validate-json.js'
+import { loadWorkspaceBacklogSchema } from './__fixtures__/backlog-rows.js'
 
-const workspaceRoot = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  '..'
-)
-
-const schema = loadBacklogSchema(workspaceRoot)
+const schema = loadWorkspaceBacklogSchema()
 
 describe('loadBacklogSchema', () => {
   test('reads the schema from the workspace', () => {
@@ -68,7 +62,7 @@ describe('the backlog schema', () => {
 
 describe('loadIntakeSchema', () => {
   test('reads the intake schema from the workspace', () => {
-    expect(loadIntakeSchema(workspaceRoot).title).toBe('The intake record')
+    expect(loadIntakeSchema(timWorkspaceRoot).title).toBe('The intake record')
   })
 
   test('names the path when the workspace has no intake schema', () => {
@@ -87,7 +81,7 @@ describe('loadIntakeSchema', () => {
 })
 
 describe('the intake schema', () => {
-  const intakeSchema = loadIntakeSchema(workspaceRoot)
+  const intakeSchema = loadIntakeSchema(timWorkspaceRoot)
 
   test('uses only keywords tim can check', () => {
     expect(validateJson(intakeSchema, {}).length).toBeGreaterThan(0)

@@ -7,7 +7,9 @@ import {
   captureConfigPath,
   captureDirFor,
   readCaptureConfig,
-  workareaPathFor
+  workareaPathFor,
+  workareaRelativePathOf,
+  workareaSourcesPathOf
 } from './config.js'
 
 const WORKAREA = 'shared/programme'
@@ -133,6 +135,51 @@ describe('captureDirFor', () => {
   test('gives one folder per app and commit', () => {
     expect(captureDirFor('/ws/workareas/x', 'animals-frontend', 'abc123')).toBe(
       '/ws/workareas/x/traces/animals-frontend/abc123'
+    )
+  })
+})
+
+describe('workareaRelativePathOf', () => {
+  test('trims whitespace and trailing slashes', () => {
+    expect(workareaRelativePathOf(' shared/x/ ')).toBe('workareas/shared/x')
+  })
+})
+
+describe('workareaSourcesPathOf', () => {
+  test('gives the workarea folder and its sources.json', () => {
+    seedConfig('{}')
+    writeFileSync(
+      join(root, 'workareas', 'shared', 'programme', 'sources.json'),
+      '{}'
+    )
+
+    expect(workareaSourcesPathOf(root, WORKAREA)).toEqual({
+      workareaPath: join(root, 'workareas', 'shared', 'programme'),
+      sourcesPath: join(
+        root,
+        'workareas',
+        'shared',
+        'programme',
+        'sources.json'
+      )
+    })
+  })
+
+  test('throws NOT_FOUND naming the missing sources.json', () => {
+    seedConfig('{}')
+    const sourcesPath = join(
+      root,
+      'workareas',
+      'shared',
+      'programme',
+      'sources.json'
+    )
+
+    expect(() => workareaSourcesPathOf(root, WORKAREA)).toThrow(
+      expect.objectContaining({
+        code: 'NOT_FOUND',
+        message: `Can't find the workarea sources.json at ${sourcesPath}. Write one with the goal, repos, precedence and sources that tim distil check accepts.`
+      })
     )
   })
 })

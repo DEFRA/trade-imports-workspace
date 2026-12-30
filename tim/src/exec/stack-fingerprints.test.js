@@ -148,6 +148,24 @@ describe('devServices', () => {
     ])
   })
 
+  test('leaves out a service the overlay puts only in opt-in profiles, and keeps one also in a default profile', () => {
+    writeFile(
+      join(root, DEV_OVERLAY_PATH),
+      [
+        'services:',
+        '  idm-stub:',
+        '    profiles: [idm]',
+        '    build: ../../repos/idm-stub',
+        '  web:',
+        '    profiles: [frontend, idm]',
+        '    build: ../../repos/web',
+        ''
+      ].join('\n')
+    )
+
+    expect(devServices(root).map(({ service }) => service)).toEqual(['web'])
+  })
+
   test('finds no services in a workspace with no dev overlay', () => {
     expect(devServices(root)).toEqual([])
   })

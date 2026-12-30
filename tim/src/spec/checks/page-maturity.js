@@ -12,19 +12,40 @@ const linesOf = (text) => text.split(/\r\n|\r|\n/)
 
 const ANIMALS_FRONTEND = 'trade-imports-animals-frontend'
 
-const frontendOf = (specPrefix) =>
-  ({
-    'live-animals': {
-      repo: ANIMALS_FRONTEND,
-      sourceDir: 'src/server/app/sets/live-animals'
-    },
-    'germinal-products': {
-      repo: ANIMALS_FRONTEND,
-      sourceDir: 'src/server/app/sets/germinal-products'
-    },
-    plants: { repo: 'trade-imports-plants-frontend', sourceDir: 'src' },
-    ins: { repo: 'trade-imports-ins-frontend', sourceDir: 'src' }
-  })[specPrefix] ?? null
+const FRONTEND_OF_SPEC_PREFIX = {
+  'live-animals': {
+    repo: ANIMALS_FRONTEND,
+    sourceDir: 'src/server/app/sets/live-animals'
+  },
+  'germinal-products': {
+    repo: ANIMALS_FRONTEND,
+    sourceDir: 'src/server/app/sets/germinal-products'
+  },
+  plants: { repo: 'trade-imports-plants-frontend', sourceDir: 'src' },
+  ins: { repo: 'trade-imports-ins-frontend', sourceDir: 'src' }
+}
+
+/**
+ * The frontend repo that holds a spec prefix's pages, and the folder of that
+ * repo its `page.js` files sit under.
+ *
+ * @param {string} specPrefix - Such as live-animals
+ * @returns {{repo: string, sourceDir: string} | null} Null for a prefix with no frontend
+ */
+export const frontendOf = (specPrefix) =>
+  FRONTEND_OF_SPEC_PREFIX[specPrefix] ?? null
+
+/**
+ * The spec prefix a frontend's pages are specified under. A frontend holding
+ * several sets gives its first.
+ *
+ * @param {string} repo - Such as trade-imports-plants-frontend
+ * @returns {string} Empty when the repo has no spec prefix
+ */
+export const specPrefixOfRepo = (repo) =>
+  Object.keys(FRONTEND_OF_SPEC_PREFIX).find(
+    (specPrefix) => FRONTEND_OF_SPEC_PREFIX[specPrefix].repo === repo
+  ) ?? ''
 
 const quotedField = (objectText, field) =>
   objectText.match(new RegExp(`\\b${field}:\\s*['"]([^'"]+)['"]`))?.[1]

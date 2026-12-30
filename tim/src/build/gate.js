@@ -13,7 +13,12 @@ import {
 import { refreshLeasedStack } from '../exec/stack-refresh.js'
 import { writeStackLogs } from '../exec/stack.js'
 import { backlogPathFor } from '../commands/backlog/rows.js'
-import { readEnvelopeRepos, reposNamedBy } from './envelope-repos.js'
+import {
+  readEnvelopeRepos,
+  repoEntryOf,
+  reposNamedBy
+} from './envelope-repos.js'
+import { WORKSPACE_REPO_KEY, workspaceChanges } from './workspace-changes.js'
 import { installStaleDependencies } from './dependencies.js'
 import {
   loadGates,
@@ -767,6 +772,19 @@ const layerDurations = (startedAt, ran) => {
   }
 }
 
+const withChangedWorkspace = async (repos, workspaceRoot, gates) => {
+  if (repos.some(({ workspace }) => workspace)) return repos
+  const changes = await workspaceChanges(workspaceRoot, gates)
+  if (changes.length === 0) return repos
+  return [
+    ...repos,
+    {
+      ...repoEntryOf(workspaceRoot, WORKSPACE_REPO_KEY, { path: '.' }),
+      gatedForOwnChanges: true
+    }
+  ]
+}
+
 /**
  * Run a backlog's gate: the unit and FIT rungs (each FIT rung serving on the
  * first free port from its planned one, passed to it as PORT) and the e2e
@@ -804,6 +822,7 @@ const layerDurations = (startedAt, ran) => {
  * @param {'local'|'targeted'|'ci'} [args.e2e] - Where the e2e rungs run, over this machine's setting (default: local). `targeted` runs only the spec files each repo changed since `base`, and plans no rung for a repo that changed nothing
  * @param {string} [args.base] - The ref `targeted` diffs each repo against (default: origin/main)
  * @param {string[]} [args.coveredSpecs] - Specs `targeted` runs whether or not the repo changed them, each named `<repoKey>:<path>`
+ * @param {boolean} [args.withWorkspaceChanges] - Gate the workspace repo's own rungs as well, when the envelope does not name it and it has changes of its own outside workareas/ and openspec/
  * @param {boolean} [args.narrowStack] - Start a stack up for more domains than this gate's specs run in again for those alone, so one row's needs do not stay up for the rows after it. Costs a stack restart, so only the gate that proves a row passes it
  * @param {object} [args.env] - Extra environment for every command the gate runs
  * @returns {Promise<{green: boolean, phase: string, serial: boolean, logs: string, durationMs: number, phases: object, layers: object, rungs: object[], dependencies: object[], stack: object, e2e: {where: string, leftToCi: object[], evidence: string|null}}>}
@@ -818,6 +837,7 @@ export const runGate = async ({
   base = DEFAULT_CHANGE_BASE,
   coveredSpecs = [],
   narrowStack = false,
+  withWorkspaceChanges = false,
   logsDir,
   holder = defaultGateHolder(workarea),
   leasePath = defaultLeasePath(),
@@ -825,11 +845,14 @@ export const runGate = async ({
   env
 }) => {
   const startedAt = performance.now()
-  const repos = reposNamedBy(
+  const gates = loadGates(workspaceRoot)
+  const namedRepos = reposNamedBy(
     readEnvelopeRepos(workspaceRoot, workarea),
     repoKeys
   )
-  const gates = loadGates(workspaceRoot)
+  const repos = withWorkspaceChanges
+    ? await withChangedWorkspace(namedRepos, workspaceRoot, gates)
+    : namedRepos
   const machine = readMachineConfig(machineConfigPath)
   const e2eWhere = e2e ?? machine?.e2e
   const e2eScope =

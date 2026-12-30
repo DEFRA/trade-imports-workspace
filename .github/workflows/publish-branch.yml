@@ -28,10 +28,6 @@ permissions:
   contents: read
   pull-requests: read
 
-env:
-  AWS_REGION: eu-west-2
-  AWS_ACCOUNT_ID: "094954420758"
-
 jobs:
   build:
     name: Build ${{ matrix.arch }}
@@ -55,25 +51,13 @@ jobs:
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Configure AWS credentials
-        if: ${{ !inputs.layer-cache-write-only }}
-        uses: aws-actions/configure-aws-credentials@v6
-        with:
-          aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/github-${{ inputs.image-name }}-build-role
-
-      - name: Login to Amazon ECR
-        if: ${{ !inputs.layer-cache-write-only }}
-        uses: aws-actions/amazon-ecr-login@v2
-        with:
-          mask-password: 'true'
-
       - name: Login to Docker Hub
         uses: DEFRA/cdp-build-action/docker-login@main
 
-      # `tags:` and `push:` are deliberately absent — push-by-digest rejects a
-      # tag, and the branch tag is created over both digests by the publish
-      # job. The quoted "name=" is buildx CSV escaping for the two registries.
+      # Branch images go to Docker Hub only: ECR tags are immutable and nothing
+      # reads a branch image from ECR. `tags:` and `push:` are deliberately
+      # absent — push-by-digest rejects a tag, and the publish job creates the
+      # branch tag over both digests.
       - name: Build and push by digest
         id: build
         uses: docker/build-push-action@v7
@@ -87,14 +71,14 @@ jobs:
           cache-from: ${{ inputs.layer-cache && !inputs.layer-cache-write-only && format('type=gha,scope={0}-{1}', inputs.image-name, matrix.arch) || '' }}
           cache-to: ${{ (inputs.layer-cache || inputs.layer-cache-write-only) && format('type=gha,mode=max,scope={0}-{1}', inputs.image-name, matrix.arch) || '' }}
           outputs: >-
-            ${{ inputs.layer-cache-write-only && 'type=cacheonly' || format('type=image,"name={0}.dkr.ecr.{1}.amazonaws.com/{2},defradigital/{2}",push-by-digest=true,name-canonical=true,push=true', env.AWS_ACCOUNT_ID, env.AWS_REGION, inputs.image-name) }}
+            ${{ inputs.layer-cache-write-only && 'type=cacheonly' || format('type=image,name=defradigital/{0},push-by-digest=true,name-canonical=true,push=true', inputs.image-name) }}
           labels: |
             defra.cdp.git.repo.url=${{ github.server_url }}/${{ github.repository }}
             defra.cdp.git.repo.name=${{ github.repository }}
             defra.cdp.${{ inputs.run-mode == 'job' && 'testsuite' || 'service' }}.name=${{ inputs.image-name }}
             defra.cdp.build.run_id=${{ github.run_id }}
             defra.cdp.run_mode=${{ inputs.run-mode }}
-            git.hash=${{ github.sha }}
+            git.hash=${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Record the digest
         if: ${{ !inputs.layer-cache-write-only }}
@@ -148,17 +132,6 @@ jobs:
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6
-        with:
-          aws-region: ${{ env.AWS_REGION }}
-          role-to-assume: arn:aws:iam::${{ env.AWS_ACCOUNT_ID }}:role/github-${{ inputs.image-name }}-build-role
-
-      - name: Login to Amazon ECR
-        uses: aws-actions/amazon-ecr-login@v2
-        with:
-          mask-password: 'true'
-
       - name: Login to Docker Hub
         uses: DEFRA/cdp-build-action/docker-login@main
 
@@ -167,7 +140,6 @@ jobs:
         working-directory: /tmp/digests
         env:
           TAG: ${{ steps.tag.outputs.tag }}
-          ECR_REPO: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ inputs.image-name }}
           HUB_REPO: defradigital/${{ inputs.image-name }}
         run: |
           shopt -s nullglob
@@ -176,9 +148,7 @@ jobs:
             echo "::error::expected 2 per-arch digests, found ${#digests[@]}"
             exit 1
           fi
-          for repo in "$ECR_REPO" "$HUB_REPO"; do
-            sources=()
-            for d in "${digests[@]}"; do sources+=("${repo}@sha256:${d}"); done
-            docker buildx imagetools create -t "${repo}:${TAG}" "${sources[@]}"
-            docker buildx imagetools inspect "${repo}:${TAG}"
-          done
+          sources=()
+          for d in "${digests[@]}"; do sources+=("${HUB_REPO}@sha256:${d}"); done
+          docker buildx imagetools create -t "${HUB_REPO}:${TAG}" "${sources[@]}"
+          docker buildx imagetools inspect "${HUB_REPO}:${TAG}"

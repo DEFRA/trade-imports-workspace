@@ -36,7 +36,7 @@ Does NOT own:
 
 ## Stack
 
-- **Runtime:** Node.js 26.13.1 (`engines` `>=26.13.1`, `.nvmrc`, Docker parent image `3.2.8-node26.13.1`); npm `>=11.6.2`, `packageManager` `npm@11.19.0`
+- **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc`, `engines`, `packageManager` and the Docker parent image `defradigital/node`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
 - **Web framework:** Hapi (Nunjucks via Vision, Yar sessions, Crumb CSRF)
 - **UI:** GOV.UK Frontend, MOJ frontend, accessible-autocomplete; Webpack build
 - **Auth:** Defra ID OIDC (`@hapi/bell`, `@hapi/cookie`, `@hapi/jwt`)

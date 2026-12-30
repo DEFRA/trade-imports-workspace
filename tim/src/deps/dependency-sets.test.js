@@ -10,10 +10,15 @@ import {
 } from './dependency-sets.js'
 import {
   AXE_HOLD,
+  HTTPCOMPONENTS_SET,
+  MOJ_SASS_IMPORTER_APPROVAL,
+  SPRINGDOC_APPROVAL,
   SPRINGDOC_HOLD,
   CHECKOUT_WORKSPACE_ROOT,
   createDepsWorkspace,
   fixtureDependencySets,
+  fixtureDependencySetsAdding,
+  fixtureDependencySetsApproving,
   fixtureDependencySetsHolding,
   fixtureDependencySetsText
 } from '../test-support/deps-workspace.js'
@@ -50,8 +55,69 @@ describe('#loadDependencySets', () => {
         scope: 'cross-repo',
         policy: 'changelog-driven'
       },
-      { name: 'node', scope: 'cross-repo', policy: 'changelog-driven' }
+      { name: 'node', scope: 'cross-repo', policy: 'ci-is-enough' }
     ])
+  })
+
+  test('Should read the runtime of the node set: its images, tag pattern, major policy and repos', () => {
+    root = createDepsWorkspace()
+
+    const { sets } = loadDependencySets(root)
+
+    expect(sets.find(({ name }) => name === 'node').runtime).toEqual({
+      images: ['defradigital/node', 'defradigital/node-development'],
+      tagPattern:
+        '^(?<image>\\d+\\.\\d+\\.\\d+)-node(?<node>\\d+\\.\\d+\\.\\d+)$',
+      parkedMajorFlagAfterDays: 60,
+      majorPolicy: 'changelog-driven',
+      securityReleasesSkipCooldown: true,
+      repos: { stack: 'node', include: ['tim'], exclude: [] }
+    })
+  })
+
+  const nodeSetWithRuntime = (change) =>
+    setsWith((config) => ({
+      ...config,
+      sets: config.sets.map((set) =>
+        set.name === 'node' ? { ...set, runtime: change(set.runtime) } : set
+      )
+    }))
+
+  test.each([
+    [
+      'a tag pattern that is not a regular expression',
+      (runtime) => ({ ...runtime, tagPattern: '^(?<image>' }),
+      'sets.4.runtime.tagPattern must be a regular expression'
+    ],
+    [
+      'a tag pattern that does not capture the Node version',
+      (runtime) => ({ ...runtime, tagPattern: '^(?<image>\\d+)$' }),
+      'sets.4.runtime.tagPattern must capture the image release as (?<image>…) and the Node version as (?<node>…)'
+    ],
+    [
+      'a parked major flag of no days',
+      (runtime) => ({ ...runtime, parkedMajorFlagAfterDays: 0 }),
+      'sets.4.runtime.parkedMajorFlagAfterDays must be a whole number of days above 0'
+    ],
+    [
+      'no repos',
+      ({ repos, ...runtime }) => runtime,
+      'sets.4.runtime.repos Invalid input: expected object, received undefined'
+    ],
+    [
+      'a field it does not know',
+      (runtime) => ({ ...runtime, cooldownDays: 0 }),
+      'sets.4.runtime Unrecognized key: "cooldownDays"'
+    ]
+  ])('Should refuse a runtime with %s', (_case, change, message) => {
+    root = createDepsWorkspace({ dependencySets: nodeSetWithRuntime(change) })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message: `config/dependency-sets.json: ${message}`
+      })
+    )
   })
 
   test('Should refuse a set whose scope is neither repo nor cross-repo, naming where', () => {
@@ -84,7 +150,49 @@ describe('#loadDependencySets', () => {
       expect.objectContaining({
         code: 'PARSE',
         message:
-          'config/dependency-sets.json: sets.0.members.0 must be an npm package name, with * as a wildcard'
+          'config/dependency-sets.json: sets.0.members.0 must be an npm package name or a Maven groupId:artifactId, with * as a wildcard'
+      })
+    )
+  })
+
+  test('Should read a repo-scoped set of Maven groupId:artifactId patterns', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([HTTPCOMPONENTS_SET])
+    })
+
+    const { sets } = loadDependencySets(root)
+
+    expect(sets.at(-1)).toEqual(HTTPCOMPONENTS_SET)
+  })
+
+  test('Should refuse a set that mixes npm and Maven members', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([
+        { ...HTTPCOMPONENTS_SET, members: ['vitest', 'org.example:*'] }
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: sets.5.members must all be npm package names or all be Maven groupId:artifactId patterns'
+      })
+    )
+  })
+
+  test('Should refuse a cross-repo set of Maven members', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([
+        { ...HTTPCOMPONENTS_SET, scope: 'cross-repo' }
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: sets.5.scope must be repo for a set of Maven packages: Dependabot moves them as one group in each repo'
       })
     )
   })
@@ -231,6 +339,111 @@ describe('#loadDependencySets', () => {
         code: 'PARSE',
         message:
           'config/dependency-sets.json: @axe-core/playwright is held twice. Keep one hold per package.'
+      })
+    )
+  })
+
+  test('Should read no approved changes from a file without the list', () => {
+    root = createDepsWorkspace()
+
+    const { approvedChanges } = loadDependencySets(root)
+
+    expect(approvedChanges).toEqual([])
+  })
+
+  test('Should read each approved change with every field it records', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsApproving([
+        MOJ_SASS_IMPORTER_APPROVAL,
+        SPRINGDOC_APPROVAL
+      ])
+    })
+
+    const { approvedChanges } = loadDependencySets(root)
+
+    expect(approvedChanges).toEqual([
+      MOJ_SASS_IMPORTER_APPROVAL,
+      SPRINGDOC_APPROVAL
+    ])
+  })
+
+  test.each([
+    [
+      'a wildcard package',
+      { package: '@ministryofjustice/*' },
+      'approvedChanges.0.package must be an exact npm package name, or a Maven groupId:artifactId'
+    ],
+    [
+      'versions npm cannot read as a range',
+      { versions: 'thirteen' },
+      'approvedChanges.0.versions must be a version range npm understands, such as 4.14.x'
+    ],
+    [
+      'versions with a quote mark',
+      { versions: "13.x'" },
+      'approvedChanges.0.versions must be a version range, such as 13.x, with no quote marks'
+    ],
+    [
+      'no repos',
+      { repos: [] },
+      'approvedChanges.0.repos must name at least one repo'
+    ],
+    [
+      'an empty change',
+      { change: '' },
+      'approvedChanges.0.change must say exactly what change is approved'
+    ],
+    [
+      'an empty in-place pattern',
+      { inPlacePattern: '' },
+      'approvedChanges.0.inPlacePattern must be a fixed string the repo holds once the change is in it'
+    ],
+    [
+      'no approver',
+      { approvedBy: '' },
+      'approvedChanges.0.approvedBy must name the person who approved it'
+    ],
+    [
+      'an approval date that is not a date',
+      { approvedOn: '15 Dec' },
+      'approvedChanges.0.approvedOn must be YYYY-MM-DD'
+    ],
+    [
+      'an empty reason',
+      { reason: '' },
+      'approvedChanges.0.reason must say why the change is approved'
+    ]
+  ])(
+    'Should refuse an approved change with %s, naming where',
+    (_case, change, message) => {
+      root = createDepsWorkspace({
+        dependencySets: fixtureDependencySetsApproving([
+          { ...MOJ_SASS_IMPORTER_APPROVAL, ...change }
+        ])
+      })
+
+      expect(() => loadDependencySets(root)).toThrow(
+        expect.objectContaining({
+          code: 'PARSE',
+          message: `config/dependency-sets.json: ${message}`
+        })
+      )
+    }
+  )
+
+  test('Should refuse an approved change with a field it does not know', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsApproving([
+        { ...MOJ_SASS_IMPORTER_APPROVAL, alsoApproves: 'anything' }
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message: expect.stringMatching(
+          /^config\/dependency-sets\.json: approvedChanges\.0 /
+        )
       })
     )
   })

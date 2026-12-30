@@ -1,6 +1,6 @@
 ---
 name: nightly-start
-description: 'Start, or restart, the scheduled nightly maintenance jobs in an ordinary Claude Code session that the person opens at the workspace root over SSH with Remote Control on, and leaves open: check the session is ready (SONAR_TOKEN set, no ANTHROPIC_API_KEY, gh signed in, tim on PATH, the kill switch off, every checkout clean outside workareas/), check a test push notification reaches the phone, fetch every repo, delete the nightly crons this session registered before, then register every job config/nightly-jobs.json turns on as a recurring session cron, report when each runs next and when they all expire, and offer to run one job now so the person can watch it work. Run it when the session starts and again every 7 days, because recurring crons expire after 7 days. Triggers: "/nightly-start", "start the nightly jobs", "restart the nightly jobs", "register the nightly crons". NOT for running a nightly job by hand (run that job''s own skill), NOT for changing what a job may do (edit .claude/rules/nightly.md), and NOT for adding a job or changing its schedule (edit config/nightly-jobs.json, then run this).'
+description: 'Start, or restart, the scheduled nightly maintenance jobs in an ordinary Claude Code session that the person opens at the workspace root over SSH with Remote Control on, and leaves open: check the session is ready (SONAR_TOKEN set, no ANTHROPIC_API_KEY, gh signed in, tim on PATH, the kill switch off, every checkout clean outside workareas/, every repo in the Node set cloned), check a test push notification reaches the phone, fetch every repo, delete the nightly crons this session registered before, then register every job config/nightly-jobs.json turns on as a recurring session cron, report when each runs next and when they all expire, and offer to run one job now so the person can watch it work. Run it when the session starts and again every 7 days, because recurring crons expire after 7 days. Triggers: "/nightly-start", "start the nightly jobs", "restart the nightly jobs", "register the nightly crons". NOT for running a nightly job by hand (run that job''s own skill), NOT for changing what a job may do (edit .claude/rules/nightly.md), and NOT for adding a job or changing its schedule (edit config/nightly-jobs.json, then run this).'
 ---
 
 The nightly jobs run in an ordinary interactive Claude Code session on an
@@ -65,6 +65,7 @@ then checks:
 | `stop-file` | `workareas/nightly/STOP` exists |
 | `jobs-config` | `config/nightly-jobs.json` is missing or invalid, its `window` included |
 | `clean-checkouts` | the workspace or a cloned repo has uncommitted changes. Changes under the workspace's `workareas/`, tracked or untracked, do not count |
+| `node-set-checkouts` | a repo in the Node set (`tim deps node status`) has no checkout, so the cross-repo-sets job would hold back every Node move but a security move. Clone it with `tim workspace setup` |
 | `fetch` | fetching origin failed in the workspace or a repo |
 
 If `result.ready` is false, print each check whose `ok` is false, with its
@@ -87,12 +88,18 @@ no GitHub commands (CLAUDE.md rule 8), so this check lives here.
 
 The digest job's notification must reach the person's phone overnight,
 when nobody is at the Mac. That needs Remote Control in this session and a
-one-time setup on the Mac and the phone. Check each, in order, and stop at
-the first that fails, telling the person how to fix it:
+one-time setup on the Mac and the phone.
+
+First, run `printenv CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK`. If it
+does not print `1`, tell the person, without stopping, that a push can be
+skipped while the terminal looks active. The morning's push is sent when
+nobody is at the terminal, so this setting is not required.
+
+Then check each of these, in order, and stop at the first that fails,
+telling the person how to fix it:
 
 | Check | How | Fix |
 |---|---|---|
-| The presence check is off | `printenv CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK` prints `1` | Add `"env": {"CLAUDE_CODE_DISABLE_NOTIFICATION_PRESENCE_CHECK": "1"}` to `~/.claude/settings.json`, then start a new session. Without it, a push is skipped while the terminal looks active |
 | Remote Control is connected | Ask the person to run `/remote-control` and say whether it shows connected, with no "No mobile registered" warning | Run `/remote-control`. It needs a claude.ai sign-in, not an API key. For "No mobile registered", open the Claude app on the phone so it registers, then run `/nightly-start` again |
 | Mobile push is on | Ask the person whether "Push when Claude decides" is on in `/config` | Turn it on in `/config` |
 | The phone can receive it | Ask the person whether the Claude app on their phone is signed in to the same account, with notifications allowed and Claude allowed through Focus | Install the Claude app, sign in, accept the notification prompt, and add Claude to Focus |
@@ -114,7 +121,7 @@ notification, which a headless Mac never shows.
 | Contains "Mobile push requested", but the phone showed nothing | Stop. The person checks the app's notification and Focus settings, then runs `/nightly-start` again |
 | "Mobile push not sent (Remote Control inactive).", with or without "Terminal notification sent." before it | Stop. Remote Control is off: run `/remote-control`, then `/nightly-start` again |
 | "Push not sent — mobile push is disabled in /config." | Stop. Turn on "Push when Claude decides" in `/config`, then run `/nightly-start` again |
-| "Not sent — this terminal is active, ..." | Wait 2 minutes with nobody typing, in one foreground Bash call (`end=$(( $(date +%s) + 120 )); until [ "$(date +%s)" -ge "$end" ]; do sleep 10; done`), then send it once more. Not sent again: stop, and check the presence check row above |
+| "Not sent — this terminal is active, ..." | Expected: the person is at the terminal while running `/nightly-start`. Do not stop. Say the push was skipped because the terminal is active, and that the morning digest's push is sent when nobody is at the terminal. Go on to step 4 |
 | The tool is missing or errors | Stop. Push runs through Anthropic's servers, so the session must be signed in to claude.ai, not Bedrock, Vertex or Foundry |
 
 Remote Control must also be on when the session restarts. When
@@ -175,10 +182,12 @@ Then say:
   runs starts once that one ends, and the work jobs take turns inside the
   window. Each job works in this terminal, so you can watch it
 - the digest for each weekday morning will be at
-  `workareas/nightly/<yyyy-mm-dd>/digest.md`, published to the "Nightly
-  digest" page at the URL in `workareas/nightly/digest-artifact.json`, and
-  its link arrives as a push notification on the phone. Monday's covers
-  the whole weekend
+  `workareas/nightly/<yyyy-mm-dd>/digest.md`, committed to
+  `reports/dependency-updates.md` in this workspace through its own pull
+  request, at
+  <https://github.com/DEFRA/trade-imports-workspace/blob/main/reports/dependency-updates.md>,
+  and a push notification on the phone carries that link, or the report's
+  pull request when it has not merged. Monday's covers the whole weekend
 - the digest job runs in this session, from its cron. If its firing is
   missed, run it here, never in a subagent
 

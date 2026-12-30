@@ -117,7 +117,7 @@ removal turns it red. No titles or bodies.]
 ## Operability
 [Every branch that changes an outcome — refusal, redirect, retry,
 fallback, state switch — and the ids its log line must carry. No
-message text.]
+message text. Name the fields the ids go in, from `docs/best-practices/logging.md`.]
 
 ## Docs this makes untrue
 [The grep you ran over recipes, `docs/`, JSDoc, Javadoc and test names

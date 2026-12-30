@@ -1,7 +1,8 @@
 {
-  "description": "Packages that must move together, who moves them, and the packages held at their current version. `tim deps dependabot <repo>` generates each repo's Dependabot config from this file. The shape is described in tim/README.md under `tim deps dependabot`.",
+  "description": "Packages that must move together, who moves them, the packages held at their current version, and the changes a person has approved in advance for a nightly job to make. `tim deps dependabot <repo>` generates each repo's Dependabot config from this file. The shape is described in tim/README.md under `tim deps dependabot`.",
   "defaults": {
     "cooldownDays": 7,
+    "flagAfterDays": 3,
     "majorPolicy": "changelog-driven",
     "repos": {
       "fromReposJson": "npmUpgradeDefault",
@@ -59,6 +60,16 @@
       "reason": "@vitest/coverage-v8 and the other @vitest packages pin the exact vitest version they were released with."
     },
     {
+      "name": "apache-httpcomponents",
+      "members": [
+        "org.apache.httpcomponents.client5:*",
+        "org.apache.httpcomponents.core5:*"
+      ],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "httpclient5 is built against one httpcore5 release and fails at runtime on an older one, and the AWS SDK's apache5-client runs on it. No repo declares a version for either today: they come from the Spring Boot parent, so this group raises nothing and only keeps a future pin's client and core in one pull request. A bad pair goes red through each service's own build guard and HTTPS-through-proxy integration test, not through this group."
+    },
+    {
       "name": "playwright",
       "members": ["playwright", "playwright-core", "@playwright/*"],
       "scope": "cross-repo",
@@ -77,13 +88,27 @@
       "members": [],
       "pins": [
         ".nvmrc",
-        "package.json engines.node",
-        "Dockerfile PARENT_VERSION (defradigital/node and defradigital/node-development)",
-        "actions/setup-node node-version in GitHub workflows"
+        "package.json engines.node and engines.npm",
+        "package.json packageManager (the npm version)",
+        "Dockerfile ARG PARENT_VERSION (defradigital/node and defradigital/node-development)",
+        "GitHub workflow setup-node node-version",
+        "the Node version a Markdown file names"
       ],
       "scope": "cross-repo",
-      "policy": "changelog-driven",
-      "reason": "The Node version is pinned in four places in every repo, none of which Dependabot's npm updates touch, and CI, Docker images and local installs must all run the same version."
+      "policy": "ci-is-enough",
+      "reason": "CI, the Docker images and local installs must run one Node, and the DEFRA base image tag carries the image release and the Node version together. Dependabot moves none of these pins, so the cross-repo-sets job moves them, with the npm packageManager names, as tim deps node status gives them.",
+      "runtime": {
+        "images": ["defradigital/node", "defradigital/node-development"],
+        "tagPattern": "^(?<image>\\d+\\.\\d+\\.\\d+)-node(?<node>\\d+\\.\\d+\\.\\d+)$",
+        "parkedMajorFlagAfterDays": 60,
+        "majorPolicy": "changelog-driven",
+        "securityReleasesSkipCooldown": true,
+        "repos": {
+          "stack": "node",
+          "include": ["tim"],
+          "exclude": []
+        }
+      }
     }
   ],
   "holds": [
@@ -119,6 +144,7 @@
       "repos": [
         "trade-imports-address-book",
         "trade-imports-animals-backend",
+        "trade-imports-auth",
         "trade-imports-dynamics-gateway",
         "trade-imports-ins-backend",
         "trade-imports-plants-backend",
@@ -137,6 +163,7 @@
       "repos": [
         "trade-imports-address-book",
         "trade-imports-animals-backend",
+        "trade-imports-auth",
         "trade-imports-dynamics-gateway",
         "trade-imports-ins-backend",
         "trade-imports-plants-backend",
@@ -152,6 +179,7 @@
       "package": "org.springframework.cloud:spring-cloud-starter-openfeign",
       "versions": "[5.0.0,6.0.0)",
       "repos": [
+        "trade-imports-auth",
         "trade-imports-ins-backend",
         "trade-imports-plants-backend",
         "trade-imports-reference-data",
@@ -192,6 +220,22 @@
       "clashesWith": "org.springframework.boot:spring-boot-starter-parent",
       "link": "https://github.com/DEFRA/trade-imports-dynamics-gateway/pull/43",
       "since": "2026-11-30"
+    }
+  ],
+  "approvedChanges": [
+    {
+      "package": "@ministryofjustice/frontend",
+      "versions": "13.x",
+      "repos": [
+        "trade-imports-animals-frontend",
+        "trade-imports-ins-frontend",
+        "trade-imports-plants-frontend"
+      ],
+      "change": "In webpack.config.js, import NodePackageImporter from the Sass package sass-loader uses (sass-embedded when the repo has it, else sass) and add importers: [new NodePackageImporter()] to the sass-loader sassOptions. No other change to webpack.config.js.",
+      "inPlacePattern": "new NodePackageImporter()",
+      "approvedBy": "Sam Farrington",
+      "approvedOn": "2026-12-15",
+      "reason": "@ministryofjustice/frontend 13 loads govuk-frontend's Sass through pkg: URLs, and the webpack build fails with \"Can't find stylesheet to import\" until sass-loader has the Node package importer. The nightly job makes the bump and this build change in the same pull requests."
     }
   ]
 }

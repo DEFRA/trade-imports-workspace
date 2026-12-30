@@ -1,6 +1,21 @@
 import { describe, test, expect } from 'vitest'
-import { evidenceVerdictText, renderEvidenceTable } from './render.js'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  APPROVED_CHANGE_REASON_PREFIX,
+  evidenceVerdictText,
+  renderEvidenceTable
+} from './render.js'
 import { evidenceRowsVerdict } from './row.js'
+
+const WORKSPACE_ROOT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  '..'
+)
 
 const appliedRow = {
   item: 'Remove the govuk-header__link--service-name class',
@@ -113,6 +128,40 @@ describe('#renderEvidenceTable', () => {
       line: '| Give every date input item an error state | Applied | Accepted by Sam Farrington on 2026-11-25, with no code change.<br>The red border is taken as it comes. |'
     })
   })
+
+  test('Should show an approved change as applied, naming who approved it and when, before the entry', () => {
+    const reason =
+      'Approved change in config/dependency-sets.json approvedChanges (@ministryofjustice/frontend 13.x): Add NodePackageImporter to sassOptions.importers. In place when tim deps evidence count trade-imports-animals-frontend "new NodePackageImporter()" finds at least 1.'
+    const rendered = renderEvidenceTable([
+      {
+        item: 'Load govuk-frontend through pkg: URLs',
+        outcome: 'applied',
+        reason,
+        acceptedBy: 'Sam Farrington',
+        acceptedOn: '2026-12-15'
+      }
+    ])
+
+    expect({
+      allClean: rendered.allClean,
+      line: rendered.markdown.split('\n')[2]
+    }).toEqual({
+      allClean: true,
+      line: `| Load govuk-frontend through pkg: URLs | Applied | Applied the change Sam Farrington approved on 2026-12-15.<br>${reason} |`
+    })
+  })
+
+  test.each([
+    '.claude/skills/nightly-changelog-driven/SKILL.md',
+    '.claude/skills/npm-upgrade/references/PACKAGE_PLANNER.md'
+  ])(
+    'Should find an approved-change reason in %s that starts with the prefix the table reads',
+    (skillFile) => {
+      const text = readFileSync(join(WORKSPACE_ROOT, skillFile), 'utf8')
+
+      expect(text).toContain(`--reason "${APPROVED_CHANGE_REASON_PREFIX} (`)
+    }
+  )
 
   test('Should show an unchecked row as not counted and not clean', () => {
     const rendered = renderEvidenceTable([{ ...appliedRow, hitsAfter: null }])

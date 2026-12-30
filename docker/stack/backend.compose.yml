@@ -159,10 +159,11 @@ services:
       - APP_AWS_ENDPOINT_OVERRIDE=http://host.docker.internal:4566
       - NOTIFICATION_SQS_QUEUE_URL=http://host.docker.internal:4566/000000000000/trade_imports_animals_eu_notifications_ins_backend.fifo
       - LOG_LEVEL=INFO
-      # EUDPA-390 address lookup spike (dev/local only) — points the whole federated-credential
-      # chain at trade-imports-stub's simulators. APP_AWS_STS_ENDPOINT_OVERRIDE is deliberately
-      # NOT a sub-path: the AWS SDK always POSTs GetWebIdentityToken to the root of the endpoint
-      # override, so the STS simulator gets its own dedicated port (see stubs.compose.yml).
+      # Points the address lookup's whole federated-credential chain at trade-imports-stub's
+      # simulators: the address API, the OAuth token and STS. APP_AWS_STS_ENDPOINT_OVERRIDE is
+      # deliberately NOT a sub-path: the AWS SDK always POSTs GetWebIdentityToken to the root of
+      # the endpoint override, so the STS simulator gets its own dedicated port (see
+      # stubs.compose.yml).
       - ADDRESS_LOOKUP_API_URL=http://host.docker.internal:8087/simulator/address-lookup/v2.1/addresses
       - ADDRESS_LOOKUP_OAUTH_TOKEN_URL=http://host.docker.internal:8087/simulator/entra/11111111-1111-1111-1111-111111111111/oauth2/v2.0/token
       - APP_AWS_STS_ENDPOINT_OVERRIDE=http://host.docker.internal:8098
@@ -211,3 +212,41 @@ services:
     mem_limit: 1g
     ports:
       - '8091:8091'
+  trade-imports-auth:
+    profiles: [auth]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+        required: false
+      trade-imports-idm-stub:
+        condition: service_healthy
+        required: false
+    env_file:
+      - ./shared.env
+    environment:
+      - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=50.0 -XX:TieredStopAtLevel=1
+      - PORT=8092
+      - SPRING_PROFILES_ACTIVE=local
+      - MONGO_DATABASE=trade-imports-auth
+      - AWS_EMF_AGENT_ENDPOINT=http://host.docker.internal:4566
+      # It reaches the IDM stub across containers; the browser reaches it on localhost.
+      - IDM_DISCOVERY_URL=http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration
+      - IDM_BROWSER_FACING_ORIGIN=http://localhost:3200
+      - IDM_CLIENT_ID=trade-imports-auth
+      - IDM_CLIENT_SECRET=stack-auth-client-secret
+      - IDM_REDIRECT_URL=http://localhost:3004/auth/next/callback
+      # Base64 of "stack-only-session-sealing-key32"; real keys are CDP secrets.
+      - SESSION_SEALING_KEY=c3RhY2stb25seS1zZXNzaW9uLXNlYWxpbmcta2V5MzI=
+      - SESSION_SEALING_KEY_VERSION=1
+    healthcheck:
+      interval: 5s
+      retries: 20
+      start_period: 30s
+      test: ['CMD', 'curl', '-f', 'http://localhost:8092/health']
+      timeout: 5s
+    image: defradigital/trade-imports-auth:${TRADE_IMPORTS_AUTH:-latest}
+    mem_limit: 1g
+    ports:
+      - '8092:8092'

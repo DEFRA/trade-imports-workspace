@@ -5,7 +5,7 @@ description: 'Add custom metrics, dependency call logging, a Grafana dashboard a
 
 The recipe for giving one CDP service the observability the platform
 defaults do not: custom metrics, a searchable log line per dependency
-call, a custom Grafana dashboard, and alerts that reach the team in
+call (its fields as `docs/best-practices/logging.md` maps them), a custom Grafana dashboard, and alerts that reach the team in
 Slack. One service per run. The code lands in the service's repo.
 Claude generates the dashboard JSON and an alert build sheet from the
 templates in `assets/`; the developer imports and builds them in the

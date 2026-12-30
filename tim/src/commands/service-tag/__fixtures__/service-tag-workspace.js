@@ -17,7 +17,7 @@ export const BASH_SCRIPT_FOR = {
 
 const TESTS = 'repos/trade-imports-ins-tests'
 const SCOPE_PATH = 'config/e2e-tests-pr-scope.json'
-const PLAYWRIGHT_BIN = `${TESTS}/node_modules/.bin/playwright`
+const PLAYWRIGHT_TEST_RUNNER = `${TESTS}/node_modules/@playwright/test/cli.js`
 const TSX_BIN = `${TESTS}/node_modules/.bin/tsx`
 
 export const listReport = readFileSync(
@@ -84,7 +84,7 @@ const fakePlaywright = [
   '#!/usr/bin/env node',
   "const { readFileSync, realpathSync } = require('node:fs')",
   "const { resolve } = require('node:path')",
-  "const tests = resolve(__dirname, '..', '..')",
+  "const tests = resolve(__dirname, '..', '..', '..')",
   "const expected = ['test', '--list', '--reporter=json', '--config=playwright.docker-compose.config.ts']",
   'const argsMatch = JSON.stringify(process.argv.slice(2)) === JSON.stringify(expected)',
   'const inClone = realpathSync(process.cwd()) === realpathSync(tests)',
@@ -117,7 +117,7 @@ const cloneFiles = () => ({
     '{ "name": "trade-imports-ins-tests", "private": true }\n',
   [`${TESTS}/list-report.json`]: listReport,
   [`${TESTS}/config/service-tags.ts`]: `export const SERVICE_TAG_DOMAINS: Record<string, string[]> = ${JSON.stringify(tagMap, null, 2)};\n`,
-  [PLAYWRIGHT_BIN]: fakePlaywright,
+  [PLAYWRIGHT_TEST_RUNNER]: fakePlaywright,
   [TSX_BIN]: fakeTsx
 })
 
@@ -175,7 +175,7 @@ export const stageServiceTagWorkspace = async ({
   markWorkspaceRoot(staged.root)
   mkdirSync(join(staged.root, 'repos'), { recursive: true })
   if (withClone) {
-    chmodSync(join(staged.root, PLAYWRIGHT_BIN), 0o755)
+    chmodSync(join(staged.root, PLAYWRIGHT_TEST_RUNNER), 0o755)
     chmodSync(join(staged.root, TSX_BIN), 0o755)
     await commitAll(join(staged.root, TESTS), 'main', [])
   }

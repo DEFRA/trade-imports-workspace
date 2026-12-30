@@ -130,6 +130,7 @@ exits 1. `--json` gives the result as one envelope instead.
 
 ```bash
 REPOSITORY=DEFRA/trade-imports-ins-backend tim ci scope >> "$GITHUB_OUTPUT"
+REPOSITORY=DEFRA/trade-imports-ins-frontend tim ci idm >> "$GITHUB_OUTPUT"
 SUITES="tests/ins tests/animals" tim ci suites
 TAGS="@ins-backend @gateway" tim ci tags
 ```
@@ -139,6 +140,11 @@ TAGS="@ins-backend @gateway" tim ci tags
   no entry uses `default`). With `MANUAL=true` it takes `SUITES` and `TAGS`
   instead. `all` runs every suite and stands alone. It notes where the
   scope came from on stderr.
+- `idm` prints `idm=true` or `idm=false`: whether the run also takes the
+  `@idm` specs, from the `idm` value of the repo's entry (or of `default`).
+  An entry without one runs none. With `MANUAL=true` it takes `IDM`, which
+  must be `true` or `false`. It refuses an entry whose `idm` is not true or
+  false, and notes where the choice came from on stderr.
 - `suites` prints one Playwright path per line, giving a folder a trailing
   slash so `tests/admin-animals` cannot also select `tests/admin-animals-dlq/`. It
   refuses a path outside `tests/`, with `..`, or with characters other than
@@ -668,7 +674,11 @@ tim npm exec --repo trade-imports-animals-frontend -- install date-fns@4.3.0
 - `gate` prints `{status, reason, allowlisted}` and exits 0 green, 1 red,
   2 when the audit cannot run.
 - `exec` runs `npm --prefix <real path>` with the arguments after `--`,
-  and exits with npm's exit code. A missing repo or argument exits 1.
+  in that real path, and exits with npm's exit code. A command npm starts,
+  such as the one `npm exec` runs, runs in the checkout too, so
+  `tim npm exec --repo <repo> -- exec --yes --package npm@<version> -- npm install --package-lock-only`
+  regenerates the repo's lockfile under that npm. A missing repo or
+  argument exits 1.
 
 ### `tim npm upgrade-one`, `run-manual`, `run-auto`, `refresh-lockfile` and `reset-overrides` — change a repo
 
@@ -683,7 +693,11 @@ tim npm reset-overrides --run-id EUDPA-500 --repo trade-imports-animals-frontend
 - `upgrade-one` and `run-manual` run the baseline tests and audit, the
   install, the tests and `audit gate`, then commit. npm runs on the Node
   version the repo's `.nvmrc` names when `$NVM_DIR/nvm.sh` (else
-  `~/.nvm/nvm.sh`) exists. A failure after the install restores
+  `~/.nvm/nvm.sh`) exists. tim runs `nvm install` there, so a Node the
+  machine lacks is downloaded first, with nvm's output hidden; if the
+  install fails, npm runs on the Node on PATH. The same holds for every
+  tim command that runs npm in a repo, `tim npm exec` included, so a Node
+  move's new `.nvmrc` takes effect at once. A failure after the install restores
   `package.json`, `package-lock.json` and `audit-ci.jsonc` from HEAD.
   `upgrade-one` demotes the package to manual and exits 0, 1 on a
   cascade, 3 when the audit is red before the install or cannot run.
@@ -1006,13 +1020,17 @@ the workarea, and says which of the journey's pages the suite reached.
 ```bash
 tim capture shared/my-programme --app animals-frontend          # run the suite, keep the traces
 tim capture shared/my-programme --app animals-frontend --json   # the same, as one JSON line
+tim capture shared/my-programme --app plants-frontend --commit <sha>  # a pinned commit
 ```
 
 The workarea's `capture.json` names each app it can capture. Each entry gives
 the `repo` the app lives in, the `fitScript` that runs its FIT suite, the
 Playwright `projects` to run, the `flow` module the journey's pages are
 declared in, and the `pagePath` those pages are served under — a URL template
-ending in `{slug}`, such as `/notifications/{journeyId}/{slug}`.
+ending in `{slug}`, such as `/notifications/{journeyId}/{slug}`. An app may name
+`pageAddresses`, page id to the path template a page is served at when it is not
+the page path with its slug, such as the dashboard at the set base. A page named
+there is matched at that address.
 
 ```json
 {
@@ -1022,7 +1040,8 @@ ending in `{slug}`, such as `/notifications/{journeyId}/{slug}`.
       "fitScript": "test:fit",
       "projects": ["chromium"],
       "flow": "src/server/app/flow.js",
-      "pagePath": "/notifications/{journeyId}/{slug}"
+      "pagePath": "/notifications/{journeyId}/{slug}",
+      "pageAddresses": { "dashboard": "/" }
     }
   }
 }
@@ -1041,8 +1060,62 @@ reporting a clean run over partial evidence.
 
 The command reads the flow module before the suite starts, so a `capture.json`
 naming the wrong flow is refused in a second rather than after a browser run.
-Playwright has to be installed in the app's own repo; the suite is run there,
-not here.
+Playwright has to be installed in the app's own repo; without `--commit` the
+suite is run there, not here. The repo's own config and specs are never edited.
+Artifacts go to a folder tim owns, and the suite streams on stderr so `--json`
+stays one line.
+
+#### A pinned commit
+
+| Option           | What it does                                                                                                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--commit <sha>` | Captures that full sha. tim extracts it with `git archive` into a temporary folder, runs `npm ci` there, runs the suite there and removes the folder. The capture folder is named by the sha |
+
+A commit the repo does not have, or a failed install, is refused naming the
+commit, the repo and the step.
+
+The design prototype's `tim prototype snapshot` runs this same capture at the
+commit it takes, with the settings its `app/config/real-frontends.json` gives
+the set, into `workareas/prototype-snapshots/`. It reads a finished capture of
+the commit there again rather than running the suite twice, when that capture
+ran the same `fitScript` and `projects`. A capture's `manifest.json` records
+both. Otherwise the take removes that capture and runs the suite again.
+`tim capture` itself refuses a commit it has already captured.
+
+The suite runs at this machine's worker count for the app's repo when
+`config/machine.json` names one (`tim build workers` lists them), as
+`--workers=<n>`. With no count there, the repo's own setting applies.
+
+### `tim prototype handoff` — bring a handed-over page and the real app together
+
+```bash
+tim prototype handoff shared/my-programme --tag handoff/apply-juggling-licence/2026-10-23 \
+  --app plants-frontend --commit <sha>
+```
+
+Run it in this order: tag the handoff, run
+`npm run walkthrough -- --handoff <tag>` in the design prototype,
+run `tim capture` with `--commit`, then this.
+The workarea can be any programme's, a design release's included.
+
+It reads the walkthrough's trace set in the prototype's `.walkthroughs/traces/`,
+the capture in the workarea's `traces/<app>/<sha>/` and the workarea's
+`sources.json` and `capture.json`. It then:
+
+- copies the walkthrough set to `<workarea>/sources/handoffs/<journey>-<date>/walkthrough/` and writes `page-map.json` beside it, pairing each handed-over page with a real page or with none. For a journey with a record, each page pairs with its recorded real page, and a page the record does not list pairs with the real page of the nearest recorded page it follows. Pairing by id or slug applies only to a journey with no record
+- adds or replaces three sources in `sources.json`: the walkthrough set and the capture (`trace`), and the real-page state (`document`, `real-pages.json` beside the walkthrough folder, holding what each real page says and how it differs from the design). A new id goes last in `precedence`. An id already there keeps its rank
+- writes `app/data/handoff-state/<journey>.json` in the prototype: for each page, the real URL, the maturity its `page.js` declares, the dates its spec scenarios were signed off, and how the built page differs from the designed one
+
+It refuses, naming the folder or file and the command that makes it, a walk or
+capture that is missing, a trace set with no `.zip`, a `.zip` that is not a
+Playwright trace tim can read, and a `sources.json` that would not pass
+`tim distil check --stage sources`. It writes nothing when it refuses. `--prototype-folder <path>`
+points it at another prototype checkout.
+
+For a journey with a record, each handed-over page is paired with its real page
+through the record, and carries the differences from `tim prototype
+not-built-yet` and the requirement ids of its real page. The words a designer
+changed come from `tim prototype words`.
 
 ### `tim backlog` — programme backlogs
 
@@ -1096,14 +1169,41 @@ tim backlog add shared/my-programme --from inc-012.json --after inc-004 --write 
 tim backlog merge shared/my-programme inc-004 --absorb inc-009,inc-012 --title "<new title>" --note "<why>" --write --json   # combine rows still to build: the host carries every criterion, the others become merged-into, and every wait on them, in any backlog of the programme, moves to the host
 tim backlog unmerge shared/my-programme inc-009 --title "<host's title>" --note "<why>" --write --json   # take a merged-into row back out of its host, so it builds on its own with its own criteria
 tim backlog repo shared/my-programme referencedata --path repos/trade-imports-reference-data --github DEFRA/trade-imports-reference-data --write --json   # declare a repo in the envelope, so a row can build it with set --repos
-tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,5 --note "<why>" --write --json   # move criteria, by number, from one row still to build to another
-tim backlog move-criteria shared/my-programme inc-004 --to-new inc-012.json --criteria 2,5 --note "<why>" --write --json   # or to a new row from a file, added straight after the row they leave; --unbuilt takes criteria a landed row left unbuilt
+tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --criteria 2,3 --note "<why>" --write --json   # split a row: criteria 2 and 3 move to a new row straight after it, which waits on it; every row that waited on inc-004 waits on the new row too
+tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 5 --note "<why>" --unbuilt --write --json   # move a criterion to another row still to build; --unbuilt lets a landed row give what its build left unbuilt
 tim backlog set shared/my-programme/themes/one inc-009 --external-depends-on shared/my-programme/themes/two:inc-304 --json   # replace the rows an increment waits for in other backlogs
+tim backlog set shared/my-programme inc-004 --title "<new title>" --detail "<new detail>" --criterion 2="<new wording>" --json   # narrow a row still to build (todo or blocked): replace its title, its detail, and any criterion by number from 1; refused if the backlog would go out of shape
+tim backlog set shared/my-programme inc-004 --add-criterion "<new criterion>" --add-criterion "<another>" --json   # add criteria after a row's last, in the order given; todo or blocked rows only; refused if the backlog would go out of shape
 tim backlog notes shared/my-programme inc-004 --json                            # list a row's notes, numbered from 1
 tim backlog notes shared/my-programme inc-004 --replace 3=note.txt --remove 6 --write --json
 ```
 
-`move`, `add` and a `notes` edit are dry runs unless given `--write`.
+`move`, `add`, `move-criteria` and a `notes` edit are dry runs unless given `--write`.
+`set` writes straight away.
+
+`set --title`, `--detail` and `--criterion <number>=<text>` reword a row
+still to build, for example when the build loop splits a row by page set
+and each part needs narrower words. Repeat `--criterion` for more than one
+criterion. `set` refuses them on a row that is not todo or blocked, a
+criterion number past the row's last, a number given twice, and any change
+that puts the backlog out of the shape `tim backlog check` holds it to. In a
+ticket backlog, that includes a reworded criterion that no longer ends with
+its provenance bracket.
+
+`set --add-criterion <text>` adds one acceptance criterion after a row's
+last. Repeat it to add more, in the order given; they go after any
+`--criterion` rewording in the same call. It takes the same guards: a row
+that is todo or blocked, text that is not empty, and a backlog that stays
+in shape, so in a ticket backlog each added criterion needs its provenance
+bracket.
+
+`move-criteria` refuses a number out of range, a move that leaves the giving
+row no criteria, a row that is not todo or blocked (except a landed giving
+row under `--unbuilt`), and any move that puts the backlog out of the shape
+`tim backlog check` holds it to. The row that takes the criteria gains the
+giving row's repos and sources and waits on it. A new row also takes its
+kind, theme, code areas and dependencies, unless its file gives its own.
+Both rows take the note.
 
 `from-ticket` reads a Jira ticket and writes, under
 `workareas/shared/<key in lower case>-<slug>/`, `sources/ticket-<key>.md` (the
@@ -1266,6 +1366,7 @@ tim distil check shared/my-programme --source repo:tests --stage partition --cle
 tim distil check shared/my-programme --source repo:tests --stage extract --part 2 --json           # one extract part file, against the partition
 tim distil merge-extract shared/my-programme --source repo:tests --json   # join the extract parts into the extract and stamp its scope hash
 tim distil check shared/my-programme --source repo:tests --stage extract --chunk 60 --json   # the extract, its parts and verify ranges
+tim distil check shared/my-programme --stage sources --json                                 # only sources.json: its shape, and each source's kind and scope, before any extract exists
 tim distil check shared/my-programme --stage all --json                                     # every source, both stages
 tim distil check shared/my-programme --source repo:tests --stage extract --clear-parts --json   # and, once it passes, remove old verify parts
 tim distil reset shared/my-programme --source repo:tests --json          # move a source's extract and verify files aside, so it is extracted again
@@ -1353,6 +1454,7 @@ tim docker up                        # start the stack from published Dockerhub 
 tim docker up -b feat/EUDPA-123-x    # run each service's branch-tagged image where one exists
 tim docker dev                       # build the repo-backed services from local source
 tim docker up -e backend             # leave the backend out, to run it with tim start backend
+tim docker up --with idm --with auth # the default profiles, and the IDM stub and auth service too
 tim docker restart -d                # stop the stack, wipe its volumes, start it from source
 tim docker bounce-backend            # rebuild and recreate the backend container only
 tim docker service rebuild <svc...>  # dev stack: rebuild and recreate these services, wait until healthy
@@ -1363,7 +1465,7 @@ tim docker down                      # stop the stack and wipe its volumes
 ```
 
 `up`, `dev` and `restart` take the stack's start flags: `-b`,
-`-e`, `--profile`, `-d` and `--perf`. Run `tim docker up --help` for the full
+`-e`, `--profile`, `--with`, `-d` and `--perf`. Run `tim docker up --help` for the full
 list.
 
 `tim start <service>` runs one service from source in the foreground:
@@ -1396,6 +1498,13 @@ tim docker lease status --json                                                  
   run in, and a stack missing one is started again for that row. The two are
   alternatives, not a pair. A backlog needing every domain, or no stack,
   starts the whole stack.
+
+- `--result <file>` also writes the JSON result to that file, and
+  `--detach` with it runs the acquire in its own background process and
+  returns at once. A cold start from local source can run past the Bash
+  tool's 10-minute limit, so a build run takes its lease this way and waits
+  in slices with `tim build gate-wait <file>`. On a Mac the acquire stops the
+  machine sleeping until it ends (`caffeinate -s -i`).
 
 - `acquire` on a stack that is down records the lease, then starts it
   (`tim docker dev`; `--mode up` for the published images; `--mode perf` for
@@ -1700,11 +1809,13 @@ Waits for a gate started with `tim build gate --result <file>` to finish, then
 prints its result and exits as the gate did: 0 when every rung passed, 1
 otherwise. Each wait ends inside the Bash tool's 600-second limit, so you can
 wait on a longer gate in slices. `--seconds` sets how long to wait before giving
-up for now, at most 590 (default 540).
+up for now, at most 590 (default 540). It waits the same way on
+`tim docker lease acquire --result <file> --detach`, and prints the acquire's
+own result.
 
-A gate still running when the wait ends prints `GATE_STILL_RUNNING` and exits 1:
-run the same wait again. A gate whose process has stopped without writing a
-result prints `GATE_DIED` and exits 1 at once: it did not finish, so run it
+A gate or acquire still running when the wait ends prints `STILL_RUNNING` and exits 1:
+run the same wait again. One whose process has stopped without writing a
+result prints `DIED_WITHOUT_RESULT` and exits 1 at once: it did not finish, so run it
 again.
 
 ### `tim build measure` — sample the machine while a command runs
@@ -1875,6 +1986,78 @@ coverage; name both, or neither, for every row that is not `full`. They work
 like `tim spec lint`'s group flags. `--capability <path>` narrows it to one
 capability and everything under it. The `spec-cover` skill works through this
 list.
+
+### `tim build awake` — hold a Mac awake while checks run
+
+```bash
+tim build awake workareas/shared/my-theme/logs/inc-003-ladder/awake.json --json
+tim build awake workareas/shared/my-theme/logs/inc-003-ladder/awake.json --release --json
+```
+
+Stops a Mac sleeping (`caffeinate -s -i -t`) from now until you run it again
+with `--release`, or for `--minutes` at most (default 240, at most 720), so a
+hold that is never released still ends. The file records the hold; holding
+again with the same file ends the earlier hold first. A release after the hold's
+time is up leaves the process alone, since another process may have its id by
+then. It does nothing on another platform. The build loop's ladder runs under
+one, so the plan's own checks are held awake as `tim build gate`,
+`tim docker lease acquire` and the pre-push check hold themselves. A ladder
+that dies before its release step leaves the hold running until `--minutes`
+is up.
+
+### `tim build workspace-changes` — the workspace's own changes
+
+```bash
+tim build workspace-changes --json
+```
+
+Lists the files the workspace repo itself has changed since its last commit,
+relative to its root: every tracked change outside `workareas/` and
+`openspec/`, staged or not, deletions included, and every untracked file in a
+folder the workspace's own gates.json rungs run in (`tim`) or under `docs/`,
+`.claude/`, `config/` or `tools/`. The result is `{paths}`.
+
+`tim build gate --with-workspace-changes` gates the same list: when it is not
+empty, and the backlog envelope does not name the workspace, the gate adds the
+workspace's rungs under the key `workspace`. The workspace added this way runs
+its own rungs only. It does not count as a built repo for an e2e rung, so a
+`scopeFrom: "gate"` rung still runs what the backlog repos' pull requests run.
+A branch-lifecycle build passes the flag on every gate. Its main sync refuses
+to start a row while this command lists anything, and its done stage commits
+and pushes every path it lists with the row.
+
+### `tim build preserved-stash` — the stash a failed row was saved as
+
+```bash
+tim build preserved-stash --name failed-inc-004-workspace --branch feat/EUDPA-900-x --json
+```
+
+Finds the workspace stash saved on `--branch` as `--name`: the one
+`git stash list` entry whose subject is exactly `On <branch>: <name>`. A stash
+whose name only starts with `--name`, or that was saved on another branch, does
+not match. The result is `{subject, ref}`, with `ref` such as `stash@{3}`, or
+null when no stash matches, and the command exits 0 either way. When more than
+one stash matches it refuses with `REFUSED`, naming every ref, and exits 1.
+A branch-lifecycle build's restore stage finds a failed row's spec and
+workspace stashes with it, because row ids repeat across programmes.
+
+`--repo <repo>` reads the stashes of a repo instead of the workspace's, as a
+path or a folder under `repos/`.
+
+```bash
+tim build preserved-stash --name failed-inc-004 --branch feat/EUDPA-900-x --repo trade-imports-plants-frontend --relabel-earlier --json
+```
+
+`--relabel-earlier` frees the name for a new stash rather than finding one.
+Every stash whose subject is exactly `On <branch>: <name>` is stored again as
+`On <branch>: <name>-attempt-<n>`, oldest first, numbered on from the highest
+attempt already there. The work is kept: a ref of its own,
+`refs/tim/preserved-stash-relabelling`, holds each stash from before its old
+entry is dropped until its new entry is stored. If a step fails, tim stops
+with `UNKNOWN` and names that ref. The result is `{subject, ref: null,
+relabelled}`, where `relabelled` lists each stash moved, as `{subject, sha}`.
+A build's preserve stage runs it before each stash it saves, so the newest
+attempt always holds the plain name and the restore finds exactly one.
 
 ### `tim build run-jobs` — whether every job of a run has passed
 
@@ -2239,6 +2422,8 @@ format:check`, `npm run --if-present lint` and `npm test`, cheapest first,
   then `sonar-scanner`. Once all four pass and the tree is clean, it writes
   `HEAD` to `.cache/prepush-verified`, which a repo's own git `pre-push` hook
   can read to skip its run. Without `sonar-scanner` installed it skips.
+- As the hook, on a Mac it stops the machine sleeping (`caffeinate -s -i -w`)
+  until the check ends, so a build loop's push is held awake as its ladder is.
 - Each command's output goes to `.cache/sonar-push-check.log`. A failing
   command shows only the log's last 60 lines.
 - Untracked files the check creates are deleted afterwards, however it ends.
@@ -2249,6 +2434,12 @@ format:check`, `npm run --if-present lint` and `npm test`, cheapest first,
   `--pull-request` and `--base` (given together) name the pull request
   instead. A detached `HEAD` with no pull request is skipped, because an
   analysis with no branch is recorded against main.
+- Before the build, it fetches from `origin` the branch SonarCloud measures
+  new code against: the pull request's base, else `main`. A local branch of
+  that name is fast-forwarded to it. The scanner reads changed lines from
+  your local branch before `origin`'s, so a stale local `main` would count
+  every line since it as new code. When git cannot fast-forward it (it has
+  commits `origin` does not), the check says so and carries on.
 - It needs `SONAR_TOKEN` and skips, saying how to set it, without one.
 - Exit codes: `0` when the check passed or was skipped, `2` when it blocks
   the push. Its text goes to stderr; `--json` puts `{outcome, exitCode,
@@ -2277,13 +2468,13 @@ project, pullRequest, branch}` in `result` on stdout. Without `--hook`, a
 
 Not every repo under `repos/` follows the workspace's cross-repo
 branch-parity rule (`CLAUDE.md` rule 2) — `trade-imports-plants-prototype`
-has no Docker stack image to keep in step with. `repos.json` marks such a
-repo `"workspaceBranchSync": false`, and `tim workspace reset|branch|update`
-skip it by default, printing one plain skip line and listing it under
+and `trade-imports-prototype` have no Docker stack image to keep in step
+with. `repos.json` marks such a repo `"workspaceBranchSync": false`, and
+`tim workspace reset|branch|update` skip it by default, printing one plain skip line and listing it under
 `skipped` in `--json`:
 
 ```bash
-tim workspace update                                           # skips trade-imports-plants-prototype, updates every other repo
+tim workspace update                                           # skips every workspaceBranchSync: false repo, updates the rest
 tim workspace update --include trade-imports-plants-prototype  # names it explicitly, so it updates too
 tim workspace install --repo trade-imports-plants-prototype    # installs just this repo, using its own pinned npm version if `packageManager` differs from the one running
 ```
@@ -2295,7 +2486,9 @@ running setup again reports "already set up" rather than erroring.
 ### `tim prototype setup`
 
 Onboards a Claude Code session at the workspace root for a designer working
-on the plants prototype, in one idempotent command:
+on the plants prototype, in one idempotent command. The other `tim prototype`
+commands below work on the design prototype
+(`trade-imports-prototype`):
 
 ```bash
 tim prototype setup          # add the CLAUDE.local.md designer note, the upstream remote, install, and check Jira and Confluence readiness
@@ -2309,6 +2502,255 @@ blocks scoped to just `trade-imports-plants-prototype`, and reports
 Jira and Confluence auth readiness via the same probes `tim auth` uses — without
 failing the command when Jira isn't configured yet. It never touches Jira
 and never pushes.
+
+### `tim prototype snapshot` — a real journey at a commit as a content journey
+
+```bash
+tim prototype snapshot <journey> [--at <commit>]
+```
+
+Writes the real journey at a commit into the design prototype as an ordinary content journey: one page file per real page, in flow order, with its words, fields, options, mandatory flags, error messages and next page, then one custom page file, with no next page, for each page the tests rendered outside the flow. `<journey>` is a set id in `app/config/real-frontends.json`. The set's `name` there is written as both the journey's `name` and its card title; the take refuses a set with no name, naming the set and the key, before it writes anything.
+
+- The take first runs `tim capture` at the commit: the frontend's own test suite runs once, in a scratch copy of the commit where it installs the frontend, with tracing on. The registry gives each set the suite's script (`fitScript`), Playwright `projects` and `pagePath`; a set without them is refused. The traces are kept in `workareas/prototype-snapshots/traces/<journey>/<commit>/`. A finished capture of the commit there is read again rather than run again, so a take refused after its capture can be retried. It is read again only when its `manifest.json` records the same `fitScript` and `projects` the registry now gives the set, in any order. When they differ, or the manifest does not record them, the take removes that capture folder and runs the suite again, so traces from other tests never mix with the new ones. A failing suite still gives the traces it left, and the output says it failed.
+- The page source is read from a separate scratch checkout of the commit, deleted afterwards. The read installs nothing and resolves packages from the clone's own `node_modules`. A page whose source needs a package the clone has not installed is refused by name, and nothing is written.
+- A take of a frontend with hundreds of traces, such as live animals, needs a raised Node memory limit: set `NODE_OPTIONS=--max-old-space-size=16384`, or run `npm --prefix tim run tim --node-options=--max-old-space-size=16384 -- prototype snapshot <journey>`.
+- `--at` takes any commit the clone or origin has. Without it, the tip of the journey's branch (`main` when the registry names none).
+- The traces' submissions are joined to the pages. The last answer each question page was given goes in the journey's `preview.data`, as the engine stores it. When the traces took a page to more than one next page and each stored answer always led to the same one, the page gets one `next:` rule per answer, ahead of the flow order. A page whose walks split with no single answer deciding it keeps flow order. Each hub row's pages (from the page its link names to the next linked page, within one section) get a status key: the page's own answer or form key, or, for a page that stores nothing and a page a branch rule skips, a done key set by `set:` on the page's own entry and on the rule that skips it.
+- `snapshots/<journey>/snapshot.json` records the source (its frontend, set, commit, branch and the UTC time of the take, `takenAt`), the capture (its commit, folder, whether the suite passed and the gaps), a page map with copy keys, requirement ids, whether each page was seen rendered, whether each page was laid out from the tests (`laidOutFromTrace`), each laid-out page's status cells (the keys a hub row or the participant's dashboard tag counts, the state the page showed and the word for each state the tests showed), the blob id of each file written and the real rules the engine cannot say ("real rule not modelled"). It also holds each page's error states: the distinct lists of messages the tests' error summaries showed, each message with its copy key (none when no copy error holds it) and a picture of the state under `snapshots/<journey>/pictures/` when a frame of its page fits. Each distinct list of messages on a page is kept once, the first seen in trace order. The picture is the last screencast frame of the load's own page after the load and before that page's next document load or page-changing action, else none. A seen message no copy error holds is listed as a real rule not modelled too. Each page the tests rendered also keeps one picture, the frame of its last load that shows no error summary, by the same frame rule, named in the page's record entry (`picture`); a page with no fitting frame keeps none and the take logs it, and the summary counts the pages with a picture. A page the traces reached is seen rendered. A page they never reached is a gap and "not seen rendered". The page cards on the tools page show each page's picture and its error-state pictures.
+- A field whose name, label or options the template builds in code is recorded as "not read from source" and, when the tests never rendered it, its page is written as a custom page that shows what could be read.
+- After the flow pages the journey also holds each page the tests rendered that `flow.js` does not list: a page the set names an address for (such as the hub) and a page served under the page path (such as the pickers' add and edit pages). Each is a custom page with no `next:` that lists its links, and each is recorded as seen rendered. A page with no feature folder of its own keeps its text other than answers as sample view data, and its answers follow the participant like any laid-out page's. The take logs each page it finds, and one line for a page with no feature folder.
+- A page the tests rendered is laid out as the real page drew it: see [docs/repos/trade-imports-prototype.md](../docs/repos/trade-imports-prototype.md). Its answers become references to their questions, and its hub and dashboard statuses become status cells, so they follow the participant's own answers and show the sample until the first answer.
+- The take also reads the frontend's stub reference data (address book, countries, origin countries, ports of entry, transporters, document types and the set's commodities) and its own stylesheet and images from the extracted tree, by running the prototype's `npm run data:read-snapshot`. It writes the data to `app/data/<journey>/` and the compiled stylesheet and images to `app/assets/<journey>/`, and the record holds each reference list's path, the stylesheet, the images and the blob id of every file. A laid-out page that shows a whole list becomes a loop over the journey's own data, a text equal to a laid-out picker's label on a check answers page becomes a reference to that answer, and a group that shows part of a list stays sample data. The take is refused, and writes nothing, when the reader stops: for a value with no label in the page copy, a file both the frontend and the set write, or a stylesheet that imports a package the prototype does not have.
+- It refuses a journey the registry does not list and a journey that already exists in the prototype. No page is read-only: designers can change any page.
+- The prototype's Take a snapshot page (`/tools/snapshot`) runs this command.
+
+### `tim prototype words` — changed words as a copy patch
+
+```bash
+tim prototype words <journey> [--workarea <workarea>]
+```
+
+Compares each string on the journey's pages with the real copy at the commit
+the journey's record names, read with git from the real frontend's clone. It
+lists every changed string by its copy file and key, and writes the ones that
+sit on one plain English copy leaf as a patch for the real frontend, with the
+Welsh leaf marked `[Welsh needed]`.
+
+- Strings on a copy function, text no copy key holds, new words and two new texts for one key are listed for an engineer, and no patch is written for them.
+- A removed field and a view whose words changed are listed for a person.
+- With `--workarea`, the list and patch are written into the workarea under `sources/words/<journey>/` and the list is named as a source. Without it, nothing is written and the list is printed.
+- It refuses a journey with no record.
+
+### `tim prototype copy` — a journey copied to its own address
+
+```bash
+tim prototype copy <journey> <name>
+```
+
+Copies a journey as it stands now to its own address, with its own record that
+names the same source commit and the journey it was copied from. The copy's
+pages, views, data and assets are the journey's, byte for byte, under the new
+name. Use it to try a different version of a whole journey. A copy is never the
+newest snapshot of its frontend. A copy starts with no move reports and no
+real-changes report: the original's `moves/` and `real-changes/` folders stay
+with the original, and the copy's move page lists only the copy's own moves.
+
+It refuses a journey with no record, a name the design prototype already uses
+and a name whose folders exist, and writes nothing when it refuses. The
+prototype's tools page for a journey runs this command.
+
+### `tim prototype move` — a journey moved onto a newer commit
+
+```bash
+tim prototype move <journey> [--to <commit>]
+```
+
+Moves a journey that has a record onto a newer commit of its real frontend,
+keeping the designer's own words. `--to` defaults to the tip of the set's
+branch.
+
+It takes a fresh snapshot of the journey's set at the new commit, in memory,
+and merges it page by page and string by string. The base is what tim wrote at
+the recorded commit (read by blob id from the prototype's git), theirs is the
+fresh snapshot, and mine is the journey as the designer left it:
+
+- A page the designer did not change takes the new one.
+- A page only the designer changed stays as they left it.
+- Where both changed different strings of a page, engineering's strings are
+  taken and the designer's kept. Where both changed one string, the
+  designer's is kept and the move lists the clash with both versions, keep
+  mine and take theirs.
+- A page engineering removed that the designer changed is kept whole: its page
+  file, its custom view and its `journey.yaml` entry. The move lists it as gone
+  from the real journey.
+- A page the designer added is kept and joins the new flow after the page it
+  followed.
+- Every other file the record lists (pictures, `app/data/<journey>/`,
+  `app/assets/<journey>/` and `hooks.js`) is written from the new snapshot,
+  and deleted when the new snapshot no longer has it. A file the record does
+  not list is left alone.
+- A copy's `journey.yaml` goes through the same rewrite the copy applied, so it
+  keeps its own `id` and homepage variant. The copy reuses the capture of its
+  set.
+
+The record afterwards is the new snapshot's, so the next comparison reads it
+as its base.
+
+The journey and its record are written in one commit on the branch the
+design prototype has checked out. The commit has two parents: the commit the
+prototype was on, and a commit on no branch that holds the new snapshot, so git
+keeps the text the next comparison needs. Undo it with
+`git revert -m 1 HEAD`, or with a reset to `HEAD~1`. tim pushes nothing.
+
+A move removes the journey's real-changes report
+(`snapshots/<journey>/real-changes/`) in the move commit, and
+`git revert -m 1 HEAD` puts it back. A move refuses changes that are not
+committed in `snapshots/<journey>/`, so a real-changes report must be
+committed before a move.
+
+It refuses, before it writes anything, a journey with no record, a design
+prototype that is not a git checkout or has staged changes, a journey whose
+folders have changes that are not committed (it names the paths), a set that
+the design prototype's real frontends file gives no `fitScript`, `projects` or
+`pagePath`, which the capture of its test suite needs, a commit it cannot
+find, and the commit the journey is already at.
+
+A clash is any place where your version was kept over engineering's. The move
+lists each one, grouped by page, with both versions. `--json` gives the same
+list as `clashes`, each with its `pageId` (none for `journey.yaml`), its `path`,
+its `kind` and both versions. There are three kinds:
+
+- Both changed one string, a custom view or `journey.yaml`. Both versions are
+  listed, each with its two choices. Keep mine needs nothing run, because your
+  version is already in place. Take theirs is the exact `tim prototype
+take-theirs` command to run.
+- Engineering removed a field, an option or a page that you changed. It is
+  listed as gone from the real journey, with your version, and no choices.
+- You removed something that engineering changed. Your removal is kept and
+  engineering's version is listed. Taking theirs offers the command, except for
+  a whole page file you deleted: that is listed with no take theirs, because
+  taking it would write the page file back without its place in the flow.
+
+A page you added is kept as you wrote it and joins the new flow after the page
+it followed. The move puts its entry directly after that page's entry. Where
+your page followed a page that led to it, that page keeps leading to it with
+no clash. Where your page led on to the page the followed page led to at the
+recorded commit, it now leads on to the page the new flow gives that page. A
+page you added after pages engineering removed stays after the new flow's
+pages. The move lists each added page and the page it now follows as
+`joinedPages`. This joins only where engineering changed `journey.yaml` too.
+When it did not, your `journey.yaml` is kept byte for byte.
+
+The move works the Not built yet list out again, in the same commit. An item
+the new snapshot now has is Built: it leaves Not built yet and is listed under
+Built, when the new snapshot still has its page. An item for a removed page is
+Built once the new snapshot has removed that page too. An option on a field the
+new snapshot now lists as new is not Built. Each clash is listed under Built
+differently, with its page, its place, its kind and the requirement ids of its
+page. A clash stays on Not built yet too, because the real service does not
+have your words there. `--json` gives the list as `list`, with `file`, `items`,
+`built` and `builtDifferently`. The move needs the commit the journey is
+recorded at, in the clone or on origin, and refuses before it writes anything
+when neither has it. A copy moves on its own: moving a copy, or the journey it
+was copied from, leaves the other as it was.
+
+The move keeps a report in the same commit, in
+`snapshots/<journey>/moves/<id>/`. The id is the UTC day of the move, then the
+short from and to commits, such as `2026-12-16-1a2b3c4-5d6e7f8`. The folder
+holds `report.json` (what the prototype's move page reads), `report.md` (the
+same report to read in git or on GitHub) and a copy of the old and the new
+picture of each page the report holds, named `old-<picture>` and
+`new-<picture>`. The report holds the journey, both commits, when it moved, the
+page counts, the Not built yet counts, the clashes on `journey.yaml` and one
+entry for each page whose outcome is not unchanged and each page you added that
+the move joined. Each entry has its outcome, its clashes (each worded as the
+move words it, with its take theirs command), the page it now follows and its
+old and new picture. A page the tests did not render at a commit has no
+picture on that side. The pictures are kept inside the report because the next
+move overwrites the journey's own pictures. Undoing the move with `git revert
+-m 1 HEAD` removes the report. Where a second move on one day has the same from
+and to commits as an earlier one (A to B, B to A, A to B), the new report
+replaces the folder at that id, and git keeps the earlier one. `--json` gives
+the report as `report`, with its `id` and `folder`. The prototype shows each
+report at `/tools/journeys/<journey>/move`, with the old, the new and your page
+side by side. Your page there is drawn live, as it is now.
+
+### `tim prototype take-theirs` — engineering's version of one clash
+
+```bash
+tim prototype take-theirs <journey> <place...> [--page <page>]
+```
+
+Takes engineering's version of one place a move listed as a clash, in place of
+yours. The move prints the exact command, with each key quoted where a shell
+needs it. `<place...>` is one word for each step of the clash's `path`, such as
+`heading` or `fields arrivalDate label`. Leave `--page` out for a place in
+`journey.yaml`, such as `pages origin next`.
+
+It reads engineering's text of the file from the journey's record (the commit
+the journey is at), reads the value at the place and writes your file with that
+one value replaced, or put back where you removed it. Every other string stays
+as you have it. A place of `view` takes engineering's whole view, and `page`
+engineering's whole page file. It commits nothing: commit it yourself. Where
+your value already is engineering's it writes nothing and says so.
+
+It refuses, and writes nothing, a journey with no record, a page the record
+has no page file for, a place where engineering has no value, a view
+engineering has none of, and a page file you deleted. `--json` gives
+`{journey, page, path, wrote}`.
+
+### `tim prototype not-built-yet` — what the real service does not have yet
+
+```bash
+tim prototype not-built-yet <journey>
+```
+
+Writes `snapshots/<journey>/not-built-yet.json` beside the journey's record. It
+compares the journey's pages and views with the files tim wrote when it took
+or last moved the journey (read by blob id from the prototype's git) and with the real
+frontend's copy at the recorded commit (fetched with git). The list holds:
+
+- every new page, field and option
+- every changed string
+- every page or field removed, with a removed field marked for a person to check
+- every view whose words changed
+
+Each item carries the requirement ids of its real page. After a move the file
+also holds `lastMove`: the commits the move went from and to, its Built items
+and its Built differently entries. Running this command again keeps `lastMove`
+while the record still names the commit that move went to, and drops it
+otherwise. A copy of a journey has its own list against the same commit, and
+its own moves. The prototype's tools page for a journey
+shows the list and runs this command. `tim prototype handoff` carries the
+differences and requirement ids of a recorded journey into each page's state in real-pages.json and the prototype's handoff state.
+
+### `tim prototype real-changes` — what engineering changed since a snapshot
+
+```bash
+tim prototype real-changes <journey>
+```
+
+Works out what the real frontend changed between the journey's recorded
+commit and the tip of its branch, and how far behind the journey is. It moves
+nothing: the journey, its record and its list stay as they are.
+
+It writes `snapshots/<journey>/real-changes/report.json`, a `report.md` that
+says the same in words, and a picture of each changed page as it was at the
+recorded commit and as it is at the tip. The report holds:
+
+- when it was worked out, the branch, the recorded commit and the tip commit
+- how many commits behind the tip the recorded commit is
+- whether the order of the pages or their branching changed
+- each page that was added, removed or changed, with its items and requirement ids
+- how many pages did not change
+
+A journey that is up to date has a report with no pages. Working it out again
+replaces the earlier report. A move removes the report in its own commit, and
+a copy starts with none. It refuses a journey with no record, a record with no
+capture settings, a tip it cannot fetch and a recorded commit it cannot find,
+and writes nothing when it refuses. The prototype shows the report at
+`/tools/journeys/<journey>/real-changes`, and the journey's tools page says how
+many commits behind it is.
 
 ### `tim deps dependabot` — Dependabot config from the coupled package sets
 
@@ -2334,6 +2776,10 @@ both set by `maven.dependabot`:
 
 - the Maven update looks in `/`, takes `openPullRequestsLimit` and
   `schedule`, and updates direct dependencies only
+- a Maven group for each set of Maven members (`groupId:artifactId`
+  patterns, such as `org.apache.httpcomponents.client5:*`), listed before
+  the `patch-and-minor` catch-all and taking every update type, as an npm
+  set's group does. A Maven set must have `"scope": "repo"`
 - a Maven `ignore` entry, with `versions`, for each Maven hold that lists
   the repo, with the same comment an npm hold gets
 - a `patch-and-minor` group on both updates only when
@@ -2341,8 +2787,8 @@ both set by `maven.dependabot`:
   `cooldownDays` is set
 - no `versioning-strategy`: Dependabot does not support it for Maven
 
-The sets and npm holds never reach a Maven repo's file, and Maven holds
-never reach an npm repo's file.
+The npm sets and npm holds never reach a Maven repo's file, and the Maven
+sets and Maven holds never reach an npm repo's file.
 
 `tim` is the name the sets give this folder, so a set or hold that lists
 `tim` applies here. tim is not its own GitHub repo, so `tim deps dependabot
@@ -2385,32 +2831,72 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 
 #### The shape of `config/dependency-sets.json`
 
-| Field                   | What it holds                                                                                                                                                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaults.cooldownDays` | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
-| `defaults.majorPolicy`  | The policy every major follows, whatever its set says                                                                                                                        |
-| `defaults.repos`        | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
-| `defaults.dependabot`   | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
-| `maven.repos`           | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
-| `maven.dependabot`      | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
-| `sets[].name`           | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
-| `sets[].members`        | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
-| `sets[].pins`           | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
-| `sets[].scope`          | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
-| `sets[].policy`         | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |
-| `sets[].reason`         | Why the members must move together, in a sentence or two                                                                                                                     |
-| `holds[].package`       | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
-| `holds[].versions`      | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
-| `holds[].repos`         | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
-| `holds[].reason`        | Why the package is held, in plain English                                                                                                                                    |
-| `holds[].failingTest`   | The test or check the held versions break                                                                                                                                    |
-| `holds[].clashesWith`   | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
-| `holds[].link`          | Optional. A link to the evidence, such as the pull request                                                                                                                   |
-| `holds[].since`         | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
+| Field                                         | What it holds                                                                                                                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaults.cooldownDays`                       | Days Dependabot waits after a release before proposing it. Keep it equal to `min-release-age` in each repo's `.npmrc`, or Dependabot proposes releases `npm ci` then refuses |
+| `defaults.flagAfterDays`                      | Days a release may stay installable, and not taken, before `tim deps drift` lists it as worth flagging. 3 when left out                                                      |
+| `defaults.majorPolicy`                        | The policy every major follows, whatever its set says                                                                                                                        |
+| `defaults.repos`                              | The repos in scope: each repo in `repos.json` whose flag named by `fromReposJson` is true, plus `include`, less `exclude`                                                    |
+| `defaults.dependabot`                         | `schedule` (`interval`, `time`, `timezone`), `openPullRequestsLimit` and `versioningStrategy` for the npm update                                                             |
+| `maven.repos`                                 | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
+| `maven.dependabot`                            | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
+| `sets[].name`                                 | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
+| `sets[].members`                              | npm package names, or Maven `groupId:artifactId` patterns, never both, with `*` as a wildcard. Empty for a set no package manager manages                                    |
+| `sets[].pins`                                 | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
+| `sets[].scope`                                | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
+| `sets[].policy`                               | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |
+| `sets[].reason`                               | Why the members must move together, in a sentence or two                                                                                                                     |
+| `sets[].runtime`                              | Optional, on the `node` set only. What `tim deps node` reads the set by: the keys below                                                                                      |
+| `sets[].runtime.images`                       | The Docker Hub base images whose tags carry the Node version, such as `defradigital/node`. A target must be a tag every one of them has                                      |
+| `sets[].runtime.tagPattern`                   | A regular expression that captures a tag's image release as `(?<image>…)` and its Node version as `(?<node>…)`                                                               |
+| `sets[].runtime.parkedMajorFlagAfterDays`     | Whole days a parked Node major move waits before the digest lists it under "Needs you". `tim deps node status` reports it in `policy`                                        |
+| `sets[].runtime.majorPolicy`                  | The policy a move to another Node major follows, such as `changelog-driven`                                                                                                  |
+| `sets[].runtime.securityReleasesSkipCooldown` | `true`: a release nodejs.org marks as a security release is a target whatever its age                                                                                        |
+| `sets[].runtime.repos`                        | The repos the Node set covers: every repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`. Independent of `defaults.repos`                          |
+| `holds[].package`                             | The exact npm name, or Maven `groupId:artifactId`, of a package held at its current version. One hold per package                                                            |
+| `holds[].versions`                            | The Dependabot version range held back: an npm range such as `4.14.x`, or a Maven range such as `[3.0.0,4.0.0)`, so a later release outside it is still proposed and tested  |
+| `holds[].repos`                               | The repos the hold covers. Each must be in scope: for the sets for an npm hold, for Maven updates for a Maven hold                                                           |
+| `holds[].reason`                              | Why the package is held, in plain English                                                                                                                                    |
+| `holds[].failingTest`                         | The test or check the held versions break                                                                                                                                    |
+| `holds[].clashesWith`                         | Optional. A package whose newer release may clear the hold, such as `govuk-frontend`                                                                                         |
+| `holds[].link`                                | Optional. A link to the evidence, such as the pull request                                                                                                                   |
+| `holds[].since`                               | The date the hold was added, as `YYYY-MM-DD`                                                                                                                                 |
+| `approvedChanges[].package`                   | The exact npm name, or Maven `groupId:artifactId`, of the package whose upgrade needs the change                                                                             |
+| `approvedChanges[].versions`                  | The versions it covers: an npm range such as `13.x`, or a Maven range such as `[3.0.0,4.0.0)`                                                                                |
+| `approvedChanges[].repos`                     | The repos it covers. Each must be in scope, as for a hold                                                                                                                    |
+| `approvedChanges[].change`                    | Exactly what change is approved, and nothing more                                                                                                                            |
+| `approvedChanges[].inPlacePattern`            | A fixed string each repo holds once the change is in it, which `tim deps evidence count` finds                                                                               |
+| `approvedChanges[].approvedBy`                | The person who approved it                                                                                                                                                   |
+| `approvedChanges[].approvedOn`                | The date they approved it, as `YYYY-MM-DD`                                                                                                                                   |
+| `approvedChanges[].reason`                    | Why the change is needed and approved                                                                                                                                        |
+| `approvedChanges[].link`                      | Optional. A link to the evidence                                                                                                                                             |
 
 `holds` is required; an empty list means nothing is held. After changing
 the file, run `--write` for each repo whose Dependabot config is generated,
-then `--check` to confirm.
+then `--check` to confirm. `approvedChanges` is optional and does not change
+the Dependabot config.
+
+### `tim deps approvals` — changes a person has approved in advance
+
+```bash
+tim deps approvals
+tim deps approvals @ministryofjustice/frontend --to 13.0.0 --repo trade-imports-animals-frontend
+tim deps approvals @ministryofjustice/frontend --to 13.0.0 --json
+```
+
+A nightly job may make only mechanical changes. A person can approve one
+named change that is not mechanical, for one package's upgrade within a
+version range, in named repos, by adding it to `approvedChanges` in
+`config/dependency-sets.json`. The nightly job then makes exactly that
+change, and no more, as if it were mechanical (see "A mechanical change" in
+`.claude/rules/nightly.md`). Only a person adds or widens one: nothing in
+tim writes the list.
+
+`approvals` lists them. `[package]` keeps those for one package, `--to`
+those whose range covers the exact version an upgrade moves to, and
+`--repo` those that cover one repo. A `--to` that is not an exact version,
+or an approved change that covers a repo out of scope, exits 2. `--json`
+gives `{approvedChanges}`.
 
 ### `tim deps hold|holds|lift` — hold one package at its current version
 
@@ -2480,14 +2966,46 @@ it for npm drift and for the cross-repo sets that are waiting.
 
 - Without `--repo`, it reads every repo in scope for the dependency sets.
   A repo out of scope exits 2.
-- Each package carries its declared range, the proposed range, the jump
-  (`major`, `minor` or `patch`, or none for a range such as a git URL), its
-  set and whether a hold covers it in that repo.
+- Each package carries its declared range (`current`), the proposed
+  range, the jump (`major`, `minor` or `patch`, or none for a range such as
+  a git URL), its set, whether a hold covers it in that repo, its `source`
+  and `locked`. `source` is `dependency`, or `packageManager` for the npm
+  version the `packageManager` field names (its `current` is that
+  version). `locked` is the version `package-lock.json` at the ref
+  installs, or null when the lockfile does not list it.
+- Newer means newer than `locked`, or than the lowest version the range
+  allows when there is no `locked`. A package whose locked version is
+  already its newest release is left out, so a caret range the lockfile
+  has moved on is not drift.
+- Each package also says why it has not been taken yet, or that it is
+  worth flagging: `target` (the newest release the reason is about),
+  `section` (`notTakenYet` or `worthFlagging`), `cause`, `reason` (plain
+  English, dates in GOV.UK style) and `installableOn` (the ISO date the
+  first newer release clears, or cleared, the npm cooldown). It asks the
+  npm registry when each release was published, once a package, and
+  judges the cooldown as `tim deps versions --installable` does.
+
+  | `cause`                                                | Section                                                                                             | When                                                                                                                                                                                                                                                                                                                                                     |
+  | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `held`                                                 | `notTakenYet`                                                                                       | A hold covering the repo covers every newer release. The reason gives the range and what it clashes with                                                                                                                                                                                                                                                 |
+  | `cooldown`                                             | `notTakenYet`                                                                                       | Every newer release that is not held is inside the `defaults.cooldownDays` cooldown. The reason gives the date the first becomes installable and the job that then takes it                                                                                                                                                                              |
+  | `parked`                                               | `notTakenYet`                                                                                       | The changelog-driven job (`workareas/nightly/changelog-driven/state.json`, for its repos) or the cross-repo-sets job (`workareas/nightly/cross-repo-sets/state.json`, for every member of the set in every repo) has parked the release line (the major, or the minor of a 0.x) of an installable release. The reason gives the job, its date and reason |
+  | `needs-a-person`                                       | `notTakenYet`                                                                                       | A new major, or 0.x minor, of a cross-repo set other than govuk-frontend. The cross-repo-sets job does not take one                                                                                                                                                                                                                                      |
+  | `cross-repo-set` (`source: packageManager`)            | `notTakenYet`                                                                                       | The npm version `packageManager` names. The cross-repo-sets job moves it with the Node set, as `tim deps node status` gives it                                                                                                                                                                                                                           |
+  | `ci-is-enough`, `changelog-driven` or `cross-repo-set` | `notTakenYet` until it has been installable for `defaults.flagAfterDays` days, then `worthFlagging` | The newest installable release, by the merge policy `tim deps policy` gives it, or its cross-repo set. The reason names the job that takes it                                                                                                                                                                                                            |
+  | `unread`                                               | `worthFlagging`                                                                                     | The range names no version, or the npm registry cannot answer for the package                                                                                                                                                                                                                                                                            |
+
+- `notTakenYet` and `worthFlagging` at the top level give one entry per
+  package, release and reason, with `repos: [{repo, current}]`. tim has no
+  GitHub commands, so it does not know about open pull requests: the
+  nightly digest moves a release with one open to "Available, not taken
+  yet". The nightly changelog-driven job skips rows with
+  `source: packageManager`.
 - `setsBehind` lists each cross-repo set with members that some repo has
   not moved to the latest release, with the repos behind.
 - A repo with no checkout, or no `package.json` at the ref, is listed with
   `read: false`.
-- `--json` gives `{ref, repos: [{repo, read, packages, counts}], setsBehind}`,
+- `--json` gives `{ref, repos: [{repo, read, packages, counts}], setsBehind, notTakenYet, worthFlagging}`,
   with `fetched` on each repo under `--fetch`.
 
 With `--maven`, it reads each Java service's `pom.xml` at the ref instead,
@@ -2564,6 +3082,92 @@ version, repository, github, changelogFiles}`, where `github` is
 `changelogFiles` lists the file names to look for. A release that is not
 published exits 2.
 
+### `tim deps node status|move` — the Node set and its DEFRA base image
+
+```bash
+tim deps node status
+tim deps node status --fetch --json
+tim deps node move --repo trade-imports-animals-frontend --to 3.2.13-node26.15.1 --npm 11.21.3
+tim deps node move --repo tim --to 3.2.13-node26.15.1 --json
+tim deps node move --repo trade-imports-ins-tests --npm 11.21.3
+```
+
+The `node` set is the one set with a `runtime` in
+`config/dependency-sets.json`. Its pins are not npm dependencies, so
+Dependabot moves none of them, and the nightly cross-repo-sets job moves
+them with these two commands.
+
+The set covers the repos `runtime.repos` picks: every repo on the `node`
+stack, and tim. That is wider than `defaults.repos`, the scope of the
+other sets, so a repo the npm upgrades leave out, such as either
+prototype, still has its Node read.
+
+`status` reads each repo the set covers at `--ref` (`origin/main` by
+default; `--fetch` fetches first) and changes nothing:
+
+- Pins: each Dockerfile `ARG PARENT_VERSION`, `.nvmrc`, `package.json`
+  `engines.node`, `engines.npm` and `packageManager`, and each GitHub
+  workflow `node-version` and `node-version-file`. `tim` is the workspace:
+  `tim/package.json` and the workspace's own workflows.
+- Each repo gives the Node it runs (`.nvmrc`, else the image tag's Node,
+  else the `engines.node` floor), its image tag, its npm, whether its pins
+  agree (`consistent`), and whether it is `behind` the target, by which
+  `jump` (`major`, `minor`, `patch`, `image` or `npm`) and under which
+  `policy`, and `to`: the `{tag, node, npm}` to move it to (null when it
+  is up to date). A repo with no checkout, or no pin at the ref, is
+  `read: false`. `upstream` is the repo it takes its pins from when it
+  syncs, as `repos.json` names it, or null: such a repo moves when it
+  next syncs, never by `move`.
+- A repo on an older Node or image release than the target is behind it,
+  and its `to` is the target. A repo on the target, or on a newer Node or
+  image than it, is never moved down. It is behind only on `npm`: below
+  the higher of the target's npm and the npm its own Node bundles. Its
+  `to` then keeps its own Node, on its own tag (or, with no tag, the
+  newest tag that carries its Node, and null when no base image does).
+- `target` is the newest tag on the current line (the highest major any
+  repo runs) that every base image has, whose Node release and image push
+  are both older than `defaults.cooldownDays`. Its `npm` is the newest
+  installable npm in the major the target Node bundles, never lower than a
+  repo pins.
+- `security` lists the releases on the current line that nodejs.org marks
+  `security: true` and that are newer than the oldest Node a repo on the
+  line runs. With `runtime.securityReleasesSkipCooldown`, the newest image
+  of the first Node at or above the newest of them is a target whatever
+  its age: `target.skipsCooldown` and `target.installable` are true, and
+  `target.reason` says why. `security.waitingForImage` says when no base
+  image carries it yet.
+- A repo on a lower major moves to the current line under
+  `runtime.majorPolicy`; its `changelogs` name every Node changelog after
+  its major, up to the line. `olderLines` lists each lower major with a
+  security release newer than a repo on it, with its `security` and the
+  `target` on that major that carries the fix (null while no image does),
+  chosen as for the current line.
+- `major` is a newer even major that nodejs.org marks LTS and that has a
+  base image, with the `changelogs` it crosses, odd majors included. It
+  is never the target.
+- `--repo` limits the repos reported. tim still reads every repo in scope,
+  so the line and the target are the same as in the full report.
+- `--json` gives `{ref, policy, line, target, security, olderLines, major,
+repos}`. `policy` carries `runtime.parkedMajorFlagAfterDays`, the days a
+  parked major move waits before the digest lists it under "Needs you".
+
+`move` writes one repo's pins in its checkout as it is on disk and commits
+nothing. It refuses a repo with an `upstream` in `repos.json`, a tag any
+base image lacks, and a pin in a form it cannot move, naming the file and
+line. `.nvmrc`, `engines.node`,
+`ARG PARENT_VERSION` and each Markdown line naming the repo's current Node
+version (CHANGELOG.md and Markdown in an `adr`, `adrs` or `analysis`
+folder aside, since those record the past) move to the target; `packageManager` moves to
+`--npm`, and `engines.npm` only when the npm major changes; a workflow
+`node-version` moves only when it names another major or a full version.
+Give `--to`, `--npm` or both. With `--npm` and no `--to`, the repo keeps
+its Node and tag and only npm moves. Run `npm install` in the repo
+afterwards for its lockfile.
+
+Tags come from Docker Hub (`DOCKER_HUB_URL` when set, else
+`https://hub.docker.com`), Node releases from `NODEJS_DIST_URL` when set,
+else `https://nodejs.org/dist`, and npm releases from the npm registry.
+
 ### `tim deps policy` — can an upgrade merge on green CI
 
 ```bash
@@ -2583,12 +3187,21 @@ to it), from `config/dependency-sets.json`, in this order:
    hold's range by its numbers only, so `3.0.0-M1` counts as `3.0.0`.
 2. A prerelease target, or a minor of a 0.x version, is
    `changelog-driven`.
-3. A major takes `defaults.majorPolicy`, whatever the package's set says.
-4. Anything else takes the policy of the set the package is in, or
+3. With `--repo`, a major of an npm package that no `package.json` in the
+   repo names is `ci-is-enough` when every package that depends on it
+   declares a range that accepts the target, and `changelog-driven` when
+   one does not. tim reads those ranges from the repo's
+   `package-lock.json` at `--ref` (default `origin/main`), such as a
+   Dependabot pull request's branch.
+4. Any other major takes `defaults.majorPolicy`, whatever the package's
+   set says.
+5. Anything else takes the policy of the set the package is in, or
    `ci-is-enough` when it is in none.
 
 `--json` gives `{package, from, to, jump, set, scope, hold, policy,
-reason}`, where `hold` is the hold that applies, or null.
+reason, parents}`, where `hold` is the hold that applies, or null, and
+`parents` lists each package that depends on a package no `package.json`
+names, with the range it declares, or is null.
 
 Versions may be semver, four-part Maven versions such as `5.9.0.7382`
 (the fourth part is a patch), Maven qualifiers such as `.Final` or
@@ -2646,7 +3259,7 @@ packages add-evidence`. A row with the same item and pattern is
   is not.
 - A file that is missing or not a valid list of rows exits 2.
 
-### `tim nightly check|stopped|window` — the nightly jobs' deterministic checks
+### `tim nightly check|stopped|window|set-aside-run` — the nightly jobs' deterministic checks
 
 The `/nightly-start` skill and every nightly job use these. What the jobs may
 do is in `.claude/rules/nightly.md`.
@@ -2661,7 +3274,8 @@ tim nightly window --json --margin 80   # and are at least 80 minutes of it left
 `check` passes when `SONAR_TOKEN` is set, `ANTHROPIC_API_KEY` is not,
 `workareas/nightly/STOP` is absent, `config/nightly-jobs.json` is valid (its
 `window` included) and the
-workspace and every cloned repo are clean. Changes under the workspace's
+workspace and every cloned repo are clean, and every repo in the Node set has a
+checkout. Changes under the workspace's
 `workareas/`, tracked or untracked, do not count. `--fetch` fetches origin in each
 first. It lists every job with the `cronPrompt` to register, which starts
 `[nightly:<name>]`. It exits 0 when ready and 3 when not. It checks nothing on
@@ -2702,6 +3316,24 @@ this command rather than reading a clock.
 `--at` or `--margin` it cannot read or a missing `config/nightly-jobs.json`,
 and 1 when that file is not valid.
 
+`set-aside-run` moves the state of the repos the changelog-driven job takes
+out of a parked upgrade out of the way before they start again on the same
+run id, so the parked run's evidence rows cannot keep the new evidence red:
+
+```bash
+tim nightly set-aside-run --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --parked-on 2026-12-15 --repo trade-imports-animals-frontend --repo trade-imports-ins-frontend --json
+```
+
+For each `--repo`, each of `workareas/npm-upgrades/<run-id>/<repo>`,
+`workareas/govuk-upgrades/<run-id>/<repo>` and
+`workareas/nightly/changelog-driven/<run-id>/<repo>` that exists becomes
+`<run-id>.parked-<date>/<repo>` beside it. The run's other repos, which may
+still have open pull requests, and the run's own files stay where they are.
+`result.moved` lists each move as `{from, to}`, relative to the workspace
+root, and is empty when there is nothing to move. It exits 0 then too, 2 for
+a run id, date or repo it cannot read or no `--repo`, and 1, moving nothing,
+when a folder of the parked name already exists.
+
 ### Bypassing the interactive menu
 
 The menu only opens when stdout is a TTY and the user has not asked for plain text. In any of the following situations tim falls back to printing `--help` to stdout, so pipes, CI and skill scripts keep working unchanged:
@@ -2730,9 +3362,13 @@ Every `tim` command fast-forwards the workspace repo before it runs, so using ti
 
 It is deliberately narrow:
 
-- **Only on `main`.** On any other branch it does nothing. Merging or rebasing your feature branch is your call, not the CLI's.
-- **`--ff-only`.** It either fast-forwards cleanly or does nothing. It cannot leave a half-finished merge or a rebase stopped on a conflict, and it will not touch a branch that has diverged from its upstream.
-- **Never blocks the command.** No network, no remote, a diverged branch — it says so on stderr and carries on.
+- **Only on `main`.** On any other branch, or a detached HEAD, it does nothing. Merging or rebasing your feature branch is your call, not the CLI's.
+- **Only a clean, single-upstream `main`.** With uncommitted changes to tracked files it says so in one line and does nothing. Untracked files, such as `workareas/`, do not stop it. With no upstream, or more than one `branch.main.merge`, it does nothing.
+- **Fetch, then fast-forward.** It runs `git fetch --no-write-fetch-head <remote> <branch>`, then `git merge --ff-only main@{upstream}`. It never runs `git pull`, so it never reads `FETCH_HEAD`, which another fetch in the same checkout can be writing at the same time. A `main` that has diverged from its upstream is left alone, with one line saying so.
+- **One at a time.** It holds `.git/tim-auto-pull.lock` while it updates, with its own token inside, and removes the lock only while it still holds that token. Another tim run that starts meanwhile, such as one of several agents run side by side, skips the update. A lock more than 2 minutes old is taken over by one run only.
+- **Not around the nightly jobs.** While the window in `config/nightly-jobs.json` is open, and for 2 hours after it closes, it does nothing, so the checkout cannot change under a nightly run or its morning digest. `tim nightly window` shows the window. When that file exists but cannot be read, it does nothing and says so in one line. A nightly job run by hand outside these hours, such as one `/nightly-start` offers to run now or a digest run late, should set `TIM_NO_AUTO_PULL=1`.
+- **Git cannot read the checkout.** When `git status` or `git rev-parse` fails, it says "git could not read the checkout" in one line and does nothing.
+- **Never blocks the command.** No network or a git error — it says so on stderr and carries on.
 - **stdout stays clean.** Notes go to stderr, so `--json` output remains one parseable line.
 
 This updates the workspace repo only. Use `tim workspace update` for the repos under `repos/`.

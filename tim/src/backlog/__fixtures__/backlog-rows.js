@@ -1,9 +1,6 @@
-/**
- * A valid `todo` backlog row, with any field overridden.
- *
- * @param {object} [overrides]
- * @returns {object}
- */
+import { timWorkspaceRoot } from '../../test-support/roster.js'
+import { loadBacklogSchema } from '../backlog-schema.js'
+
 export const row = (overrides = {}) => ({
   id: 'inc-001',
   title: 'Show the notification list',
@@ -17,8 +14,10 @@ export const row = (overrides = {}) => ({
   ...overrides
 })
 
-/**
- * @param {...object} rows
- * @returns {{programme: string, increments: object[]}}
- */
 export const backlogOf = (...rows) => ({ programme: 'demo', increments: rows })
+
+export const rowNamed = (backlog, id) =>
+  backlog.increments.find((candidate) => candidate.id === id)
+
+export const loadWorkspaceBacklogSchema = () =>
+  loadBacklogSchema(timWorkspaceRoot)

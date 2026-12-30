@@ -1,8 +1,7 @@
 import { TimError } from '../errors.js'
 import { exactPackageName, holdEcosystemOf } from './dependency-sets.js'
+import { daysAfter } from '../utils/days.js'
 import { isStableVersion } from './exact-version.js'
-
-const ONE_DAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * The moment a release must be published before for npm to install it:
@@ -13,9 +12,17 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000
  * @returns {Date}
  */
 export const installableCutoff = (now, cooldownDays) =>
-  new Date(now.getTime() - cooldownDays * ONE_DAY_MS)
+  daysAfter(now, -cooldownDays)
 
-const isInstallable = (published, cutoff) => (version) =>
+/**
+ * Whether npm installs a version under the cooldown: a stable version
+ * published before the cutoff.
+ *
+ * @param {Record<string, string>} published - Each version's publish time
+ * @param {Date} cutoff - From {@link installableCutoff}
+ * @returns {(version: string) => boolean}
+ */
+export const isInstallable = (published, cutoff) => (version) =>
   isStableVersion(version) &&
   published[version] !== undefined &&
   new Date(published[version]) < cutoff

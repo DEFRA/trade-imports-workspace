@@ -31,7 +31,7 @@ describe('tim docker down', () => {
     }
   )
 
-  test('Should take down the security, monitoring and idm profiles too', async () => {
+  test('Should take down the security, monitoring, idm and auth profiles too', async () => {
     const run = await recordTimStackRun(['down'])
 
     const [down] = run.sequence
@@ -39,7 +39,7 @@ describe('tim docker down', () => {
       (_, index) => down.args[index - 1] === '--profile'
     )
     expect(profiles).toEqual(
-      expect.arrayContaining(['security', 'monitoring', 'idm'])
+      expect.arrayContaining(['security', 'monitoring', 'idm', 'auth'])
     )
   })
 

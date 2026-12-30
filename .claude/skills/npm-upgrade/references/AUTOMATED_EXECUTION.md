@@ -49,8 +49,13 @@ output as the reason.
 
 At the end of each repo's batch, even one with no auto packages,
 `tim npm run-auto` calls `tim npm refresh-lockfile`: `npm update`
-within the existing ranges (`package.json` untouched), then test, lint
-and audit, then a "Refresh transitive dependencies" commit. This is how
+within the existing ranges (`package.json` untouched), then a check that
+the new lockfile still has an entry for every dependency each package
+declares, then test, lint and audit, then a "Refresh transitive
+dependencies" commit. The check rolls the refresh back when `npm update`
+left out an entry the old lockfile had, such as another platform's
+optional binary (`@parcel/watcher-linux-x64-glibc`, `fsevents`), because
+`npm ci` refuses that lockfile on every platform. This is how
 fixed transitive releases arrive; ncu only sees direct dependencies. A
 failure rolls the refresh back and is reported in the runner's log
 (`refresh-lockfile.{repo}.log` in the repo's workarea); the package

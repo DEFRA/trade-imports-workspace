@@ -10,15 +10,35 @@ export const DEPENDENCY_SETS_FILE = 'config/dependency-sets.json'
 
 const POLICIES = ['ci-is-enough', 'changelog-driven']
 
+const NPM_PACKAGE_PATTERN = /^[@a-z0-9*][a-z0-9*./_-]*$/
+const MAVEN_PACKAGE_PATTERN = /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.*-]+$/
+
 const packagePattern = z
   .string()
-  .regex(
-    /^[@a-z0-9*][a-z0-9*./_-]*$/,
-    'must be an npm package name, with * as a wildcard'
+  .refine(
+    (member) =>
+      NPM_PACKAGE_PATTERN.test(member) || MAVEN_PACKAGE_PATTERN.test(member),
+    'must be an npm package name or a Maven groupId:artifactId, with * as a wildcard'
   )
 
 const NPM_PACKAGE_NAME = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/
 const MAVEN_COORDINATE = /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$/
+
+const memberEcosystemOf = (member) =>
+  MAVEN_PACKAGE_PATTERN.test(member) ? 'maven' : 'npm'
+
+/**
+ * The package manager a set's members belong to: `maven` when they are
+ * `groupId:artifactId` patterns, `npm` otherwise, a set with no members
+ * included.
+ *
+ * @param {{members: string[]}} set
+ * @returns {'npm'|'maven'}
+ */
+export const setEcosystemOf = ({ members }) =>
+  members.length > 0 && memberEcosystemOf(members[0]) === 'maven'
+    ? 'maven'
+    : 'npm'
 
 /**
  * The package manager a held package belongs to: `maven` for a
@@ -51,6 +71,17 @@ const unreadableVersionsMessage = ({ package: name }) =>
     ? 'must be a Maven version range, such as [3.0.0,4.0.0)'
     : 'must be a version range npm understands, such as 4.14.x'
 
+const refineVersionsFor = (entry, context) => {
+  if (versionsReadableFor(entry)) return
+  context.addIssue({
+    code: 'custom',
+    path: ['versions'],
+    message: unreadableVersionsMessage(entry)
+  })
+}
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD')
+
 /**
  * One package held at its current version in some repos: Dependabot
  * ignores the `versions` range there until the hold is lifted. An npm
@@ -73,17 +104,38 @@ export const holdSchema = z
       .min(1, 'must name the test or check the new version breaks'),
     clashesWith: exactPackageName.optional(),
     link: z.url('must be a URL').optional(),
-    since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YYYY-MM-DD')
+    since: isoDate
   })
   .strict()
-  .superRefine((hold, context) => {
-    if (versionsReadableFor(hold)) return
-    context.addIssue({
-      code: 'custom',
-      path: ['versions'],
-      message: unreadableVersionsMessage(hold)
-    })
+  .superRefine(refineVersionsFor)
+
+/**
+ * One change that is not mechanical, approved in advance by a person for
+ * moving one package to a version in `versions`, in `repos`. A nightly job
+ * may make exactly that change there. `inPlacePattern` is a fixed string
+ * each repo holds once the change is in it.
+ */
+export const approvedChangeSchema = z
+  .object({
+    package: exactPackageName,
+    versions: z
+      .string()
+      .regex(
+        /^[^'\n]+$/,
+        'must be a version range, such as 13.x, with no quote marks'
+      ),
+    repos: z.array(z.string().min(1)).min(1, 'must name at least one repo'),
+    change: z.string().min(1, 'must say exactly what change is approved'),
+    inPlacePattern: z
+      .string()
+      .min(1, 'must be a fixed string the repo holds once the change is in it'),
+    approvedBy: z.string().min(1, 'must name the person who approved it'),
+    approvedOn: isoDate,
+    reason: z.string().min(1, 'must say why the change is approved'),
+    link: z.url('must be a URL').optional()
   })
+  .strict()
+  .superRefine(refineVersionsFor)
 
 const scheduleSchema = z
   .object({
@@ -95,15 +147,17 @@ const scheduleSchema = z
 
 const cooldownDaysSchema = z.number().int().min(0).max(90)
 
+const stackReposSchema = z
+  .object({
+    stack: z.string().min(1),
+    include: z.array(z.string().min(1)),
+    exclude: z.array(z.string().min(1))
+  })
+  .strict()
+
 const mavenSchema = z
   .object({
-    repos: z
-      .object({
-        stack: z.string().min(1),
-        include: z.array(z.string().min(1)),
-        exclude: z.array(z.string().min(1))
-      })
-      .strict(),
+    repos: stackReposSchema,
     dependabot: z
       .object({
         schedule: scheduleSchema,
@@ -115,6 +169,66 @@ const mavenSchema = z
   })
   .strict()
 
+const isRegularExpression = (pattern) => {
+  try {
+    return new RegExp(pattern).source.length > 0
+  } catch {
+    return false
+  }
+}
+
+const IMAGE_TAG_GROUPS = ['(?<image>', '(?<node>']
+
+const runtimeSchema = z
+  .object({
+    images: z
+      .array(
+        z
+          .string()
+          .regex(
+            /^[a-z0-9-]+\/[a-z0-9._-]+$/,
+            'must be a Docker Hub image, such as defradigital/node'
+          )
+      )
+      .min(1, 'must name at least one image'),
+    tagPattern: z
+      .string()
+      .refine(isRegularExpression, 'must be a regular expression')
+      .refine(
+        (pattern) => IMAGE_TAG_GROUPS.every((group) => pattern.includes(group)),
+        'must capture the image release as (?<image>…) and the Node version as (?<node>…)'
+      ),
+    majorPolicy: z.enum(POLICIES),
+    parkedMajorFlagAfterDays: z
+      .number()
+      .int()
+      .positive('must be a whole number of days above 0'),
+    securityReleasesSkipCooldown: z.boolean(),
+    repos: stackReposSchema
+  })
+  .strict()
+
+const refineSetEcosystem = ({ members, scope }, context) => {
+  const ecosystems = new Set(members.map(memberEcosystemOf))
+  if (ecosystems.size > 1) {
+    context.addIssue({
+      code: 'custom',
+      path: ['members'],
+      message:
+        'must all be npm package names or all be Maven groupId:artifactId patterns'
+    })
+    return
+  }
+  if (ecosystems.has('maven') && scope !== 'repo') {
+    context.addIssue({
+      code: 'custom',
+      path: ['scope'],
+      message:
+        'must be repo for a set of Maven packages: Dependabot moves them as one group in each repo'
+    })
+  }
+}
+
 const setSchema = z
   .object({
     name: z
@@ -124,9 +238,11 @@ const setSchema = z
     pins: z.array(z.string().min(1)).optional(),
     scope: z.enum(['repo', 'cross-repo']),
     policy: z.enum(POLICIES),
-    reason: z.string().min(1)
+    reason: z.string().min(1),
+    runtime: runtimeSchema.optional()
   })
   .strict()
+  .superRefine(refineSetEcosystem)
 
 const configSchema = z
   .object({
@@ -134,6 +250,7 @@ const configSchema = z
     defaults: z
       .object({
         cooldownDays: cooldownDaysSchema,
+        flagAfterDays: z.number().int().min(0).max(90).default(3),
         majorPolicy: z.enum(POLICIES),
         repos: z
           .object({
@@ -153,7 +270,8 @@ const configSchema = z
       .strict(),
     maven: mavenSchema,
     sets: z.array(setSchema).min(1),
-    holds: z.array(holdSchema)
+    holds: z.array(holdSchema),
+    approvedChanges: z.array(approvedChangeSchema).default([])
   })
   .strict()
 
@@ -218,7 +336,7 @@ const readJson = (path, label) => {
  * `config/dependency-sets.json`.
  *
  * @param {string} workspaceRoot
- * @returns {{defaults: object, sets: object[], holds: object[]}}
+ * @returns {{defaults: object, sets: object[], holds: object[], approvedChanges: object[]}}
  * @throws {TimError} NOT_FOUND when the file is missing, PARSE when it is malformed
  */
 export const loadDependencySets = (workspaceRoot) =>
@@ -241,15 +359,6 @@ export const writeHolds = (workspaceRoot, holds) => {
   writeFileSync(path, prettierJson(updated))
 }
 
-/**
- * The repos the sets apply to: every repo in `repos.json` whose flag named
- * by `defaults.repos.fromReposJson` is true, plus `include`, less `exclude`,
- * sorted by name.
- *
- * @param {string} workspaceRoot
- * @param {{defaults: {repos: {fromReposJson: string, include: string[], exclude: string[]}}}} dependencySets
- * @returns {string[]}
- */
 const manifestReposOf = (workspaceRoot) =>
   readJson(join(workspaceRoot, 'repos.json'), 'repos.json').repos
 
@@ -260,6 +369,15 @@ const pickedRepoNames = (manifestRepos, picks, { include, exclude }) => {
     .sort()
 }
 
+/**
+ * The repos the sets apply to: every repo in `repos.json` whose flag named
+ * by `defaults.repos.fromReposJson` is true, plus `include`, less `exclude`,
+ * sorted by name.
+ *
+ * @param {string} workspaceRoot
+ * @param {{defaults: {repos: {fromReposJson: string, include: string[], exclude: string[]}}}} dependencySets
+ * @returns {string[]}
+ */
 export const reposInScope = (workspaceRoot, { defaults }) =>
   pickedRepoNames(
     manifestReposOf(workspaceRoot),
@@ -268,20 +386,29 @@ export const reposInScope = (workspaceRoot, { defaults }) =>
   )
 
 /**
- * The repos whose Dependabot config updates Maven: every repo in
- * `repos.json` whose `stack` is `maven.repos.stack`, plus `include`, less
- * `exclude`, sorted by name.
+ * Every repo in `repos.json` whose `stack` is `repos.stack`, plus
+ * `include`, less `exclude`, sorted by name.
+ *
+ * @param {string} workspaceRoot
+ * @param {{stack: string, include: string[], exclude: string[]}} repos
+ * @returns {string[]}
+ */
+export const stackReposInScope = (workspaceRoot, repos) =>
+  pickedRepoNames(
+    manifestReposOf(workspaceRoot),
+    (repo) => repo.stack === repos.stack,
+    repos
+  )
+
+/**
+ * The repos whose Dependabot config updates Maven.
  *
  * @param {string} workspaceRoot
  * @param {{maven: {repos: {stack: string, include: string[], exclude: string[]}}}} dependencySets
  * @returns {string[]}
  */
 export const mavenReposInScope = (workspaceRoot, { maven }) =>
-  pickedRepoNames(
-    manifestReposOf(workspaceRoot),
-    (repo) => repo.stack === maven.repos.stack,
-    maven.repos
-  )
+  stackReposInScope(workspaceRoot, maven.repos)
 
 /**
  * The repos a hold may cover, for each package manager.
@@ -297,7 +424,8 @@ export const holdScopesOf = (workspaceRoot, dependencySets) => ({
 
 const SCOPE_NAMES = {
   npm: 'the dependency sets',
-  maven: 'Maven updates'
+  maven: 'Maven updates',
+  node: 'the Node set'
 }
 
 const outOfScopeMessage = (repos, inScope, scopeName = SCOPE_NAMES.npm) => {
@@ -306,10 +434,10 @@ const outOfScopeMessage = (repos, inScope, scopeName = SCOPE_NAMES.npm) => {
   return `${outside.join(', ')} ${outside.length === 1 ? 'is' : 'are'} not in scope for ${scopeName}. Repos in scope: ${inScope.join(', ')}.`
 }
 
-const holdOutOfScopeMessage = (hold, scopes) => {
-  const ecosystem = holdEcosystemOf(hold.package)
+const reposOutOfScopeMessage = (entry, scopes) => {
+  const ecosystem = holdEcosystemOf(entry.package)
   return outOfScopeMessage(
-    hold.repos,
+    entry.repos,
     scopes[ecosystem],
     SCOPE_NAMES[ecosystem]
   )
@@ -317,11 +445,12 @@ const holdOutOfScopeMessage = (hold, scopes) => {
 
 /**
  * @param {string[]} repos
- * @param {string[]} inScope - From `reposInScope`
+ * @param {string[]} inScope - The repos in the scope `scope` names
+ * @param {'npm'|'maven'|'node'} [scope] - The scope the refusal names
  * @throws {TimError} USAGE naming each repo that is not in scope
  */
-export const assertReposInScope = (repos, inScope) => {
-  const message = outOfScopeMessage(repos, inScope)
+export const assertReposInScope = (repos, inScope, scope = 'npm') => {
+  const message = outOfScopeMessage(repos, inScope, SCOPE_NAMES[scope])
   if (message) throw new TimError('USAGE', message)
 }
 
@@ -334,7 +463,7 @@ export const assertReposInScope = (repos, inScope) => {
  * @throws {TimError} USAGE naming each repo the hold covers that is out of scope
  */
 export const assertHoldReposInScope = (hold, scopes) => {
-  const message = holdOutOfScopeMessage(hold, scopes)
+  const message = reposOutOfScopeMessage(hold, scopes)
   if (message) throw new TimError('USAGE', message)
 }
 
@@ -345,11 +474,31 @@ export const assertHoldReposInScope = (hold, scopes) => {
  */
 export const assertHoldsInScope = (holds, scopes) => {
   for (const hold of holds) {
-    const message = holdOutOfScopeMessage(hold, scopes)
+    const message = reposOutOfScopeMessage(hold, scopes)
     if (message) {
       throw new TimError(
         'USAGE',
         `${DEPENDENCY_SETS_FILE}: the hold on ${hold.package} covers a repo out of scope. ${message}`
+      )
+    }
+  }
+}
+
+/**
+ * An npm approved change may cover only the repos in scope for the sets,
+ * and a Maven one only the repos whose Maven updates are generated.
+ *
+ * @param {object[]} approvedChanges - `approvedChanges` from `loadDependencySets`
+ * @param {{npm: string[], maven: string[]}} scopes - From `holdScopesOf`
+ * @throws {TimError} USAGE naming the first approved change that covers a repo out of scope, and the repo
+ */
+export const assertApprovedChangesInScope = (approvedChanges, scopes) => {
+  for (const approvedChange of approvedChanges) {
+    const message = reposOutOfScopeMessage(approvedChange, scopes)
+    if (message) {
+      throw new TimError(
+        'USAGE',
+        `${DEPENDENCY_SETS_FILE}: the approved change for ${approvedChange.package} covers a repo out of scope. ${message}`
       )
     }
   }

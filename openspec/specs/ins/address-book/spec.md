@@ -133,7 +133,7 @@ The system MUST reject an email address that is not validly formatted, with an e
 
 ### Requirement: Saving a new or edited address shows a confirmation naming it
 **ID**: REQ-INS-ADDR-009
-The system MUST return the user to the address book list on a successful save from the add form opened from the address book, on the tab of the address's type, or from the edit form, and MUST show a confirmation naming the address as it is stored and stating whether it was added or updated. An add's confirmation reads '<Name> address added to your address book', and the new address MUST be listed first, with a way to view it. An edit's confirmation reads '<Name> address updated'.
+The system MUST return the user to the address book list on the tab of the address's roles on a successful save from the add form opened from the address book, and on a successful save from the edit form, and MUST show a confirmation naming the address as it is stored and stating whether it was added or updated. An add's confirmation reads '<Name> address added to your address book', and the new address MUST be listed first, with a way to view it. An edit's confirmation reads '<Name> address updated'.
 
 #### Scenario: Adding an address confirms it and lists it first
 **ID**: SCN-INS-ADDR-009-A
@@ -146,7 +146,7 @@ The system MUST return the user to the address book list on a successful save fr
 **ID**: SCN-INS-ADDR-009-B
 - **GIVEN** the user edits an address, changing its name
 - **WHEN** they save it
-- **THEN** they return to the address book, and the address book says '<new name> address updated'
+- **THEN** they return to the address book on the tab of the address's roles, and the address book says '<new name> address updated'
 - **AND** the address is offered for viewing under its new name
 
 ### Requirement: Cancelling the add or edit form discards changes
@@ -193,7 +193,7 @@ The system MUST ask the user to confirm before deleting an address, on a page he
 **ID**: SCN-INS-ADDR-011-C
 - **GIVEN** the user is on an address's delete confirmation, opened without a return
 - **WHEN** they select 'Yes, delete'
-- **THEN** they return to the address book, which says '<Name> address deleted' with the name as it is stored, such as 'Green Valley Farm address deleted'
+- **THEN** they return to the address book on the tab of the address's roles, which says '<Name> address deleted' with the name as it is stored, such as 'Green Valley Farm address deleted'
 - **AND** it is no longer offered for viewing
 
 #### Scenario: An address with nothing to show is summarised as Not applicable
@@ -206,7 +206,7 @@ The system MUST ask the user to confirm before deleting an address, on a page he
 **ID**: SCN-INS-ADDR-011-F
 - **GIVEN** the user is on the delete confirmation for an address whose name is blank
 - **WHEN** they select 'Yes, delete'
-- **THEN** they return to the address book, which says 'Address deleted'
+- **THEN** they return to the address book on the tab of the address's roles, which says 'Address deleted'
 
 ### Requirement: The address book list shows each address's key details, with a way to view, and a way to add one
 **ID**: REQ-INS-ADDR-012
@@ -286,7 +286,7 @@ The system MUST show 'Showing 0 of 0' and the table with its column headers and 
 
 ### Requirement: Viewing an address lists its Standard Address Block against its labels, leaving out blank optional fields, and offers to edit or delete it
 **ID**: REQ-INS-ADDR-015
-The system MUST show each field of an address against its label on its own page. It MUST show address line 2, labelled 'Address line 2 (optional)', after Address line 1, and county, labelled 'County (optional)', after Town or city, only when the address holds a value for them, never as a blank row. It MUST offer to edit or delete that address, and a way back to the list, or to the page it was opened from (REQ-INS-ADDR-024).
+The system MUST show each field of an address against its label on its own page. It MUST show address line 2, labelled 'Address line 2 (optional)', after Address line 1, and county, labelled 'County (optional)', after Town or city, only when the address holds a value for them, never as a blank row. It MUST offer to edit or delete that address, and a way back to the address book on the tab of the address's roles, or to the page it was opened from (REQ-INS-ADDR-024).
 
 #### Scenario: The view page leaves out a blank address line 2 and county
 **ID**: SCN-INS-ADDR-015-A
@@ -301,11 +301,11 @@ The system MUST show each field of an address against its label on its own page.
 - **WHEN** the page is shown
 - **THEN** an action to edit and an action to delete that same address are both offered
 
-#### Scenario: Back from the view page returns to the address book
+#### Scenario: Back from the view page returns to the address's tab of the address book
 **ID**: SCN-INS-ADDR-015-C
 - **GIVEN** the user is viewing an address opened without a return
 - **WHEN** they select Back
-- **THEN** they return to the address book list
+- **THEN** they return to the address book on the tab of the address's roles
 
 #### Scenario: An address with line 2 and county shows them, marked optional
 **ID**: SCN-INS-ADDR-015-D
@@ -453,7 +453,7 @@ The system MUST take the user to the address book list, with no 'Page not found'
 
 ### Requirement: The view and delete pages return the user to the page they opened the address from
 **ID**: REQ-INS-ADDR-024
-The system MUST honour a return given when the view or delete page is opened, if it is a page of this service or, outside stub mode, that environment's animals frontend (a '/live-animals' path being a page there), and MUST ignore any other. Back, Edit, Delete, 'No, cancel', 'Yes, delete' and a dead link MUST follow or carry it, landing on the list when it is one of that address's own pages.
+The system MUST honour a return given when the view or delete page is opened, if it is a page of this service or, outside stub mode, that environment's animals frontend (a '/live-animals' path being a page there), and MUST ignore any other. Back, Edit, Delete, 'No, cancel', 'Yes, delete' and a dead link MUST follow or carry it, landing on the address book tab of the address's roles when the return is one of that address's own pages. A dead link MUST land on the address book list.
 
 #### Scenario: Back from the view page follows a return to a page of this service
 **ID**: SCN-INS-ADDR-024-A
@@ -474,11 +474,11 @@ The system MUST honour a return given when the view or delete page is opened, if
 - **WHEN** they select 'Yes, delete'
 - **THEN** the address is deleted and the return page opens
 
-#### Scenario: Confirming deletion with a return to one of the deleted address's own pages lands on the address book
+#### Scenario: Confirming deletion with a return to one of the deleted address's own pages lands on the address's tab of the address book
 **ID**: SCN-INS-ADDR-024-D
 - **GIVEN** the return is one of the deleted address's own pages, such as its details, edit or delete page
 - **WHEN** they select 'Yes, delete'
-- **THEN** the address book list opens, saying '<Name> address deleted'
+- **THEN** the address book opens on the tab of the address's roles, saying '<Name> address deleted'
 
 #### Scenario: A return to a live-animals journey page is honoured
 **ID**: SCN-INS-ADDR-024-E
@@ -497,14 +497,14 @@ The system MUST honour a return given when the view or delete page is opened, if
 **ID**: SCN-INS-ADDR-024-G
 - **GIVEN** an address opened with a return on another site (including the plants frontend), one starting with //, or any other value that is neither a path of this service nor a URL on that environment's animals frontend
 - **WHEN** they select Back
-- **THEN** the address book list opens
+- **THEN** the address book opens on the tab of the address's roles
 - **AND** on its delete confirmation Back and 'No, cancel' go to the address's details
 
 #### Scenario: In stub mode only a return to a page of this service is honoured
 **ID**: SCN-INS-ADDR-024-H
 - **GIVEN** the service runs in stub mode
 - **WHEN** an address is opened with a return on the animals frontend, as a URL or as a '/live-animals' path
-- **THEN** Back goes to the address book list
+- **THEN** Back goes to the address book on the tab of the address's roles
 
 #### Scenario: A dead link carrying an honoured return lands on it
 **ID**: SCN-INS-ADDR-024-I
@@ -958,7 +958,7 @@ The address book service MUST record an address's roles, in the order given with
 
 ### Requirement: The address book list is split into three tabs, each a link that loads the list on that tab
 **ID**: REQ-INS-ADDR-038
-The system MUST split the address book list into three tabs, 'Origin and Consignor', 'Destination, Consignee and Importer' and 'Transporter', in that order, each a link that loads the list on that tab with or without JavaScript, the selected one marked and its panel headed with its name. No tab, or an unknown one, MUST show Origin and Consignor. A search and its pages MUST stay on the selected tab. A tab link MUST open page 1, keeping the search and dropping the Type.
+The system MUST split the address book list into three tabs, 'Origin and Consignor', 'Destination, Consignee and Importer' and 'Transporter', in that order, each a link that loads the list on that tab with or without JavaScript, the selected one marked and its panel headed with its name. No tab, or an unknown one, MUST show Origin and Consignor. A search and its pages MUST stay on the selected tab. A tab link MUST open page 1, keeping the search and dropping the Type. An address's tab is the one listing its first role: 'Origin and Consignor' for place of origin and consignor, 'Destination, Consignee and Importer' for place of destination, consignee and importer. Where a requirement says the tab of the address's roles, this is the tab it means.
 
 #### Scenario: The three tabs are shown in order with the selected one marked
 **ID**: SCN-INS-ADDR-038-A
@@ -999,6 +999,18 @@ The system MUST split the address book list into three tabs, 'Origin and Consign
 - **WHEN** they follow the 'Origin and Consignor' tab
 - **THEN** page 1 of that tab is shown with the search kept in the Search field and 'Select one' chosen as the Type
 - **AND** the list is that tab's matches for the search
+
+#### Scenario: Back, saving and deleting return to the tab of the address's roles
+**ID**: SCN-INS-ADDR-038-G
+- **GIVEN** an address holding the consignee role, opened without a return
+- **WHEN** the user selects Back on its details page, or saves an edit to it, or confirms its deletion
+- **THEN** they return to the address book on the 'Destination, Consignee and Importer' tab
+
+#### Scenario: An address with roles on two tabs returns to the tab of its first role
+**ID**: SCN-INS-ADDR-038-H
+- **GIVEN** an address holding the consignor role and the consignee role, in that order, opened without a return
+- **WHEN** the user selects Back on its details page
+- **THEN** they return to the address book on the 'Origin and Consignor' tab
 
 ### Requirement: Each role-backed tab lists the addresses holding one of its roles, with their roles in the Type column; the Transporter tab lists the organisation's transporters
 **ID**: REQ-INS-ADDR-039
@@ -1384,3 +1396,33 @@ The system MUST serve the add page for every notification journey the service re
 - **GIVEN** a trader fills in the add page opened with a germinal products journey handshake
 - **WHEN** they save it
 - **THEN** it is stored with the same fields and the same role as one saved from a live animals notification
+
+### Requirement: A phone number holds only digits, spaces and the symbols + ( ) -
+**ID**: REQ-INS-ADDR-049
+The system MUST refuse a phone number holding any character other than the digits 0 to 9, the space, '+', '(', ')' and '-', on the add and the edit form, with the error 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192', distinct from the one shown for a blank phone number, and MUST preserve the entered value. On the add and the edit form, a phone number over its 20-character limit MUST be refused with the length error alone, whatever characters it holds. The address book MUST refuse a create or update whose phone number holds any other character with the same format message, keyed by phone. It checks length and characters separately, so a phone number that is both over 20 characters and holds another character MUST be refused with the length message and the format message together, both keyed by phone.
+
+#### Scenario: A phone number holding letters is refused with the value preserved
+**ID**: SCN-INS-ADDR-049-A
+- **GIVEN** the user enters a phone number holding letters
+- **WHEN** they save
+- **THEN** the save is blocked, and an error reading 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192' links to and focuses the phone number field
+- **AND** the entered value is still shown
+
+#### Scenario: A phone number of up to 20 digits, spaces and + ( ) - is accepted
+**ID**: SCN-INS-ADDR-049-B
+- **GIVEN** the user enters a phone number of up to 20 characters made only of digits, spaces, '+', '(', ')' and '-'
+- **WHEN** they save with every other field valid
+- **THEN** no phone number error is shown and the phone number is kept as entered
+
+#### Scenario: A phone number over 20 characters that also holds letters shows only the length error
+**ID**: SCN-INS-ADDR-049-C
+- **GIVEN** the user enters a phone number over 20 characters long that also holds letters
+- **WHEN** they save
+- **THEN** the save is blocked, and the only error against the phone number names its 20-character limit
+
+#### Scenario: The address book refuses a phone number holding letters, keyed by phone, and accepts 20 allowed characters
+**ID**: SCN-INS-ADDR-049-D
+- **WHEN** a service creates or updates an address whose phone number holds letters
+- **THEN** it is refused with a validation error giving 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192' against the phone number
+- **WHEN** a service creates an address whose phone number is 20 characters made only of digits, spaces, '+', '(', ')' and '-'
+- **THEN** it is accepted

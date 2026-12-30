@@ -1,12 +1,14 @@
 import { execa } from 'execa'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
+import { loadYaml } from '../utils/yaml.js'
 import { composeArgs } from './compose.js'
 import {
   ALL_PROFILES,
   CORE_SERVICES,
+  DEV_COMPOSE_FILE,
   DOMAIN_NAMES,
   OPT_IN_PROFILES,
   SERVICES,
@@ -17,36 +19,6 @@ import {
 } from './definition.js'
 
 const workspaceRoot = fileURLToPath(new URL('../../../', import.meta.url))
-
-describe('the IDM stub the stack builds', () => {
-  const idmContractTestsWorkflow = join(
-    workspaceRoot,
-    'repos/trade-imports-ins-frontend/.github/workflows/idm-contract-tests.yml'
-  )
-
-  const commitMatching = (pattern, text) => text.match(pattern)?.[1]
-
-  test("Should be built at the commit ins-frontend's IDM contract tests pin", (context) => {
-    if (!existsSync(idmContractTestsWorkflow)) context.skip()
-    const stubsCompose = readFileSync(
-      join(stackDir(workspaceRoot), 'stubs.compose.yml'),
-      'utf8'
-    )
-    const workflow = readFileSync(idmContractTestsWorkflow, 'utf8')
-
-    const builtCommit = commitMatching(
-      /customer-identity-performance-stub\.git#([0-9a-f]{40})/,
-      stubsCompose
-    )
-    const pinnedCommit = commitMatching(
-      /IDM_STUB_COMMIT:\s*([0-9a-f]{40})/,
-      workflow
-    )
-
-    expect(builtCommit).toMatch(/^[0-9a-f]{40}$/)
-    expect(builtCommit).toBe(pinnedCommit)
-  })
-})
 
 describe('the stack definition matches the compose files', () => {
   test('Should name an image tag variable for each service in its compose file', () => {
@@ -63,6 +35,19 @@ describe('the stack definition matches the compose files', () => {
     ).map(({ label }) => label)
 
     expect(servicesWithoutTheirImage).toEqual([])
+  })
+
+  test('Should build every service but the Defra ID stub from its clone under repos/ in the dev overlay', () => {
+    const { services: overlay } = loadYaml(
+      readFileSync(join(stackDir(workspaceRoot), DEV_COMPOSE_FILE), 'utf8')
+    )
+
+    const servicesWithoutTheirBuild = SERVICES.filter(
+      ({ composeName }) =>
+        overlay[composeName]?.build?.context !== `../../repos/${composeName}`
+    ).map(({ label }) => label)
+
+    expect(servicesWithoutTheirBuild).toEqual(['defra-id-stub'])
   })
 
   const dockerComposeAnswers = async () => {
@@ -127,13 +112,19 @@ describe('the stack definition matches the compose files', () => {
     )
   })
 
-  test('Should hold only the IDM stub in the opt-in idm profile', async (context) => {
-    if (!(await dockerComposeAnswers())) context.skip()
-    const idmServices = await servicesDefinedFor(['idm'])
+  test.for([
+    ['idm', ['redis', 'trade-imports-idm-stub']],
+    ['auth', ['trade-imports-auth']]
+  ])(
+    'Should hold exactly these services in the opt-in %s profile',
+    async ([profile, expectedServices], context) => {
+      if (!(await dockerComposeAnswers())) context.skip()
+      const profileServices = await servicesDefinedFor([profile])
 
-    expect(OPT_IN_PROFILES).toContain('idm')
-    expect(idmServices).toEqual(['customer-identity-performance-stub'])
-  })
+      expect(OPT_IN_PROFILES).toContain(profile)
+      expect(profileServices).toEqual(expectedServices)
+    }
+  )
 })
 
 describe('#servicesForDomain', () => {

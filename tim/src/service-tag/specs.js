@@ -2,17 +2,9 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { TimError } from '../errors.js'
 import { run } from '../exec/exec.js'
+import { playwrightTestRunner } from '../exec/playwright-test-runner.js'
 
 export const INS_TESTS_FOLDER = join('repos', 'trade-imports-ins-tests')
-
-const PLAYWRIGHT_LIST_ARGS = [
-  '--no-install',
-  'playwright',
-  'test',
-  '--list',
-  '--reporter=json',
-  '--config=playwright.docker-compose.config.ts'
-]
 
 /**
  * The ins-tests clone inside a workspace.
@@ -30,17 +22,23 @@ export const insTestsClone = (workspaceRoot) => {
 }
 
 /**
- * Playwright's JSON list of every test, run from inside the clone with a
- * relative config, as `npm run lint` does, so each spec's `file` is
- * relative to tests/. A run that fails but still prints a readable report
- * gives that report.
+ * Playwright's JSON list of every test, listed by `@playwright/test`'s own
+ * runner from inside the clone with a relative config, so each spec's
+ * `file` is relative to tests/. A run that fails but still prints a
+ * readable report gives that report.
  *
  * @param {string} tests - The ins-tests clone
  * @returns {Promise<object>}
  * @throws {TimError} PARSE when Playwright prints no readable report
  */
 export const listPlaywrightTests = async (tests) => {
-  const listing = await run('npx', PLAYWRIGHT_LIST_ARGS, { cwd: tests })
+  const { command, args } = playwrightTestRunner(tests, [
+    'test',
+    '--list',
+    '--reporter=json',
+    '--config=playwright.docker-compose.config.ts'
+  ])
+  const listing = await run(command, args, { cwd: tests })
   try {
     return JSON.parse(listing.stdout)
   } catch (error) {

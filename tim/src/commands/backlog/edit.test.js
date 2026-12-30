@@ -615,142 +615,112 @@ describe('tim backlog repo', () => {
 })
 
 describe('tim backlog move-criteria', () => {
-  const moveArgs = [
+  const writeRowsToSplit = () =>
+    writeBacklog([
+      row({
+        acceptanceCriteria: ['First.', 'Second.', 'Third.'],
+        repos: ['frontend']
+      }),
+      row({ id: 'inc-002', dependsOn: ['inc-001'] })
+    ])
+
+  const moveArgs = () => [
     'move-criteria',
     WORKAREA,
     'inc-001',
-    '--to',
-    'inc-002',
-    '--criteria',
-    '2',
-    '--note',
-    'It waits on reference data.'
-  ]
-  const writeTwoRows = () =>
-    writeBacklog([
-      row({
-        acceptanceCriteria: [
-          'The page asks the quantity.',
-          'The payload carries the type code.'
-        ]
-      }),
-      row({
-        id: 'inc-002',
-        acceptanceCriteria: ['The search lists the species.']
+    '--to-new',
+    writeScratch(
+      'inc-003.json',
+      JSON.stringify({
+        id: 'inc-003',
+        title: 'The second half',
+        detail: 'What the first half left.'
       })
-    ])
-  const criteriaOnDisk = () =>
-    readRows().map((entry) => entry.acceptanceCriteria)
+    ),
+    '--criteria',
+    '2,3',
+    '--note',
+    'Too big for one build.'
+  ]
 
-  test('reports the move, and writes nothing without --write', async () => {
-    writeTwoRows()
+  test('reports the move and writes nothing without --write', async () => {
+    writeRowsToSplit()
 
-    const run = await runTim(moveArgs)
+    const run = await runTim(moveArgs())
 
-    expect([envelopeOf(run).result, criteriaOnDisk()]).toEqual([
+    expect([envelopeOf(run).result, idsOnDisk()]).toEqual([
       {
         path: backlogPath(),
         id: 'inc-001',
-        to: 'inc-002',
-        moved: ['The payload carries the type code.'],
-        fromCriteria: 1,
-        toCriteria: 2,
+        to: 'inc-003',
+        isNew: true,
+        criteria: [2, 3],
+        moved: ['Second.', 'Third.'],
+        sourceCriteria: 1,
+        receiverCriteria: 2,
+        dependents: ['inc-002'],
         written: false
       },
-      [
-        ['The page asks the quantity.', 'The payload carries the type code.'],
-        ['The search lists the species.']
-      ]
+      ['inc-001', 'inc-002']
     ])
   })
 
-  test('with --write, moves the criteria', async () => {
-    writeTwoRows()
+  test('with --write, adds the new row after the giving row and makes its dependents wait on it', async () => {
+    writeRowsToSplit()
 
-    await runTim([...moveArgs, '--write'])
+    await runTim([...moveArgs(), '--write'])
 
-    expect(criteriaOnDisk()).toEqual([
-      ['The page asks the quantity.'],
-      ['The search lists the species.', 'The payload carries the type code.']
+    expect(
+      readRows().map((entry) => [
+        entry.id,
+        entry.acceptanceCriteria,
+        entry.dependsOn
+      ])
+    ).toEqual([
+      ['inc-001', ['First.'], []],
+      ['inc-003', ['Second.', 'Third.'], ['inc-001']],
+      ['inc-002', row().acceptanceCriteria, ['inc-001', 'inc-003']]
+    ])
+  })
+
+  test('keeps the giving row next to build', async () => {
+    writeRowsToSplit()
+
+    await runTim([...moveArgs(), '--write'])
+    const next = await runTim(['next', WORKAREA])
+
+    expect(envelopeOf(next).result.next).toBe('inc-001')
+  })
+
+  test('refuses both --to and --to-new', async () => {
+    writeRowsToSplit()
+
+    const run = await runTim([...moveArgs(), '--to', 'inc-002'])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      'Give --to, the row that takes the criteria, or --to-new, the JSON file holding a new row. Not both.'
     ])
   })
 
   test('refuses criteria that are not numbers', async () => {
-    writeTwoRows()
+    writeRowsToSplit()
 
     const run = await runTim([
-      ...moveArgs.slice(0, 5),
+      'move-criteria',
+      WORKAREA,
+      'inc-001',
+      '--to',
+      'inc-002',
       '--criteria',
       'two',
       '--note',
-      'x'
+      'Why.'
     ])
 
     expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
       2,
-      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,5.'
-    ])
-  })
-
-  test('with --to-new and --write, adds the new row after the source holding the criteria', async () => {
-    writeTwoRows()
-    const toNew = writeScratch(
-      'new-row.json',
-      JSON.stringify(row({ id: 'inc-003', acceptanceCriteria: [] }))
-    )
-
-    await runTim([
-      ...moveArgs.slice(0, 3),
-      '--to-new',
-      toNew,
-      ...moveArgs.slice(5),
-      '--write'
-    ])
-
-    expect(
-      readRows().map(({ id, acceptanceCriteria }) => [id, acceptanceCriteria])
-    ).toEqual([
-      ['inc-001', ['The page asks the quantity.']],
-      ['inc-003', ['The payload carries the type code.']],
-      ['inc-002', ['The search lists the species.']]
-    ])
-  })
-
-  test('with --unbuilt, moves criteria off a landed row', async () => {
-    writeBacklog([
-      row({
-        status: 'done',
-        acceptanceCriteria: [
-          'The page asks the quantity.',
-          'The payload carries the type code.'
-        ]
-      }),
-      row({
-        id: 'inc-002',
-        acceptanceCriteria: ['The search lists the species.']
-      })
-    ])
-
-    await runTim([...moveArgs, '--unbuilt', '--write'])
-
-    expect(criteriaOnDisk()).toEqual([
-      ['The page asks the quantity.'],
-      ['The search lists the species.', 'The payload carries the type code.']
-    ])
-  })
-
-  test('refuses --to and --to-new together', async () => {
-    writeTwoRows()
-    const toNew = writeScratch(
-      'new-row.json',
-      JSON.stringify(row({ id: 'inc-003', acceptanceCriteria: [] }))
-    )
-
-    const run = await runTim([...moveArgs, '--to-new', toNew])
-
-    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
-      2,
-      'Give --to, the row that takes the criteria, or --to-new, a JSON file holding a new row to take them. Give one, not both.'
+      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,3.'
     ])
   })
 })

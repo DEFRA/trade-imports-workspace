@@ -113,7 +113,7 @@ The system MUST ask each animal on a commodity line only for the identifiers its
 
 ### Requirement: The commodities asked for a description and identification details are the ones the mapping asks them of, and every commodity the mapping does not cover
 **ID**: REQ-OB-COMMODITY-005
-The system MUST ask for "Description" and for "Identification details", each an optional free-text answer of at most 58 characters, for an animal whose commodity the mapping asks that answer of — whether or not that commodity also calls for identifiers of its own — and for both on an animal whose commodity the mapping does not cover, so that no animal is left with nothing to identify it by. Each follows its own list rather than the two moving together: the hatching-egg codes are asked for a description and an identification mark, and no identification details. The system MUST NOT ask for an answer of an animal whose commodity the mapping does not ask it of.
+The system MUST ask for "Description" and for "Identification details", each an optional free-text answer of at most 58 characters, for an animal whose commodity the mapping asks that answer of — whether or not that commodity also calls for identifiers of its own — and for both on an animal whose commodity the mapping does not cover, so that no animal is left with nothing to identify it by. Each follows its own list rather than the two moving together: the hatching-egg codes are asked for a description and an identification mark, and no identification details, and the Psittaciformes code 01063200 is asked for a description alongside its own identifiers, and no identification details. The system MUST NOT ask for an answer of an animal whose commodity the mapping does not ask it of.
 
 #### Scenario: A commodity with no identifier of its own is asked for the two free-text answers
 **ID**: SCN-OB-COMMODITY-005-A
@@ -139,6 +139,13 @@ The system MUST ask for "Description" and for "Identification details", each an 
 - **GIVEN** the user is entering identification details for an animal on a commodity line
 - **WHEN** the mapping does not cover that line's commodity code at all
 - **THEN** "Description" and "Identification details" are asked for that animal
+
+#### Scenario: A commodity the mapping asks for a description and not identification details is asked for the description alone of the two
+**ID**: SCN-OB-COMMODITY-005-E
+- **GIVEN** the user is entering identification details for an animal on a commodity line
+- **WHEN** the mapping asks that line's commodity for a description and not for identification details (for example, Psittaciformes, 01063200)
+- **THEN** "Description" is asked for that animal, as an optional answer of at most 58 characters
+- **AND** "Identification details" is not asked for that animal
 
 ### Requirement: A commodity that requires a permanent address asks for one per animal
 **ID**: REQ-OB-COMMODITY-006
@@ -348,18 +355,56 @@ The system MUST ask each animal on a commodity line for an egg mark, an identifi
 - **WHEN** that line's commodity code is not 04071100, 04071911 or 04071919
 - **THEN** no egg mark, identification mark, batch number, collection date or production date is asked for
 
-### Requirement: The only commodity asked for a bird breed is Psittaciformes
+### Requirement: Every commodity line is asked for identifier records, one per declared animal unless its commodity is identified once per species
 **ID**: REQ-OB-COMMODITY-017
-The system MUST ask each animal on a commodity line for a bird breed, as an optional free-text answer of at most 58 characters, when that line's commodity code is 01063200 (parrots and related birds), and MUST NOT ask for a bird breed on any other served code. The bird breed is free text rather than a list, because the breeds it may hold have not been agreed.
+The system MUST ask every commodity line for at least one identifier record, each carrying an identifier as `live-animals/journey-pages/identification-details` defines it, where a classification or a date on its own does not count. The system MUST ask a line for at least one record per animal it declares, unless its commodity is identified once per species, in which case one record for that species line is enough. The commodities identified once per species are day-old chicks (01051111, 01051200, 01051300, 01051400, 01051500), adult poultry (01059400, 01059910, 01059920, 01059930, 01059950), game birds (01063980), bees (01064100), other insects (01064900) and hatching eggs (04071100, 04071911, 04071919); every other code, including any code the mapping does not cover, is identified per animal. A line holding more records than the animals it declares still meets the rule.
 
-#### Scenario: A Psittaciformes line is asked for a bird breed as free text
+#### Scenario: A line identified per animal holding fewer records than it declares still owes records
 **ID**: SCN-OB-COMMODITY-017-A
-- **GIVEN** the user is entering identification details for an animal on a Psittaciformes line
-- **WHEN** they view the entry form
-- **THEN** a bird breed is asked for as a text box, after the microchip and the leg ring or band
+- **GIVEN** a cattle line declaring 3 animals
+- **WHEN** it holds 1 record carrying an ear tag
+- **THEN** the line still owes identifier records, and the Identification details task is not complete
 
-#### Scenario: A line of any other code is not asked for a bird breed
+#### Scenario: A line identified per animal holding a record for every animal meets the rule
 **ID**: SCN-OB-COMMODITY-017-B
-- **GIVEN** the user is entering identification details for an animal on a commodity line
-- **WHEN** that line's commodity code is not 01063200
-- **THEN** no bird breed is asked for
+- **GIVEN** a cattle line declaring 3 animals
+- **WHEN** it holds 3 records, each carrying an ear tag
+- **THEN** the line owes no further identifier record
+
+#### Scenario: A commodity identified once per species meets the rule with one record
+**ID**: SCN-OB-COMMODITY-017-C
+- **GIVEN** a chicken line declaring 500 animals
+- **WHEN** it holds 1 record carrying a flock ID
+- **THEN** the line owes no further identifier record
+
+#### Scenario: A commodity identified once per species with no record still owes one
+**ID**: SCN-OB-COMMODITY-017-D
+- **GIVEN** a chicken line declaring 500 animals, or one of two game-bird species lines
+- **WHEN** it holds no record
+- **THEN** the line still owes an identifier record, and the Identification details task is not complete
+
+#### Scenario: A line holding more records than it declares meets the rule
+**ID**: SCN-OB-COMMODITY-017-E
+- **GIVEN** a cattle line declaring 2 animals
+- **WHEN** it holds 3 records, each carrying an ear tag
+- **THEN** the line owes no further identifier record
+
+#### Scenario: A commodity with no typed identifier of its own is identified per animal
+**ID**: SCN-OB-COMMODITY-017-F
+- **GIVEN** a snake line declaring 2 animals
+- **WHEN** it holds 1 record carrying a description
+- **THEN** the line still owes an identifier record
+- **WHEN** it holds 2 records, each carrying a description
+- **THEN** the line owes no further identifier record
+
+#### Scenario: A single line of one animal with no record still owes one
+**ID**: SCN-OB-COMMODITY-017-G
+- **GIVEN** a notification whose only commodity line is cattle, declaring 1 animal
+- **WHEN** it holds no record
+- **THEN** the line still owes an identifier record, and the Identification details task is not complete
+
+#### Scenario: The commodities identified once per species are exactly the listed sixteen
+**ID**: SCN-OB-COMMODITY-017-H
+- **GIVEN** the commodity codes the service serves
+- **WHEN** the codes identified once per species are listed
+- **THEN** they are exactly 01051111, 01051200, 01051300, 01051400, 01051500, 01059400, 01059910, 01059920, 01059930, 01059950, 01063980, 01064100, 01064900, 04071100, 04071911 and 04071919

@@ -13,7 +13,7 @@ Editing Node.js source (Node >= 26, ESM throughout). Follow the workspace Node b
 - Always on: `.claude/rules/code-quality.md` holds the house rules inline (comments, ids, history, names, structure, tests, logging). They apply to every Node file and win over any guide below.
 - Topic dir: `docs/best-practices/node/`
 - Key files: `code-style.md`, `hapi.md`, `govuk-frontend.md`, `nunjucks.md`, and `testing/frontend.md`.
-- Logging: `pino-logging.md`. Read it before adding a log line, a catch, a retry or a fallback.
+- Logging: `docs/best-practices/logging.md` says which field holds which context; then `pino-logging.md`. Read both before adding a log line, a catch, a retry or a fallback.
 - Additive: doc comments follow `docs/best-practices/doc-comments/jsdoc.md` (read `docs/best-practices/doc-comments/BEST_PRACTICES.md` first). Playwright spec and GDS/Nunjucks work layer their own tighter rules on top of these.
 
 Read the files relevant to the change before editing. Do not copy the best-practices content into this file; only the house rules are written inline, in `code-quality.md`.

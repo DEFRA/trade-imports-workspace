@@ -188,7 +188,7 @@ The system MUST ask a typed identifier as a text box, a classification as a drop
 
 ### Requirement: Identifier records for a species are capped at its declared animal count
 **ID**: REQ-IDENT-007
-The system MUST let the user add identifier records up to the declared number of animals for a species, MUST leave only the saved-animals table on its card once that count is reached — no entry form, no card button and no completion message — keeping the saved records removable, MUST keep an over-count message on the card when its records exceed a lowered count, and MUST block lowering the declared count below the number of identifier records already entered.
+The system MUST let the user add identifier records up to the declared number of animals for a species, except for a commodity identified once per species (see `live-animals/journey-obligations/commodity-selection`), whose card MUST accept one record however many animals it declares, MUST leave only the saved-animals table on its card once that cap is reached — no entry form, no card button and no completion message — keeping the saved records removable, MUST keep an over-count message on the card when its records exceed a lowered declared count, judged against the declared count and not the one-record cap, so a card of a commodity identified once per species holding several records for a larger declared count shows none, and MUST block lowering the declared count below the number of identifier records already entered.
 
 #### Scenario: Reaching the declared count leaves only the saved-animals table
 **ID**: SCN-IDENT-007-A
@@ -207,9 +207,23 @@ The system MUST let the user add identifier records up to the declared number of
 - **WHEN** the user removes enough records to be at or under the new count
 - **THEN** the lower count then saves successfully
 
+#### Scenario: A chicken line declaring many animals asks for one set of fields
+**ID**: SCN-IDENT-007-C
+- **GIVEN** a chicken line declaring 500 animals with no record saved
+- **WHEN** the user views its card
+- **THEN** the card shows one set of the fields its commodity is asked for, with no "save and add another" or "save and finish" option on the card
+- **WHEN** the user saves one record for it
+- **THEN** the card shows only its saved-animals table, holding that one record
+
+#### Scenario: A commodity identified once per species holding several records for a larger count shows no over-count message
+**ID**: SCN-IDENT-007-D
+- **GIVEN** a chicken line declaring 500 animals already holds 3 saved records
+- **WHEN** the user views its card
+- **THEN** the card shows its saved-animals table of 3 records, no entry form and no over-count message
+
 ### Requirement: Every animal record must carry at least one identifier
 **ID**: REQ-IDENT-008
-The system MUST require each animal record to carry at least one of the identifying answers open to it — a microchip, passport, tattoo, ear tag, identification number, flock ID, leg ring or band, mark or clip, unique code or horse name, where its commodity asks for one, and a description or identification details, where its commodity asks for those — and MUST leave the Identification details task on Overview reading "To do" while any record carries none. A classification or a hatching date on its own does not satisfy this floor.
+The system MUST require each animal record to carry at least one of the identifying answers open to it — a microchip, passport, tattoo, ear tag, identification number, flock ID, leg ring or band, mark or clip, unique code or horse name, where its commodity asks for one, and a description, identification details, an egg mark, an identification mark or a batch number, where its commodity asks for those — and MUST leave the Identification details task on Overview reading "To do" while any record carries none, or while any commodity line holds fewer records than the record-count rule in `live-animals/journey-obligations/commodity-selection` asks of it. The task reads "Complete" only once every line holds the records that rule asks for, each carrying an identifier. A classification, or any date the record is asked for — a hatching, collection or production date — on its own does not satisfy this floor.
 
 #### Scenario: A record carrying no identifier leaves the Identification details task To do
 **ID**: SCN-IDENT-008-A
@@ -226,6 +240,30 @@ The system MUST require each animal record to carry at least one of the identify
 #### Scenario: A classification or a hatching date on its own does not satisfy the floor
 **ID**: SCN-IDENT-008-C
 - **GIVEN** a notification holds an animal record carrying only a classification, or only a hatching date
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "To do"
+
+#### Scenario: A line holding fewer identified records than the animals it declares leaves the task To do
+**ID**: SCN-IDENT-008-D
+- **GIVEN** a notification whose cattle line declares 3 animals and holds 1 record carrying an ear tag
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "To do"
+
+#### Scenario: A line holding an identified record for every animal it declares completes the task
+**ID**: SCN-IDENT-008-E
+- **GIVEN** a notification whose cattle line declares 3 animals and holds 3 records, each carrying an ear tag
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "Complete"
+
+#### Scenario: A commodity identified once per species completes the task with one identified record
+**ID**: SCN-IDENT-008-F
+- **GIVEN** a notification whose chicken line declares 500 animals and holds 1 record carrying a flock ID
+- **WHEN** the user opens Overview
+- **THEN** the Identification details task reads "Complete"
+
+#### Scenario: A commodity identified once per species with no record leaves the task To do
+**ID**: SCN-IDENT-008-G
+- **GIVEN** a notification whose chicken line declares 500 animals and holds no record
 - **WHEN** the user opens Overview
 - **THEN** the Identification details task reads "To do"
 
@@ -352,7 +390,7 @@ The system MUST refuse an attempt to add a further record once a species' declar
 
 ### Requirement: A heading reports progress toward the declared count for a species still being entered
 **ID**: REQ-IDENT-017
-The system MUST show a heading reporting how many of a species' declared animal count have been entered so far, for as long as its identification is incomplete.
+The system MUST show a heading reporting how many of a species' declared animal count have been entered so far, for as long as its identification is incomplete, on a commodity identified per animal. A commodity identified once per species MUST show its fields with no progress heading.
 
 #### Scenario: The heading reports progress and updates as records are added or removed
 **ID**: SCN-IDENT-017-A
@@ -360,6 +398,12 @@ The system MUST show a heading reporting how many of a species' declared animal 
 - **WHEN** the user views its card
 - **THEN** the heading reads "Enter details for Bos taurus (Domestic Cattle) 1 of 3" (for a cattle species)
 - **AND** that count changes as records are added to or removed from the species
+
+#### Scenario: A commodity identified once per species shows its fields with no progress heading
+**ID**: SCN-IDENT-017-B
+- **GIVEN** a chicken line declaring 500 animals with no record saved
+- **WHEN** the user views its card
+- **THEN** the card's only heading is the species' own, and its fields are shown below it
 
 ### Requirement: The back link returns to where the user came from
 **ID**: REQ-IDENT-018

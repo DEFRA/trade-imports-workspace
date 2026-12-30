@@ -28,6 +28,12 @@ afterEach(() => {
 
 const isUsageCase = (recorded) => recorded.stderr.includes('Usage: ')
 
+const runningInItsPrefix = (recordedStdout) =>
+  recordedStdout.replace(
+    /^npm --prefix (\S+)(.*)\ncwd <CALLER>$/m,
+    'npm --prefix $1$2\ncwd $1'
+  )
+
 const execArgsOf = (args) => {
   const firstNpmArg = args.findIndex(
     (arg, index) => !arg.startsWith('--') && !args[index - 1]?.startsWith('--')
@@ -45,7 +51,7 @@ const execArgsOf = (args) => {
 
 describe('tim npm exec', () => {
   test.each(cases.exec.map((fixtureCase) => [fixtureCase.name, fixtureCase]))(
-    'Should do what npm-in-repo.sh did: %s',
+    'Should do what npm-in-repo.sh did, with npm run in the checkout: %s',
     async (name, fixtureCase) => {
       const staged = stageAuditWorkspace(fixtureCase)
       const fakes = stageFakeCommands(fixtureCase)
@@ -59,7 +65,7 @@ describe('tim npm exec', () => {
       expect(timRun.exitCode).toBe(recorded.exitCode)
       expect(
         timRun.stdout.replaceAll(realpathSync(process.cwd()), '<CALLER>')
-      ).toBe(recorded.stdout)
+      ).toBe(runningInItsPrefix(recorded.stdout))
       if (isUsageCase(recorded)) {
         expect(timRun.stderr).toContain('Usage: tim npm exec')
       } else {
@@ -113,6 +119,14 @@ describe('tim npm exec', () => {
     const { root, real } = symlinkedRepo()
 
     const result = await runRealNpm(root, ['prefix'])
+
+    expect(result.stdout).toBe(real)
+  }, 60_000)
+
+  test('Should run the command npm exec starts in the real path of a symlinked repo', async () => {
+    const { root, real } = symlinkedRepo()
+
+    const result = await runRealNpm(root, ['exec', '--call', 'pwd -P'])
 
     expect(result.stdout).toBe(real)
   }, 60_000)

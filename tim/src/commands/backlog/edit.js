@@ -149,57 +149,6 @@ export const parseUnmergeOpts = (opts) =>
     write: opts.write
   })
 
-const GIVE_CRITERIA =
-  'Give --criteria: the criterion numbers to move, counting from 1, such as 2,5.'
-
-const moveCriteriaOptsSchema = z.object({
-  to: rowIdSchema('--to').optional(),
-  toNew: z.string().trim().min(1).optional(),
-  criteria: z.string({ message: GIVE_CRITERIA }).trim().min(1, GIVE_CRITERIA),
-  note: z
-    .string({ message: 'Give --note: why the criteria move.' })
-    .trim()
-    .min(1, 'Give --note: why the criteria move.'),
-  unbuilt: z.boolean().optional().default(false),
-  write: z.boolean().optional().default(false)
-})
-
-const parseCriterionNumbers = (raw) => {
-  const numbers = raw.split(',').map((number) => number.trim())
-  if (numbers.some((number) => !POSITION.test(number))) {
-    throw new TimError(
-      'USAGE',
-      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,5.'
-    )
-  }
-  return [...new Set(numbers.map(Number))]
-}
-
-/**
- * Validate `tim backlog move-criteria`'s options before the backlog is read.
- *
- * @param {object} opts
- * @returns {{to?: string, toNew?: string, criteria: number[], note: string, unbuilt: boolean, write: boolean}}
- * @throws {TimError} USAGE
- */
-export const parseMoveCriteriaOpts = (opts) => {
-  const parsed = parseOptions(moveCriteriaOptsSchema, {
-    to: opts.to,
-    toNew: opts.toNew,
-    criteria: opts.criteria,
-    note: opts.note,
-    unbuilt: opts.unbuilt,
-    write: opts.write
-  })
-  if ((parsed.to === undefined) === (parsed.toNew === undefined)) {
-    throw new TimError(
-      'USAGE',
-      'Give --to, the row that takes the criteria, or --to-new, a JSON file holding a new row to take them. Give one, not both.'
-    )
-  }
-  return { ...parsed, criteria: parseCriterionNumbers(parsed.criteria) }
-}
-
 const REPO_KEY = /^[a-z][a-z0-9]*$/
 const REPO_PATH = /^repos\/[A-Za-z0-9._-]+$/
 const GITHUB_REPO = /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/
@@ -259,6 +208,57 @@ export const parseMergeOpts = (opts) => {
     write: opts.write
   })
   return { ...parsed, absorb: parseAbsorb(parsed.absorb) }
+}
+
+const GIVE_CRITERIA =
+  'Give --criteria: the criteria to move, by number, separated by commas, such as 2,3.'
+const GIVE_MOVE_NOTE = 'Give --note: why the criteria move.'
+
+const moveCriteriaOptsSchema = z
+  .object({
+    to: rowIdSchema('--to').optional(),
+    toNew: z.string().trim().min(1).optional(),
+    criteria: z.string({ message: GIVE_CRITERIA }).trim().min(1, GIVE_CRITERIA),
+    note: z.string({ message: GIVE_MOVE_NOTE }).trim().min(1, GIVE_MOVE_NOTE),
+    unbuilt: z.boolean().optional().default(false),
+    write: z.boolean().optional().default(false)
+  })
+  .refine((opts) => Boolean(opts.to) !== Boolean(opts.toNew), {
+    message:
+      'Give --to, the row that takes the criteria, or --to-new, the JSON file holding a new row. Not both.'
+  })
+
+const parseCriteriaNumbers = (raw) => {
+  const numbers = raw
+    .split(',')
+    .map((number) => number.trim())
+    .filter(Boolean)
+  if (!numbers.length || numbers.some((number) => !POSITION.test(number))) {
+    throw new TimError(
+      'USAGE',
+      '--criteria must be criterion numbers separated by commas, counting from 1, such as 2,3.'
+    )
+  }
+  return [...new Set(numbers.map(Number))]
+}
+
+/**
+ * Validate `tim backlog move-criteria`'s options before the backlog is read.
+ *
+ * @param {object} opts
+ * @returns {{to?: string, toNew?: string, criteria: number[], note: string, unbuilt: boolean, write: boolean}}
+ * @throws {TimError} USAGE
+ */
+export const parseMoveCriteriaOpts = (opts) => {
+  const parsed = parseOptions(moveCriteriaOptsSchema, {
+    to: opts.to,
+    toNew: opts.toNew,
+    criteria: opts.criteria,
+    note: opts.note,
+    unbuilt: opts.unbuilt,
+    write: opts.write
+  })
+  return { ...parsed, criteria: parseCriteriaNumbers(parsed.criteria) }
 }
 
 const parseRemove = (raw) => {
@@ -482,7 +482,8 @@ const runUnmerge = ({ workspaceRoot, args }, opts) => {
 
 const renderMoveCriteria = (result) =>
   [
-    `${result.moved.length} criteria move from ${result.id} to ${result.to}. ${result.id} keeps ${result.fromCriteria}; ${result.to} now holds ${result.toCriteria}.`,
+    `${result.id} gives criteria ${result.criteria.join(', ')} to ${result.to}${result.isNew ? ', a new row straight after it' : ''}. ${result.id} keeps ${result.sourceCriteria}; ${result.to} holds ${result.receiverCriteria}.`,
+    ...result.dependents.map((id) => `${id} waits on ${result.to} too.`),
     writeLine(result)
   ].join('\n')
 
@@ -491,13 +492,13 @@ const runMoveCriteria = ({ workspaceRoot, args }, opts) => {
   const path = backlogPathFor(workspaceRoot, workarea)
   const id = args[1]
   const options = parseMoveCriteriaOpts(opts)
-  const result = moveCriteria({
+  const moved = moveCriteria({
     backlog: readJsonFile(path),
     from: id,
     to: options.to,
     newRow:
       options.toNew === undefined ? undefined : readJsonFile(options.toNew),
-    positions: options.criteria,
+    criteria: options.criteria,
     note: options.note,
     unbuilt: options.unbuilt,
     schema: loadBacklogSchema(workspaceRoot),
@@ -506,11 +507,14 @@ const runMoveCriteria = ({ workspaceRoot, args }, opts) => {
   return {
     path,
     id,
-    to: result.to,
-    moved: result.moved,
-    fromCriteria: result.fromCriteria,
-    toCriteria: result.toCriteria,
-    written: writeIf(options.write, path, result.backlog)
+    to: moved.receiver,
+    isNew: options.toNew !== undefined,
+    criteria: options.criteria,
+    moved: moved.moved,
+    sourceCriteria: moved.sourceCriteria,
+    receiverCriteria: moved.receiverCriteria,
+    dependents: moved.dependents,
+    written: writeIf(options.write, path, moved.backlog)
   }
 }
 
@@ -669,31 +673,29 @@ export const register = (backlog, { timVersion }) => {
   backlog
     .command('move-criteria <workarea> <id>')
     .description(
-      `Move criteria, by their number in one row, to the end of another row's criteria, and add a note to both rows saying why. The other row is one already in the backlog, or with --to-new a new row added straight after the first. Both rows must be still to build, except that with --unbuilt the criteria may leave a landed row whose build left them unbuilt. The row they leave keeps at least one. Refused when the backlog would go out of shape. ${DRY_RUN}`
+      `Move acceptance criteria, by number counting from 1, from one row to another row still to build (--to), or to a new row read from a JSON file and added straight after it (--to-new). The row that takes them waits on the row that gives them and gains its repos and sources; a new row also takes its kind, theme, code areas and dependencies unless the file gives its own. Both rows take the note. Every row that waited on the giving row waits on the taking row too. Refused when a number is out of range, the giving row would keep no criteria, a row is not todo or blocked, or the backlog would go out of shape. With --unbuilt, a landed (done) row can give the criteria its build left unbuilt. ${DRY_RUN}`
     )
     .addHelpText(
       'after',
       '\nExamples:\n' +
-        '  tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,5 --note "They wait on reference data" --json\n' +
-        '  tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,5 --note "They wait on reference data" --write --json\n' +
-        '  tim backlog move-criteria shared/my-programme inc-004 --to-new inc-012.json --criteria 2,5 --note "They wait on another theme" --write --json'
+        '  tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 2,3 --note "The Back link is its own change" --json\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --criteria 2,3 --note "Too big for one build" --write --json\n' +
+        '  tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --criteria 5 --note "Its build left this unbuilt" --unbuilt --write --json\n' +
+        'The new row file needs at least an id, a title and a detail.'
     )
-    .option(
-      '--to <id>',
-      'The row already in the backlog that takes the criteria'
-    )
+    .option('--to <id>', 'The row still to build that takes the criteria')
     .option(
       '--to-new <file>',
-      'A JSON file holding a new row to take the criteria, added straight after the row they leave'
+      'The JSON file holding a new row that takes the criteria'
     )
     .option(
       '--criteria <numbers>',
-      'The criteria to move, by number, counting from 1, separated by commas'
+      'The criteria to move, by number, separated by commas'
     )
-    .option('--note <text>', "Why they move, added to both rows' notes")
+    .option('--note <text>', "Why the criteria move, added to both rows' notes")
     .option(
       '--unbuilt',
-      'The criteria were left unbuilt when the row they leave landed, so that row may be done; say why in --note'
+      'Let a landed (done) row give criteria its build left unbuilt'
     )
     .option('--write', 'Write the backlog')
     .action(

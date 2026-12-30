@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   writeFileSync
 } from 'node:fs'
 import { basename, dirname, join, sep } from 'node:path'
@@ -78,4 +79,21 @@ export const writeCaptureFile = ({ captureDir, name, content }) => {
   const path = join(captureDir, name)
   writeFileSync(path, `${JSON.stringify(content, null, 2)}\n`)
   return path
+}
+
+/**
+ * The manifest and coverage of a capture that finished, or nothing when the
+ * folder is missing or holds only part of one.
+ *
+ * @param {string} captureDir
+ * @returns {{manifest: object, coverage: object}|null}
+ */
+export const completeCaptureAt = (captureDir) => {
+  const manifestFile = join(captureDir, MANIFEST_FILE)
+  const coverageFile = join(captureDir, COVERAGE_FILE)
+  if (!existsSync(manifestFile) || !existsSync(coverageFile)) return null
+  return {
+    manifest: JSON.parse(readFileSync(manifestFile, 'utf8')),
+    coverage: JSON.parse(readFileSync(coverageFile, 'utf8'))
+  }
 }

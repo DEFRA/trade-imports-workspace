@@ -26,6 +26,8 @@ tim workspace status   # check for anything uncommitted
 `--include trade-imports-plants-prototype`. It has no branch-tagged image
 in the Docker stack to keep in step with, and it never merges from
 `upstream/main` directly — see its own sync command below.
+`trade-imports-prototype` has `workspaceBranchSync: false` too, for the same
+reason: it has no stack image, so name it with `--include` to sync it.
 
 **Designer prototyping (workspace-first):**
 ```bash

@@ -197,6 +197,26 @@ An item with several old forms gets one row per pattern.
 
 When in doubt, choose `needs-a-person`.
 
+**An approved change.** The prompt may have a line `Approved changes:`
+listing entries a person approved in advance (see "A change a person
+approved" in `.claude/rules/nightly.md`). When an item needs exactly the
+change an entry's `change` describes, it is `applied`, not
+`needs-a-person`, even though it is not otherwise mechanical. It has no
+old form to count, so record it as the person's acceptance, with the
+entry's approver and date:
+
+```bash
+tim npm packages add-evidence \
+  --run-id {run-id} --repo {repo} --package {package} \
+  --item "{the changelog item's heading or first line}" \
+  --outcome applied \
+  --accepted-by "{approvedBy}" --accepted-on {approvedOn} \
+  --reason "Approved change in config/dependency-sets.json approvedChanges ({package} {versions}): {change} In place when tim deps evidence count {repo} \"{inPlacePattern}\" finds at least 1."
+```
+
+An item that needs more than the entry describes is still
+`needs-a-person`. Never pass `--accepted-by` for any other row.
+
 When you cannot find a changelog after trying every channel in step 2
 of the workflow, record one row:
 
@@ -212,7 +232,8 @@ tim npm packages add-evidence \
 - `auto` only when no row is `applied` or `needs-a-person`.
 - `manual` otherwise. `--files-affected` lists the files the `applied`
   patterns hit, and `--changes-required` lists each `applied` row as
-  "old → new".
+  "old → new". An approved change's row adds the file its `change` names,
+  and its `change` as written.
 - With `Last failure:`, also pass `--demoted-from-auto true`.
 
 Your return line adds the row counts:

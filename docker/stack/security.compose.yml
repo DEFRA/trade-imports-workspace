@@ -31,7 +31,7 @@ services:
       #
       # Defaults to the tests repo's own zap-report/ dir, present locally
       # where it's cloned under repos/. CI has no such checkout, so
-      # security-active-scan.yml sets ZAP_REPORT_DIR to an absolute path shared
+      # security-scans.yml sets ZAP_REPORT_DIR to an absolute path shared
       # with the containerised gate step instead — local dev is unaffected.
       - ${ZAP_REPORT_DIR:-../../repos/trade-imports-ins-tests/zap-report}:/zap/wrk/zap-report
     # Matches backend.compose.yml's healthcheck timing convention for JVM
@@ -42,13 +42,14 @@ services:
       interval: 5s
       retries: 10
       start_period: 30s
-    # Shell entrypoint so the symlink below can run before zap.sh.
+    # Shell entrypoint so the set-up below can run before zap.sh.
     entrypoint: ['/bin/sh', '-c']
     command:
       - |
         mkdir -p /home/zap/.ZAP
+        : > /zap/wrk/zap-report/zap.log
         ln -sfn /zap/wrk/zap-report/zap.log /home/zap/.ZAP/zap.log
-        exec zap.sh -daemon -host 0.0.0.0 -port ${ZAP_PORT:-9095} \
+        exec zap.sh -daemon -silent -host 0.0.0.0 -port ${ZAP_PORT:-9095} \
           -config api.key=${ZAP_API_KEY:-local-dev-key} \
           -config api.addrs.addr.name=.* \
           -config api.addrs.addr.regex=true \

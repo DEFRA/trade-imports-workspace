@@ -300,3 +300,36 @@ The system MUST ask the user to confirm before deleting a transporter, on a page
 - **GIVEN** an id that holds no live transporter in the organisation's address book
 - **WHEN** the user opens or submits its delete confirmation
 - **THEN** they are returned to the address book, nothing is changed, and the attempt is logged once
+
+### Requirement: A transporter's phone number follows the address book's rule, and a commercial transporter's approval number may run to 255 characters
+**ID**: REQ-INS-TRANSPORTER-015
+The system MUST refuse a phone number on the private and the commercial transporter forms, on add and on edit, by the same rule and with the same error as the address book's own forms (`ins/address-book`): only the digits 0 to 9, the space, '+', '(', ')' and '-'. On the commercial transporter form, on add and on edit, it MUST accept an approval number of up to 255 characters, save it whole and show it in full in the Transporter tab, and MUST refuse one over 255 characters with an error naming the limit. The address book service MUST apply both rules, refusing a transporter whose phone number holds any other character or whose approval number runs past 255 characters, naming the field.
+
+#### Scenario: A phone number holding letters is refused on the transporter form, and nothing is created
+**ID**: SCN-INS-TRANSPORTER-015-A
+- **GIVEN** the user is filling in a transporter form
+- **WHEN** they save with a phone number holding letters
+- **THEN** the save is refused, and the error 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192' is shown against the phone number field
+- **AND** no transporter is created
+
+#### Scenario: An approval number of 255 characters is saved and shown in full
+**ID**: SCN-INS-TRANSPORTER-015-B
+- **GIVEN** the user is adding or editing a commercial transporter, with an approval number of 255 characters
+- **WHEN** they save
+- **THEN** the transporter is saved holding the whole approval number
+- **AND** its Approval number cell in the Transporter tab reads the whole approval number
+
+#### Scenario: An approval number over 255 characters is refused naming the limit
+**ID**: SCN-INS-TRANSPORTER-015-C
+- **GIVEN** the user is adding or editing a commercial transporter, with an approval number of 256 characters
+- **WHEN** they save
+- **THEN** the save is refused with the error 'Approval number must be 255 characters or fewer'
+
+#### Scenario: The address book service refuses a phone number holding letters and an approval number over 255 characters
+**ID**: SCN-INS-TRANSPORTER-015-D
+- **WHEN** a transporter is created with a phone number holding letters
+- **THEN** the service refuses it with a validation error giving 'Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192' against the phone number
+- **WHEN** a commercial transporter is created with an approval number of 256 characters
+- **THEN** the service refuses it naming the approval number and its 255-character limit
+- **WHEN** a commercial transporter is created with an approval number of 255 characters, or any transporter with a phone number of 20 characters made only of digits, spaces, '+', '(', ')' and '-'
+- **THEN** it is accepted

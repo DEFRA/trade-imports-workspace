@@ -139,3 +139,47 @@ The system MUST return the user to the transporter type question when they follo
 - **GIVEN** the user is on the commercial transporter details page
 - **WHEN** they follow the back link
 - **THEN** the transporter type question is shown
+
+### Requirement: The phone number holds only digits, spaces and the symbols + ( ) -
+**ID**: REQ-COMMERCIAL-TRANS-010
+The system MUST refuse a save whose phone number holds any character other than the digits 0 to 9, the space, '+', '(', ')' and '-', with the error "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192" linked to and focusing the phone number field, preserving the entered value and the other fields, and saving nothing. It MUST save a phone number of up to 20 of those characters. A phone number over 20 characters MUST be refused with the length error alone, whatever characters it holds.
+
+#### Scenario: A phone number holding letters blocks the save with every value preserved
+**ID**: SCN-COMMERCIAL-TRANS-010-A
+- **GIVEN** the user has entered a phone number holding letters, with every other field valid
+- **WHEN** they try to save
+- **THEN** the save is blocked, and an error reading "Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192" links to and focuses the phone number field
+- **AND** the phone number and the other fields still show what was entered
+- **AND** no commercial transporter is saved, for the notification or for the organisation
+
+#### Scenario: A phone number of up to 20 digits, spaces and + ( ) - is saved
+**ID**: SCN-COMMERCIAL-TRANS-010-B
+- **GIVEN** the user has entered a 20-character phone number made only of digits, spaces, '+', '(', ')' and '-', with every other field valid
+- **WHEN** they save and continue
+- **THEN** the commercial transporter is saved holding that phone number
+
+#### Scenario: A phone number over 20 characters that also holds letters shows only the length error
+**ID**: SCN-COMMERCIAL-TRANS-010-C
+- **GIVEN** the user has entered a phone number over 20 characters long that also holds letters
+- **WHEN** they try to save
+- **THEN** the save is blocked, and the only error against the phone number names its 20-character limit
+
+### Requirement: The transporter authorisation number may run to 255 characters
+**ID**: REQ-COMMERCIAL-TRANS-011
+The system MUST accept a transporter authorisation number of up to 255 characters, save it whole for the notification and for the organisation's transporters, and show it in full on the transporter list and in the form when it is opened again. It MUST refuse one over 255 characters with the error "Transporter authorisation number must be 255 characters or less" linked to and focusing the transporter authorisation number field, preserving the entered value, and saving nothing for the notification or for the organisation.
+
+#### Scenario: A 255-character authorisation number is saved and shown in full
+**ID**: SCN-COMMERCIAL-TRANS-011-A
+- **GIVEN** the user has entered a transporter authorisation number of 255 characters, with every other field valid
+- **WHEN** they save and continue
+- **THEN** the commercial transporter is saved holding the whole authorisation number, for the notification and for the organisation
+- **AND** the transporter list shows it as the first row, already chosen, with its authorisation number in full
+- **AND** opening the form again shows the whole authorisation number
+
+#### Scenario: An authorisation number over 255 characters is refused with an error naming the limit
+**ID**: SCN-COMMERCIAL-TRANS-011-B
+- **GIVEN** the user has entered a transporter authorisation number of 256 characters, with every other field valid
+- **WHEN** they try to save
+- **THEN** the save is blocked, and an error reading "Transporter authorisation number must be 255 characters or less" links to and focuses the transporter authorisation number field
+- **AND** the transporter authorisation number field still shows what was entered
+- **AND** no commercial transporter is saved, for the notification or for the organisation

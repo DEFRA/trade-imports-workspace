@@ -10,7 +10,7 @@ The journey runs on a shared obligation and journey platform in `src/server/app/
 
 ## Stack
 
-- **Runtime:** Node.js 26.13.1 (`engines` and `.nvmrc`; Docker parent image `3.2.8-node26.13.1`)
+- **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc`, `engines`, `packageManager` and the Docker parent image `defradigital/node`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
 - **Web framework:** Hapi
 - **Templating:** Nunjucks
 - **Frontend build:** Webpack (bundles JS and SCSS)

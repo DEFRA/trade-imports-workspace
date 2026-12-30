@@ -11,16 +11,9 @@ import { fileURLToPath } from 'node:url'
 import { runTrace, workspacePlaywrightsOf } from './trace.js'
 import { compareVersions } from './trace-zip.js'
 import { makeDistilWorkspace } from '../test-support/distil-workspace.js'
-import { makeZip } from '../test-support/zip-file.js'
+import { JOURNEY_TRACE_ZIP, makeZip } from '../test-support/zip-file.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const journeyTrace = join(
-  here,
-  '..',
-  'capture',
-  '__fixtures__',
-  'journey-trace.zip'
-)
 const timPlaywrightVersion = JSON.parse(
   readFileSync(
     join(here, '..', '..', 'node_modules', 'playwright', 'package.json'),
@@ -45,7 +38,7 @@ const withTraceSource = () => {
       {
         id: 'trace:journey',
         kind: 'trace',
-        locator: journeyTrace,
+        locator: JOURNEY_TRACE_ZIP,
         scope: 'the one journey trace',
         role: 'what the service does today'
       }
@@ -69,12 +62,12 @@ describe('runTrace', () => {
   test('opens a trace inside the source working folder', async () => {
     withTraceSource()
 
-    const result = await trace(['open', journeyTrace])
+    const result = await trace(['open', JOURNEY_TRACE_ZIP])
 
     expect(result).toMatchObject({
       source: 'trace:journey',
       workFolder: workFolder(),
-      command: ['trace', 'open', journeyTrace],
+      command: ['trace', 'open', JOURNEY_TRACE_ZIP],
       out: null
     })
     expect(existsSync(join(workFolder(), '.playwright-cli'))).toBe(true)
@@ -82,7 +75,7 @@ describe('runTrace', () => {
 
   test('writes a later subcommand output to a file in the working folder', async () => {
     withTraceSource()
-    await trace(['open', journeyTrace])
+    await trace(['open', JOURNEY_TRACE_ZIP])
 
     const result = await trace(['actions'], { out: 'actions.txt' })
 
@@ -96,14 +89,14 @@ describe('runTrace', () => {
   test('opens a trace in a sub-folder of its own, so agents side by side keep their traces apart', async () => {
     withTraceSource()
 
-    await trace(['open', journeyTrace], { folder: 'part2' })
+    await trace(['open', JOURNEY_TRACE_ZIP], { folder: 'part2' })
 
     await expect(trace(['actions'])).rejects.toThrow('No trace opened')
   })
 
   test('reads the trace a sub-folder opened, from that sub-folder', async () => {
     withTraceSource()
-    await trace(['open', journeyTrace], { folder: 'part2' })
+    await trace(['open', JOURNEY_TRACE_ZIP], { folder: 'part2' })
 
     const result = await trace(['actions'], { folder: 'part2', out: 'a.txt' })
 
@@ -162,7 +155,7 @@ describe('runTrace', () => {
   test("opens a trace with tim's own Playwright when it is new enough", async () => {
     withTraceSource()
 
-    const result = await trace(['open', journeyTrace])
+    const result = await trace(['open', JOURNEY_TRACE_ZIP])
 
     expect(result.playwright).toEqual({
       version: timPlaywrightVersion,

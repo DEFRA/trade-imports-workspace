@@ -356,7 +356,7 @@ relationships and no roles, but `currentRelationshipId` is still the
 
 ### Why it matters
 
-The INS session service stores the organisation by `organisationId`, and
+The INS auth service stores the organisation by `organisationId`, and
 keeps `currentRelationshipId` as IDM's handle for the user's link, to send
 back as `relationshipId` when the user returns to an organisation. It
 refuses a sign-in whose `currentRelationshipId` is not one of the token's
@@ -406,6 +406,39 @@ that waits for it to be healthy never starts.
 ### What we would like to know
 
 1. Can the healthcheck exit once it has the status, for example by calling `process.exit` with 0 for a 200 and 1 for anything else? We can offer a pull request.
+
+### Answer
+
+None yet.
+
+## Q11. Is the IDM stub deployed in CDP, and can services in dev sign in through it?
+
+- **For:** the IDM team
+- **Status:** open
+- **Raised:** 15 December 2026
+
+### What we found
+
+The INS workspace stack runs the stub (`customer-identity-performance-stub`)
+locally and in CI, and the INS auth service, `trade-imports-auth`, signs users
+in through it there. In CDP there is no such service: `cdp-app-config` has no
+entry for it in any environment, and `cdp-app-deployments` deploys it nowhere.
+
+So in CDP dev, INS can only sign in through real IDM in cpdev, as it does in
+test. For now INS will use real IDM in both dev and test.
+
+### Why it matters
+
+Signing in through the stub in dev would let us test with any number of
+users, organisations and roles, seeded through its Admin API, without
+`defra.dev` test accounts set up by hand in cpdev. It would also let CDP's
+dev e2e runs sign in without real credentials.
+
+### What we would like to know
+
+1. Do you, or another team, run the stub as a CDP service, in dev or perf-test? If so, which, and can INS register a client with it?
+2. If not, would you deploy it, or would you rather a consuming team (INS) ran its own instance from your image?
+3. If a consuming team runs it, is there a published image to deploy, rather than building it from your repo at a commit?
 
 ### Answer
 

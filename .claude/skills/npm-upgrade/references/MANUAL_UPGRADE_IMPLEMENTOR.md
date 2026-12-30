@@ -286,10 +286,15 @@ so it may only be mechanical, as `.claude/rules/nightly.md` defines it.
   nothing else: replace each row's pattern with the new form its item
   names. Read them in
   `workareas/npm-upgrades/{run-id}/{repo}/evidence/{normalized-package}.json`.
+  An applied row a person accepted, whose reason names an approved
+  change, is the one exception: make the change that entry's `change`
+  describes, taken from the `Approved changes:` line of your prompt, and
+  nothing more. No line, or no entry for the package, means no approved
+  change: mark failed with "Needs a person: {the row's item}".
   Stop, roll back as in Step 6 and mark the package failed with a
   reason starting "Needs a person:" when an edit would change runtime
-  behaviour, edit a test assertion, or take the change past about 10
-  files.
+  behaviour, other than an approved change, edit a test assertion, or
+  take the change past about 10 files.
 - **Between Steps 5 and 6:** count the evidence again and record it.
 
   ```bash
@@ -298,6 +303,15 @@ so it may only be mechanical, as `.claude/rules/nightly.md` defines it.
 
   Exit 1 means a row is not clean: roll back as in Step 6, mark failed
   with "Needs a person: {the rows' items}", and return `FAILED`.
+
+  For each approved change you made, count its `inPlacePattern`:
+
+  ```bash
+  tim deps evidence count {repo} "{inPlacePattern}"
+  ```
+
+  0 means the change is not in: roll back as in Step 6, mark failed with
+  "Needs a person: approved change not in place", and return `FAILED`.
 - **Step 6:** in trade-imports-ins-tests, nothing runs the end-to-end
   suite locally. CI's "E2E Tests" check covers it.
 - **Step 6a:** there is no allowlist owner, so never run

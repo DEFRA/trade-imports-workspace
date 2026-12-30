@@ -10,24 +10,57 @@ import {
 import { renderDependabotConfig } from './dependabot.js'
 import { WORKSPACE_NPM_PROJECT, depsCheckoutPath } from './checkout.js'
 import { findDockerFiles } from './docker-images.js'
+import { npmProjectFoldersNaming } from './npm-projects.js'
 import { packageNamesIn } from './package-names.js'
+import { trackedFilesOnDisk } from './repo-files.js'
 
 export const DEPENDABOT_MODES = ['print', 'write', 'check']
 
-const dependabotTargetOf = (repo, ecosystem) => {
-  if (repo === WORKSPACE_NPM_PROJECT) {
-    return {
-      path: join('.github', 'dependabot.yml'),
-      directories: {
-        npm: `/${WORKSPACE_NPM_PROJECT}`,
-        actions: ['/', '/.github/actions/*']
+const WORKSPACE_TARGET = {
+  path: join('.github', 'dependabot.yml'),
+  directories: {
+    npm: [`/${WORKSPACE_NPM_PROJECT}`],
+    actions: ['/', '/.github/actions/*']
+  }
+}
+
+const repoDirectoriesOf = async (checkout, ecosystem, { maven }) => {
+  if (ecosystem === 'npm') return { npm: ['/'], actions: ['/'] }
+  const source = trackedFilesOnDisk(checkout)
+  const npm = await npmProjectFoldersNaming(
+    source,
+    await source.files(),
+    maven.npmProjectsNaming
+  )
+  return { maven: '/', npm, actions: ['/'] }
+}
+
+const dependabotTargetOf = async (
+  workspaceRoot,
+  repo,
+  ecosystem,
+  dependencySets
+) =>
+  repo === WORKSPACE_NPM_PROJECT
+    ? WORKSPACE_TARGET
+    : {
+        path: join('repos', repo, '.github', 'dependabot.yml'),
+        directories: await repoDirectoriesOf(
+          depsCheckoutPath(workspaceRoot, repo),
+          ecosystem,
+          dependencySets
+        )
       }
-    }
-  }
-  return {
-    path: join('repos', repo, '.github', 'dependabot.yml'),
-    directories: { [ecosystem]: '/', actions: ['/'] }
-  }
+
+const npmPackageNamesOf = (workspaceRoot, repo, npmDirectories) => {
+  const checkout =
+    repo === WORKSPACE_NPM_PROJECT
+      ? workspaceRoot
+      : depsCheckoutPath(workspaceRoot, repo)
+  const names = npmDirectories.flatMap((folder) =>
+    packageNamesIn(join(checkout, folder))
+  )
+  return [...new Set(names)].sort()
 }
 
 const dockerFilesOf = (workspaceRoot, repo) =>
@@ -80,7 +113,12 @@ export const syncDependabotConfig = async ({ workspaceRoot, repo, mode }) => {
   assertHoldsInScope(dependencySets.holds, scopes)
   assertRepoCanTakeConfig(workspaceRoot, repo, scopes)
   const ecosystem = ecosystemOfRepo(repo, scopes)
-  const { path, directories } = dependabotTargetOf(repo, ecosystem)
+  const { path, directories } = await dependabotTargetOf(
+    workspaceRoot,
+    repo,
+    ecosystem,
+    dependencySets
+  )
   const absolutePath = join(workspaceRoot, path)
   const content = renderDependabotConfig({
     repo,
@@ -88,7 +126,7 @@ export const syncDependabotConfig = async ({ workspaceRoot, repo, mode }) => {
     ecosystem,
     directories,
     dockerFiles: await dockerFilesOf(workspaceRoot, repo),
-    packageNames: packageNamesIn(depsCheckoutPath(workspaceRoot, repo))
+    packageNames: npmPackageNamesOf(workspaceRoot, repo, directories.npm)
   })
   const upToDate = readCurrent(absolutePath) === content
   const written = mode === 'write' && !upToDate

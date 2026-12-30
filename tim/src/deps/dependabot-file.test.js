@@ -276,7 +276,7 @@ describe('#syncDependabotConfig', () => {
         dependencySets: fixtureDependencySets(),
         packageNames: [],
         directories: {
-          npm: '/tim',
+          npm: ['/tim'],
           actions: ['/', '/.github/actions/*']
         }
       })
@@ -416,5 +416,64 @@ describe('#syncDependabotConfig for the packages a repo names', () => {
     })
 
     expect(npmGroupNames(content)).toEqual(['eslint', 'patch-and-minor'])
+  })
+})
+
+const LOG_CHECK_PACKAGE_JSON = `${JSON.stringify({
+  name: 'log-check',
+  dependencies: { '@defra/cdp-log-pipeline': '0.1.0' }
+})}\n`
+
+const namingLogPipeline = () => {
+  const dependencySets = fixtureDependencySets()
+  return {
+    ...dependencySets,
+    maven: {
+      ...dependencySets.maven,
+      npmProjectsNaming: ['@defra/cdp-log-pipeline']
+    }
+  }
+}
+
+describe('#syncDependabotConfig for the npm projects a Java repo holds', () => {
+  test('Should give a Java repo an npm update for each folder whose package.json names a package maven.npmProjectsNaming lists', async () => {
+    root = createDepsWorkspace({
+      dependencySets: namingLogPipeline(),
+      cloned: [JAVA_REPO]
+    })
+    trackFiles(join(root, 'repos', JAVA_REPO), {
+      '.github/scripts/package.json': LOG_CHECK_PACKAGE_JSON,
+      'tools/package.json': '{ "dependencies": { "left-pad": "1.3.0" } }\n'
+    })
+
+    const { content } = await syncDependabotConfig({
+      workspaceRoot: root,
+      repo: JAVA_REPO,
+      mode: 'print'
+    })
+
+    expect(updateDirectories(content)).toEqual([
+      ['maven', '/'],
+      ['npm', '/.github/scripts'],
+      ['github-actions', '/']
+    ])
+  })
+
+  test('Should give a Java repo no npm update when no package.json names a package maven.npmProjectsNaming lists', async () => {
+    root = createDepsWorkspace({ cloned: [JAVA_REPO] })
+    trackFiles(join(root, 'repos', JAVA_REPO), {
+      '.github/scripts/package.json': LOG_CHECK_PACKAGE_JSON
+    })
+
+    const { content } = await syncDependabotConfig({
+      workspaceRoot: root,
+      repo: JAVA_REPO,
+      mode: 'print'
+    })
+
+    expect(updateDirectories(content)).toEqual([
+      ['maven', '/'],
+      ['github-actions', '/']
+    ])
   })
 })

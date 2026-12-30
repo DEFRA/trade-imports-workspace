@@ -247,7 +247,7 @@ describe('#renderDependabotConfig', () => {
       renderNamingEveryMember({
         repo: 'tim',
         dependencySets: fixtureDependencySets(),
-        directories: { npm: '/tim', actions: ['/', '/.github/actions/*'] }
+        directories: { npm: ['/tim'], actions: ['/', '/.github/actions/*'] }
       })
     )
 
@@ -816,5 +816,91 @@ describe('#renderDependabotConfig for the packages a repo names', () => {
       mentionsProxy: false,
       mentionsSetOrder: false
     })
+  })
+})
+
+const TOMCAT_SET = {
+  name: 'tomcat',
+  members: ['org.apache.tomcat.embed:*', 'org.apache.tomcat:*'],
+  scope: 'repo',
+  policy: 'ci-is-enough',
+  line: '10.1',
+  reason: 'Spring Boot 3.5 supports only Tomcat 10.1.'
+}
+
+describe('#renderDependabotConfig for a Maven set that stays on one line', () => {
+  test("Should ignore every release of each member from the line's next minor on, before the holds", () => {
+    const dependencySets = fixtureDependencySetsAdding([TOMCAT_SET])
+
+    const config = yaml.load(
+      renderMaven({ ...dependencySets, holds: [SPRINGDOC_HOLD] })
+    )
+
+    expect(mavenUpdate(config).ignore).toEqual([
+      {
+        'dependency-name': 'org.apache.tomcat.embed:*',
+        versions: ['[10.2,)']
+      },
+      { 'dependency-name': 'org.apache.tomcat:*', versions: ['[10.2,)'] },
+      {
+        'dependency-name': 'org.springdoc:springdoc-openapi-starter-webmvc-ui',
+        versions: ['[3.0.0,4.0.0)']
+      }
+    ])
+  })
+
+  test('Should say why a line set is ignored, and name the set and its line above its entries', () => {
+    const text = renderMaven(fixtureDependencySetsAdding([TOMCAT_SET]))
+
+    expect(text).toContain(
+      [
+        "    # A set with a line stays on it: Dependabot proposes only that line's",
+        '    # releases, security fixes among them.',
+        '    ignore:',
+        '      # tomcat stays on 10.1',
+        "      - dependency-name: 'org.apache.tomcat.embed:*'"
+      ].join('\n')
+    )
+  })
+
+  test('Should still group a line set, so its members move in one pull request', () => {
+    const config = yaml.load(
+      renderMaven(fixtureDependencySetsAdding([TOMCAT_SET]))
+    )
+
+    expect(mavenUpdate(config).groups.tomcat).toEqual({
+      'applies-to': 'version-updates',
+      patterns: ['org.apache.tomcat.embed:*', 'org.apache.tomcat:*']
+    })
+  })
+})
+
+describe('#renderDependabotConfig for a Maven repo with npm projects', () => {
+  test('Should add an npm update for the given folders between the Maven and GitHub Actions updates', () => {
+    const config = yaml.load(
+      renderDependabotConfig({
+        repo: JAVA_REPO,
+        dependencySets: fixtureDependencySets(),
+        ecosystem: 'maven',
+        directories: {
+          maven: '/',
+          npm: ['/.github/scripts'],
+          actions: ['/']
+        },
+        packageNames: ['@defra/cdp-log-pipeline']
+      })
+    )
+
+    expect(
+      config.updates.map((update) => [
+        update['package-ecosystem'],
+        update.directory,
+        update.schedule.interval
+      ])
+    ).toEqual([
+      ['maven', '/', 'weekly'],
+      ['npm', '/.github/scripts', 'daily'],
+      ['github-actions', '/', 'weekly']
+    ])
   })
 })

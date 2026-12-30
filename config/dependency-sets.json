@@ -33,7 +33,8 @@
       },
       "openPullRequestsLimit": 10,
       "groupPatchAndMinor": true
-    }
+    },
+    "npmProjectsNaming": ["@defra/cdp-log-pipeline"]
   },
   "docker": {
     "dependabot": {
@@ -133,6 +134,22 @@
       "scope": "repo",
       "policy": "ci-is-enough",
       "reason": "bcprov, bcpkix and bcutil are released together and call into each other, so a mix of releases fails at runtime, and every BouncyCastle artifact a service manages moves in one pull request."
+    },
+    {
+      "name": "tomcat",
+      "members": ["org.apache.tomcat.embed:*", "org.apache.tomcat:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "line": "10.1",
+      "reason": "A service overrides the Tomcat release the Spring Boot parent manages to take security fixes before Boot does. Every Tomcat artifact is released together on one version, and Spring Boot 3.5 supports only Tomcat 10.1, so the override moves as one pull request and stays on 10.1."
+    },
+    {
+      "name": "netty",
+      "members": ["io.netty:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "line": "4.1",
+      "reason": "A service with Netty overrides the release the Spring Boot parent manages to take security fixes before Boot does. Every Netty artifact is released together on one version, and Spring Boot 3.5 manages Netty 4.1, so the override moves as one pull request and stays on 4.1."
     },
     {
       "name": "playwright",
@@ -337,6 +354,19 @@
       "approvedBy": "Sam Farrington",
       "approvedOn": "2026-12-15",
       "reason": "@ministryofjustice/frontend 13 loads govuk-frontend's Sass through pkg: URLs, and the webpack build fails with \"Can't find stylesheet to import\" until sass-loader has the Node package importer. The nightly job makes the bump and this build change in the same pull requests."
+    }
+  ],
+  "acceptedUnmovedPins": [
+    {
+      "kind": "maven-wrapper",
+      "movedBy": "A person, in every Java service at once: ./mvnw wrapper:wrapper -Dmaven=<version> -Dtype=only-script, then the new distributionSha256Sum.",
+      "reason": "Dependabot's maven ecosystem reads only pom.xml, so it never moves .mvn/wrapper/maven-wrapper.properties, and no nightly job moves it."
+    },
+    {
+      "kind": "floating-image",
+      "image": "hectorvent/floci:latest-aws",
+      "movedBy": "Nothing: it floats. Pin it once a versioned -aws tag is published.",
+      "reason": "Floci publishes its AWS-CLI variant only as latest-aws, with no versioned -aws tag to pin."
     }
   ]
 }

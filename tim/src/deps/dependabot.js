@@ -1,4 +1,4 @@
-import { posix } from 'node:path'
+import { dependabotFolderOf } from './npm-projects.js'
 import {
   DEPENDENCY_SETS_FILE,
   holdEcosystemOf,
@@ -102,10 +102,28 @@ const heldPackageLines = (hold) => [
   ...listOf('versions', [hold.versions], '        ')
 ]
 
-const ignoreComment = (ignoredSets, repoHolds) => [
+const firstVersionAfter = (line) => {
+  const [major, minor] = line.split('.').map(Number)
+  return `${major}.${minor + 1}`
+}
+
+const lineSetLines = ({ name, line, members }) => [
+  `      # ${name} stays on ${line}`,
+  ...members.flatMap((member) => [
+    `      - dependency-name: ${quoted(member)}`,
+    ...listOf('versions', [`[${firstVersionAfter(line)},)`], '        ')
+  ])
+]
+
+const ignoreComment = ({ ignoredSets, lineSets, repoHolds }) => [
   ...(ignoredSets.length > 0
     ? [
         'The nightly job moves these sets in every repo at once, on one branch name, so Dependabot proposes no version update for them. It still raises security updates, because each entry names every version update type.'
+      ]
+    : []),
+  ...(lineSets.length > 0
+    ? [
+        "A set with a line stays on it: Dependabot proposes only that line's releases, security fixes among them."
       ]
     : []),
   ...(repoHolds.length > 0
@@ -115,21 +133,25 @@ const ignoreComment = (ignoredSets, repoHolds) => [
     : [])
 ]
 
-const ignoreLines = (ignoredSets, repoHolds) =>
-  ignoredSets.length === 0 && repoHolds.length === 0
+const ignoreLines = ({ ignoredSets = [], lineSets = [], repoHolds = [] }) =>
+  ignoredSets.length === 0 && lineSets.length === 0 && repoHolds.length === 0
     ? []
     : [
-        ...wrapComment(ignoreComment(ignoredSets, repoHolds).join(' '), '    '),
+        ...wrapComment(
+          ignoreComment({ ignoredSets, lineSets, repoHolds }).join(' '),
+          '    '
+        ),
         '    ignore:',
         ...ignoredSets.flatMap(ignoredSetLines),
+        ...lineSets.flatMap(lineSetLines),
         ...repoHolds.flatMap(heldPackageLines)
       ]
 
 const npmIgnores = (crossRepoSets, repoHolds) => {
-  const lines = ignoreLines(
-    crossRepoSets.filter((set) => set.members.length > 0),
+  const lines = ignoreLines({
+    ignoredSets: crossRepoSets.filter((set) => set.members.length > 0),
     repoHolds
-  )
+  })
   return lines.length === 0 ? [] : ['', ...lines]
 }
 
@@ -172,13 +194,13 @@ const repoSetsNamedBy = (repoSets, packageNames) =>
 
 const npmUpdate = (
   repo,
-  npmDirectory,
+  npmDirectories,
   { defaults, sets, holds },
   packageNames
 ) => [
   '  # Update npm packages',
   '  - package-ecosystem: npm',
-  `    directory: ${npmDirectory}`,
+  ...directoryLines(npmDirectories),
   `    open-pull-requests-limit: ${defaults.dependabot.openPullRequestsLimit}`,
   '',
   ...npmGroups(repoSetsNamedBy(repoSetsFor(sets, 'npm'), packageNames)),
@@ -281,10 +303,18 @@ const mavenUpdate = (repo, mavenDirectory, { defaults, maven, sets, holds }) =>
       `    open-pull-requests-limit: ${maven.dependabot.openPullRequestsLimit}`
     ],
     mavenGroupLines(repoSetsFor(sets, 'maven'), maven.dependabot),
-    ignoreLines([], holdsOn(holds, { repo, ecosystem: 'maven' })),
+    ignoreLines({
+      lineSets: repoSetsFor(sets, 'maven').filter(({ line }) => line),
+      repoHolds: holdsOn(holds, { repo, ecosystem: 'maven' })
+    }),
     cooldownLines(defaults.cooldownDays),
     scheduleLines(maven.dependabot.schedule)
   )
+
+const npmUpdateBesideMaven = (repo, npmDirectories, dependencySets, names) =>
+  npmDirectories.length === 0
+    ? []
+    : ['', ...npmUpdate(repo, npmDirectories, dependencySets, names)]
 
 const updatesOf = ({
   repo,
@@ -296,6 +326,12 @@ const updatesOf = ({
   ecosystem === 'maven'
     ? [
         ...mavenUpdate(repo, directories.maven, dependencySets),
+        ...npmUpdateBesideMaven(
+          repo,
+          directories.npm ?? [],
+          dependencySets,
+          packageNames
+        ),
         '',
         ...githubActionsUpdate(
           directories.actions,
@@ -334,11 +370,6 @@ const imageOwnersOf = (sets) =>
 
 const ownerOf = (owners, { image }) =>
   owners.find((owner) => owner.image === image)?.set
-
-const folderOf = (path) => {
-  const folder = posix.dirname(path)
-  return folder === '.' ? '/' : `/${folder}`
-}
 
 const uniqueSorted = (values) => [...new Set(values)].sort()
 
@@ -384,10 +415,10 @@ const dockerPlanOf = (dockerFiles, ecosystem, owners) => {
     }))
     .filter(({ images }) => images.length > 0)
   const directories = uniqueSorted(
-    movableFiles.map(({ path }) => folderOf(path))
+    movableFiles.map(({ path }) => dependabotFolderOf(path))
   )
   const scannedFiles = files.filter(({ path }) =>
-    directories.includes(folderOf(path))
+    directories.includes(dependabotFolderOf(path))
   )
   return {
     ecosystem,
@@ -507,7 +538,7 @@ const multiEcosystemGroupLines = (
     : []
 
 const DEFAULT_DIRECTORIES = {
-  npm: { npm: '/', actions: ['/'] },
+  npm: { npm: ['/'], actions: ['/'] },
   maven: { maven: '/', actions: ['/'] }
 }
 
@@ -519,10 +550,10 @@ const DEFAULT_DIRECTORIES = {
  * @param {object} args
  * @param {string} args.repo - Named in the header's regenerate command; only the holds that list it are ignored
  * @param {{defaults: object, maven: object, sets: object[], holds: object[]}} args.dependencySets - From `loadDependencySets`
- * @param {'npm'|'maven'} [args.ecosystem='npm'] - The package manager to update beside GitHub Actions. npm takes the sets, `defaults` and npm holds; Maven takes `maven` and Maven holds
- * @param {{npm?: string, maven?: string, actions: string[]}} [args.directories] - Folders relative to the GitHub repo's root: the project's, keyed by its package manager, and those holding the workflows and composite actions to update
+ * @param {'npm'|'maven'} [args.ecosystem='npm'] - The package manager to update beside GitHub Actions. npm takes the sets, `defaults` and npm holds; Maven takes `maven`, Maven holds and an ignore for each Maven set's `line`
+ * @param {{npm?: string[], maven?: string, actions: string[]}} [args.directories] - Folders relative to the GitHub repo's root: the npm projects', the Maven project's, and those holding the workflows and composite actions to update. A Maven repo gets an npm update too when `npm` lists any folder
  * @param {{path: string, ecosystem: 'docker'|'docker-compose', images: object[]}[]} [args.dockerFiles] - From `findDockerFiles`, with paths relative to the GitHub repo's root. Each folder holding an image no set moves gets a `docker` or `docker-compose` update
- * @param {string[]} args.packageNames - The npm packages the project names, from `packageNamesIn`. An npm repo-scoped set gets a group only when one of them matches a member
+ * @param {string[]} args.packageNames - The npm packages the npm projects name, from `packageNamesIn`. An npm repo-scoped set gets a group only when one of them matches a member
  * @returns {string}
  */
 export const renderDependabotConfig = ({

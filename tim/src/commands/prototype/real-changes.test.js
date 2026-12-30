@@ -30,10 +30,11 @@ describe('tim prototype real-changes --help', () => {
 describe('tim prototype real-changes', () => {
   test('words the commits-behind line, the page count, a changed-string item and the report address', async () => {
     await fixture.takeAndCommitJourney()
-    await fixture.commitToMain({
+    const tip = await fixture.commitToMain({
       changes: [retitleChange('origin', 'Where was it sent from?')],
       message: 'engineering changes'
     })
+    await fixture.captureCommit(tip)
 
     const run = await fixture.runTim(['real-changes', fixture.journey], {
       json: false

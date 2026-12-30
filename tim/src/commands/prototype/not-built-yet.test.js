@@ -265,11 +265,13 @@ describe('tim prototype not-built-yet after a move', () => {
   const takeAndMoveOntoSharedOriginHeading = () =>
     fixture.takeCommitAndMove({
       designerChanges: [designerRetitlesOriginToSharedHeading],
-      engineeringChanges: [retitlesOriginToSharedHeading]
+      engineeringChanges: [retitlesOriginToSharedHeading],
+      moveTo: fixture.moveOnto
     })
   const moveAfterEngineeringRetitlesCrossing = () =>
     fixture.moveAfterChanges({
-      engineeringChanges: [retitleChange('crossing', 'A later heading')]
+      engineeringChanges: [retitleChange('crossing', 'A later heading')],
+      moveTo: fixture.moveOnto
     })
 
   test('keeps the last move and says how many items it found built and built differently', async () => {

@@ -13,11 +13,19 @@ import * as yaml from 'js-yaml'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { realSetOf } from '../commands/prototype/real-frontends.js'
+import { captureOf } from '../prototype-page/snapshot/capture-of.js'
+import { moveJourney } from '../prototype-page/snapshot/move-journey.js'
 import { takeSnapshot } from '../prototype-page/snapshot/take-snapshot.js'
 import { makeDistilWorkspace } from './distil-workspace.js'
 import { FIXTURE_CHECKOUT, FIXTURE_SET } from './export-fixtures.js'
 import { configureIdentity } from './git-fixtures.js'
-import { SUITE_PAGE_PATH, walkReaching, zipOfWalk } from './recorded-suite.js'
+import {
+  recordedSuite,
+  SUITE_PAGE_PATH,
+  walkReaching,
+  zipOfWalk
+} from './recorded-suite.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const TIM_CLI = join(here, '..', 'cli.js')
@@ -352,6 +360,41 @@ export const makeSnapshotFixture = async ({
       { reject, env: { TIM_NO_AUTO_PULL: '1', TMPDIR: scratchRoot } }
     )
 
+  const { readTrace: readTraceInProcess } = recordedSuite()
+
+  const inScratchTmpdir = async (work) => {
+    const tmpdirBefore = process.env.TMPDIR
+    process.env.TMPDIR = scratchRoot
+    try {
+      return await work()
+    } finally {
+      if (tmpdirBefore === undefined) delete process.env.TMPDIR
+      else process.env.TMPDIR = tmpdirBefore
+    }
+  }
+
+  const moveOnto = (commit) =>
+    inScratchTmpdir(() =>
+      moveJourney({
+        workspaceRoot: root,
+        journey: FIXTURE_SET,
+        to: commit,
+        readTrace: readTraceInProcess
+      })
+    )
+
+  const captureCommit = (commit) =>
+    inScratchTmpdir(() =>
+      captureOf({
+        workspaceRoot: root,
+        journey: FIXTURE_SET,
+        set: realSetOf(root, FIXTURE_SET),
+        commit,
+        log: () => {},
+        seams: { readTrace: readTraceInProcess }
+      })
+    )
+
   const commitPrototype = async () => {
     await git(prototypeDir, 'init', '--quiet', '-b', 'main')
     await configureIdentity(prototypeDir)
@@ -380,7 +423,13 @@ export const makeSnapshotFixture = async ({
   }
 
   const takeAndCommitJourney = async () => {
-    await runTim(['snapshot', FIXTURE_SET])
+    await inScratchTmpdir(() =>
+      takeSnapshot({
+        workspaceRoot: root,
+        journey: FIXTURE_SET,
+        readTrace: readTraceInProcess
+      })
+    )
     await commitPrototype()
   }
 
@@ -417,6 +466,8 @@ export const makeSnapshotFixture = async ({
     journey: FIXTURE_SET,
     runTim,
     takeAndCommitJourney,
+    moveOnto,
+    captureCommit,
     firstSha,
     writeRegistry,
     shaOfBranch: shaOf,

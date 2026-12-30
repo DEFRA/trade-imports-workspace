@@ -25,13 +25,24 @@ in [`tim/README.md`](../tim/README.md) and its own `--help`.
   the Node set) or `runtime.images` (`defradigital/node`) is left to that set's job. An
   image whose tag a variable sets, or that has no version tag, such as
   `latest`, is not a pin, so Dependabot does not move it.
-- **Pins nothing moves yet.** The Maven wrapper's
-  `.mvn/wrapper/maven-wrapper.properties` in a Java service names the
-  Maven release (`distributionUrl`) and its SHA-256
-  (`distributionSha256Sum`). Dependabot's `maven` ecosystem reads only
-  `pom.xml`, and no set moves the wrapper, so a person moves both lines
-  together with `./mvnw wrapper:wrapper -Dmaven=<version> -Dtype=only-script`
-  and the new checksum.
+- **npm projects in a Java service.** A Java service's log check
+  (`.github/scripts/package.json`) pins `@defra/cdp-log-pipeline`. Each
+  folder whose `package.json` names a package `maven.npmProjectsNaming`
+  lists gets an npm update beside the Maven one, set as an npm repo's is.
+- **Pins nothing moves.** `acceptedUnmovedPins` in
+  `config/dependency-sets.json` lists each pin no bot moves on purpose,
+  with who moves it and why. `tim deps check` leaves those out and fails
+  on any other (see below). Today it lists:
+  - the Maven wrapper. `.mvn/wrapper/maven-wrapper.properties` in a Java
+    service names the Maven release (`distributionUrl`) and its SHA-256
+    (`distributionSha256Sum`). Dependabot's `maven` ecosystem reads only
+    `pom.xml`, and no nightly job moves the wrapper, so a person moves
+    both lines together, in every Java service at once, with
+    `./mvnw wrapper:wrapper -Dmaven=<version> -Dtype=only-script` and the
+    new checksum.
+  - `hectorvent/floci:latest-aws` in a Java service's `compose.yml`.
+    Floci publishes its AWS-CLI variant only as `latest-aws`, with no
+    versioned `-aws` tag to pin, so it floats until one is published.
 - **Dependabot security updates** are a repo setting, on in every repo but the plants prototype. When
   an alert opens, Dependabot raises a pull request that moves the package
   the alert is about to its fixed version, transitive dependencies
@@ -71,30 +82,44 @@ someone remembers it.
 | An npm package a repo names | `package.json` and `package-lock.json` | Dependabot `npm`, grouped by repo-scoped set |
 | A transitive npm package | `package-lock.json`, inside its parents' ranges | Dependabot security updates, or the deps-fix job's lockfile refresh |
 | A Maven dependency or BOM | `pom.xml` | Dependabot `maven`, one group per Maven set ahead of patch-and-minor |
+| The Tomcat or Netty release a service sets over the Spring Boot parent's | `pom.xml`, a property a dependency or BOM import in the service's own `dependencyManagement` uses, so Dependabot sees it | Dependabot `maven`, in the `tomcat` or `netty` group, kept on the line the set's `line` names (10.1, 4.1): the generated config ignores every release from the next minor on |
+| An npm package a Java service's log check names | `.github/scripts/package.json` and its lockfile | Dependabot `npm`, for each folder whose `package.json` names a package `maven.npmProjectsNaming` lists |
 | A third-party GitHub action | a workflow's `uses:`, as a full commit SHA with its release in a comment | Dependabot `github-actions`, which moves the SHA and the comment together |
 | An image in a Dockerfile `FROM` line, a Java service's base image included | `Dockerfile`, with a full tag | Dependabot `docker` |
 | An image in a Compose file | `compose.yml`, `docker/stack/*.compose.yml` | Dependabot `docker-compose` |
-| A container image the Java integration tests run | `src/test/resources/containers/<name>.Dockerfile`, one `FROM` line each, which the tests read | Dependabot `docker` |
+| A container image the integration tests run | `src/test/resources/containers/<name>.Dockerfile` in a Java service, `containers/<name>.Dockerfile` in a Node repo's `test-helpers` folder, one `FROM` line each, which the tests read | Dependabot `docker` |
+| The Maven release the wrapper downloads | `.mvn/wrapper/maven-wrapper.properties` | a person, as `acceptedUnmovedPins` says |
 | govuk-frontend | `package.json`, exact version | the changelog-driven job, in every repo at once |
 | Playwright and its image | `package.json` and the image tag that goes with it | the cross-repo-sets job, in every repo at once |
 | Node, the DEFRA base image and the npm `packageManager` names | `ARG PARENT_VERSION`, `.nvmrc`, `engines`, `packageManager`, setup-node's `node-version` | the cross-repo-sets job, through `tim deps node` |
 | A version in npm `overrides` | `package.json` | nothing: Dependabot never edits `overrides`. Write a reference to a root dependency, such as `"$joi"`, so the override follows it |
 
-`tim deps check <repo>` fails on three pins no bot moves: a version
-written in npm `overrides`, a cross-repo set member declared with a
-range, and a GitHub action pinned other than as the policy in
-[`best-practices/github-actions.md`](best-practices/github-actions.md#12-pin-every-action-to-a-commit-sha)
-says. It also fails when a test image in
-`src/test/resources/containers/` names a tag other than the one the
-workspace stack runs for the same image (the tags must match exactly), or
-when test code writes an image as a string. `tim deps node status` fails on
-a Node version in a form `tim deps node move` cannot move, such as a
-`FROM node:` line or an `ARG` ending in `NODE_VERSION`.
+`tim deps check <repo>` fails on a pin no bot moves:
 
-tim CI runs `tim deps check tim` with `overrides` and `set-ranges` on
-every workspace pull request. `action-refs` joins it once the
-workspace's own actions are pinned to commit SHAs. No repo's own checks
-run `tim deps check` yet.
+- a version written in npm `overrides`
+- a cross-repo set member declared with a range
+- a GitHub action pinned other than as the policy in
+  [`best-practices/github-actions.md`](best-practices/github-actions.md#12-pin-every-action-to-a-commit-sha)
+  says
+- (`unmoved-pins`) the Maven release the wrapper downloads, a
+  `package.json` in a folder the generated Dependabot config gives no npm
+  update, and a Dockerfile or Compose image with no tag, no version
+  number in its tag or a `latest` tag, unless `acceptedUnmovedPins`
+  lists it
+
+It also fails when a test image names a tag other than the one the
+workspace stack runs for the same image (the tags must match exactly),
+when test code writes an image as a string, and (`dockerfile-npm`) when a
+Dockerfile installs with `npm install`, or runs `npm ci` in a stage that
+has not copied the repo's `.npmrc` yet, so the install would skip its
+`min-release-age`. `tim deps node status` fails on a Node version in a
+form `tim deps node move` cannot move, such as a `FROM node:` line or an
+`ARG` ending in `NODE_VERSION`.
+
+tim CI runs `tim deps check tim` with `overrides`, `set-ranges`,
+`unmoved-pins` and `dockerfile-npm` on every workspace pull request.
+`action-refs` joins it once the workspace's own actions are pinned to
+commit SHAs. No repo's own checks run `tim deps check` yet.
 
 ## Versions left floating
 
@@ -182,7 +207,11 @@ A set is packages that must move together.
 
 - **Repo-scoped sets** (eslint, vitest, outbound-proxy, and the Maven families
   apache-httpcomponents, aws-sdk, azure, testcontainers, shedlock,
-  spring-cloud and bouncycastle) move together inside one repo. Dependabot
+  spring-cloud, bouncycastle, tomcat and netty) move together inside one
+  repo. A Maven set with a `line`, such as tomcat on `10.1` and netty on
+  `4.1`, stays on it: the generated config ignores every release from the
+  next minor on, because the Spring Boot parent the services run manages
+  that line. Dependabot
   groups them, majors included, ahead of the patch-and-minor group. The
   nightly jobs never split a member out of a set's group, and never hold
   one member back on its own. aws-sdk takes Spring Cloud AWS with the SDK,

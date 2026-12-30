@@ -78,3 +78,13 @@ The system MUST return the trader to the germinal transporter list when they fol
 - **GIVEN** the trader opened the germinal transporter list from another page of the notification and chose "Add a transporter"
 - **WHEN** they follow the back link on the transporter type page
 - **THEN** the germinal transporter list is shown
+
+### Requirement: The page has no serious or critical accessibility violations
+**ID**: REQ-GERMINAL-TRANSPORTER-TYPE-005
+The system MUST show the transporter type question with no serious or critical accessibility violations.
+
+#### Scenario: The type question has no accessibility violations
+**ID**: SCN-GERMINAL-TRANSPORTER-TYPE-005-A
+- **GIVEN** the trader has chosen to add a new transporter on a germinal products notification
+- **WHEN** the transporter type question is shown
+- **THEN** it has no serious or critical accessibility violations

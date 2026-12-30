@@ -110,14 +110,6 @@
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "narrows the list to the transporters of a type when its word is typed",
-              "strength": "full",
-              "notes": "JavaScript on: asserts typing Private leaves Aberdeen Livestock Ltd and drops García Livestock Transport SL; red with the type word left out of the search text"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
               "test": "narrows the list to the transporters of a status when its word is typed",
               "strength": "full",
               "notes": "JavaScript on: asserts typing New leaves Romanian Agri Exports SRL and drops García Livestock Transport SL; red with the status word left out of the search text"
@@ -141,9 +133,9 @@
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "says so and hides the table when the typed term matches nothing",
-              "strength": "full",
-              "notes": "JavaScript on: asserts No transporters match your search. is shown inside the Select a transporter group and the table is hidden; red with the message blanked"
+              "test": "says so in place of the table when nothing matches",
+              "strength": "partial",
+              "notes": "not probed: types an unmatched term and asserts the no-match message, the same words announced and the table hidden"
             }
           ]
         },
@@ -164,24 +156,32 @@
         },
         {
           "id": "SCN-GERMINAL-TRANSPORTER-001-G",
-          "name": "Two transporters added under one name show as one row, the newest, checked for a transporter saved under that name",
+          "name": "Two transporters added under one name are both listed, newest first, and the saved one is checked",
           "coverage": "partial",
           "tests": [
             {
-              "type": "unit",
+              "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should list one row of the name, the newest record, and check it for a notification holding that name",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "lists both transporters added under one name, and reopens with the one saved checked",
               "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
+              "notes": "not probed: adds two transporters under one name, asserts two rows, saves the older and asserts only it is checked when the list reopens"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/listed-transporters.test.js",
-              "test": "Should list one row, the newest, when the organisation has added one name twice",
+              "test": "Should list both records when the organisation has added one name twice, newest first",
               "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
+              "notes": "not probed: adds one name twice and asserts both records lead the listing, newest first"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should list both and check only the one the notification holds",
+              "strength": "partial",
+              "notes": "not probed: seeds two transporters under one name and asserts the newer is listed first and only the held one is checked"
             }
           ]
         },
@@ -196,7 +196,46 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/listed-transporters.test.js",
               "test": "Should replace a shipped transporter with an added one of the same name, however it is typed",
               "strength": "partial",
-              "notes": "asserts the listing the page shows; not probed because the probe refuses uncommitted files"
+              "notes": "not probed: adds a shipped name in other case and spacing and asserts the added record is listed first and the shipped one is not listed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-001-I",
+          "name": "With JavaScript on the list narrows as the trader types",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "narrows the list to the transporters of a type when its word is typed, in the same document",
+              "strength": "partial",
+              "notes": "not probed: types the Private type word and asserts exactly the private transporters are listed, in the same document"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saves the transporter ticked before a search left it off the list",
+              "strength": "partial",
+              "notes": "not probed: ticks a transporter, searches it out of view, saves and asserts it is the one chosen when the list is reopened"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "searches every page, starting at the first, and keeps the term and the chosen transporter in its links",
+              "strength": "partial",
+              "notes": "not probed: types a term on page two and asserts the list returns to page one with eight rows and a Next link carrying the term and the chosen transporter"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "announces the number shown",
+              "strength": "partial",
+              "notes": "not probed: searches one transporter by name and asserts the status reads the results count of 1 of 1"
             }
           ]
         }
@@ -205,7 +244,7 @@
     {
       "id": "REQ-GERMINAL-TRANSPORTER-002",
       "name": "A chosen transporter is saved and the Upload documents page follows",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-TRANSPORTER-002-A",
@@ -225,23 +264,61 @@
         {
           "id": "SCN-GERMINAL-TRANSPORTER-002-B",
           "name": "An added transporter is listed with the success banner",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "adds a commercial transporter and lists it with the added banner",
-              "strength": "full",
-              "notes": "asserts that after adding a commercial transporter the list shows its radio and a Success banner reading the sentence-cased name followed by transporter added; red with the banner not passed to the list, with the banner text naming no transporter and with the list showing only the shipped transporters"
+              "test": "adds a Commercial transporter, listing it first and checked under the named success banner",
+              "strength": "partial",
+              "notes": "not probed: adds a commercial transporter and asserts the named success banner and the new transporter as the first row, its radio checked"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "adds a private transporter and lists it with the added banner",
-              "strength": "full",
-              "notes": "asserts that after adding a private transporter the list shows its radio and a Success banner reading the sentence-cased name followed by transporter added; red with the banner not passed to the list, with the banner text naming no transporter and with the list showing only the shipped transporters"
+              "test": "adds a Private transporter, listing it first and checked under the named success banner",
+              "strength": "partial",
+              "notes": "not probed: adds a private transporter and asserts the named success banner and the new transporter as the first row, its radio checked"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-002-C",
+          "name": "Reloading the list shows it with no banner",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "reloading the list afterwards shows the same rows with no banner",
+              "strength": "partial",
+              "notes": "not probed: reloads after adding and asserts no success banner, the same rows and the added radio still checked"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-002-D",
+          "name": "An added transporter the notification could not record shows the list with it checked and an error",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
+              "test": "Should land on the list with the new record chosen, the banner cleared and one line logged",
+              "strength": "partial",
+              "notes": "not probed: refuses the id commit after a commercial add and asserts the redirect to the list with the new record selected and the banner cleared"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should land on the list with the new record chosen, the banner cleared and one line logged",
+              "strength": "partial",
+              "notes": "not probed: refuses the id commit after a private add and asserts the redirect to the list with the new record selected and the banner cleared"
             }
           ]
         }
@@ -250,7 +327,7 @@
     {
       "id": "REQ-GERMINAL-TRANSPORTER-003",
       "name": "Save and return to overview makes the same checks as Save and continue",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-TRANSPORTER-003-A",
@@ -271,7 +348,422 @@
               "file": "tests/animals/e2e/germinal-products/save-buttons.spec.ts",
               "test": "on Transport details stays on the page with its refused answer's messages in the summary and inline, keeps what was entered and saves nothing",
               "strength": "partial",
-              "notes": "asserts Save and return to overview with nothing chosen gives an error summary reading only Select a transporter from the list, one inline message with those words, no overview heading, the listed transporter's row shown unchecked, and unchecked again on reopening by reference number; read, not run, as no stack was up"
+              "notes": "asserts Save and return to overview with nothing chosen gives the one error in the summary and inline, stays off the overview and leaves the transporter unchecked, on screen and on reopening; not probed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-003-B",
+          "name": "Save and continue refuses no transporter chosen",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transporter.spec.ts",
+              "test": "refuses Save and continue with nothing chosen, with one error in the summary and against the list",
+              "strength": "partial",
+              "notes": "not probed: asserts the list stays open, the error summary holds only Select a transporter from the list and the list shows the same error"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-004",
+      "name": "The page says who a transporter is and when one must be authorised",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-004-A",
+          "name": "The list carries the introduction and the authorisation guidance",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "carries the introduction and the authorisation guidance above the list",
+              "strength": "partial",
+              "notes": "not probed: asserts the introduction, the authorisation lead and three conditions, the new-tab guidance link and both document statements"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-005",
+      "name": "The list shows eight transporters a page, under GOV.UK pagination when there are more",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-005-A",
+          "name": "More than eight transporters are shown across pages",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "shows eight transporters a page with the paging links, and the rest on the next page, in the same document",
+              "strength": "partial",
+              "notes": "not probed: asserts eight rows and no Previous link, follows Next and asserts the remaining rows and no Next link, in the same document"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transporter.spec.ts",
+              "test": "shows the first eight transporters with pagination, and the rest on the next page without reloading",
+              "strength": "partial",
+              "notes": "not probed: searches nine seeded transporters and asserts eight rows with pagination, then one row on the next page without a reload"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-005-B",
+          "name": "Eight matches or fewer show no pagination",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "shows no paging links when the search leaves eight or fewer",
+              "strength": "partial",
+              "notes": "not probed: searches down to the added transporters and asserts only their rows and no Next link"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transporter.spec.ts",
+              "test": "shows no paging links when eight or fewer transporters match",
+              "strength": "partial",
+              "notes": "not probed: searches one uniquely named transporter among more than a page and asserts one row and no pagination"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-005-C",
+          "name": "A transporter ticked on one page is saved from another",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saves the transporter ticked on one page after moving to another",
+              "strength": "partial",
+              "notes": "not probed: ticks a transporter on page one, moves to the next page, saves and asserts it is the one chosen"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transporter.spec.ts",
+              "test": "saves a transporter ticked on the first page after the trader has moved to the next page",
+              "strength": "partial",
+              "notes": "not probed: ticks a transporter on page one, moves to page two, saves and asserts it is checked when the list reopens"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-005-D",
+          "name": "The list opens on the page holding the saved transporter",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "opens on the page holding the saved transporter, with its radio checked",
+              "strength": "partial",
+              "notes": "not probed: saves a transporter from page two and asserts the list reopens on that page with its radio checked"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transporter.spec.ts",
+              "test": "opens on the page holding the transporter already saved, with its radio checked",
+              "strength": "partial",
+              "notes": "not probed: saves a transporter from the second page of a search and asserts the list reopens with a Previous link and its radio checked"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-006",
+      "name": "An organisation's transporters are listed in every one of its notifications",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-006-A",
+          "name": "A transporter added in a live animals notification is listed",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transporter.spec.ts",
+              "test": "lists a transporter added in a live animals notification",
+              "strength": "partial",
+              "notes": "not probed: adds a transporter in a live animals notification and asserts it is on the germinal products list"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-006-B",
+          "name": "A transporter added in a germinal products notification reaches the live animals list",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transporter.spec.ts",
+              "test": "puts a transporter added in a germinal products notification on the live animals list",
+              "strength": "partial",
+              "notes": "not probed: adds a transporter in a germinal products notification and asserts it is on the live animals list"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-007",
+      "name": "The list checks the saved transporter's own radio, and saving another one replaces it",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-007-A",
+          "name": "Ticking a private transporter over a saved commercial one replaces it",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should leave only the private transporter when a private pick replaces a commercial one",
+              "strength": "partial",
+              "notes": "not probed: seeds a commercial transporter, saves a private pick and asserts only the private transporter is held"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-007-B",
+          "name": "A saved transporter that is not on the organisation's list is refused when the list opens",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/validate.test.js",
+              "test": "Should reject a stored transporter that no longer appears in the list",
+              "strength": "partial",
+              "notes": "not probed: asserts a stored transporter whose id is not on the list carries the no-longer-available error"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/validate.test.js",
+              "test": "Should reject a stored transporter that has no id even when its name is on the list",
+              "strength": "partial",
+              "notes": "not probed: asserts a stored transporter with a listed name and no id carries the no-longer-available error"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-008",
+      "name": "A save that fails recoverably keeps the transporter the notification held",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-008-A",
+          "name": "A failed save shows the page again and the notification keeps its transporter",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should keep the transporter the notification held, with no banner, after a recoverable save failure",
+              "strength": "partial",
+              "notes": "not probed: refuses the save and asserts HTTP 500, no banner and the private transporter still held"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should re-render the list at 500 with the pick kept after a recoverable save failure",
+              "strength": "partial",
+              "notes": "not probed: refuses the save and asserts HTTP 500 and the picked transporter still checked"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should keep the search term in the box and narrow the list to it after a recoverable save failure",
+              "strength": "partial",
+              "notes": "not probed: refuses the save of a searched pick and asserts HTTP 500, the term kept and only the matching row listed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-009",
+      "name": "The back link returns to where the trader came from",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-009-A",
+          "name": "The back link opens arrival details",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "goes to arrival details when the list is reached from that page",
+              "strength": "partial",
+              "notes": "not probed: follows Back from the list and asserts arrival details opens"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-009-B",
+          "name": "The back link opens the overview or the review",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "goes to the overview when the list is opened from its transporter row",
+              "strength": "partial",
+              "notes": "not probed: opens the list from the overview row, follows Back and asserts the overview opens"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "goes to the review when the list is opened from its transporter Change link",
+              "strength": "partial",
+              "notes": "not probed: opens the list from the review Change link, follows Back and asserts the review opens"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-009-C",
+          "name": "Adding a transporter keeps the list's back link",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "the type question goes back to the transporter list opened from the notification view, whose own Back link is unchanged",
+              "strength": "partial",
+              "notes": "not probed: follows Back from the type question and asserts the list opens with the same query and Back link"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-010",
+      "name": "The list can be searched, paged, picked from and added to without JavaScript",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-010-A",
+          "name": "Searching and paging work on the server",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "moves to the next page on the server, keeping the search term",
+              "strength": "partial",
+              "notes": "not probed: with JavaScript off, follows Next after a search and asserts page 2 with the term kept and a Previous link"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transporter.spec.ts",
+              "test": "moves to the next page of a search on the server, keeping the term",
+              "strength": "partial",
+              "notes": "not probed: with JavaScript off, follows Next after a search and asserts page 2 with the term kept and the one remaining row"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-010-B",
+          "name": "Picking and adding work on the server",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saves a transporter picked on the second page",
+              "strength": "partial",
+              "notes": "not probed: with JavaScript off, picks a transporter on the second page, saves and asserts it is chosen when the list reopens"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "adds a transporter, listing it first and checked",
+              "strength": "partial",
+              "notes": "not probed: with JavaScript off, adds a private transporter and asserts it is the first row, checked, under the banner"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-TRANSPORTER-011",
+      "name": "The page has no serious or critical accessibility violations",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-TRANSPORTER-011-A",
+          "name": "The list has no violations, plain, paged or with a refused pick",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "the list with nothing chosen has no serious or critical axe violations",
+              "strength": "partial",
+              "notes": "not probed: runs axe on the list with nothing chosen and asserts no serious or critical violations"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "the list with a refused pick has no serious or critical axe violations",
+              "strength": "partial",
+              "notes": "not probed: runs axe on the list after a refused pick and asserts no serious or critical violations"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "has no serious or critical axe violations with the paging links shown",
+              "strength": "partial",
+              "notes": "not probed: runs axe on the list with paging links and asserts no serious or critical violations"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/a11y/germinal-products/journey-states.spec.ts",
+              "test": "arrival details, transit countries, the transporter list with nothing chosen, paginated and with a refused pick, the transporter type question, both add-transporter forms and Upload documents have no accessibility violations",
+              "strength": "partial",
+              "notes": "not probed: walks arrival details, transit countries, the paginated and refused-pick transporter list, the type question, both add forms and Upload documents, running an accessibility scan on each"
             }
           ]
         }

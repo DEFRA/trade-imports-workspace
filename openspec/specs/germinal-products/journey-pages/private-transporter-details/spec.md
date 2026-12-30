@@ -147,3 +147,13 @@ The system MUST send the trader to the transporter type question when they open 
 - **GIVEN** the trader has chosen the commercial transporter type, or no type
 - **WHEN** they open the private transporter details page
 - **THEN** the transporter type question is shown
+
+### Requirement: The page has no serious or critical accessibility violations
+**ID**: REQ-GERMINAL-PRIVATE-TRANS-012
+The system MUST show the private transporter details form with no serious or critical accessibility violations.
+
+#### Scenario: The private transporter form has no accessibility violations
+**ID**: SCN-GERMINAL-PRIVATE-TRANS-012-A
+- **GIVEN** the trader has chosen the private transporter type on a germinal products notification
+- **WHEN** the details form is shown
+- **THEN** it has no serious or critical accessibility violations

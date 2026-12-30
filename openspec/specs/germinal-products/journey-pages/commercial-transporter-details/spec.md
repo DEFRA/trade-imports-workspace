@@ -127,3 +127,13 @@ The system MUST return the trader to the transporter type question when they fol
 - **GIVEN** the trader is on the commercial transporter details page of a germinal products notification
 - **WHEN** they follow the back link
 - **THEN** the transporter type question is shown
+
+### Requirement: The page has no serious or critical accessibility violations
+**ID**: REQ-GERMINAL-COMMERCIAL-TRANS-010
+The system MUST show the commercial transporter details form with no serious or critical accessibility violations.
+
+#### Scenario: The commercial transporter form has no accessibility violations
+**ID**: SCN-GERMINAL-COMMERCIAL-TRANS-010-A
+- **GIVEN** the trader has chosen the commercial transporter type on a germinal products notification
+- **WHEN** the details form is shown
+- **THEN** it has no serious or critical accessibility violations

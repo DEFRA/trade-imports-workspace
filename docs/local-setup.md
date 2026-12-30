@@ -70,7 +70,7 @@ Services started:
 | Trade imports stub | 8087 | `defradigital/trade-imports-stub` |
 | Reference data | 8086 | `defradigital/trade-imports-reference-data` |
 | cdp-uploader | 7337 | `defradigital/cdp-uploader` |
-| MongoDB | 27017 | `mongo:7.0` |
+| MongoDB | 27017 | `mongo:7.0.50` |
 | Redis | 6379 | `redis:7` |
 | Floci | 4566 | `floci/floci:2.7.0` |
 

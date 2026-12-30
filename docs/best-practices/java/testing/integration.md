@@ -44,7 +44,7 @@ NotificationIT extends IntegrationBase
 MongoConfigIT extends IntegrationBase
 HealthCheckConfigIT extends IntegrationBase
 EcsLoggingIT extends IntegrationBase
-ProxyConfigIT extends IntegrationBase
+AwsThroughCdpProxyIT extends IntegrationBase  (also owns Floci and Squid containers)
 TrustStoreConfigurationIT extends IntegrationBase
 DocumentIT extends IntegrationBase  (also owns its own Floci container)
 ```
@@ -55,8 +55,8 @@ Three containers start once in `IntegrationBase`, shared across all IT classes v
 
 | Container | Image | Purpose |
 |-----------|-------|---------|
-| `MONGO_CONTAINER` | `mongo:7.0` | Primary data store |
-| `OAUTH_CONTAINER` | `ghcr.io/navikt/mock-oauth2-server:2.1.10` | JWT token generation |
+| `MONGO_CONTAINER` | `src/test/resources/containers/mongo.Dockerfile` | Primary data store |
+| `OAUTH_CONTAINER` | `src/test/resources/containers/mock-oauth2-server.Dockerfile` | JWT token generation |
 | `MOCK_SERVER_CONTAINER` | `mockserver/mockserver` | Stub external HTTP services (cdp-uploader etc.) |
 
 IT classes that need additional infrastructure start their own containers as static fields and register their URLs via a second `@DynamicPropertySource` on the subclass. Example: `DocumentIT` adds a Floci S3 container:
@@ -319,5 +319,7 @@ No coverage-padding tests. Every assertion pins the behaviour the test name clai
 | `MongoConfigIT` | 5 | MongoDB connection, read preference, write concern, basic document operations |
 | `HealthCheckConfigIT` | 8 | Actuator endpoint exposure, security (no details, no env/metrics/info), CDP path requirements, response time |
 | `EcsLoggingIT` | 3 | ECS JSON log format, required CDP fields, trace ID propagation, health endpoint log filtering |
-| `ProxyConfigIT` | 3 | HTTP proxy env var handling, system property propagation, graceful handling when proxy absent |
+| `AwsThroughCdpProxyIT` | 3 | S3 and SNS calls over HTTPS through a Squid proxy, the path CDP takes, with the JVM-wide proxy settings left unset |
 | `TrustStoreConfigurationIT` | 3 | SSLContext creation, X509 certificate loading, null certificate handling |
+
+`ProxyConfigTest` is the unit test beside them: how `HTTP_PROXY` is parsed, an unusable value failing startup with its credentials redacted, and a blank one going direct.

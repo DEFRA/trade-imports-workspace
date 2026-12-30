@@ -262,6 +262,8 @@ digest when any of these is true:
 - a member of a coupled set is not ready: its peer dependencies do not accept
   the other members' new versions
 - a Dependabot group pull request is red and no single package explains it
+- a set's group pull request is red, even when one package explains it,
+  since holding that package back would split the set
 
 When the local build is red, the pre-push gate refuses the push, so there is
 no branch to leave a draft pull request on. The job puts the checkout back
@@ -553,6 +555,45 @@ its description, and reports it in the digest.
 The `digest` job's report pull request changes no package, so it has no
 policy here. The job merges it when every check is `pass` or `skipping`,
 and leaves it open, not as a draft, when it cannot (see "The report").
+
+### Docker, Compose and Maven-set pull requests
+
+`tim deps dependabot` gives every repo a `docker` update for the folders
+holding Dockerfiles and a `docker-compose` update for the folders holding
+Compose files, and a Maven repo a group for each Maven set (see "The
+shape of `config/dependency-sets.json`" in
+[`tim/README.md`](../../tim/README.md)). Their pull requests follow the
+policy above, read this way:
+
+| Pull request | Policy | Cooldown |
+|---|---|---|
+| A Docker or Compose image tag | `tim deps policy <image> --from <old> --to <new>`, with the image as Dependabot names it (`mssql/server`, no registry) and each tag's version without its variant: `1.29` for `1.29-alpine`. A variant is compared with its digits removed, so `alpine3.18` and `alpine3.20` are one variant, and so are `ubuntu-22.04` and `ubuntu-24.04`. A change of variant, such as `-jammy` to `-noble`, or a tag with no version, is `changelog-driven`. A major is `changelog-driven`, as for a package | Dependabot waits `defaults.cooldownDays` before proposing a tag |
+| The `docker-images` group, a Dockerfile and a Compose file moved together | Each image in it, as above. The strictest image decides the whole pull request | As above |
+| A Maven set's group, such as `aws-sdk` or `testcontainers` | Each package in it, by `tim deps policy`, which gives the set's policy to a patch or minor. A major, or a Spring Cloud release-train step, of any member makes the whole group `changelog-driven` | Dependabot waits `defaults.cooldownDays` before proposing a Maven release |
+
+A group moves as one pull request. A job never splits a member out of it,
+merges part of it or holds one member back (see "Hold back one package"):
+a red set's group that a mechanical fix does not turn green is a "When to
+stop" case. When one member of a Maven set's group is
+`changelog-driven`, the changelog-driven job takes the whole set on one
+branch, as it takes a repo-scoped npm set. The changelog-driven job has no
+procedure for an image, so a `changelog-driven` Docker or Compose pull
+request is left for a person and listed under "Needs you".
+
+An image a set lists in `images` or `runtime.images`, such as
+`mcr.microsoft.com/playwright` or `defradigital/node`, gets no Dependabot
+pull request: the set's own job moves it.
+
+The merge order is the one the repo's other pull requests follow:
+
+- A Docker or Compose pull request in a repo that deploys changes what the
+  repo publishes, so it takes its turn under "One merge at a time in a
+  repo that deploys", with the 80-minute margin.
+- A Compose pull request for `docker/stack/` in this workspace changes the
+  stack every repo's "E2E Tests" runs on. The workspace does not deploy,
+  so it merges on green without waiting, but only once its own "E2E
+  Tests" check has passed. When it turns E2E red, it is a red pull
+  request like any other (see "Red tests"), and it never merges red.
 
 ### A cross-repo set moves together
 

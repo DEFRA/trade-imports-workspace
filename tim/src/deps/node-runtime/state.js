@@ -9,12 +9,8 @@ import {
   stackReposInScope
 } from '../dependency-sets.js'
 import { installableCutoff, publishedVersionsOf } from '../versions.js'
-import {
-  currentNodeOf,
-  nodePinScopeOf,
-  pinSourceAt,
-  readNodePins
-} from './pins.js'
+import { currentNodeOf, nodePinScopeOf, readNodePins } from './pins.js'
+import { trackedFilesAt } from '../repo-files.js'
 import { baseImageReleases, imageTagParser } from './releases.js'
 import { nodeSetTarget } from './target.js'
 
@@ -76,6 +72,18 @@ const unreadRepo = (repo, upstream, fetchedEntry) => ({
   pins: []
 })
 
+const pinsAt = async (folder, ref, holdsPins) => {
+  try {
+    return await readNodePins({
+      source: trackedFilesAt(folder, ref),
+      holdsPins
+    })
+  } catch (error) {
+    if (error instanceof TimError && error.code === 'NOT_FOUND') return []
+    throw error
+  }
+}
+
 const readRepoAt = async ({ workspaceRoot, repo, ref, fetch, imageTagOf }) => {
   const { folder, holdsPins } = nodePinScopeOf(workspaceRoot, repo)
   const upstream = upstreamOf(workspaceRoot, repo)
@@ -84,10 +92,7 @@ const readRepoAt = async ({ workspaceRoot, repo, ref, fetch, imageTagOf }) => {
     ? { fetched: cloned && (await fetchOrigin(folder)) }
     : {}
   if (!cloned) return unreadRepo(repo, upstream, fetchedEntry)
-  const pins = await readNodePins({
-    source: pinSourceAt(folder, ref),
-    holdsPins
-  })
+  const pins = await pinsAt(folder, ref, holdsPins)
   if (pins.length === 0) return unreadRepo(repo, upstream, fetchedEntry)
   return {
     repo,

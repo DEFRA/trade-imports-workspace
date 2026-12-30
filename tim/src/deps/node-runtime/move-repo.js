@@ -3,12 +3,8 @@ import { upstreamOf } from '../../constants/repos.js'
 import { TimError } from '../../errors.js'
 import { assertReposInScope, loadDependencySets } from '../dependency-sets.js'
 import { pinMoves, writePinMoves } from './move.js'
-import {
-  currentNodeOf,
-  nodePinScopeOf,
-  readNodePins,
-  workingTreePinSource
-} from './pins.js'
+import { currentNodeOf, nodePinScopeOf, readNodePins } from './pins.js'
+import { trackedFilesOnDisk } from '../repo-files.js'
 import { imageTagParser } from './releases.js'
 import { nodeSetOf, nodeSetReposOf, tagsOfEachImage } from './state.js'
 
@@ -108,7 +104,7 @@ export const moveRepoNodePins = async ({
   const tagNode = tag ? parsedTagOf(imageTagOf, tag).node : null
   const { folder, holdsPins } = checkoutFolderOf(workspaceRoot, repo)
   if (tag) await assertTagInEveryImage(dockerHub, runtime.images, tag)
-  const source = workingTreePinSource(folder)
+  const source = trackedFilesOnDisk(folder)
   const current = currentNodeOf(
     await readNodePins({ source, holdsPins }),
     imageTagOf

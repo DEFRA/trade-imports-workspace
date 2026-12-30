@@ -1,5 +1,6 @@
 import { rmSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { git } from '../../test-support/branched-repo.js'
 import { fixtureDependencySets } from '../../test-support/deps-workspace.js'
 import {
   closeHttpMocks,
@@ -248,6 +249,24 @@ describe('#nodeSetState', () => {
         jump: null,
         policy: null
       }
+    ])
+  })
+
+  test('Should list a repo that lacks the ref as not read, and still read the others', async () => {
+    ;({ root } = await createNodeSetWorkspace())
+    answerNodeSetNetwork(mockPool)
+    await git(
+      `${root}/repos/${NODE_SET_REPO}`,
+      'update-ref',
+      '-d',
+      'refs/remotes/origin/main'
+    )
+
+    const { repos } = await stateOf({ repos: [NODE_SET_REPO, 'tim'] })
+
+    expect(repos.map(({ repo, read }) => ({ repo, read }))).toEqual([
+      { repo: 'tim', read: true },
+      { repo: NODE_SET_REPO, read: false }
     ])
   })
 

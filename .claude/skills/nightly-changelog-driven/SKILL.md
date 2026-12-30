@@ -1076,6 +1076,26 @@ tool), the run's unit is the whole set: every member the repo has moves,
 each to its own target worked out as above. More than one major moves in
 one run only inside one set.
 
+A Maven set is one whose `members` are `groupId:artifactId` patterns,
+such as `aws-sdk` (`software.amazon.awssdk:*`, `io.awspring.cloud:*`).
+deps-fix hands this job a Dependabot group for such a set when one
+member is `changelog-driven`. Take the whole set in each Java service
+that declares it, on one branch, `chore/EUDPA-802-<set name>-<target of
+the changelog-driven member>`, and one pull request per repo:
+
+- every member the repo declares moves to its own target, the newest
+  installable release in the same line as Dependabot's group proposed
+- M1 in [`references/MAVEN_UPGRADE.md`](references/MAVEN_UPGRADE.md)
+  runs once for each version property or BOM the set's members use
+- M2 starts one planner for each member project with its own changelog,
+  such as the AWS SDK and Spring Cloud AWS, and the evidence table holds
+  a row for every changelog item of every member that moves a major,
+  0.x minor or release-train step. A member that moves a patch or minor
+  only needs no rows of its own
+- the run's `packages` in the state lists every coordinate the set moved
+- leave Dependabot's group pull request open: Dependabot closes it once
+  this job's pull request merges
+
 Drop a repo from a candidate when any of these is true:
 
 - "What this job owns" gives the package to someone else

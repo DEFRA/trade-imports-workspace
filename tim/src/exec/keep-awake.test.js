@@ -101,7 +101,7 @@ const binWithWaitingCaffeinate = () => {
   mkdirSync(bin)
   writeFileSync(
     join(bin, 'caffeinate'),
-    `#!/bin/sh\necho "$@" > ${recorded}\nexec sleep 30\n`
+    `#!/bin/sh\necho "$@" > ${recorded}.partial\nmv ${recorded}.partial ${recorded}\nexec sleep 30\n`
   )
   chmodSync(join(bin, 'caffeinate'), 0o755)
   return { env: { PATH: `${bin}:/bin:/usr/bin` }, recorded }

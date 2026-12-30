@@ -157,6 +157,7 @@ Sort each one into the digest. Take the first row that matches:
 | What you see | Where it goes |
 |---|---|
 | A Dependabot pull request for a package an open changelog-driven pull request moves in the same repo | "Waiting", with the link of the changelog-driven pull request: Dependabot closes its own once that one merges |
+| A Dependabot pull request for a package and major a parked upgrade with a named blocker covers (step 9) | "Waiting", with the parked entry's blocker: the changelog-driven job takes the package up by itself once that blocker clears, and Dependabot closes its own then |
 | A person's: a pull request with only one of the two nightly marks | "Needs you", as theirs to merge or close: no job merges a person's pull request |
 | A draft | "Needs you", with the one thing its description says a person must decide |
 | Ready, every check green | "Waiting", as ready to merge for the job that owns it: the changelog-driven job for its own pull requests, the deps-fix job for `ci-is-enough` Dependabot ones and its own. No job merges a Dependabot pull request with a `changelog-driven` package: the changelog-driven job raises its own for that package |
@@ -522,14 +523,19 @@ that stays in step 6's lines, which the report trims.
 Each line names the repo, the pull request or run number, what it is, and
 its link. "Needs you" lines end with the one thing a person must decide.
 
-"Needs you" holds only what a person must act on: a draft; a red check no
-job can fix mechanically; a broken `main`; a parked upgrade with no named
-blocker, or one a person closed; an alert with no fix the jobs can take;
-a person's own pull request; and the other cases the steps above send
-there, each because no job will clear it by itself. Anything a job will
-retry or finish by itself, such as a parked upgrade waiting on its
-blocker, a red check a job is still fixing, or a release inside the
-cooldown, goes under "Waiting" with what it waits for.
+"Needs you" holds only lines where a person has a real choice that the
+jobs cannot make: a draft; a red check no job can fix mechanically; a
+broken `main`; a parked upgrade with no named blocker, or one a person
+closed; an alert with no fix the jobs can take; a person's own pull
+request; and the other cases the steps above send there, each because no
+job will clear it by itself. Anything whose outcome the jobs already know
+goes under "Waiting" with what it waits for, never under "Needs you" and
+never as "Decide: ...". That covers a parked upgrade waiting on its
+blocker, with the Dependabot pull requests for the same package (sass 2
+waiting on a vite release whose peer range accepts it, say), a red check
+a job is still fixing, a release inside the cooldown, and a merge waiting
+for the next window. If the digest can already say what will happen, it
+does not ask.
 A window with nothing to report still gets a digest that says so under each
 heading.
 

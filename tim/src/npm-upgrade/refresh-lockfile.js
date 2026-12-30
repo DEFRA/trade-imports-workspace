@@ -11,6 +11,11 @@ import { TimError } from '../errors.js'
 import { withTrailers } from '../git/commit-message.js'
 import { AUDIT_CONFIG_FILE } from './audit-rules.js'
 import { auditBaselineToLog } from './audit-to-log.js'
+import {
+  lockfileGapsAt,
+  newLockfileGaps,
+  lockfileGapsReason
+} from './lockfile-gaps.js'
 import { hasTrackedChanges, repoCommands } from './repo-commands.js'
 import { isFolder, runFolder } from './state.js'
 
@@ -102,8 +107,15 @@ const checkRefreshedRepo = async (context) => {
   }
 }
 
+const requireNoNewGaps = (gapsBefore, lockPath) => {
+  const added = newLockfileGaps(gapsBefore, lockfileGapsAt(lockPath))
+  requireStep(added.length === 0, lockfileGapsReason('npm update', added))
+}
+
 const refreshSteps = async (context) => {
   const { commands, checkout } = context
+  const lockPath = join(checkout, 'package-lock.json')
+  const gapsBefore = lockfileGapsAt(lockPath)
   heading(context, 'npm update')
   requireStep(await npmInRepo(context, ['update']), 'npm update failed')
   requireStep(
@@ -113,6 +125,7 @@ const refreshSteps = async (context) => {
   if (await isUnchanged(context, 'package-lock.json')) {
     return resultOf(context, 'no_change')
   }
+  requireNoNewGaps(gapsBefore, lockPath)
   await checkRefreshedRepo(context)
   await commands.mustGit(checkout, ['add', 'package-lock.json'])
   heading(context, 'git commit')
@@ -136,8 +149,9 @@ const refreshSteps = async (context) => {
 
 /**
  * Runs `npm update` in one repo, which moves transitive dependencies within
- * their existing ranges, checks the repo still passes its tests, lint and
- * audit, and commits the new lockfile. Any failure restores package.json
+ * their existing ranges, checks the new lockfile still holds an entry for
+ * every dependency it declares, for every platform, and that the repo still
+ * passes its tests, lint and audit, and commits the new lockfile. Any failure restores package.json
  * and package-lock.json from HEAD and reinstalls. Everything the commands
  * print goes to `refresh-lockfile.<repo>.log` in the run's repo folder.
  *

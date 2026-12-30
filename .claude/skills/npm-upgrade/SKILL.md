@@ -179,7 +179,8 @@ automatically. Each package is audited after its tests; pass
 `--allowlist-owner` and `--expiry-days` so a new advisory with no fix
 is allowlisted rather than demoting the package. Each repo's batch
 ends with `tim npm refresh-lockfile` (transitive dependencies within their
-ranges).
+ranges, rolled back if the new lockfile loses an entry `npm ci` needs,
+such as another platform's optional binary).
 
 Present its report verbatim. **Gate:** "Phase 2 complete. Proceed to
 Phase 3 handoff?"

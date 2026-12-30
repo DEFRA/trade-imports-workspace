@@ -207,8 +207,17 @@ const update = (dir) => {
     say('up to date')
     return
   }
+  const linuxWatcher = '@parcel/watcher-linux-x64-glibc'
   writePackageFiles(dir, (packageJson, lock) => {
     lock.packages['node_modules/braces'] = { version: '3.0.3' }
+    if (mode === 'drop-platform' || mode === 'retire-platform') {
+      delete lock.packages[`node_modules/${linuxWatcher}`]
+    }
+    if (mode === 'retire-platform') {
+      delete lock.packages['node_modules/@parcel/watcher'].optionalDependencies[
+        linuxWatcher
+      ]
+    }
     if (mode === 'package-json') {
       packageJson.dependencies = {
         ...packageJson.dependencies,

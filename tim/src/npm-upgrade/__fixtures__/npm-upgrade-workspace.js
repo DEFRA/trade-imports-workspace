@@ -180,6 +180,31 @@ const repoPackageJson = (fixtureCase) => ({
   ...(fixtureCase.overrides ? { overrides: fixtureCase.overrides } : {})
 })
 
+const platformPackage = (os, cpu) => ({
+  version: '2.5.0',
+  cpu: [cpu],
+  optional: true,
+  os: [os]
+})
+
+const PLATFORM_PACKAGES = {
+  'node_modules/@parcel/watcher': {
+    version: '2.5.0',
+    optionalDependencies: {
+      '@parcel/watcher-darwin-arm64': '2.5.0',
+      '@parcel/watcher-linux-x64-glibc': '2.5.0'
+    }
+  },
+  'node_modules/@parcel/watcher-darwin-arm64': platformPackage(
+    'darwin',
+    'arm64'
+  ),
+  'node_modules/@parcel/watcher-linux-x64-glibc': platformPackage(
+    'linux',
+    'x64'
+  )
+}
+
 const repoLock = (packageJson, fixtureCase) => ({
   name: packageJson.name,
   lockfileVersion: 3,
@@ -193,7 +218,8 @@ const repoLock = (packageJson, fixtureCase) => ({
       version: fixtureCase.alreadyAtTarget ? '4.17.21' : '4.17.20'
     },
     'node_modules/braces': { version: '3.0.2' },
-    'node_modules/basic-ftp': { version: '5.0.5' }
+    'node_modules/basic-ftp': { version: '5.0.5' },
+    ...(fixtureCase.platformPackages ? PLATFORM_PACKAGES : {})
   }
 })
 

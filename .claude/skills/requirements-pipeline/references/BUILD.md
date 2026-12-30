@@ -999,6 +999,17 @@ lifecycle merges nothing — the unproven specs cannot reach `main` behind anyon
 A single failure of the row's own makes `onlyNotOurs` false, however many of the base's sit beside it: the fixer gets
 the row's, and only once those are green can the rest be read as the base's.
 
+**Only a run main itself started is evidence about main.** The E2E workflows start from a `workflow_run` event, and
+GitHub records every such run with `headBranch` main and main's sha, whichever pull request's image build started it.
+So `gh run list --branch main` hands back other pull requests' runs, often the row's own: on 30 December a row's own
+failing runs were cited as main's and a stale visual baseline was waved through. The watcher asks only for runs with
+event `push` or `schedule` on main (a `workflow_dispatch` run only when its log shows it chose main), and never cites
+a run id from the pull request's own checks. Each `notOurs` entry carries `baseRunId`, `baseRunEvent` and `prRunId`,
+and the loop counts no entry whose event is not `push`, `schedule` or `workflow_dispatch`, or whose base run is the
+pull request's own: such an entry goes to the fixer as the row's failure, and at the baseline it makes the baseline
+red. With no run main itself started for that workflow, there is no evidence main is red, and the failure is the
+row's.
+
 **This is not a failure being closed.** "Pre-existing" closes nothing. Report every `notOurs` entry with its spec and
 the base run that fails the same way, and land the fix on the base branch — its own branch and PR, as the macOS
 visual baselines were on 26 November. The theme's pull requests go green on their own once it merges.

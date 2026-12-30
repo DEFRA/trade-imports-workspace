@@ -9613,7 +9613,10 @@ describe('increment-build-loop', () => {
           {
             repo: 'tests',
             spec: BASE_RED_SPEC,
-            evidence: 'https://github.com/x/actions/runs/1 failure'
+            evidence: 'https://github.com/x/actions/runs/1 failure',
+            baseRunId: 1,
+            baseRunEvent: 'push',
+            prRunId: 2
           }
         ],
         failures: ['tests e2e: review.visual.spec.ts'],
@@ -9625,6 +9628,53 @@ describe('increment-build-loop', () => {
 
       const runRedOnBase = () =>
         runMergeRow(FOUND, RED_ON_BASE, NOTE_POSTED, MARKED_DONE, NO_GATE)
+
+      const redOnBaseCiting = (baseRun) => ({
+        ...RED_ON_BASE,
+        failures: [],
+        notOurs: [{ ...RED_ON_BASE.notOurs[0], ...baseRun }]
+      })
+
+      describe.each([
+        [
+          'a workflow_run run, which GitHub labels main whichever pull request started it',
+          { baseRunEvent: 'workflow_run' }
+        ],
+        ['a pull_request run', { baseRunEvent: 'pull_request' }],
+        ['the pull request’s own run', { baseRunId: 2 }]
+      ])('when the base evidence is %s', (_, baseRun) => {
+        const runCiting = () =>
+          runMergeRow(FOUND, redOnBaseCiting(baseRun), null)
+
+        test('hands the failure to the CI fixer as the row’s own', async () => {
+          const run = await runCiting()
+
+          expect(promptOf(run, 'inc-900 ci fix 1')).toContain(
+            `${BASE_RED_SPEC} — https://github.com/x/actions/runs/1 failure — no run main itself started shows this red, so it is this branch's`
+          )
+        })
+      })
+
+      test('stops the run at the baseline when the baseline cites a workflow_run run as main’s', async () => {
+        const run = await runBranch({}, MERGE_ROW, {
+          ...BASELINE,
+          notOurs: [{ ...RED_ON_BASE.notOurs[0], baseRunEvent: 'workflow_run' }]
+        })
+
+        expect({
+          outcome: run.result.increments[0].outcome,
+          stopped: run.result.stopped.reason
+        }).toEqual({ outcome: 'baseline-red', stopped: 'baseline-red' })
+      })
+
+      test('carries a baseline on past a failure a push run on main shows', async () => {
+        const run = await runBranch({}, MERGE_ROW, {
+          ...BASELINE,
+          notOurs: RED_ON_BASE.notOurs
+        })
+
+        expect(labelsOf(run)).toContain('inc-900 plan')
+      })
 
       test('lands the row and ends the run without stopping, when every red thing is red on the base branch too', async () => {
         const run = await runRedOnBase()
@@ -9697,7 +9747,29 @@ describe('increment-build-loop', () => {
         expect(prompt).toContain(
           'FIND OUT WHETHER THIS BRANCH BROKE IT, BEFORE YOU CHANGE A LINE'
         )
-        expect(prompt).toContain('--branch main --workflow')
+        expect(prompt).toContain('--branch main --event push --workflow')
+      })
+
+      test('tells the branch watcher a workflow_run run and the pull request’s own run are never main’s', async () => {
+        const prompt = await watcherPrompt()
+
+        expect({
+          push: prompt.includes('--branch main --event push --workflow'),
+          schedule: prompt.includes(
+            '--branch main --event schedule --workflow'
+          ),
+          neverWorkflowRun: prompt.includes(
+            "A `workflow_run` or `pull_request` run NEVER counts as main's"
+          ),
+          neverOwnRun: prompt.includes(
+            'it is NEVER evidence about main, however gh run list labels it'
+          )
+        }).toEqual({
+          push: true,
+          schedule: true,
+          neverWorkflowRun: true,
+          neverOwnRun: true
+        })
       })
 
       test('refuses to let the branch CI fixer close a failure as pre-existing', async () => {

@@ -272,7 +272,7 @@ The system MUST let a user without JavaScript manually refresh a document's scan
 
 ### Requirement: An uploaded document can be viewed and removed
 **ID**: REQ-DOCS-011
-The system MUST let the user download exactly the file they uploaded once it is marked Safe, served with protections against the browser reinterpreting its content type, and MUST let them remove a document from the notification once they confirm on the page `live-animals/journey-pages/delete-document`, which every "Remove" link opens.
+The system MUST let the user download exactly the file they uploaded once it is marked Safe, served with protections against the browser reinterpreting its content type, and MUST let them remove a document from the notification, with its uploaded file, with no page in between asking the user to confirm.
 
 #### Scenario: Viewing a Safe document downloads exactly the uploaded file
 **ID**: SCN-DOCS-011-A
@@ -286,11 +286,36 @@ The system MUST let the user download exactly the file they uploaded once it is 
 **ID**: SCN-DOCS-011-B
 **Signed off**: 2026-11-11
 - **GIVEN** a notification has one accompanying document
-- **WHEN** the user follows that document's "Remove" link and chooses "Yes, delete"
+- **WHEN** the user selects that document's Remove
 - **THEN** it no longer appears in the document list, including after the page is reloaded
-- **AND** the "View file" address it had no longer serves the file
-- **AND** the page shows no success banner and an empty add form
 - **AND** the File upload card shows no table and no message after its "Save and add another" button
+
+#### Scenario: Remove on a page shown before the notification changed elsewhere keeps the document and says so
+**ID**: SCN-DOCS-011-C
+- **GIVEN** the user is on Upload documents with a document listed, and the notification has since been changed in another browser tab
+- **WHEN** they select that document's Remove
+- **THEN** neither the document nor its uploaded file is deleted
+- **AND** "The notification has been updated" is shown with the document still listed
+
+#### Scenario: Removing a document already removed in another tab shows the rest without an error
+**ID**: SCN-DOCS-011-D
+- **GIVEN** the user is on Upload documents, and a listed document has since been removed in another browser tab
+- **WHEN** they select that document's Remove
+- **THEN** Upload documents is shown with the remaining documents listed
+- **AND** no error is shown
+
+#### Scenario: With JavaScript off, Remove takes the document off
+**ID**: SCN-DOCS-011-E
+- **GIVEN** JavaScript is turned off and a notification holds a document
+- **WHEN** the user selects that document's Remove
+- **THEN** Upload documents is shown without that document
+
+#### Scenario: A Remove posted without the page's request-forgery token is refused and the document stays listed
+**ID**: SCN-DOCS-011-F
+- **GIVEN** a notification holds a document listed on Upload documents
+- **WHEN** a Remove for that document is posted without the page's request-forgery token
+- **THEN** the request is refused
+- **AND** the document is still listed
 
 ### Requirement: An attached document keeps its exact file and survives a reload
 **ID**: REQ-DOCS-012
@@ -351,14 +376,14 @@ The system MUST offer a drop zone carrying the service's own choose-file button 
 
 ### Requirement: The page tells the user what to attach, above the upload form
 **ID**: REQ-DOCS-015
-The system MUST show guidance above the upload form saying that a health certificate must be attached if the consignment requires one, that it can be added later, that documents should be uploaded before the consignment arrives at the UK port, and that documents must be in English with all pages uploaded, followed by the other documents the user may need. The system MUST keep a table of additional documents by type of consignment behind a closed expander, with a GOV.UK guidance link that opens in a new tab.
+The system MUST show guidance above the upload form saying that an ITAHC must be attached if the consignment requires one, that it can be added later, that documents should be uploaded before the consignment arrives at the UK port, and that documents must be in English with all pages uploaded, followed by the other documents the user may need. The system MUST keep a table of additional documents by type of consignment behind a closed expander, with a GOV.UK guidance link that opens in a new tab.
 
 #### Scenario: The guidance sits above the form
 **ID**: SCN-DOCS-015-A
 **Signed off**: 2026-11-11
 - **GIVEN** the user opens the upload documents page
 - **WHEN** the page loads
-- **THEN** the guidance opens "You must attach a health certificate if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages."
+- **THEN** the guidance opens "You must attach an ITAHC if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages."
 - **AND** the guidance and the other documents they may need are shown outside the form and before it
 
 #### Scenario: The additional documents table is behind a closed expander
@@ -478,7 +503,7 @@ The system MUST let a user with the same notification open in two tabs upload a 
 
 ### Requirement: The added-documents table is headed and keeps each row's actions at its end
 **ID**: REQ-DOCS-018
-The system MUST head the added-documents table "Document reference", "Document type", "Date of issue", "Status" and a visually hidden "Action", and MUST place each row's "View file" and "Remove" at the right-hand end of the row. Where the two wrap onto separate lines, they MUST end on the same right-hand edge as each other, whether the row was drawn by the server or rebuilt in the page when a scan completed. "Remove" MUST be a link whose accessible name is "Remove" followed by the document's reference, shown whatever the document's scan status, and the row MUST offer no Change action.
+The system MUST head the added-documents table "Document reference", "Document type", "Date of issue", "Status" and a visually hidden "Action", and MUST place each row's "View file" and "Remove" at the right-hand end of the row. Where the two wrap onto separate lines, they MUST end on the same right-hand edge as each other, whether the row was drawn by the server or rebuilt in the page when a scan completed. "Remove" MUST be a button styled as a link, read as "Remove document" followed by the document's place in the list, shown whatever the document's scan status, and the row MUST offer no Change action.
 
 #### Scenario: The table shows five headings with each row's actions at its end
 **ID**: SCN-DOCS-018-A
@@ -487,7 +512,7 @@ The system MUST head the added-documents table "Document reference", "Document t
 - **WHEN** the page shows the added-documents table
 - **THEN** its column headings are "Document reference", "Document type", "Date of issue", "Status" and a visually hidden "Action"
 - **AND** the row's "View file" and "Remove" sit at the right-hand end of the row
-- **AND** "Remove" is a link named "Remove" followed by the document's reference, such as "Remove ITAHC-001", and the row has no Change action
+- **AND** "Remove" is a button styled as a link, read as "Remove document 1", and the row has no Change action
 - **AND** on a screen too narrow to hold them side by side, "Remove" wraps below "View file" and the two end on the same right-hand edge
 
 #### Scenario: A row rebuilt when its scan completes keeps its two actions on the same right-hand edge
@@ -501,7 +526,7 @@ The system MUST head the added-documents table "Document reference", "Document t
 **ID**: SCN-DOCS-018-C
 - **GIVEN** a document whose status is "Scanning for virus"
 - **WHEN** the page shows the added-documents table
-- **THEN** its row offers a "Remove" link named with the document's reference
+- **THEN** its row offers the Remove button
 - **AND** the row offers no "View file" link
 
 ### Requirement: The document reference has no hint and the date of issue hints an example date

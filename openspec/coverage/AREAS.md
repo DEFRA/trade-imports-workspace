@@ -21,7 +21,6 @@ The `<AREA>` in every `REQ-<AREA>-NNN` / `SCN-<AREA>-NNN-<LETTER>` ID. Assigned 
 | germinal-products/journey-pages/confirmation | GERMINAL-CONFIRM |
 | germinal-products/journey-pages/consignment-addresses | GERMINAL-CONSIGN-ADDR |
 | germinal-products/journey-pages/declaration | GERMINAL-DECL |
-| germinal-products/journey-pages/delete-document | GERMINAL-DEL-DOC |
 | germinal-products/journey-pages/identification-details | GERMINAL-IDENT |
 | germinal-products/journey-pages/import-reason | GERMINAL-IMPORT-REASON |
 | germinal-products/journey-pages/origin-of-import | GERMINAL-ORIGIN |
@@ -64,7 +63,6 @@ The `<AREA>` in every `REQ-<AREA>-NNN` / `SCN-<AREA>-NNN-<LETTER>` ID. Assigned 
 | live-animals/journey-pages/consignment-addresses | CONSIGN-ADDR |
 | live-animals/journey-pages/cph-number | CPH |
 | live-animals/journey-pages/declaration | DECLARATION |
-| live-animals/journey-pages/delete-document | DEL-DOC |
 | live-animals/journey-pages/identification-details | IDENT |
 | live-animals/journey-pages/import-reason | IMPORT-REASON |
 | live-animals/journey-pages/origin-of-import | ORIGIN |

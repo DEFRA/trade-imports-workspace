@@ -95,14 +95,30 @@
     },
     {
       "id": "REQ-TRANSPORTER-007",
-      "name": "After adding a transporter, the page shows it under \"Selected transporter\" under a one-time success banner, and Change shows it as the first row, already chosen",
+      "name": "After adding a transporter, the list shows it as the first row, already chosen, under a one-time success banner",
       "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-TRANSPORTER-007-A",
-          "name": "The page returns showing the added transporter, and names it in the banner",
-          "coverage": "full",
+          "name": "The list returns with the added transporter first, checked, and names it in the banner",
+          "coverage": "partial",
           "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
+              "test": "saves a hand-entered commercial transporter, lands on the transporter list first and checked under the named banner, and persists every value",
+              "strength": "partial",
+              "notes": "not probed since the test body changed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "lands on the transporter list with the new transporter first and checked, under the named success banner",
+              "strength": "partial",
+              "notes": "not probed since the test body changed"
+            },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
@@ -112,44 +128,28 @@
               "notes": "witnesses the banner naming and its clearing only, not the row order or which row is checked"
             },
             {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "lands on the summary of the new transporter under the named success banner, and Change shows it first and checked",
-              "strength": "full",
-              "notes": "red probe: inverting the newest-first ordering/selected-row choice turns this spec red"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
-              "test": "saves a hand-entered commercial transporter, lands on its summary under the named banner, shows it first and checked after Change, and persists every value",
-              "strength": "partial",
-              "notes": "not probed since the test body changed"
-            },
-            {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/pages/transporter-add-save-cancel.spec.ts",
-              "test": "a complete save shows the new transporter in the Selected transporter summary under a one-time success banner, shows it first and checked after Change, and persists it for the organisation",
+              "test": "a complete save returns to the list with the new transporter checked, under a one-time success banner, and a search lists it ahead of an earlier one",
               "strength": "partial",
-              "notes": "asserts the new row sits above every name the list showed before the add, rather than at index zero, so a concurrent worker's add cannot disturb the assertion"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
-              "test": "saves a hand-entered commercial transporter, lands on its summary under the named banner, shows it first and checked after Change, and persists every value",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
+              "notes": "not probed since the test body changed"
             }
           ]
         },
         {
           "id": "SCN-TRANSPORTER-007-B",
-          "name": "Reloading the page, or returning to it later, shows it with no banner",
+          "name": "Reloading the list, or returning to it later, shows it with no banner",
           "coverage": "full",
           "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "reloading the list afterwards shows the same rows with no banner",
+              "strength": "partial",
+              "notes": "not probed since the test body changed"
+            },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
@@ -167,20 +167,12 @@
               "notes": "no red probe run against this specific assertion"
             },
             {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "reloading the page afterwards shows the same summary with no banner",
-              "strength": "partial",
-              "notes": "no red probe run at the FIT level"
-            },
-            {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/pages/transporter-add-save-cancel.spec.ts",
-              "test": "a complete save shows the new transporter in the Selected transporter summary under a one-time success banner, shows it first and checked after Change, and persists it for the organisation",
+              "test": "a complete save returns to the list with the new transporter checked, under a one-time success banner, and a search lists it ahead of an earlier one",
               "strength": "partial",
-              "notes": "the same test reopens the list by reference number and asserts the banner is gone"
+              "notes": "not probed since the test body changed"
             }
           ]
         },
@@ -192,7 +184,7 @@
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
               "test": "Should land on the list with the new record chosen, the banner cleared and one line logged",
               "strength": "partial",
               "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
@@ -200,7 +192,7 @@
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
               "test": "Should land on the list with the new record chosen, the banner cleared and one line logged",
               "strength": "partial",
               "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
@@ -220,7 +212,7 @@
     {
       "id": "REQ-TRANSPORTER-002",
       "name": "The list can be searched by name, address, approval number, type or status, narrowing as the user types",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-TRANSPORTER-002-A",
@@ -228,26 +220,26 @@
           "coverage": "full",
           "tests": [
             {
-              "type": "unit",
+              "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/rows.test.js",
-              "test": "Should match on the type word",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "is a box hinted with what it matches, joined flush to its one search button, filling the left half of the search row",
               "strength": "full",
-              "notes": ""
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/rows.test.js",
-              "test": "Should match on the status word",
-              "strength": "full",
-              "notes": ""
+              "notes": "asserts the label, the hint as the box's description and the button named Search"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "searching by name leaves only the matching transporter on the list",
+              "test": "narrows to a status when its word is typed",
+              "strength": "full",
+              "notes": "JavaScript on"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "searching by address finds the transporter at it",
               "strength": "full",
               "notes": "JavaScript off, so the server narrows the list"
             },
@@ -263,25 +255,25 @@
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "searching by address finds the transporter at it",
+              "test": "searching by name leaves only the matching transporter on the list",
               "strength": "full",
               "notes": "JavaScript off, so the server narrows the list"
             },
             {
-              "type": "fit",
+              "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "narrows to a status when its word is typed",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/rows.test.js",
+              "test": "Should match on the status word",
               "strength": "full",
-              "notes": "JavaScript on"
+              "notes": ""
             },
             {
-              "type": "fit",
+              "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "is a box hinted with what it matches, joined flush to its one search button, filling the left half of the search row",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/rows.test.js",
+              "test": "Should match on the type word",
               "strength": "full",
-              "notes": "asserts the label, the hint as the box's description and the button named Search"
+              "notes": ""
             }
           ]
         },
@@ -294,17 +286,17 @@
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "says so when nothing matches, rather than showing an empty table",
+              "test": "says so in place of the table when nothing matches",
               "strength": "full",
-              "notes": "JavaScript off"
+              "notes": "JavaScript on"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "says so in place of the table when nothing matches",
+              "test": "says so when nothing matches, rather than showing an empty table",
               "strength": "full",
-              "notes": "JavaScript on"
+              "notes": "JavaScript off"
             }
           ]
         },
@@ -317,17 +309,17 @@
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
-              "test": "Should bold the letters matching the term in the rows the server returns",
+              "test": "Should announce how many transporters were found across every page",
               "strength": "full",
-              "notes": "red probe: swapping in the results without bolding the matches turns it red; it bolds a plain-letter match, not an accented name"
+              "notes": "red probe: leaving the live region empty after a swap turns it red"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
-              "test": "Should announce how many transporters were found across every page",
+              "test": "Should ask for the first page, with no search term, when the box is emptied",
               "strength": "full",
-              "notes": "red probe: leaving the live region empty after a swap turns it red"
+              "notes": "red probe: leaving the page out of the request when the box is emptied turns it red"
             },
             {
               "type": "unit",
@@ -341,25 +333,25 @@
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
-              "test": "Should show the first eight transporters matching across every page, with the paging links, when a term is typed",
+              "test": "Should bold the letters matching the term in the rows the server returns",
               "strength": "full",
-              "notes": "red probe: typing a term without sending it to the server turns it red"
+              "notes": "red probe: swapping in the results without bolding the matches turns it red; it bolds a plain-letter match, not an accented name"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
-              "test": "Should ask for the first page, with no search term, when the box is emptied",
+              "test": "Should show the first eight transporters matching across every page, with the paging links, when a term is typed",
               "strength": "full",
-              "notes": "red probe: leaving the page out of the request when the box is emptied turns it red"
+              "notes": "red probe: typing a term without sending it to the server turns it red"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "searches every page and pages the matches from the first page",
+              "test": "announces how many transporters are shown",
               "strength": "partial",
-              "notes": "not red-probed yet"
+              "notes": "proves a count is announced for one match; not a count across every page, which the unit test of the announced count proves"
             },
             {
               "type": "fit",
@@ -373,9 +365,9 @@
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "announces how many transporters are shown",
+              "test": "searches every page and pages the matches from the first page",
               "strength": "partial",
-              "notes": "proves a count is announced for one match; not a count across every page, which the unit test of the announced count proves"
+              "notes": "not red-probed yet"
             },
             {
               "type": "fit",
@@ -433,12 +425,12 @@
               "notes": "red probe: sending no ticked transporter with the request turns it red"
             },
             {
-              "type": "unit",
+              "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should save the transporter carried in the form when its row is on another page",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saves the transporter ticked before a search left it off the list",
               "strength": "full",
-              "notes": "red probe: dropping the carried-transporter fallback from the save turns it red"
+              "notes": ""
             },
             {
               "type": "fit",
@@ -449,26 +441,26 @@
               "notes": "not red-probed yet"
             },
             {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/pages/transporter.spec.ts",
-              "test": "saves a transporter ticked on the first page after the trader has moved to the next page",
-              "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
-            },
-            {
-              "type": "fit",
+              "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "saves the transporter ticked before a search left it off the list",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should save the transporter carried in the form when its row is on another page",
               "strength": "full",
-              "notes": ""
+              "notes": "red probe: dropping the carried-transporter fallback from the save turns it red"
             },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/pages/transporter.spec.ts",
               "test": "saves a transporter ticked before a search left it off the list",
+              "strength": "partial",
+              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "saves a transporter ticked on the first page after the trader has moved to the next page",
               "strength": "partial",
               "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
             }
@@ -483,17 +475,17 @@
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "narrows the list on the server when Enter is pressed in the box",
+              "test": "keeps the term in the box and stays on the list",
               "strength": "full",
-              "notes": ""
+              "notes": "presses the Search button"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "keeps the term in the box and stays on the list, saving nothing",
+              "test": "narrows the list on the server when Enter is pressed in the box",
               "strength": "full",
-              "notes": "presses the Search button"
+              "notes": ""
             },
             {
               "type": "e2e",
@@ -519,6 +511,37 @@
               "notes": ""
             }
           ]
+        },
+        {
+          "id": "SCN-TRANSPORTER-002-G",
+          "name": "The search box is followed directly by the table or the no-match message",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "follows the search box directly with the table on every page and after a search, with a transporter saved",
+              "strength": "partial",
+              "notes": ""
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "says so in place of the table when nothing matches",
+              "strength": "partial",
+              "notes": ""
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "follows the search box directly with the table on each page of a search, with a transporter saved",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
         }
       ]
     },
@@ -533,12 +556,12 @@
           "coverage": "full",
           "tests": [
             {
-              "type": "unit",
+              "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should show the first eight transporters with a Next link when more than eight can be chosen",
-              "strength": "full",
-              "notes": "red probe: showing every matched transporter instead of the page's slice turns it red"
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "shows eight transporters a page with the paging links, and the rest on the next page, in the same document",
+              "strength": "partial",
+              "notes": "not red-probed yet"
             },
             {
               "type": "unit",
@@ -549,12 +572,12 @@
               "notes": "red probe: showing every matched transporter instead of the page's slice turns it red"
             },
             {
-              "type": "fit",
+              "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "shows eight transporters a page with the paging links, and the rest on the next page, in the same document",
-              "strength": "partial",
-              "notes": "not red-probed yet"
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should show the first eight transporters with a Next link when more than eight can be chosen",
+              "strength": "full",
+              "notes": "red probe: showing every matched transporter instead of the page's slice turns it red"
             },
             {
               "type": "e2e",
@@ -572,18 +595,18 @@
           "coverage": "partial",
           "tests": [
             {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should show every transporter matching a search and no paging when eight or fewer match",
-              "strength": "partial",
-              "notes": "not red-probed yet"
-            },
-            {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
               "test": "shows no paging links when the search leaves eight or fewer",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should show every transporter matching a search and no paging when eight or fewer match",
               "strength": "partial",
               "notes": "not red-probed yet"
             }
@@ -595,18 +618,18 @@
           "coverage": "full",
           "tests": [
             {
-              "type": "unit",
+              "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should search every transporter, not only the page on screen, and page the matches",
-              "strength": "full",
-              "notes": "red probe: skipping the search before the page slice turns it red"
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "moves to the next page on the server, keeping the search term in its links",
+              "strength": "partial",
+              "notes": "not red-probed yet"
             },
             {
-              "type": "unit",
+              "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should start a submitted search at its first page, however far the trader had paged",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "starts a search at its first page",
               "strength": "partial",
               "notes": "not red-probed yet"
             },
@@ -635,18 +658,18 @@
               "notes": "red probe: leaving the first page out of a submitted search turns it red"
             },
             {
-              "type": "fit",
+              "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "moves to the next page on the server, keeping the search term in its links",
-              "strength": "partial",
-              "notes": "not red-probed yet"
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should search every transporter, not only the page on screen, and page the matches",
+              "strength": "full",
+              "notes": "red probe: skipping the search before the page slice turns it red"
             },
             {
-              "type": "fit",
+              "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "starts a search at its first page",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should start a submitted search at its first page, however far the trader had paged",
               "strength": "partial",
               "notes": "not red-probed yet"
             },
@@ -666,18 +689,18 @@
           "coverage": "partial",
           "tests": [
             {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should open on the page holding the transporter already on the notification, with its radio checked",
-              "strength": "partial",
-              "notes": "not red-probed yet"
-            },
-            {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
               "test": "opens on the page holding the saved transporter, with its radio checked",
+              "strength": "partial",
+              "notes": "not red-probed yet"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should open on the page holding the transporter already on the notification, with its radio checked",
               "strength": "partial",
               "notes": "not red-probed yet"
             },
@@ -700,17 +723,17 @@
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should serve the last page, logged once, when the page asked for is past it",
+              "test": "Should serve the first page, logged once, when the page asked for is %s",
               "strength": "full",
-              "notes": "red probe: dropping the past-the-last-page log turns it red"
+              "notes": "red probe: dropping the not-a-page-number log turns it red; one case per value asked for"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should serve the first page, logged once, when the page asked for is %s",
+              "test": "Should serve the last page, logged once, when the page asked for is past it",
               "strength": "full",
-              "notes": "red probe: dropping the not-a-page-number log turns it red; one case per value asked for"
+              "notes": "red probe: dropping the past-the-last-page log turns it red"
             },
             {
               "type": "unit",
@@ -839,7 +862,7 @@
     },
     {
       "id": "REQ-TRANSPORTER-006",
-      "name": "The page has no serious or critical accessibility violations, in its plain state, with paging shown, with a refused pick, with the selected transporter shown, after Change and after Remove, and on a second page with the chosen transporter named",
+      "name": "The page has no serious or critical accessibility violations, in its plain state, with paging shown and with a refused pick",
       "coverage": "partial",
       "scenarios": [
         {
@@ -879,36 +902,6 @@
               "notes": "not red-probed yet"
             }
           ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-006-C",
-          "name": "The page has no serious or critical accessibility violations with the summary shown, after Change and after Remove",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "has no serious or critical axe violations with the summary showing, after Change and after Remove",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-006-D",
-          "name": "A second page of results with the chosen transporter named has no serious or critical accessibility violations",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "has no serious or critical axe violations on a second page with the selected-in-the-list inset showing",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            }
-          ]
         }
       ]
     },
@@ -923,20 +916,20 @@
           "coverage": "full",
           "tests": [
             {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "every row ends with a View details link naming its own transporter",
-              "strength": "full",
-              "notes": "red probe: removing the details cell from transporterTableRows turns this spec red"
-            },
-            {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/client/javascripts/components/transporter-filter.test.js",
               "test": "Should leave the View details link intact when the search term matches the transporter name",
               "strength": "full",
               "notes": "red probe: including the details cell in the client-side search-highlight word cells turns this spec red, since the highlighter overwrites the cell's innerHTML"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "every row ends with a View details link naming its own transporter",
+              "strength": "full",
+              "notes": "red probe: removing the details cell from transporterTableRows turns this spec red"
             },
             {
               "type": "e2e",
@@ -976,10 +969,10 @@
           "coverage": "full",
           "tests": [
             {
-              "type": "unit",
+              "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/validate.test.js",
-              "test": "Should reject a submission with no pick",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "transporter validation: continuing with nothing chosen shows the message in the summary and inline, and the summary link focuses the first option",
               "strength": "full",
               "notes": ""
             },
@@ -992,10 +985,10 @@
               "notes": ""
             },
             {
-              "type": "fit",
+              "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "transporter validation: continuing with nothing chosen shows the message in the summary and inline, and the summary link focuses the first option",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/validate.test.js",
+              "test": "Should reject a submission with no pick",
               "strength": "full",
               "notes": ""
             },
@@ -1110,271 +1103,10 @@
       ]
     },
     {
-      "id": "REQ-TRANSPORTER-012",
-      "name": "With a transporter saved, the page shows it on its own under \"Selected transporter\"",
-      "coverage": "partial",
-      "scenarios": [
-        {
-          "id": "SCN-TRANSPORTER-012-A",
-          "name": "A saved commercial transporter is shown with its address, approval number and type",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "names a saved commercial transporter with its address, approval number and type, in place of the list",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should show the saved transporter on its own, with the address, the approval number and the type, and no list",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/pages/transporter.spec.ts",
-              "test": "shows a saved transporter on its own with its address, approval number and type, in place of the list",
-              "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-012-B",
-          "name": "A saved private transporter with no approval number reads Not applicable",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "says the approval number is not applicable for a saved private transporter",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should say the approval number is not applicable for a private transporter",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/pages/transporter.spec.ts",
-              "test": "says the approval number is not applicable for a saved private transporter",
-              "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-012-C",
-          "name": "With nothing saved the list is shown and no summary",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "shows the list and no summary when nothing is saved and after a refused pick",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-012-D",
-          "name": "After Change the list is shown and no summary",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "shows the list with the saved transporter checked after Change",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-012-E",
-          "name": "After a search without JavaScript the list is shown and no summary",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "a search from the list reached by Change shows the list, not the summary",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-012-F",
-          "name": "A page that shows an error shows the list and no summary",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "shows the list and no summary when nothing is saved and after a refused pick",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should show the list with the no-longer-available error when the saved transporter holds no id",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-012-G",
-          "name": "Save and continue from the summary keeps the same transporter",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "keeps the same transporter when Save and continue is chosen from the summary",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should keep the same transporter when Save and continue is chosen from the summary",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/pages/transporter.spec.ts",
-              "test": "keeps the same transporter when Save and continue is chosen from the summary",
-              "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "REQ-TRANSPORTER-013",
-      "name": "Change shows the list with the saved transporter checked and Remove clears it at once",
+      "name": "The list checks the saved transporter's own radio, and saving another one replaces it",
       "coverage": "partial",
       "scenarios": [
-        {
-          "id": "SCN-TRANSPORTER-013-A",
-          "name": "Change shows the list with the saved transporter checked",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "shows the list with the saved transporter checked after Change",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should link Change to the list with the saved transporter chosen",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts",
-              "test": "is on the transporter list of the organisation's next notification, tagged New, with its approval number, and can be picked and saved",
-              "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-013-B",
-          "name": "Remove clears the transporter and shows the list with nothing checked",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "removes the transporter at once, leaving the list with nothing checked, no banner, and the transport task not complete",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should clear the transporter and go back to the list carrying the trail, logging once",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/pages/transporter.spec.ts",
-              "test": "removes a saved transporter at once, leaving the list with nothing checked and the transporter task not complete",
-              "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-013-C",
-          "name": "After Remove the task is not complete and a transporter is required",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "removes the transporter at once, leaving the list with nothing checked, no banner, and the transport task not complete",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "refuses Save and continue after Remove until a transporter is chosen",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/pages/transporter.spec.ts",
-              "test": "removes a saved transporter at once, leaving the list with nothing checked and the transporter task not complete",
-              "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
-            }
-          ]
-        },
         {
           "id": "SCN-TRANSPORTER-013-D",
           "name": "Of two transporters with one name, the saved one is checked",
@@ -1392,9 +1124,9 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts",
-              "test": "two transporters of one name: the saved one is checked after Change and the other is not",
+              "test": "two transporters of one name: the saved one is checked on reopening and the other is not",
               "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
+              "notes": "not probed since the test body changed"
             }
           ]
         },
@@ -1404,14 +1136,6 @@
           "coverage": "partial",
           "tests": [
             {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should return to the list the trader left: the page, the chosen transporter and the trail",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
@@ -1420,35 +1144,43 @@
               "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
             },
             {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
+              "test": "Should return to the list the trader left: the page, the chosen transporter and the trail",
+              "strength": "partial",
+              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
+            },
+            {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts",
-              "test": "with a transporter saved, Back from its View details returns to the list reached by Change, with its radio checked",
+              "test": "with a transporter saved, Back from its View details returns to the list left, with its radio checked",
               "strength": "partial",
-              "notes": "not run when written; the ladder's end-to-end rung runs it against the stack"
+              "notes": "not probed since the test body changed"
             }
           ]
         },
         {
-          "id": "SCN-TRANSPORTER-013-F",
-          "name": "Change and Remove work with JavaScript off",
+          "id": "SCN-TRANSPORTER-013-G",
+          "name": "Ticking another transporter and saving replaces the saved one",
           "coverage": "partial",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "Change shows the list with the saved transporter checked",
+              "test": "saving a different transporter over the saved one reopens the list with the new one checked",
               "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
+              "notes": ""
             },
             {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "Remove shows the list with nothing checked",
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "saves a different transporter ticked over the saved one, and reopens with the new one checked",
               "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
+              "notes": "not probed"
             }
           ]
         }
@@ -1469,89 +1201,6 @@
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
               "test": "Should keep the transporter the notification held, with no banner, after a recoverable save failure",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "REQ-TRANSPORTER-015",
-      "name": "With a transporter held as chosen, the list names it in an inset above the table on every page of results",
-      "coverage": "partial",
-      "scenarios": [
-        {
-          "id": "SCN-TRANSPORTER-015-A",
-          "name": "A transporter ticked on one page is named above the table on another page",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "names the transporter ticked on page one in an inset above the table on page two, which does not hold its row",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "e2e",
-              "repo": "trade-imports-ins-tests",
-              "file": "tests/animals/e2e/pages/transporter.spec.ts",
-              "test": "names the transporter ticked on the first page in an inset on the next page, which does not hold its row",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should carry the selected-in-the-list transporter on a page that does not hold its row",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-015-D",
-          "name": "A search that leaves the chosen transporter's row out still names it",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should carry the selected-in-the-list transporter when the search leaves its row out",
-              "strength": "partial",
-              "notes": "proves the view context only; no FIT or E2E test searches after ticking"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-015-B",
-          "name": "Without JavaScript a later page names the saved transporter",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "fit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "names the saved transporter in an inset on a later page reached by the server",
-              "strength": "partial",
-              "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
-            }
-          ]
-        },
-        {
-          "id": "SCN-TRANSPORTER-015-C",
-          "name": "With nothing chosen the list shows no inset",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should carry no selected-in-the-list transporter when nothing is selected",
               "strength": "partial",
               "notes": "not probed: the probe refuses uncommitted files and this change was written uncommitted"
             }

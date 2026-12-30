@@ -259,23 +259,23 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/guidance.fit.spec.js",
               "test": "tells the trader what to attach before the upload form",
               "strength": "partial",
-              "notes": "asserts the literal health-certificate opening sentence above the form; not probed red/restored green"
+              "notes": "not probed red/restored green"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/copy/copy.test.js",
-              "test": "Should open the guidance by naming a health certificate, then lead into the other documents and the additional documents expander",
+              "test": "Should open the guidance by naming the ITAHC, then lead into the other documents and the additional documents expander",
               "strength": "partial",
-              "notes": "the opening sentence, lead, two bullets and expander summary word for word; not probed red/restored green"
+              "notes": "not probed since the test body changed"
             },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/germinal-products/documents.spec.ts",
-              "test": "opens by naming a health certificate, then leads into the other documents and an expander holding the additional documents table",
+              "test": "opens by naming the ITAHC, then leads into the other documents and an expander holding the additional documents table",
               "strength": "partial",
-              "notes": "through the stack; not run against the stack, not probed"
+              "notes": "not probed since the test body changed"
             }
           ]
         },
@@ -456,7 +456,7 @@
     {
       "id": "REQ-GERMINAL-DOCS-012",
       "name": "A refused scan names its reason and blocks continuing until removed",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-DOCS-012-A",
@@ -484,15 +484,15 @@
         {
           "id": "SCN-GERMINAL-DOCS-012-B",
           "name": "A refusal with no wording of its own reads Rejected",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/view-model/rows.test.js",
-              "test": "Should tag a document the scan refused for a reason the page has no wording for as Rejected, with a Remove link named by the reference and no View file",
-              "strength": "full",
-              "notes": "asserts a REJECTED row with the reason FILE_QUARANTINED renders the red Rejected tag and an actions cell holding only the Remove link named by the reference; red with an unworded reason falling to the Unknown tag and with View file offered on any settled scan"
+              "test": "Should tag a document the scan refused for a reason the page has no wording for as Rejected, with a Remove button and no View file",
+              "strength": "partial",
+              "notes": "not probed since the test body changed"
             }
           ]
         },
@@ -582,38 +582,38 @@
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
               "test": "heads the table Document reference, Document type, Date of issue, Status and a hidden Action, and ends the row with the chosen type, View file and Remove",
               "strength": "partial",
-              "notes": "Remove is a link named with the reference; not probed red/restored green"
+              "notes": "not probed red/restored green"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/view-model/rows.test.js",
-              "test": "Should name the Remove link by the document reference",
+              "test": "Should follow View file with a Remove button named for the document’s place in the list, with a gap between them",
               "strength": "partial",
-              "notes": "not probed red/restored green"
+              "notes": "not probed since the test body changed"
             },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/germinal-products/documents.spec.ts",
-              "test": "names each Remove link by the document reference and opens the Delete this document page from it, where No, cancel keeps the document listed",
+              "test": "ends a document row with a Remove button named by the place of the document in the list",
               "strength": "partial",
-              "notes": "not run against the stack, not probed"
+              "notes": "not probed since the test body changed"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-DOCS-014-B",
           "name": "Removing the only document empties the list",
-          "coverage": "partial",
+          "coverage": "full",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
-              "test": "removes the only document, leaving it unlisted and the File upload card with no table",
-              "strength": "partial",
-              "notes": "removes through the delete page and Yes, delete; not probed red/restored green"
+              "test": "removes the only document, leaving it unlisted and the File upload card with no table, also after a reload",
+              "strength": "full",
+              "notes": "red then green with tim build probe on the documents controller line the test depends on"
             },
             {
               "type": "unit",
@@ -627,32 +627,100 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/germinal-products/documents.spec.ts",
-              "test": "Yes, delete returns to Upload documents without the document, including after a reload",
+              "test": "takes a removed document off Upload documents at once, still gone after a reload",
               "strength": "partial",
-              "notes": "not run against the stack, not probed"
+              "notes": "not probed since the test body changed"
             }
           ]
         },
         {
           "id": "SCN-GERMINAL-DOCS-014-C",
-          "name": "A document still being scanned offers a Remove link named by its reference",
+          "name": "A document still being scanned offers the Remove button and no View file",
           "coverage": "partial",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/view-model/rows.test.js",
-              "test": "Should offer only the Remove link while the document is still being scanned",
+              "test": "Should offer only the Remove button while the document is still being scanned",
               "strength": "partial",
-              "notes": "not probed red/restored green"
-            },
+              "notes": "not probed since the test body changed"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DOCS-014-D",
+          "name": "Remove on a page shown before the notification changed elsewhere keeps the document and says so",
+          "coverage": "full",
+          "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/delete.fit.spec.js",
-              "test": "names the Remove link by the reference, while the document is scanned and after",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
+              "test": "a Remove selected on a page left open after the notification changed elsewhere says the notification has been updated and keeps the document and its file",
+              "strength": "full",
+              "notes": "red then green with tim build probe on the documents controller line the test depends on"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/controller.test.js",
+              "test": "Should return to the documents page with the stale-action message, keeping the document and its upload and logging once, when the notification changed after the page was shown",
               "strength": "partial",
-              "notes": "not probed red/restored green"
+              "notes": ""
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DOCS-014-E",
+          "name": "Removing a document already removed in another tab shows the rest without an error",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/controller.test.js",
+              "test": "Should return to the documents page and log once when the upload id is not held, deleting nothing",
+              "strength": "partial",
+              "notes": "drives a Remove for an upload the notification does not hold"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DOCS-014-F",
+          "name": "With JavaScript off, Remove takes the document off",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
+              "test": "takes a document off the list when Remove is selected, leaving no table",
+              "strength": "partial",
+              "notes": "JavaScript off"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-DOCS-014-G",
+          "name": "A Remove posted without the page's request-forgery token is refused and the document stays listed",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/documents.spec.ts",
+              "test": "refuses a remove posted without the request-forgery token and keeps the document listed",
+              "strength": "partial",
+              "notes": "posts the Remove button's action with no token, asserts 403 and the row still listed after a reload; not probed red/restored green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/controller.test.js",
+              "test": "Should refuse a remove POST with no CSRF crumb, keeping the document",
+              "strength": "full",
+              "notes": "asserts 403 and the document kept; red with crumb switched off on the documents route"
             }
           ]
         }
@@ -723,6 +791,21 @@
               "notes": "asserts, after following Change document 1 on Review your notification and an empty Save and add another, the back link opens the h1 Review your notification; red with the page given no back link"
             }
           ]
+        },
+        {
+          "id": "SCN-GERMINAL-DOCS-015-D",
+          "name": "The back link still opens the review after a document is removed",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/documents/fit/upload.fit.spec.js",
+              "test": "still goes back to Review your notification after a document is removed",
+              "strength": "full",
+              "notes": "asserts, after removing one of two documents, one fewer row and the back link opening the h1 Review your notification; red with the page given no back link, green restored"
+            }
+          ]
         }
       ]
     },
@@ -785,9 +868,9 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/a11y/germinal-products/documents.spec.ts",
-              "test": "Upload documents in its error state and with a saved document that has scanned clean, and the delete page as it opens, have no accessibility violations",
+              "test": "Upload documents in its error state and with a saved document that has scanned clean have no accessibility violations",
               "strength": "partial",
-              "notes": "error state and saved document; not run against the stack, not probed"
+              "notes": "not probed since the test body changed"
             }
           ]
         }

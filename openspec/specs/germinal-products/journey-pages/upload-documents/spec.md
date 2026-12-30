@@ -6,7 +6,7 @@
 
 **Page**: accompanying-documents
 
-The documents a trader attaches to a germinal products notification: the guidance on what to attach, adding a document with its reference, type, date of issue and file, the limits on file size, file type and number of files, virus scanning, viewing documents, removing a document through its own confirmation page, and keeping documents, and where each save button and the back link lead. The page is titled "Upload documents" under the section caption "Documents", and a germinal products notification's documents are never listed on, or opened through, a live animals notification.
+The documents a trader attaches to a germinal products notification: the guidance on what to attach, adding a document with its reference, type, date of issue and file, the limits on file size, file type and number of files, virus scanning, viewing documents, removing a document, and keeping documents, and where each save button and the back link lead. The page is titled "Upload documents" under the section caption "Documents", and a germinal products notification's documents are never listed on, or opened through, a live animals notification.
 
 ## Requirements
 
@@ -98,13 +98,13 @@ The system MUST, when "Save and return to overview" is pressed with a document r
 
 ### Requirement: The page tells the trader what to attach, above the upload form
 **ID**: REQ-GERMINAL-DOCS-008
-The system MUST show, above the upload form, the opening sentence "You must attach a health certificate if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages.", followed by "Other documents you may need to attach include:" with "import licences or authorisations" and "commercial documents or invoices". The system MUST keep a table of additional documents by type of consignment behind a closed expander headed "Check which additional documents you must upload", with a link to the GOV.UK guidance that opens in a new tab.
+The system MUST show, above the upload form, the opening sentence "You must attach an ITAHC if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages.", followed by "Other documents you may need to attach include:" with "import licences or authorisations" and "commercial documents or invoices". The system MUST keep a table of additional documents by type of consignment behind a closed expander headed "Check which additional documents you must upload", with a link to the GOV.UK guidance that opens in a new tab.
 
 #### Scenario: The guidance sits above the form
 **ID**: SCN-GERMINAL-DOCS-008-A
 - **GIVEN** the trader opens the Upload documents page of a germinal products notification
 - **WHEN** the page loads
-- **THEN** the opening sentence "You must attach a health certificate if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages." is shown before the form
+- **THEN** the opening sentence "You must attach an ITAHC if this consignment requires one. If you do not have it now, you can add it later. All documents should be uploaded before the consignment arrives at the UK port. Documents must be in English and you must upload all pages." is shown before the form
 - **AND** "Other documents you may need to attach include:" follows it with the bullets "import licences or authorisations" and "commercial documents or invoices", then the expander "Check which additional documents you must upload"
 
 #### Scenario: The additional documents table is behind a closed expander with a GOV.UK link
@@ -232,30 +232,57 @@ The system MUST update a document's row when its own scan finishes without chang
 
 ### Requirement: The added-documents table lists each document with its actions, and a document can be removed
 **ID**: REQ-GERMINAL-DOCS-014
-The system MUST head the table of added documents "Document reference", "Document type", "Date of issue", "Status" and a visually hidden "Action", MUST show each row's chosen document type, and MUST end each row with "View file", once the scan has finished clean, and "Remove". "Remove" MUST be a link whose accessible name is "Remove" followed by the document's reference, shown whatever the scan status, and MUST open the confirmation page `germinal-products/journey-pages/delete-document`. Confirming there MUST take the document off the notification, and the File upload card MUST show no table when no documents are added.
+The system MUST head the table of added documents "Document reference", "Document type", "Date of issue", "Status" and a visually hidden "Action", MUST show each row's chosen document type, and MUST end each row with "View file", once the scan has finished clean, and "Remove". "Remove" MUST be a button styled as a link, read as "Remove document" followed by the document's place in the list, shown whatever the scan status. Selecting it MUST take the document and its uploaded file off the notification at once, with no page in between asking the trader to confirm, and the File upload card MUST show no table when no documents are added.
 
 #### Scenario: The table shows its headings and each row's actions
 **ID**: SCN-GERMINAL-DOCS-014-A
 - **GIVEN** a document added to a germinal products notification whose scan has finished clean
 - **WHEN** the page shows the table of added documents
 - **THEN** its headings are "Document reference", "Document type", "Date of issue", "Status" and a visually hidden "Action"
-- **AND** the row shows the document type chosen and ends with "View file" and a "Remove" link named "Remove ITAHC-001" when the document's reference is "ITAHC-001"
+- **AND** the row shows the document type chosen and ends with "View file" and a "Remove" button styled as a link, read as "Remove document 1"
 
 #### Scenario: Removing the only document empties the list
 **ID**: SCN-GERMINAL-DOCS-014-B
 - **GIVEN** a germinal products notification with one document
-- **WHEN** the trader follows its "Remove" link and chooses "Yes, delete"
-- **THEN** it is no longer listed and the File upload card shows no table
+- **WHEN** the trader selects "Remove"
+- **THEN** it is no longer listed and the File upload card shows no table, including after the page is reloaded
 
-#### Scenario: A document still being scanned offers a Remove link named by its reference
+#### Scenario: A document still being scanned offers the Remove button and no View file
 **ID**: SCN-GERMINAL-DOCS-014-C
 - **GIVEN** a germinal products notification holds a document with the reference "ITAHC-001" whose scan has not finished
 - **WHEN** the page shows the table of added documents
-- **THEN** the row offers a "Remove" link named "Remove ITAHC-001" and no "View file" link
+- **THEN** the row offers the Remove button, read as "Remove document 1", and no "View file" link
+
+#### Scenario: Remove on a page shown before the notification changed elsewhere keeps the document and says so
+**ID**: SCN-GERMINAL-DOCS-014-D
+- **GIVEN** the trader is on Upload documents with a document listed, and the germinal products notification has since been changed in another browser tab
+- **WHEN** they select that document's Remove
+- **THEN** neither the document nor its uploaded file is deleted
+- **AND** "The notification has been updated" is shown with the document still listed
+
+#### Scenario: Removing a document already removed in another tab shows the rest without an error
+**ID**: SCN-GERMINAL-DOCS-014-E
+- **GIVEN** the trader is on Upload documents, and a listed document has since been removed in another browser tab
+- **WHEN** they select that document's Remove
+- **THEN** Upload documents is shown with the remaining documents listed
+- **AND** no error is shown
+
+#### Scenario: With JavaScript off, Remove takes the document off
+**ID**: SCN-GERMINAL-DOCS-014-F
+- **GIVEN** JavaScript is turned off and a germinal products notification holds a document
+- **WHEN** the trader selects that document's Remove
+- **THEN** Upload documents is shown without that document
+
+#### Scenario: A Remove posted without the page's request-forgery token is refused and the document stays listed
+**ID**: SCN-GERMINAL-DOCS-014-G
+- **GIVEN** a germinal products notification holds a document listed on Upload documents
+- **WHEN** a Remove for that document is posted without the page's request-forgery token
+- **THEN** the request is refused
+- **AND** the document is still listed
 
 ### Requirement: The save buttons and the back link lead where the trader expects
 **ID**: REQ-GERMINAL-DOCS-015
-The system MUST add a complete document on either "Save and continue" or "Save and return to overview", MUST show "Consignment addresses" after "Save and continue" and the overview after "Save and return to overview", and MUST let an untouched form move on the same way. The back link MUST open "Transporter details" when the trader saved and continued from there, the overview when they opened the page from its task, and "Review your notification" when they opened it from a Change link there, and MUST stay the same after a refusal.
+The system MUST add a complete document on either "Save and continue" or "Save and return to overview", MUST show "Consignment addresses" after "Save and continue" and the overview after "Save and return to overview", and MUST let an untouched form move on the same way. The back link MUST open "Transporter details" when the trader saved and continued from there, the overview when they opened the page from its task, and "Review your notification" when they opened it from a Change link there, and MUST stay the same after a refusal and after a removal.
 
 #### Scenario: Save and continue with an untouched form shows Consignment addresses
 **ID**: SCN-GERMINAL-DOCS-015-A
@@ -276,6 +303,12 @@ The system MUST add a complete document on either "Save and continue" or "Save a
 - **GIVEN** the trader reached the Upload documents page of a germinal products notification from "Transporter details", from the overview task or from a Change link on "Review your notification"
 - **WHEN** they follow the back link, including after the page has refused a part-filled document
 - **THEN** the page they came from is shown
+
+#### Scenario: The back link still opens the review after a document is removed
+**ID**: SCN-GERMINAL-DOCS-015-D
+- **GIVEN** the trader opened the Upload documents page of a germinal products notification from a Change link on "Review your notification"
+- **WHEN** they select a document's "Remove"
+- **THEN** the back link still opens "Review your notification"
 
 ### Requirement: A document can be added after leaving the page and coming back
 **ID**: REQ-GERMINAL-DOCS-016

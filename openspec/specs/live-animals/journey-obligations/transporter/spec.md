@@ -20,7 +20,7 @@ The system MUST ask the notification for one transporter, chosen from a single l
 
 ### Requirement: Adding a transporter not on the list asks its type first, to decide which form to show
 **ID**: REQ-OB-TRANSPORTER-002
-The system MUST ask for the type of a transporter being added from the list — Commercial or Private — before showing the form for it, MUST show the matching form, and MUST return the user to the transporter page once the add is complete, showing the record under "Selected transporter" and keeping it for the organisation as the notification's pick, as the scenarios below detail.
+The system MUST ask for the type of a transporter being added from the list — Commercial or Private — before showing the form for it, MUST show the matching form, and MUST return the user to the transporter list once the add is complete, keeping the record for the organisation as the notification's checked pick, as the scenarios below detail.
 
 #### Scenario: Adding a commercial transporter asks its type, then the commercial form
 **ID**: SCN-OB-TRANSPORTER-002-A
@@ -36,12 +36,12 @@ The system MUST ask for the type of a transporter being added from the list — 
 - **WHEN** they choose "Private"
 - **THEN** the private transporter details form is shown, not the commercial one
 
-#### Scenario: Completing an add returns to the transporter page, and the record joins the list as the notification's pick
+#### Scenario: Completing an add returns to the transporter list, and the record joins the list as the notification's pick
 **ID**: SCN-OB-TRANSPORTER-002-C
 - **GIVEN** the user has filled in the form for a transporter added this way
 - **WHEN** they save and continue
-- **THEN** the transporter page shows the saved transporter under "Selected transporter"
-- **WHEN** they later reopen the transporter page and choose Change
+- **THEN** the transporter list is shown with the saved transporter already chosen
+- **WHEN** they later reopen the transporter list
 - **THEN** the added transporter is listed and is the checked pick
 - **WHEN** they save the list again with "Save and return to overview", without changing the pick
 - **THEN** they return to Overview, and the record they added is unchanged
@@ -93,6 +93,6 @@ The system MUST hold on the notification only the transporter of the type the us
 #### Scenario: Choosing a private transporter after a commercial one leaves only the private transporter
 **ID**: SCN-OB-TRANSPORTER-004-A
 - **GIVEN** the notification holds a commercial transporter
-- **WHEN** the user chooses Change on the transporter page and saves a private transporter
-- **THEN** the "Selected transporter" summary shows the private transporter alone, with type "Private" and "Approval number: Not applicable"
+- **WHEN** the user ticks a private transporter on the list and saves
+- **THEN** the list shows the private transporter's radio checked and the commercial one's not
 - **AND** the review shows only the private transporter

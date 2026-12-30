@@ -13,8 +13,22 @@
           "name": "The page presents its name and address questions, marking two fields optional",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter page opens on the name or organisation name field, directly under its heading, and labels every field", "strength": "full", "notes": "asserts the name field is first under the heading and every field label from copy, including 'Address line 2 (optional)' and 'County (optional)'; this capability owns the private form's required-field behaviour, not duplicated in live-animals/addresses" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter phone number hints the international dialling code", "strength": "full", "notes": "" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "private transporter page opens on the name or organisation name field, directly under its heading, and labels every field",
+              "strength": "full",
+              "notes": "asserts the name field is first under the heading and every field label from copy, including 'Address line 2 (optional)' and 'County (optional)'; this capability owns the private form's required-field behaviour, not duplicated in live-animals/addresses"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "private transporter phone number hints the international dialling code",
+              "strength": "full",
+              "notes": ""
+            }
           ]
         },
         {
@@ -22,7 +36,14 @@
           "name": "The contact details close the form, email before phone",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter page heads the contact details after the address, email first", "strength": "full", "notes": "asserts DOM order country, h2, emailAddress, telephoneNumber" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "private transporter page heads the contact details after the address, email first",
+              "strength": "full",
+              "notes": "asserts DOM order country, h2, emailAddress, telephoneNumber"
+            }
           ]
         }
       ]
@@ -37,8 +58,22 @@
           "name": "The Country select opens on the United Kingdom among country names in alphabetical order",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter country select opens on the United Kingdom and offers every country in alphabetical order", "strength": "full", "notes": "" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should open a fresh GET’s select on the United Kingdom, offering nothing but the offered countries in order", "strength": "full", "notes": "" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "private transporter country select opens on the United Kingdom and offers every country in alphabetical order",
+              "strength": "full",
+              "notes": ""
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should open a fresh GET’s select on the United Kingdom, offering nothing but the offered countries in order",
+              "strength": "full",
+              "notes": ""
+            }
           ]
         }
       ]
@@ -46,17 +81,45 @@
     {
       "id": "REQ-PRIVATE-TRANS-002",
       "name": "A complete set of private transporter details is saved as one record and reloads into the form",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-PRIVATE-TRANS-002-A",
           "name": "Completing the details saves them and returns to the transporter list, chosen",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/private-transporter-scope.spec.ts", "test": "the saved country shows on the review's Transport details card, and a saved private transporter survives an add of the other type that the trader cancels", "strength": "partial", "notes": "no red probe run against this assertion" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should save the record and redirect to the transporter list", "strength": "partial", "notes": "witnesses the redirect destination only; the chosen row is decided by the transporter list's own handler; red then green with the save landing on Upload documents (workareas/shared/eudpa-774/logs/inc-030-probe-private-save-landing-unit)" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "saves and persists a complete private transporter record", "strength": "partial", "notes": "no red probe run against this assertion" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "lands on the summary of the new transporter under the named success banner, and Change shows it first and checked", "strength": "full", "notes": "red probe: inverting the newest-first ordering/selected-row choice turns this spec red" }
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/features/private-transporter-scope.spec.ts",
+              "test": "the saved country shows on the review's Transport details card, and a saved private transporter survives an add of the other type that the trader cancels",
+              "strength": "partial",
+              "notes": "no red probe run against this assertion"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should save the record and redirect to the transporter list",
+              "strength": "partial",
+              "notes": "witnesses the redirect destination only; the chosen row is decided by the transporter list's own handler; red then green with the save landing on Upload documents (workareas/shared/eudpa-774/logs/inc-030-probe-private-save-landing-unit)"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saves and persists a complete private transporter record",
+              "strength": "partial",
+              "notes": "no red probe run against this assertion"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "lands on the transporter list with the new transporter first and checked, under the named success banner",
+              "strength": "partial",
+              "notes": "not probed against the current production code"
+            }
           ]
         },
         {
@@ -64,8 +127,22 @@
           "name": "Returning to the page shows the saved details in the form",
           "coverage": "full",
           "tests": [
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/private-transporter-scope.spec.ts", "test": "the saved country shows on the review's Transport details card, and a saved private transporter survives an add of the other type that the trader cancels", "strength": "full", "notes": "reopens and asserts name and country values" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "saves and persists a complete private transporter record", "strength": "full", "notes": "also asserts email on return" }
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/features/private-transporter-scope.spec.ts",
+              "test": "the saved country shows on the review's Transport details card, and a saved private transporter survives an add of the other type that the trader cancels",
+              "strength": "full",
+              "notes": "reopens and asserts name and country values"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saves and persists a complete private transporter record",
+              "strength": "full",
+              "notes": "also asserts email on return"
+            }
           ]
         }
       ]
@@ -80,7 +157,14 @@
           "name": "The save puts the trader straight on the list with the new transporter checked, surviving the list's own save",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "saves and persists a complete private transporter record", "strength": "full", "notes": "red probe: clearing the address the list's own re-save commits turns this spec red" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saves and persists a complete private transporter record",
+              "strength": "full",
+              "notes": "red probe: clearing the address the list's own re-save commits turns this spec red"
+            }
           ]
         }
       ]
@@ -95,8 +179,22 @@
           "name": "The page offers exactly the primary and the cancel control",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/shared/save-actions.test.js", "test": "Should end the page with exactly the primary and the secondary, in that order, and no overview return control", "strength": "full", "notes": "proves the shared macro both add forms call for their end controls" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter page ends with exactly the primary and the cancel, offering no overview return control", "strength": "partial", "notes": "no red probe run at the FIT level — the macro it exercises is unit-tested in save-actions.test.js" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/shared/save-actions.test.js",
+              "test": "Should end the page with exactly the primary and the secondary, in that order, and no overview return control",
+              "strength": "full",
+              "notes": "proves the shared macro both add forms call for their end controls"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "private transporter page ends with exactly the primary and the cancel, offering no overview return control",
+              "strength": "partial",
+              "notes": "no red probe run at the FIT level — the macro it exercises is unit-tested in save-actions.test.js"
+            }
           ]
         },
         {
@@ -104,10 +202,38 @@
           "name": "Cancelling with the stored type unchanged leaves the chosen transporter alone and shows no error",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should add no transporter, commit nothing, show no error and redirect to the dashboard, logging once", "strength": "full", "notes": "driven by the shared itCancelsTheAddForEveryStoredType registrar, for the form's own type stored, the other type stored and no type stored" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "keeping the stored type: leaves the chosen transporter alone and returns to the dashboard with no error", "strength": "partial", "notes": "no red probe run at the FIT level — the cancel branch it exercises is probed at unit level above" },
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "cancel takes the trader to the dashboard", "strength": "partial", "notes": "no red probe run at the FIT level" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/transporter-add-save-cancel.spec.ts", "test": "cancelling with the stored type kept leaves the chosen transporter alone, adds nothing and shows no error", "strength": "partial", "notes": "no red probe run against this assertion" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should add no transporter, commit nothing, show no error and redirect to the dashboard, logging once",
+              "strength": "full",
+              "notes": "driven by the shared itCancelsTheAddForEveryStoredType registrar, for the form's own type stored, the other type stored and no type stored"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "keeping the stored type: leaves the chosen transporter alone and returns to the dashboard with no error",
+              "strength": "partial",
+              "notes": "no red probe run at the FIT level — the cancel branch it exercises is probed at unit level above"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "cancel takes the trader to the dashboard",
+              "strength": "partial",
+              "notes": "no red probe run at the FIT level"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter-add-save-cancel.spec.ts",
+              "test": "cancelling with the stored type kept leaves the chosen transporter alone, adds nothing and shows no error",
+              "strength": "partial",
+              "notes": "no red probe run against this assertion"
+            }
           ]
         }
       ]
@@ -122,9 +248,30 @@
           "name": "Leaving a refused form and returning to it shows what was entered",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should remember the entered values under the form’s own type", "strength": "full", "notes": "" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should show the entered transporter instead of the saved answer", "strength": "partial", "notes": "no red probe run against this specific assertion" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should clear the entered transporter once a complete record is saved", "strength": "partial", "notes": "no red probe run against this specific assertion" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should remember the entered values under the form’s own type",
+              "strength": "full",
+              "notes": ""
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should show the entered transporter instead of the saved answer",
+              "strength": "partial",
+              "notes": "no red probe run against this specific assertion"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should clear the entered transporter once a complete record is saved",
+              "strength": "partial",
+              "notes": "no red probe run against this specific assertion"
+            }
           ]
         }
       ]
@@ -139,7 +286,14 @@
           "name": "A blank mandatory field blocks the save without losing the rest of the address",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter validation: empty address line 1 links to and focuses the preserved field", "strength": "full", "notes": "same pattern for every mandatory field in the requiredPrivateValidations loop; asserts other fields preserved" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "private transporter validation: empty address line 1 links to and focuses the preserved field",
+              "strength": "full",
+              "notes": "same pattern for every mandatory field in the requiredPrivateValidations loop; asserts other fields preserved"
+            }
           ]
         },
         {
@@ -147,7 +301,14 @@
           "name": "An over-length field blocks the save with its value preserved",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter validation: address line 1 over 255 characters links to and focuses the preserved value", "strength": "full", "notes": "formatPrivateValidations covers every length-capped field the same way" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "private transporter validation: address line 1 over 255 characters links to and focuses the preserved value",
+              "strength": "full",
+              "notes": "formatPrivateValidations covers every length-capped field the same way"
+            }
           ]
         },
         {
@@ -155,7 +316,14 @@
           "name": "An invalid country blocks the save and reopens the select on the United Kingdom, rather than preserving",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter validation: out-of-list country is refused, focuses the select reopened on the United Kingdom, and preserves other values", "strength": "full", "notes": "" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "private transporter validation: out-of-list country is refused, focuses the select reopened on the United Kingdom, and preserves other values",
+              "strength": "full",
+              "notes": ""
+            }
           ]
         }
       ]
@@ -170,8 +338,22 @@
           "name": "Saving a wholly blank form is refused, naming every required field in order",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "saving a wholly blank private transporter form keeps the trader on it, naming every required field in order", "strength": "full", "notes": "" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should refuse a form posted blank in every field, naming the country alongside the other required fields, and save nothing", "strength": "full", "notes": "" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saving a wholly blank private transporter form keeps the trader on it, naming every required field in order",
+              "strength": "full",
+              "notes": ""
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should refuse a form posted blank in every field, naming the country alongside the other required fields, and save nothing",
+              "strength": "full",
+              "notes": ""
+            }
           ]
         }
       ]
@@ -186,8 +368,22 @@
           "name": "The back link opens the transporter type question",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should point Back at the type question", "strength": "full", "notes": "red then green with the Back link naming the transporter list (workareas/shared/eudpa-774/logs/inc-027-probe-private-back-page)" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should carry the trail on Back when the trader is changing an answer", "strength": "full", "notes": "registered from the transport test-support; red then green with the Back link dropping the trail (workareas/shared/eudpa-774/logs/inc-027-probe-private-back-trail)" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should point Back at the type question",
+              "strength": "full",
+              "notes": "red then green with the Back link naming the transporter list (workareas/shared/eudpa-774/logs/inc-027-probe-private-back-page)"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should carry the trail on Back when the trader is changing an answer",
+              "strength": "full",
+              "notes": "registered from the transport test-support; red then green with the Back link dropping the trail (workareas/shared/eudpa-774/logs/inc-027-probe-private-back-trail)"
+            }
           ]
         }
       ]
@@ -202,9 +398,30 @@
           "name": "A phone number holding letters blocks the save with every value preserved",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "private transporter validation: phone number holding letters links to and focuses the preserved value", "strength": "full", "notes": "the error link, focus, the phone value and address line 1 preserved; address line 1 stands in for the other fields, which are not checked one by one; red-probed: fails when the phone rule is the length-only rule" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should refuse a phone number holding letters with the format message at 400 and save nothing", "strength": "full", "notes": "nothing saved for the notification; red-probed: fails when the phone character pattern accepts any character" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should keep nothing when a phone number holding letters is refused", "strength": "full", "notes": "nothing kept for the organisation; red-probed: fails when the phone character pattern accepts any character" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "private transporter validation: phone number holding letters links to and focuses the preserved value",
+              "strength": "full",
+              "notes": "the error link, focus, the phone value and address line 1 preserved; address line 1 stands in for the other fields, which are not checked one by one; red-probed: fails when the phone rule is the length-only rule"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should refuse a phone number holding letters with the format message at 400 and save nothing",
+              "strength": "full",
+              "notes": "nothing saved for the notification; red-probed: fails when the phone character pattern accepts any character"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should keep nothing when a phone number holding letters is refused",
+              "strength": "full",
+              "notes": "nothing kept for the organisation; red-probed: fails when the phone character pattern accepts any character"
+            }
           ]
         },
         {
@@ -212,7 +429,14 @@
           "name": "A phone number of up to 20 digits, spaces and + ( ) - is saved",
           "coverage": "full",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js", "test": "Should save a 20-character phone number of digits, spaces and + ( ) -", "strength": "full", "notes": "red-probed: fails when the phone character pattern leaves out ')'" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should save a 20-character phone number of digits, spaces and + ( ) -",
+              "strength": "full",
+              "notes": "red-probed: fails when the phone character pattern leaves out ')'"
+            }
           ]
         },
         {
@@ -220,7 +444,14 @@
           "name": "A phone number over 20 characters that also holds letters shows only the length error",
           "coverage": "partial",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/lib/validate/validate.test.js", "test": "Should tell an over-long value holding letters about its length, not its characters", "strength": "partial", "notes": "the phone factory this page's phone rule calls, not the page; red-probed: fails when the character check runs before the length check" }
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/lib/validate/validate.test.js",
+              "test": "Should tell an over-long value holding letters about its length, not its characters",
+              "strength": "partial",
+              "notes": "the phone factory this page's phone rule calls, not the page; red-probed: fails when the character check runs before the length check"
+            }
           ]
         }
       ]

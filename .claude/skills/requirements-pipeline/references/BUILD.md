@@ -1002,13 +1002,22 @@ the row's, and only once those are green can the rest be read as the base's.
 **Only a run main itself started is evidence about main.** The E2E workflows start from a `workflow_run` event, and
 GitHub records every such run with `headBranch` main and main's sha, whichever pull request's image build started it.
 So `gh run list --branch main` hands back other pull requests' runs, often the row's own: on 30 December a row's own
-failing runs were cited as main's and a stale visual baseline was waved through. The watcher asks only for runs with
-event `push` or `schedule` on main (a `workflow_dispatch` run only when its log shows it chose main), and never cites
-a run id from the pull request's own checks. Each `notOurs` entry carries `baseRunId`, `baseRunEvent` and `prRunId`,
-and the loop counts no entry whose event is not `push`, `schedule` or `workflow_dispatch`, or whose base run is the
-pull request's own: such an entry goes to the fixer as the row's failure, and at the baseline it makes the baseline
-red. With no run main itself started for that workflow, there is no evidence main is red, and the failure is the
-row's.
+failing runs were cited as main's and a stale visual baseline was waved through. The watcher and the CI fixer look for
+main's run on main's head in this order:
+
+- a `push` or `schedule` run
+- a `workflow_dispatch` run whose log reads exactly `Workspace ref: main`. A dispatch run's ref is main whatever
+  branch it was asked to test, so only that line says it tested main
+- with neither, a run they dispatch for main themselves (`gh workflow run <file> --ref main`, no `branch` input) and
+  wait on. The E2E workflows have no push or schedule trigger, so this is how a red main is still found for E2E
+
+A `workflow_run` or `pull_request` run never counts, and no run id linked from a failing check of any of the row's
+pull requests, in any repo, is ever cited as main's. Each `notOurs` entry carries `baseRunId`, `baseRunEvent`,
+`baseRunResolvedBranch` and `prRunIds`. The loop counts an entry only when its event is `push` or `schedule`, or
+`workflow_dispatch` with `baseRunResolvedBranch` main, and its `baseRunId` is not in `prRunIds`. An entry that fails
+this goes to the fixer as the row's failure, in both lifecycles: a full-lifecycle watcher's `blocked` on such a claim
+does not stop the run. At the baseline it makes the baseline red. With no run main itself started finishing for that
+workflow, there is no evidence main is red, and the failure is the row's.
 
 **This is not a failure being closed.** "Pre-existing" closes nothing. Report every `notOurs` entry with its spec and
 the base run that fails the same way, and land the fix on the base branch — its own branch and PR, as the macOS

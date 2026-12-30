@@ -9616,7 +9616,8 @@ describe('increment-build-loop', () => {
             evidence: 'https://github.com/x/actions/runs/1 failure',
             baseRunId: 1,
             baseRunEvent: 'push',
-            prRunId: 2
+            baseRunResolvedBranch: 'main',
+            prRunIds: [2]
           }
         ],
         failures: ['tests e2e: review.visual.spec.ts'],
@@ -9641,7 +9642,19 @@ describe('increment-build-loop', () => {
           { baseRunEvent: 'workflow_run' }
         ],
         ['a pull_request run', { baseRunEvent: 'pull_request' }],
-        ['the pull request’s own run', { baseRunId: 2 }]
+        ['the pull request’s own run', { baseRunId: 2 }],
+        ['the row’s own run in another repo', { prRunIds: [2, 1] }],
+        [
+          'a workflow_dispatch run that tested a feature branch',
+          {
+            baseRunEvent: 'workflow_dispatch',
+            baseRunResolvedBranch: 'feat/EUDPA-1-other'
+          }
+        ],
+        [
+          'a workflow_dispatch run whose branch was not read',
+          { baseRunEvent: 'workflow_dispatch', baseRunResolvedBranch: 'unread' }
+        ]
       ])('when the base evidence is %s', (_, baseRun) => {
         const runCiting = () =>
           runMergeRow(FOUND, redOnBaseCiting(baseRun), null)
@@ -9674,6 +9687,24 @@ describe('increment-build-loop', () => {
         })
 
         expect(labelsOf(run)).toContain('inc-900 plan')
+      })
+
+      test('lands the row with no fix attempt when a workflow_dispatch run that tested main shows the failure', async () => {
+        const run = await runMergeRow(
+          FOUND,
+          redOnBaseCiting({
+            baseRunEvent: 'workflow_dispatch',
+            baseRunResolvedBranch: 'main'
+          }),
+          NOTE_POSTED,
+          MARKED_DONE,
+          NO_GATE
+        )
+
+        expect({
+          outcome: run.result.increments[0].outcome,
+          fixed: labelsOf(run).includes('inc-900 ci fix 1')
+        }).toEqual({ outcome: 'landed', fixed: false })
       })
 
       test('lands the row and ends the run without stopping, when every red thing is red on the base branch too', async () => {
@@ -9769,6 +9800,30 @@ describe('increment-build-loop', () => {
           schedule: true,
           neverWorkflowRun: true,
           neverOwnRun: true
+        })
+      })
+
+      test('tells the branch watcher to read a dispatch run’s tested branch, and to dispatch one for main when there is none', async () => {
+        const prompt = await watcherPrompt()
+
+        expect({
+          listsDispatchRuns: prompt.includes(
+            '--branch main --event workflow_dispatch --workflow'
+          ),
+          readsTheTestedBranch: prompt.includes(
+            'that line reads exactly `Workspace ref: main`'
+          ),
+          dispatchesForMain: prompt.includes(
+            'gh workflow run <the failing workflow file> --repo <ghRepo> --ref main'
+          ),
+          readsEveryRepo: prompt.includes(
+            'in this row, in every repo: `gh pr checks <n>'
+          )
+        }).toEqual({
+          listsDispatchRuns: true,
+          readsTheTestedBranch: true,
+          dispatchesForMain: true,
+          readsEveryRepo: true
         })
       })
 
@@ -12347,6 +12402,56 @@ describe('increment-build-loop', () => {
           stopped: 'pr-conflict',
           later: []
         })
+      })
+    })
+
+    describe('a watcher that blocks because every red check is red on the base branch too', () => {
+      const BASE_RED_SPEC = 'tests/animals/e2e/visual/review.visual.spec.ts'
+
+      const blockedCiting = (baseRun) => ({
+        green: false,
+        onlyNotOurs: true,
+        notOurs: [
+          {
+            repo: 'perftests',
+            spec: BASE_RED_SPEC,
+            evidence: 'https://github.com/x/actions/runs/1 failure',
+            baseRunId: 1,
+            baseRunEvent: 'push',
+            baseRunResolvedBranch: 'main',
+            prRunIds: [2],
+            ...baseRun
+          }
+        ],
+        failures: [],
+        blocked: `${BASE_RED_SPEC} is red on main too`,
+        stopReason: 'base-branch-red',
+        summary: 'red on main too'
+      })
+
+      test('hands the failure to the CI fixer when the base evidence is a workflow_run run', async () => {
+        const run = await runFactory(
+          {},
+          {
+            'inc-020 ci watch': blockedCiting({ baseRunEvent: 'workflow_run' })
+          }
+        )
+
+        expect(promptOf(run, 'inc-020 ci fix 1')).toContain(
+          `${BASE_RED_SPEC} — https://github.com/x/actions/runs/1 failure — no run main itself started shows this red, so it is this branch's`
+        )
+      })
+
+      test('stops the run with no fix attempt when a push run on main shows the failure', async () => {
+        const run = await runFactory(
+          {},
+          { 'inc-020 ci watch': blockedCiting({}) }
+        )
+
+        expect({
+          stopped: run.result.stopped.reason,
+          fixed: labelsOf(run).includes('inc-020 ci fix 1')
+        }).toEqual({ stopped: 'ci-red', fixed: false })
       })
     })
 

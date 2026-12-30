@@ -68,8 +68,9 @@ export const newLockfileGaps = (before, after) => {
 const gapText = ({ name, neededBy }) => `${name} (for ${neededBy})`
 
 /**
- * @param {{name: string, neededBy: string}[]} gaps - The gaps an `npm update` added
- * @returns {string} The reason a command that ran the update gives for undoing it
+ * @param {string} npmCommand - The command that wrote the lockfile, such as `npm update`
+ * @param {{name: string, neededBy: string}[]} gaps - The gaps that command added
+ * @returns {string} The reason a command that ran it gives for undoing it
  */
-export const npmUpdateGapsReason = (gaps) =>
-  `npm update left entries that npm ci needs out of package-lock.json: ${gaps.map(gapText).join(', ')}`
+export const lockfileGapsReason = (npmCommand, gaps) =>
+  `${npmCommand} left entries that npm ci needs out of package-lock.json: ${gaps.map(gapText).join(', ')}`

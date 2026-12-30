@@ -6,7 +6,7 @@ import {
   lockfileGaps,
   lockfileGapsAt,
   newLockfileGaps,
-  npmUpdateGapsReason
+  lockfileGapsReason
 } from './lockfile-gaps.js'
 
 const fixturePath = (name) =>
@@ -125,8 +125,8 @@ describe('#lockfileGapsAt', () => {
   })
 })
 
-describe('#npmUpdateGapsReason', () => {
-  test('Should name each gap with the entry that needs it', () => {
+describe('#lockfileGapsReason', () => {
+  test('Should name the command, and each gap with the entry that needs it', () => {
     const gaps = [
       {
         name: '@parcel/watcher-linux-x64-glibc',
@@ -135,7 +135,7 @@ describe('#npmUpdateGapsReason', () => {
       { name: 'date-fns', neededBy: '(root)' }
     ]
 
-    expect(npmUpdateGapsReason(gaps)).toBe(
+    expect(lockfileGapsReason('npm update', gaps)).toBe(
       'npm update left entries that npm ci needs out of package-lock.json: @parcel/watcher-linux-x64-glibc (for node_modules/@parcel/watcher), date-fns (for (root))'
     )
   })

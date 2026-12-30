@@ -13,9 +13,10 @@ import { withTrailers } from '../git/commit-message.js'
 import { AUDIT_CONFIG_FILE, jqText } from './audit-rules.js'
 import { auditBaselineToLog } from './audit-to-log.js'
 import {
+  lockfileGaps,
   lockfileGapsAt,
-  newLockfileGaps,
-  npmUpdateGapsReason
+  lockfileGapsReason,
+  newLockfileGaps
 } from './lockfile-gaps.js'
 import {
   hasTrackedChanges,
@@ -238,6 +239,9 @@ const resultOf = (
   }
 }
 
+const gapsAddedSinceHead = (context, lockPath) =>
+  newLockfileGaps(context.headLockfileGaps, lockfileGapsAt(lockPath))
+
 const trialContextOf = (context) => {
   const trial = {
     number: 0,
@@ -285,19 +289,17 @@ const trialContextOf = (context) => {
     return false
   }
 
-  const updateStep = async () => {
+  const lockfileStep = async (title, args) => {
     const packagePath = join(context.worktree, 'package.json')
     const lockPath = join(context.worktree, 'package-lock.json')
     const packageJsonBefore = readFileSync(packagePath, 'utf8')
     const lockBefore = readFileSync(lockPath, 'utf8')
-    const gapsBefore = lockfileGapsAt(lockPath)
-    if (!(await npmStep('npm update', ['update']))) return false
-    const added = newLockfileGaps(gapsBefore, lockfileGapsAt(lockPath))
+    if (!(await npmStep(title, args))) return false
+    const added = gapsAddedSinceHead(context, lockPath)
     if (added.length === 0) return true
     writeFileSync(packagePath, packageJsonBefore)
     writeFileSync(lockPath, lockBefore)
-    trial.failedCheck = 'npm update'
-    throw new ResetStopped(npmUpdateGapsReason(added))
+    throw new ResetStopped(lockfileGapsReason(title, added))
   }
 
   const scriptChecks = async () => {
@@ -324,8 +326,8 @@ const trialContextOf = (context) => {
       jqText(packageJsonKeeping(context.original, keep))
     )
     return (
-      (await npmStep('npm install', ['install'])) &&
-      (await updateStep()) &&
+      (await lockfileStep('npm install', ['install'])) &&
+      (await lockfileStep('npm update', ['update'])) &&
       (await auditStep()) &&
       (await scriptChecks())
     )
@@ -517,6 +519,11 @@ const copyBackAndCommit = async (context, below) => {
       `npm install in the repo failed after copying the trial back; see ${installLog}`
     )
   }
+  const added = gapsAddedSinceHead(context, join(checkout, 'package-lock.json'))
+  if (added.length > 0) {
+    await restoreRepo(context)
+    throw new ResetStopped(lockfileGapsReason('npm install', added))
+  }
   const rows = context.readRows()
   await commands.mustGit(checkout, ['add', 'package.json', 'package-lock.json'])
   const commitLog = join(logFolder, 'commit.log')
@@ -600,6 +607,10 @@ const resetContextOf = async ({
   const original = JSON.parse(
     (await commands.mustGit(checkout, ['show', 'HEAD:package.json'])).stdout
   )
+  const headLock = await commands.git(checkout, [
+    'show',
+    'HEAD:package-lock.json'
+  ])
   return {
     workspaceRoot,
     runId,
@@ -611,6 +622,8 @@ const resetContextOf = async ({
     warn,
     trailers,
     original,
+    headLockfileGaps:
+      headLock.exitCode === 0 ? lockfileGaps(JSON.parse(headLock.stdout)) : [],
     worktree: join(stateFolder, 'override-trial'),
     readRows: () => JSON.parse(readFileSync(stateFile, 'utf8')),
     writeRows: (rows) => writeFileSync(stateFile, jqText(rows))
@@ -622,10 +635,12 @@ const resetContextOf = async ({
  * the ones a failing audit, test, lint or build proves are still needed.
  * Every trial runs in a throwaway git worktree under the run's repo
  * folder; the result is copied back and committed as "Remove overrides".
- * The decisions go to `overrides.<repo>.json` in that folder. A trial
- * whose `npm update` leaves out a lockfile entry `npm ci` needs, for any
- * platform, stops the reset with the worktree's package.json and
- * package-lock.json put back as they were before the update.
+ * The decisions go to `overrides.<repo>.json` in that folder. An
+ * `npm install` or `npm update`, in a trial or in the repo after the
+ * copy-back, that loses a lockfile entry `npm ci` needs for any
+ * platform, compared with the lockfile at HEAD, stops the reset. A trial puts
+ * the worktree's package.json and package-lock.json back as they were
+ * before that command; the copy-back puts the repo's back to HEAD.
  *
  * @param {object} request
  * @param {string} request.workspaceRoot

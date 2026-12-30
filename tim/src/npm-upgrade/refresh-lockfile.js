@@ -14,7 +14,7 @@ import { auditBaselineToLog } from './audit-to-log.js'
 import {
   lockfileGapsAt,
   newLockfileGaps,
-  npmUpdateGapsReason
+  lockfileGapsReason
 } from './lockfile-gaps.js'
 import { hasTrackedChanges, repoCommands } from './repo-commands.js'
 import { isFolder, runFolder } from './state.js'
@@ -109,7 +109,7 @@ const checkRefreshedRepo = async (context) => {
 
 const requireNoNewGaps = (gapsBefore, lockPath) => {
   const added = newLockfileGaps(gapsBefore, lockfileGapsAt(lockPath))
-  requireStep(added.length === 0, npmUpdateGapsReason(added))
+  requireStep(added.length === 0, lockfileGapsReason('npm update', added))
 }
 
 const refreshSteps = async (context) => {

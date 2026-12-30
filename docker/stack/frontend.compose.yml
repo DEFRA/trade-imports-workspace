@@ -188,6 +188,12 @@ services:
       # No NODE_ENV=development: this template's dev mode imports vite, which the
       # published image leaves out, so it keeps the image's NODE_ENV=production.
       - LOG_FORMAT=ecs
+      # The proxy reads its local routing file, which needs an address for each
+      # upstream it names.
+      - UPSTREAM_TRADE_IMPORTS_INS_FRONTEND_URL=http://host.docker.internal:3002
+      - UPSTREAM_TRADE_IMPORTS_INS_ADMINISTRATION_URL=http://host.docker.internal:3005
+      # Read by proxy images that hard-code their routes; kept until every image
+      # the stack can pull reads the routing file.
       - TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL=http://host.docker.internal:3002
       - TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL=http://host.docker.internal:3005
     healthcheck:

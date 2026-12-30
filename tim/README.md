@@ -674,7 +674,11 @@ tim npm exec --repo trade-imports-animals-frontend -- install date-fns@4.3.0
 - `gate` prints `{status, reason, allowlisted}` and exits 0 green, 1 red,
   2 when the audit cannot run.
 - `exec` runs `npm --prefix <real path>` with the arguments after `--`,
-  and exits with npm's exit code. A missing repo or argument exits 1.
+  in that real path, and exits with npm's exit code. A command npm starts,
+  such as the one `npm exec` runs, runs in the checkout too, so
+  `tim npm exec --repo <repo> -- exec --yes --package npm@<version> -- npm install --package-lock-only`
+  regenerates the repo's lockfile under that npm. A missing repo or
+  argument exits 1.
 
 ### `tim npm upgrade-one`, `run-manual`, `run-auto`, `refresh-lockfile` and `reset-overrides` — change a repo
 
@@ -2227,6 +2231,12 @@ format:check`, `npm run --if-present lint` and `npm test`, cheapest first,
   `--pull-request` and `--base` (given together) name the pull request
   instead. A detached `HEAD` with no pull request is skipped, because an
   analysis with no branch is recorded against main.
+- Before the build, it fetches from `origin` the branch SonarCloud measures
+  new code against: the pull request's base, else `main`. A local branch of
+  that name is fast-forwarded to it. The scanner reads changed lines from
+  your local branch before `origin`'s, so a stale local `main` would count
+  every line since it as new code. When git cannot fast-forward it (it has
+  commits `origin` does not), the check says so and carries on.
 - It needs `SONAR_TOKEN` and skips, saying how to set it, without one.
 - Exit codes: `0` when the check passed or was skipped, `2` when it blocks
   the push. Its text goes to stderr; `--json` puts `{outcome, exitCode,
@@ -2312,6 +2322,10 @@ both set by `maven.dependabot`:
 
 - the Maven update looks in `/`, takes `openPullRequestsLimit` and
   `schedule`, and updates direct dependencies only
+- a Maven group for each set of Maven members (`groupId:artifactId`
+  patterns, such as `org.apache.httpcomponents.client5:*`), listed before
+  the `patch-and-minor` catch-all and taking every update type, as an npm
+  set's group does. A Maven set must have `"scope": "repo"`
 - a Maven `ignore` entry, with `versions`, for each Maven hold that lists
   the repo, with the same comment an npm hold gets
 - a `patch-and-minor` group on both updates only when
@@ -2319,8 +2333,8 @@ both set by `maven.dependabot`:
   `cooldownDays` is set
 - no `versioning-strategy`: Dependabot does not support it for Maven
 
-The sets and npm holds never reach a Maven repo's file, and Maven holds
-never reach an npm repo's file.
+The npm sets and npm holds never reach a Maven repo's file, and the Maven
+sets and Maven holds never reach an npm repo's file.
 
 `tim` is the name the sets give this folder, so a set or hold that lists
 `tim` applies here. tim is not its own GitHub repo, so `tim deps dependabot
@@ -2373,7 +2387,7 @@ repo whose file lacks a hold that lists it, or still has one that was lifted.
 | `maven.repos`                                 | The repos whose file updates Maven: each repo in `repos.json` whose `stack` is `stack`, plus `include`, less `exclude`                                                       |
 | `maven.dependabot`                            | `schedule`, `openPullRequestsLimit`, `groupPatchAndMinor` and an optional `cooldownDays` for the Maven and GitHub Actions updates of those repos                             |
 | `sets[].name`                                 | Lower-case words joined by `-`; the Dependabot group name for a repo set                                                                                                     |
-| `sets[].members`                              | npm package names, with `*` as a wildcard. Empty for a set npm does not manage                                                                                               |
+| `sets[].members`                              | npm package names, or Maven `groupId:artifactId` patterns, never both, with `*` as a wildcard. Empty for a set no package manager manages                                    |
 | `sets[].pins`                                 | Optional. What a set with no npm members pins instead, such as `.nvmrc` for `node`                                                                                           |
 | `sets[].scope`                                | `repo`: Dependabot moves it in each repo as one group. `cross-repo`: the nightly job moves it in every repo on one branch name, and Dependabot ignores it                    |
 | `sets[].policy`                               | `ci-is-enough`: green CI is enough to merge. `changelog-driven`: every changelog item needs evidence it was applied, as well as green CI                                     |

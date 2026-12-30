@@ -10,15 +10,35 @@ export const DEPENDENCY_SETS_FILE = 'config/dependency-sets.json'
 
 const POLICIES = ['ci-is-enough', 'changelog-driven']
 
+const NPM_PACKAGE_PATTERN = /^[@a-z0-9*][a-z0-9*./_-]*$/
+const MAVEN_PACKAGE_PATTERN = /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.*-]+$/
+
 const packagePattern = z
   .string()
-  .regex(
-    /^[@a-z0-9*][a-z0-9*./_-]*$/,
-    'must be an npm package name, with * as a wildcard'
+  .refine(
+    (member) =>
+      NPM_PACKAGE_PATTERN.test(member) || MAVEN_PACKAGE_PATTERN.test(member),
+    'must be an npm package name or a Maven groupId:artifactId, with * as a wildcard'
   )
 
 const NPM_PACKAGE_NAME = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/
 const MAVEN_COORDINATE = /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$/
+
+const memberEcosystemOf = (member) =>
+  MAVEN_PACKAGE_PATTERN.test(member) ? 'maven' : 'npm'
+
+/**
+ * The package manager a set's members belong to: `maven` when they are
+ * `groupId:artifactId` patterns, `npm` otherwise, a set with no members
+ * included.
+ *
+ * @param {{members: string[]}} set
+ * @returns {'npm'|'maven'}
+ */
+export const setEcosystemOf = ({ members }) =>
+  members.length > 0 && memberEcosystemOf(members[0]) === 'maven'
+    ? 'maven'
+    : 'npm'
 
 /**
  * The package manager a held package belongs to: `maven` for a
@@ -188,6 +208,27 @@ const runtimeSchema = z
   })
   .strict()
 
+const refineSetEcosystem = ({ members, scope }, context) => {
+  const ecosystems = new Set(members.map(memberEcosystemOf))
+  if (ecosystems.size > 1) {
+    context.addIssue({
+      code: 'custom',
+      path: ['members'],
+      message:
+        'must all be npm package names or all be Maven groupId:artifactId patterns'
+    })
+    return
+  }
+  if (ecosystems.has('maven') && scope !== 'repo') {
+    context.addIssue({
+      code: 'custom',
+      path: ['scope'],
+      message:
+        'must be repo for a set of Maven packages: Dependabot moves them as one group in each repo'
+    })
+  }
+}
+
 const setSchema = z
   .object({
     name: z
@@ -201,6 +242,7 @@ const setSchema = z
     runtime: runtimeSchema.optional()
   })
   .strict()
+  .superRefine(refineSetEcosystem)
 
 const configSchema = z
   .object({

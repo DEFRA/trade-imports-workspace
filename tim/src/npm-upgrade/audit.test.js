@@ -1,4 +1,10 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync
+} from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, test } from 'vitest'
 import { createNpmRegistryClient } from '../clients/npm-registry-client.js'
@@ -59,6 +65,7 @@ const stage = (fixtureCase) => {
   staging.push(staged, fakes)
   return {
     root: staged.root,
+    fakeBin: fakes.bin,
     request: {
       workspaceRoot: staged.root,
       runId: RUN_ID,
@@ -228,6 +235,37 @@ describe('#runAuditBaseline', () => {
     expect(summary.snapshot).toBe(
       join(auditStateFolder(root, RUN_ID, REPO), `audit.${REPO}.baseline.json`)
     )
+  })
+
+  test("Should give audit-ci the repo's settings with a full JSON report in place of its report type", async () => {
+    const { root, fakeBin, request } = stage({ report: EMPTY_REPORT })
+    const repoConfig = auditConfigOf(root)
+
+    await runAuditBaseline(request)
+
+    expect(
+      JSON.parse(readFileSync(join(fakeBin, 'audit-ci-config-read'), 'utf8'))
+    ).toEqual({
+      ...repoConfig,
+      'report-type': 'full',
+      'output-format': 'json'
+    })
+  })
+
+  test("Should leave the repo's audit-ci.jsonc as it was and delete the config it gave audit-ci", async () => {
+    const { root, fakeBin, request } = stage({ report: EMPTY_REPORT })
+    const repoConfigPath = join(root, REPO_FOLDER, 'audit-ci.jsonc')
+    const repoConfigText = readFileSync(repoConfigPath, 'utf8')
+
+    await runAuditBaseline(request)
+
+    const givenConfigPath = readFileSync(
+      join(fakeBin, 'audit-ci-config-path'),
+      'utf8'
+    ).trim()
+    expect(readFileSync(repoConfigPath, 'utf8')).toBe(repoConfigText)
+    expect(givenConfigPath).not.toBe(repoConfigPath)
+    expect(existsSync(givenConfigPath)).toBe(false)
   })
 })
 

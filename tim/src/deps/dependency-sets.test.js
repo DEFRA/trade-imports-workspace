@@ -10,12 +10,14 @@ import {
 } from './dependency-sets.js'
 import {
   AXE_HOLD,
+  HTTPCOMPONENTS_SET,
   MOJ_SASS_IMPORTER_APPROVAL,
   SPRINGDOC_APPROVAL,
   SPRINGDOC_HOLD,
   CHECKOUT_WORKSPACE_ROOT,
   createDepsWorkspace,
   fixtureDependencySets,
+  fixtureDependencySetsAdding,
   fixtureDependencySetsApproving,
   fixtureDependencySetsHolding,
   fixtureDependencySetsText
@@ -148,7 +150,49 @@ describe('#loadDependencySets', () => {
       expect.objectContaining({
         code: 'PARSE',
         message:
-          'config/dependency-sets.json: sets.0.members.0 must be an npm package name, with * as a wildcard'
+          'config/dependency-sets.json: sets.0.members.0 must be an npm package name or a Maven groupId:artifactId, with * as a wildcard'
+      })
+    )
+  })
+
+  test('Should read a repo-scoped set of Maven groupId:artifactId patterns', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([HTTPCOMPONENTS_SET])
+    })
+
+    const { sets } = loadDependencySets(root)
+
+    expect(sets.at(-1)).toEqual(HTTPCOMPONENTS_SET)
+  })
+
+  test('Should refuse a set that mixes npm and Maven members', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([
+        { ...HTTPCOMPONENTS_SET, members: ['vitest', 'org.example:*'] }
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: sets.5.members must all be npm package names or all be Maven groupId:artifactId patterns'
+      })
+    )
+  })
+
+  test('Should refuse a cross-repo set of Maven members', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([
+        { ...HTTPCOMPONENTS_SET, scope: 'cross-repo' }
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: sets.5.scope must be repo for a set of Maven packages: Dependabot moves them as one group in each repo'
       })
     )
   })

@@ -40,7 +40,7 @@ Does NOT own:
 - **Web framework:** GOV.UK Prototype Kit (Express), govuk-frontend, markdown-it.
 - **Tests:** Vitest for the engine (`npm test`), Playwright for the pages (`test:fit`, `test:production`, `test:image`).
 - **CI:** `.github/workflows/check-pull-request.yml`. The `main` ruleset requires its `Run Pull Request Checks` check (`config/main-branch-rules.json`).
-- **Dependencies:** its own `.github/dependabot.yml`. `npmUpgradeDefault` is false in `repos.json`, so the dependency sets, `tim deps dependabot` and `tim deps drift` leave it out.
+- **Dependencies:** kept up to date like the other repos. `npmUpgradeDefault` is true in `repos.json`, so the dependency sets cover it, the cross-repo Playwright and govuk-frontend sets included. `tim deps dependabot trade-imports-prototype --write` generates its `.github/dependabot.yml`, and `tim deps drift` lists what it could move to. Dependabot and `tim deps drift` read `main`, not a feature branch.
 
 ## Infrastructure dependencies
 

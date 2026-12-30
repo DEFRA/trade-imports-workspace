@@ -185,7 +185,7 @@ const registerRefreshLockfile = (npm, { timVersion }) =>
   repoCommand(
     npm,
     'refresh-lockfile',
-    'Run npm update in one repo, which moves transitive dependencies within their ranges, then its tests, lint and audit, and commit the lockfile. A failure rolls package.json and package-lock.json back. Prints one JSON line: repo, status (committed, no_change or rolled_back), commit, reason and log. Exits 0 when committed or nothing changed, 1 when rolled back, and 2 when the repo has uncommitted changes.'
+    'Run npm update in one repo, which moves transitive dependencies within their ranges, check the new lockfile still has every entry npm ci needs on any platform, then run its tests, lint and audit, and commit the lockfile. A failure rolls package.json and package-lock.json back. Prints one JSON line: repo, status (committed, no_change or rolled_back), commit, reason and log. Exits 0 when committed or nothing changed, 1 when rolled back, and 2 when the repo has uncommitted changes.'
   )
     .addHelpText(
       'after',

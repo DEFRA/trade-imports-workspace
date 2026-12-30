@@ -688,7 +688,7 @@ describe('#renderDependabotConfig for Docker images', () => {
     )
   })
 
-  test('Should put the docker and docker-compose updates in one multi-ecosystem group when one image is written in both', () => {
+  test('Should put the docker and docker-compose updates in one multi-ecosystem group, with no pull request limit of their own, when one image is written in both', () => {
     const config = yaml.load(
       renderWithDocker([
         dockerFile('Dockerfile', 'docker', 'grafana/k6:2.3.0'),
@@ -710,7 +710,6 @@ describe('#renderDependabotConfig for Docker images', () => {
       docker: {
         'package-ecosystem': 'docker',
         directory: '/',
-        'open-pull-requests-limit': 10,
         cooldown: { 'default-days': 7 },
         'multi-ecosystem-group': 'docker-images',
         patterns: ['*']
@@ -718,7 +717,6 @@ describe('#renderDependabotConfig for Docker images', () => {
       compose: {
         'package-ecosystem': 'docker-compose',
         directory: '/',
-        'open-pull-requests-limit': 10,
         cooldown: { 'default-days': 7 },
         'multi-ecosystem-group': 'docker-images',
         patterns: ['*']

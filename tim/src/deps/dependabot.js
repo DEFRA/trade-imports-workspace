@@ -478,7 +478,11 @@ const dockerUpdate = (
       heading,
       `  - package-ecosystem: ${ecosystem}`,
       ...directoryLines(directories),
-      `    open-pull-requests-limit: ${docker.dependabot.openPullRequestsLimit}`
+      ...(inMultiEcosystemGroup
+        ? []
+        : [
+            `    open-pull-requests-limit: ${docker.dependabot.openPullRequestsLimit}`
+          ])
     ],
     inMultiEcosystemGroup ? [] : sharedImageGroupLines(sharedNames),
     dockerIgnoreLines(ignoredSets),

@@ -2,7 +2,7 @@ import { describe, test, expect, afterEach } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { packageNamesIn } from './package-names.js'
+import { declaredPackageNamesIn } from './package-names.js'
 
 let folder
 
@@ -14,7 +14,7 @@ afterEach(() => {
 const writeJson = (name, value) =>
   writeFileSync(join(folder, name), JSON.stringify(value))
 
-describe('#packageNamesIn', () => {
+describe('#declaredPackageNamesIn', () => {
   test("Should list every package the package.json's dependency fields declare", () => {
     folder = mkdtempSync(join(tmpdir(), 'tim-package-names-'))
     writeJson('package.json', {
@@ -25,31 +25,35 @@ describe('#packageNamesIn', () => {
       peerDependencies: { undici: '^7.0.0' }
     })
 
-    const names = packageNamesIn(folder)
+    const names = declaredPackageNamesIn(folder)
 
     expect(names).toEqual(['@hapi/hapi', 'global-agent', 'undici', 'vitest'])
   })
 
-  test('Should list every package the package-lock.json installs, nested ones included', () => {
+  test('Should list only what the package.json declares, not what the package-lock.json installs beneath it', () => {
     folder = mkdtempSync(join(tmpdir(), 'tim-package-names-'))
+    writeJson('package.json', {
+      name: 'service',
+      devDependencies: { testcontainers: '^12.0.0' }
+    })
     writeJson('package-lock.json', {
       lockfileVersion: 3,
       packages: {
         '': { name: 'service' },
-        'node_modules/@hapi/wreck': {},
-        'node_modules/@hapi/wreck/node_modules/undici': {}
+        'node_modules/testcontainers': {},
+        'node_modules/undici': {}
       }
     })
 
-    const names = packageNamesIn(folder)
+    const names = declaredPackageNamesIn(folder)
 
-    expect(names).toEqual(['@hapi/wreck', 'undici'])
+    expect(names).toEqual(['testcontainers'])
   })
 
-  test('Should list no package for a folder with neither file', () => {
+  test('Should list no package for a folder with no package.json', () => {
     folder = mkdtempSync(join(tmpdir(), 'tim-package-names-'))
 
-    const names = packageNamesIn(folder)
+    const names = declaredPackageNamesIn(folder)
 
     expect(names).toEqual([])
   })

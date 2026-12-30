@@ -11,7 +11,7 @@ import { renderDependabotConfig } from './dependabot.js'
 import { WORKSPACE_NPM_PROJECT, depsCheckoutPath } from './checkout.js'
 import { findDockerFiles } from './docker-images.js'
 import { npmProjectFoldersNaming } from './npm-projects.js'
-import { packageNamesIn } from './package-names.js'
+import { declaredPackageNamesIn } from './package-names.js'
 import { trackedFilesOnDisk } from './repo-files.js'
 
 export const DEPENDABOT_MODES = ['print', 'write', 'check']
@@ -58,7 +58,7 @@ const npmPackageNamesOf = (workspaceRoot, repo, npmDirectories) => {
       ? workspaceRoot
       : depsCheckoutPath(workspaceRoot, repo)
   const names = npmDirectories.flatMap((folder) =>
-    packageNamesIn(join(checkout, folder))
+    declaredPackageNamesIn(join(checkout, folder))
   )
   return [...new Set(names)].sort()
 }
@@ -90,7 +90,7 @@ const readCurrent = (path) =>
  * package sets, then print it, write it or compare it with the file. A
  * repo in scope for Maven updates gets Maven and GitHub Actions updates;
  * any other gets npm and GitHub Actions updates, with a group for each
- * repo-scoped set its `package.json` or `package-lock.json` names a
+ * repo-scoped set its `package.json` declares a
  * member of. For `tim` the file is the
  * workspace's own, at its root, with npm updates for the `tim` folder and
  * GitHub Actions updates for its workflows and composite actions. Each

@@ -2383,8 +2383,9 @@ is not regenerated.
 The generated file has:
 
 - an npm group, with its reason as a comment, for each set with
-  `"scope": "repo"` that the folder uses: its `package.json` declares a
-  member, or its `package-lock.json` installs one at any depth. A member
+  `"scope": "repo"` that the folder's `package.json` declares a member of.
+  A package only its `package-lock.json` installs does not count, because
+  a version update never moves one. A member
   holding `*`, such as `@vitest/*`, matches as a pattern. The groups come
   before the `patch-and-minor` catch-all, because Dependabot puts a
   dependency in the first group it matches. A set's group takes every

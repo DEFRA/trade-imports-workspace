@@ -377,14 +377,14 @@ const npmGroupNames = (content) =>
   )
 
 describe('#syncDependabotConfig for the packages a repo names', () => {
-  test("Should group a repo-scoped set when the repo's package.json or package-lock.json names a member", async () => {
+  test("Should group a repo-scoped set when the repo's package.json declares a member", async () => {
     root = createDepsWorkspace({
       dependencySets: fixtureDependencySetsAdding([OUTBOUND_PROXY_SET])
     })
     trackFiles(join(root, 'repos', REPO), {
-      'package.json': JSON.stringify({ devDependencies: { vitest: '^4.0.0' } }),
-      'package-lock.json': JSON.stringify({
-        packages: { 'node_modules/global-agent': {} }
+      'package.json': JSON.stringify({
+        devDependencies: { vitest: '^4.0.0' },
+        dependencies: { 'global-agent': '^3.0.0' }
       })
     })
 
@@ -416,6 +416,31 @@ describe('#syncDependabotConfig for the packages a repo names', () => {
     })
 
     expect(npmGroupNames(content)).toEqual(['eslint', 'patch-and-minor'])
+  })
+
+  test("Should give no group for a set whose members only the repo's package-lock.json installs", async () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([OUTBOUND_PROXY_SET])
+    })
+    trackFiles(join(root, 'repos', REPO), {
+      'package.json': JSON.stringify({
+        devDependencies: { testcontainers: '^12.0.0' }
+      }),
+      'package-lock.json': JSON.stringify({
+        packages: {
+          'node_modules/testcontainers': {},
+          'node_modules/undici': {}
+        }
+      })
+    })
+
+    const { content } = await syncDependabotConfig({
+      workspaceRoot: root,
+      repo: REPO,
+      mode: 'print'
+    })
+
+    expect(npmGroupNames(content)).toEqual(['patch-and-minor'])
   })
 })
 

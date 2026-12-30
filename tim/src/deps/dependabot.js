@@ -557,7 +557,7 @@ const DEFAULT_DIRECTORIES = {
  * @param {'npm'|'maven'} [args.ecosystem='npm'] - The package manager to update beside GitHub Actions. npm takes the sets, `defaults` and npm holds; Maven takes `maven`, Maven holds and an ignore for each Maven set's `line`
  * @param {{npm?: string[], maven?: string, actions: string[]}} [args.directories] - Folders relative to the GitHub repo's root: the npm projects', the Maven project's, and those holding the workflows and composite actions to update. A Maven repo gets an npm update too when `npm` lists any folder
  * @param {{path: string, ecosystem: 'docker'|'docker-compose', images: object[]}[]} [args.dockerFiles] - From `findDockerFiles`, with paths relative to the GitHub repo's root. Each folder holding an image no set moves gets a `docker` or `docker-compose` update
- * @param {string[]} args.packageNames - The npm packages the npm projects name, from `packageNamesIn`. An npm repo-scoped set gets a group only when one of them matches a member
+ * @param {string[]} args.packageNames - The npm packages the npm projects' `package.json` files declare, from `declaredPackageNamesIn`. An npm repo-scoped set gets a group only when one of them matches a member
  * @returns {string}
  */
 export const renderDependabotConfig = ({

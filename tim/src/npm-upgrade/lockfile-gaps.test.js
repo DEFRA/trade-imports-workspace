@@ -5,7 +5,8 @@ import { afterEach, describe, expect, test } from 'vitest'
 import {
   lockfileGaps,
   lockfileGapsAt,
-  newLockfileGaps
+  newLockfileGaps,
+  lockfileGapsReason
 } from './lockfile-gaps.js'
 
 const fixturePath = (name) =>
@@ -121,5 +122,21 @@ describe('#lockfileGapsAt', () => {
     folders.push(folder)
 
     expect(lockfileGapsAt(join(folder, 'package-lock.json'))).toEqual([])
+  })
+})
+
+describe('#lockfileGapsReason', () => {
+  test('Should name the command, and each gap with the entry that needs it', () => {
+    const gaps = [
+      {
+        name: '@parcel/watcher-linux-x64-glibc',
+        neededBy: 'node_modules/@parcel/watcher'
+      },
+      { name: 'date-fns', neededBy: '(root)' }
+    ]
+
+    expect(lockfileGapsReason('npm update', gaps)).toBe(
+      'npm update left entries that npm ci needs out of package-lock.json: @parcel/watcher-linux-x64-glibc (for node_modules/@parcel/watcher), date-fns (for (root))'
+    )
   })
 })

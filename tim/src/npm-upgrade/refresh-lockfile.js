@@ -11,7 +11,11 @@ import { TimError } from '../errors.js'
 import { withTrailers } from '../git/commit-message.js'
 import { AUDIT_CONFIG_FILE } from './audit-rules.js'
 import { auditBaselineToLog } from './audit-to-log.js'
-import { lockfileGapsAt, newLockfileGaps } from './lockfile-gaps.js'
+import {
+  lockfileGapsAt,
+  newLockfileGaps,
+  lockfileGapsReason
+} from './lockfile-gaps.js'
 import { hasTrackedChanges, repoCommands } from './repo-commands.js'
 import { isFolder, runFolder } from './state.js'
 
@@ -103,14 +107,9 @@ const checkRefreshedRepo = async (context) => {
   }
 }
 
-const gapText = ({ name, neededBy }) => `${name} (for ${neededBy})`
-
 const requireNoNewGaps = (gapsBefore, lockPath) => {
   const added = newLockfileGaps(gapsBefore, lockfileGapsAt(lockPath))
-  requireStep(
-    added.length === 0,
-    `npm update left entries that npm ci needs out of package-lock.json: ${added.map(gapText).join(', ')}`
-  )
+  requireStep(added.length === 0, lockfileGapsReason('npm update', added))
 }
 
 const refreshSteps = async (context) => {

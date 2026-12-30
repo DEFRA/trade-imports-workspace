@@ -185,13 +185,21 @@ const installPackage = (dir, spec) => {
   say(`added 1 package: ${spec}`)
 }
 
+const LINUX_WATCHER = '@parcel/watcher-linux-x64-glibc'
+
+const dropLinuxWatcher = (lock) => {
+  delete lock.packages[`node_modules/${LINUX_WATCHER}`]
+}
+
 const installAll = (dir) => {
+  const lockMode = nextFrom('installLock', 'keep')
   writePackageFiles(dir, (packageJson, lock) => {
     if (packageJson.overrides) {
       lock.packages[''].overrides = packageJson.overrides
     } else {
       delete lock.packages[''].overrides
     }
+    if (lockMode === 'drop-platform') dropLinuxWatcher(lock)
   })
   say('up to date')
   process.exit(nextFrom('installAll', 0))
@@ -207,18 +215,23 @@ const update = (dir) => {
     say('up to date')
     return
   }
-  const linuxWatcher = '@parcel/watcher-linux-x64-glibc'
   writePackageFiles(dir, (packageJson, lock) => {
     lock.packages['node_modules/braces'] = { version: '3.0.3' }
-    if (mode === 'drop-platform' || mode === 'retire-platform') {
-      delete lock.packages[`node_modules/${linuxWatcher}`]
+    if (
+      [
+        'drop-platform',
+        'retire-platform',
+        'drop-platform-package-json'
+      ].includes(mode)
+    ) {
+      dropLinuxWatcher(lock)
     }
     if (mode === 'retire-platform') {
       delete lock.packages['node_modules/@parcel/watcher'].optionalDependencies[
-        linuxWatcher
+        LINUX_WATCHER
       ]
     }
-    if (mode === 'package-json') {
+    if (['package-json', 'drop-platform-package-json'].includes(mode)) {
       packageJson.dependencies = {
         ...packageJson.dependencies,
         braces: '^3.0.3'

@@ -134,6 +134,20 @@ Where the work is not on this machine, or will not go green, the row drops back
 on its own — to the top, or to the implementor. `resumeFrom: 'build'` is for the
 case where you want the record ignored anyway.
 
+A large row lands across attempts this way. The implementor never stops on the
+judgement that a row looks too big for one run: it builds in the plan's order
+(sections 1 to 3, each step with its tests from section 4), step by step,
+keeping the tree loading, until its own context or turn budget is near its end,
+then stops `ok:false` with the work staged and the steps done and the next step
+named. The preserve stage saves it, copying that sentence word for word into the
+row's `ATTEMPT FAILED` note and the wip commit's body. The next attempt's
+implement prompt says it resumes and where the saved work is (wip commits to
+read with `git show`, or patches back in the tree), and the implementor carries
+on from that next step without assessing the whole row again.
+Stopping with nothing written is not allowed. A split is a person's or the
+orchestrator's call, which the implementor may suggest in its notes after
+building as far as it got.
+
 **A resume stage with no attempt record behind it builds from the top.** The
 stage that reads the row reports the record and the stage to resume at
 together, and the two have to agree: the resume stage is read *from* the
@@ -170,8 +184,8 @@ gate — narrowed by the same `--e2e`. The loop derives this itself
 is what it means in each.
 
 **Why `targeted`'s baseline reads the pull requests instead of running rungs.**
-Under the branch lifecycle every repo already has an open pull request — the run
-refuses to start without one — and at baseline time the branch holds only what
+Under the branch lifecycle every repo a row still to build works in already has
+an open pull request — the run refuses to start without one — and at baseline time the branch holds only what
 that pull request has already run every check against, on CI's own machines. So
 the baseline's question is already answered, for free. It costs nothing extra in
 time either: the run is going to block on the pull request's slowest check
@@ -526,7 +540,13 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    `--repo` for each of the row's own repos, so proving their own work does not
    re-run the suites of repos the row changes nothing in. The baseline and the
    ladder pass no `--repo`, so they still prove the whole tree, and so does a
-   theme's engineering review. No agent picks a repo's test scripts. How hard the gate drives this machine
+   theme's engineering review. No agent picks a repo's test scripts. On a Mac the
+   gate holds the machine awake while it runs, and the ladder holds it awake for
+   the whole stage with `tim build awake <logs>/awake.json`, released as its last
+   step, so the plan's own checks after the gate are held too. A ladder that
+   dies before that step leaves the hold running for its 240 minutes. Every
+   `git push` the loop makes is held awake by the pre-push check itself. A Mac
+   that sleeps mid-ladder freezes the stack and its tests and turns the ladder red. How hard the gate drives this machine
    (FIT and E2E worker counts, `parallelRepos`, `stackAfterLocal`) comes from
    the machine's own gitignored `config/machine.json`, never from `gates.json`;
    `tim build tune` writes it once per machine: see
@@ -584,7 +604,11 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    `tim docker lease acquire --holder "<run id>" --mode dev --for-workarea <workarea> --e2e <e2e> --next-row`,
    which starts the stack from local source for **the next buildable row
    alone** — not the whole backlog. A backlog that needs every domain, or no
-   stack at all, starts the whole stack as before. The stack stays up across
+   stack at all, starts the whole stack as before. The acquire runs with
+   `--result <file> --detach` and the lease taker waits on it with
+   `tim build gate-wait <file>`, so a cold start that builds every service
+   takes as long as it needs rather than stopping at the Bash tool's
+   10-minute limit. The stack stays up across
    every increment, and every gate call passes `--holder "<run id>"`, so the
    gate reuses it and rebuilds only what changed.
 
@@ -1051,7 +1075,9 @@ by hand and, if its last row has landed, run "catch-up and cover" for its prefix
 
 <a id="the-plan-and-its-review"></a>**The plan and its review.** A plan records decisions, homes and owners, and never writes code
 text: no names for new things, no comment or doc comment text, no test titles or bodies, no log wording and no code
-bodies. Beside its decisions, moves, edits, tests, checks, out of scope and spec sync, it names a home for each new
+bodies. Comments are the implementor's: a plan says nothing about the comments or doc comments the code will carry,
+not even that one exists or that new code has one as an exemplar does, and names only existing comments by file:line,
+to delete, or as made untrue with the fact it must state now (never its wording). Beside its decisions, moves, edits, tests, checks, out of scope and spec sync, it names a home for each new
 constant, entry, argument or helper (the existing mechanism it goes through, by file:line), one owner per rule in
 each twin, the shared test helper to extend, the docs the change makes untrue (or "None" with the grep run), a log
 for every branch that changes an outcome, its departures from written rules, what is reachable once the row lands,
@@ -1353,13 +1379,14 @@ handover prompt.
 | `stack-held` | Somebody else holds the workspace stack: another run (a dead one included), another session, or a stack somebody started by hand with no lease. Before any increment, the run could not take its lease; part-way through, a stage found the stack was no longer the run's. The loop reads the lease itself before it believes a stage: a stage that reports the stack held while the lease is still the run's is ignored, and its other result stands; one that finds the lease gone with nobody holding it gets the run's lease taken again and runs once more, so the run stops here only when that acquire is refused. The detail names the holder, its mode and its branches. **Nothing took it down.** Find out whose it is, have them release it (`tim docker lease release --holder "<holder>"`) — a dead run's you release yourself — or take down a hand-started stack yourself, then launch again |
 | `stack-failed` | The run could not start the workspace stack before its first increment, so it built nothing. The detail quotes tim; the start's log is under `<workarea>/logs/<run id>-lease/`. Fix the stack, then launch again. A detail that quotes no tim output, such as "Bash is not loaded", means the lease taker never ran its command: read its transcript, and fix its prompt rather than relaunching in hope (see the workflow README's stack lease section) |
 | `baseline-red` | The tree was already red before the increment touched it. Nothing built on it would prove anything |
-| `plan-refused` / `plan-outside-branched-repos` | The planner would not plan it, or planned work in a repo the increment did not branch. Also a plan whose checks still use a command form the workspace denies (`curl`, a `VAR=value` prefix, `bash <script>`) after one send-back, or that still writes code text (a comment to add, a test title, a quoted log message), or that the plan lint could not read: the detail names each one. Also a plan with a structural plan review finding still open after one send-back, named in the detail, or a plan reviewer that returned nothing. Detail findings still open never stop a row: they are built as required work. Nothing was built. A check is a repo's own npm script, `mvn -f`, `tim`, or a test — see the workflow README's Plan checks and The plan contract |
-| `implement-failed` / `review-failed` / `fix-failed` | A stage died. The attempt is preserved as a pushed wip commit, and recorded, so a relaunch re-enters at `implement` (for the first) or `review` (for the other two) rather than planning the row again |
+| `plan-refused` / `plan-outside-branched-repos` | The planner would not plan it, or planned work in a repo the increment did not branch. Also a plan whose checks still use a command form the workspace denies (`curl`, a `VAR=value` prefix, `bash <script>`) after one send-back, or that still writes code text (a comment to add, a test title, a quoted log message) once a light confirmer has read each line the lint flagged, or that the plan lint could not read: the detail names each one. Also a plan with a structural plan review finding still open after one send-back, named in the detail, or a plan reviewer that returned nothing. Detail findings still open never stop a row: they are built as required work. Nothing was built. A check is a repo's own npm script, `mvn -f`, `tim`, or a test — see the workflow README's Plan checks and The plan contract |
+| `implement-failed` / `review-failed` / `fix-failed` | A stage died. The attempt is preserved as a pushed wip commit, and recorded, so a relaunch re-enters at `implement` (for the first) or `review` (for the other two) rather than planning the row again. An `implement-failed` on a large row is usually an implementor that built as far as its budget went: its summary names the steps done and the next step, and the relaunch carries on from there |
 | `off-branch` | A repo left the run's branch and could not be moved back |
 | `ladder-red` | The verification ladder went red. Preserved, not discarded, and recorded, so a relaunch re-enters at the ladder once somebody has fixed what went red. A failure that reads "denied form: <command>" is a plan check the workspace will not run, not broken code. A plan check that disagrees only with a stated departure by the implementor or fixer is a note in the ladder's summary, never a `ladder-red` on a green gate. An E2E spec that hit its test timeout is red even when its retry passed: only a transient 500 in `beforeEach` that recovers counts as a pass, so a journey that outgrows a spec's budget is repaired in the row that lengthened it, not by a later baseline. An e2e rung that went red or retried leaves each stack container's log beside it, as `gate-stack-after-<repo>-<rung>-<container>.log`, written before the stack goes: a 500 page, a dropped socket or a timeout is explained there, and is named, not called transient |
 | `land-failed` | The commit could not be made. Also a theme's engineering review whose fixes could not be committed: they are saved as patches |
 | `theme-review-red` | Branch lifecycle only. Every row of a theme landed, but its engineering review could not finish its fixes: the fixer died or its ladder went red. The fixes are saved as patches under `logs/` and nothing reached the branch. The detail quotes the failure. Rows already landed stand. Read the patches and the review checks, then launch again |
 | `land-leaked` | The workspace repo's commit holds a file the workspace carried in, or run state under `workareas/` no stage reported changing. Nothing is pushed: take it out of the commit on the increment branch by hand, then launch again |
+| `left-uncommitted` | A backlog repo still holds a tracked change after the land stage's commit, or after a CI fix round's commit. A light tree check reads each repo with `tim workspace repo-state` straight after the commit; untracked files do not count. The detail names each file. The commit stands, and under the branch lifecycle it is already pushed. Commit each change on the branch or put it back, by hand, then launch again: the next row's branch stage would refuse the dirty tree. A tree check that reads no repo-state stops here too, as unproven |
 | `workspace-not-on-base` | The increment landed, but the workspace repo would not go back onto the base branch — usually a carried file the merged change also touches. The detail quotes git. Settle that file, switch back, then launch again |
 | `pr-failed` | The branch pushed but the PRs could not be raised |
 | `ci-red` | A PR did not go green inside `ciFixAttempts`, and at least one red thing was this branch's doing. The PR stays open, the ticket stays In Dev. Also CI red after a theme's engineering review pushed its commit, with no fix attempt: the detail says so. A row whose every red thing is red on the base branch too does **not** stop here — see "Red on the base branch too" below |
@@ -1368,7 +1395,7 @@ handover prompt.
 | `awaiting-approval` | Every PR is green but at least one that needs approval — every PR under `requireApproval: true`, otherwise a repo whose entry sets it — has no approving review inside `approvalWaitMinutes`. **Nothing merged** — all of them stay open, untouched. When the increment builds the workspace repo, the workspace stays on the increment branch |
 | `changes-requested` | A reviewer asked for changes. Nothing merged; every PR stays open and the run stops |
 | `pr-left-open` | The merge stage's final sweep found an open PR still on the increment's branch in some repo — usually one a CI fixer raised elsewhere. Part of the increment merged; the rest did not |
-| `done-failed` | The merge is real but the ticket would not move to the finished status. Under the branch lifecycle: the push is real but `tim backlog set --status done` failed |
+| `done-failed` | The merge is real but the ticket would not move to the finished status. Under the branch lifecycle: the push is real but `tim backlog set --status done` failed, or the row is done but its record (`backlog.json`, its plan and its workspace edits) or the workspace's own changes would not commit, or the workspace would not push. The detail names the paths to commit and push by hand before the next run |
 | `row-invalid` | Branch lifecycle only. The row's `repos`, `merge` or `gatePhases` do not fit the run: a repo it does not configure, a merge into a repo the row does not build, a gate phase that does not exist |
 | `merge-failed` | Branch lifecycle only. A merge the row asks for would not start. The attempt is preserved as patches and the merge aborted |
 | `push-failed` | Branch lifecycle only. The land stage committed and recorded the commit, but the push did not go. Nothing is lost. The land stage says which kind it was: a push the workspace's pre-push quality gate refused goes to a quality gate fixer first — it reads the gate's verdict with `tim sonar gate`, covers what `new_coverage` named or fixes the violations where they are, commits without pushing, has its commit style reviewed, and the push runs again, up to `ciFixAttempts` times — so this stop means every attempt was spent, or the fixer refused rather than weaken a test or buy the gate off. A push git rejected as non-fast-forward means somebody else pushed to the branch, and a human reconciles it: no fixer runs. Either way the attempt is recorded at the `ladder` stage, after the commit, so a relaunch runs the ladder and pushes rather than resuming at the pull request stage on a commit that is not on the branch. A theme's engineering review whose commit would not push stops here too |
@@ -1475,9 +1502,10 @@ conflict.
 - **`externalDependsOn` is a wait on another workarea.** A row with one is buildable only when each row it names is
   built in that workarea's own `backlog.json` — `done`, or `merged-into` by a row that built the work there.
   `tim backlog next` and `tim build start` both read it there, so the
-  other theme's landed state must be on this machine: pull the workspace repo before you launch. The loop never
-  commits its `backlog.json` writes, so after a theme lands rows another theme waits for, commit and push that
-  theme's `backlog.json`.
+  other theme's landed state must be on this machine: pull the workspace repo before you launch. Under the full
+  lifecycle the loop never commits its `backlog.json` writes, and under the branch lifecycle it commits them but
+  pushes the workspace only for a row that changed the workspace's own code. So after a theme lands rows another theme waits for, commit and push that theme's
+  `backlog.json`.
 - **Which branch.** Under the full lifecycle each increment still cuts its own branch off `main` and merges there,
   and the split's `branch` is not used. To build a theme onto one branch instead, create the split's `branch` in
   every repo of its `repos`, open each pull request, and run `lifecycle: 'branch'` with `branch` set to it (see
@@ -1539,8 +1567,34 @@ pointer to them.
 
 ## Branch lifecycle
 
-`lifecycle: 'branch'` builds a backlog straight onto one long-lived branch that already exists in every backlog
-repo, each with its pull request already open, and leaves the merging to a human.
+`lifecycle: 'branch'` builds a backlog straight onto one long-lived branch that already exists in every repo a row
+still to build works in, each with its pull request already open, and leaves the merging to a human.
+
+### Which repos must be on the branch
+
+Every repo a `todo` row names, and every configured repo when a `todo` row has no `repos`, must be checked out on
+the branch with an open pull request for it. Otherwise CI publishes no branch image for that repo, and its E2E
+runs the repo's `:latest`. The preflight checks this and stops the run before the first row, naming each repo
+that is off the branch or has no open pull request.
+
+A repo that only `done` rows built may stay on the branch, or go back to `main` once its pull request for the
+branch is closed. The run still starts: the envelope and the args still name it, but the main sync, the branch
+stage, the baseline and the branch guard before land leave it as it is. The guard stops on it only when it is
+dirty off the branch, and the land stage pushes only repos on the branch. The preflight and the theme-end signed-off check refuse it on any other
+branch, and on `main` while the branch has an open pull request there, because the signed-off check would then
+read that pull request's changes as none.
+
+The gate leaves it out too. Every gate the branch lifecycle runs (the baseline, the restore, the ladder, the
+theme fix and the theme ladder) names, with `--repo`, the repos a row still to build works in and the row's own.
+A repo on `main` is not this branch's to prove: a red rung there would stop the row, a repair there would put it
+off the branch, and a targeted end-to-end run would diff it against a branch ref it may never have pushed. Under
+`e2e: 'local'` the gate also keeps the tests and performance-tests repos, because an end-to-end rung is planned
+only in the repo that holds the suite. Under `targeted` and `ci` it does not need them: a repo no row works in
+changes nothing for a targeted run to plan, and `ci` runs no end-to-end rung here.
+
+The preflight logs a repo left on the branch with no open pull request, because the local gate then builds the
+branch while CI's E2E runs `:latest`. It logs a workspace repo the args do not configure in the same state. The
+branch stage adds the row's own repos to the list, so a row edited into the backlog mid-run is still checked.
 
 ### When to use it
 
@@ -1577,6 +1631,14 @@ opened with `tim build branch --open`: see [`TICKET.md`](TICKET.md). Everything 
   in progress and stashes the rest. A local commit a stage made against the rules (overview and review inc-107 left
   one in the tests repo) is saved as `<id>-preserve-<repoKey>.commits.patch`, moved back off the branch with
   `reset --soft`, and stashed with the rest, so the next run's baseline does not build on it.
+- Before each stash, the preserve step frees its name with `tim build preserved-stash --relabel-earlier`. An
+  earlier failed attempt's stash of the same name on the same branch is stored again as `<name>-attempt-<n>`, with
+  its work kept, so the newest attempt holds the plain name and the restore finds exactly one.
+- It never commits a row with a change left out. The land stage stages every tracked change in each repo's
+  `changed` list as well as its untracked files, because a fixer's or a ladder repair's edit can be left unstaged.
+  The fixers and the ladder stage each edit as they make it. After the land stage's commit, and after any CI fix
+  round's commit, a tree check reads every repo a `todo` row works in: a tracked change still there stops the row
+  at `left-uncommitted`, naming each file, before the next row's branch stage trips on it.
 
 It runs on either executor. The Codex briefs take the configured repos, whatever their keys, and a Codex stage is
 told about a merge in progress, a row that changes no backlog repo and a row whose `gatePhases` leave out unit,
@@ -1601,8 +1663,38 @@ three.
 
 A row with `repos: []` changes no backlog repo: its output is in the workspace repo itself, usually under
 `workareas/`. The workspace is not a backlog repo, so the loop does not commit it: the edits are left unstaged, the
-reviewers read them against HEAD, and the result lists them in `leftUncommitted`. **Commit them yourself after the
-run**, then push the workspace. `openspec/` edits are not in that list: the land stage has already committed them. Give such a row `gatePhases: []`, because nothing in the backlog repos changes.
+reviewers read them against HEAD, and the done stage commits them on the branch with the row's `backlog.json` and
+`plans/<id>.md`, by explicit path, so the next row's main sync finds the workspace clean. The result's entry names
+that commit as `workspaceCommit`. **Push the workspace after the run.** `openspec/` edits are not in that commit: the
+land stage has already committed them. Give such a row `gatePhases: []`, because nothing in the backlog repos changes.
+
+Any row may change the workspace's own code as well as its backlog repos: tim, docs, skills. No repo key declares
+it, since the branch lifecycle refuses a `workspace` key; the loop reads the change from git instead:
+
+- Every gate command carries `--with-workspace-changes`. Whenever the workspace has a change of its own (a tracked
+  change outside `workareas/` and `openspec/`, or an untracked file under `tim/`, `docs/`, `.claude/`, `config/` or
+  `tools/`), the gate adds the workspace's rungs from gates.json (tim's format check, lint, duplication, unit tests
+  and coverage) to the repos it gates. So the builder's checks and the ladder prove tim with the row. The workspace
+  added this way does not widen an e2e rung's scope: a plants-only row still runs the plants suites.
+- The done stage runs `tim build workspace-changes` and commits every file it lists, with any path outside
+  `workareas/` the implementor reported, by explicit path (deletions included, staged or not) as
+  `<type>(<scope>): <title> (<id>)`. It then commits the row's record, and pushes the workspace only when it made
+  the code commit. The result names the code commit as `workspaceCodeCommit`.
+- A commit or push that fails stops the run as `done-failed`, naming what to commit and push by hand.
+- A failed row's preserve step saves those changes to `<workarea>/logs/<id>-preserve-workspace.patch` and stashes
+  them as `failed-<id>-workspace`, so the next row starts clean. It records the branch the workspace was on as
+  `stashBranch` in the attempt. The restore stage finds the stash with `tim build preserved-stash`, which matches only
+  `On <stashBranch>: failed-<id>-workspace` exactly, and applies it again. Row ids repeat across programmes, so a
+  stash of the same name from another branch is never applied. Two matching stashes stop the restore, naming both,
+  but the preserve step relabels an earlier attempt's stash before it saves a new one, so a second failed attempt
+  at one row leaves one stash of the plain name and the earlier one as `<name>-attempt-<n>`: `failed-<id>-attempt-<n>`
+  in the repo and `failed-<id>-workspace-attempt-<n>` in the workspace.
+
+The loop reads git as well as the implementor's reported files, because a reported list misses deletions and the
+fix stages' edits. The main sync refuses to start a row while `tim build workspace-changes` lists anything, so
+every path it lists at the done stage is the row's, unless another session edits tim, docs or skills in this
+checkout during the run. Do not do that while a branch-lifecycle run is going: the loop cannot tell that change
+from the row's.
 
 ### Building the args
 
@@ -1627,7 +1719,8 @@ at that stage: say so when you report it, because it was not planned or implemen
 A ticket backlog's run ends at green pull requests, never at a merge. The loop never creates, edits, takes out of draft or merges a pull request, so the
 session does these steps in this order, with the commands in [`TICKET.md`](TICKET.md):
 
-1. Commit the run's `leftUncommitted` workspace files by explicit path. Never use `add -A`, `commit -a` or a commit
+1. Check the workspace has nothing of the run's left to commit: each landed row's done stage has committed its
+   record and workspace edits. Commit anything left by explicit path. Never use `add -A`, `commit -a` or a commit
    without a pathspec.
 2. Push the workspace branch with the fully qualified refspec
    (`git -C . push origin refs/heads/<branch>:refs/heads/<branch>`). Without this the workspace pull request holds

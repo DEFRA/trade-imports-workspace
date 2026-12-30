@@ -1,17 +1,14 @@
 import { describe, test, expect } from 'vitest'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { loadBacklogSchema } from './backlog-schema.js'
 import { mergeRows } from './merge-rows.js'
 import { unmergeRow } from './unmerge-row.js'
-import { backlogOf, row } from './__fixtures__/backlog-rows.js'
+import {
+  backlogOf,
+  loadWorkspaceBacklogSchema,
+  row,
+  rowNamed
+} from './__fixtures__/backlog-rows.js'
 
-const here = dirname(fileURLToPath(import.meta.url))
-
-const schema = loadBacklogSchema(join(here, '..', '..', '..'))
-
-const rowNamed = (backlog, id) =>
-  backlog.increments.find((candidate) => candidate.id === id)
+const schema = loadWorkspaceBacklogSchema()
 
 const hostRow = () =>
   row({

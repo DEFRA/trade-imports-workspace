@@ -1,5 +1,5 @@
 import { TimError } from '../errors.js'
-import { checkBacklog } from './shape.js'
+import { problemsIntroduced } from './shape.js'
 
 const MERGEABLE_STATUSES = ['todo', 'blocked']
 const FIELDS_THAT_MUST_AGREE = ['status', 'theme', 'gatePhases', 'awaitCi']
@@ -110,13 +110,6 @@ const repointedRowsOf = ({ rows, absorbedTo, hostId }) =>
         .filter((id) => absorbedTo.has(id))
         .map((id) => ({ id: row.id, from: id, to: absorbedTo.get(id) }))
     )
-
-const problemsIntroduced = ({ before, after, schema, readWorkareaBacklog }) => {
-  const problemsOf = (candidate) =>
-    checkBacklog(candidate, schema, { readWorkareaBacklog }).problems
-  const existing = new Set(problemsOf(before))
-  return problemsOf(after).filter((problem) => !existing.has(problem))
-}
 
 /**
  * Combine rows still to build into one host row. The host keeps its id and

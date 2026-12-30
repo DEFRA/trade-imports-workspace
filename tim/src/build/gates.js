@@ -279,7 +279,9 @@ const firstSelectedPhase = (phase) => selectedPhases(phase)[0]
  *
  * @param {object} args
  * @param {object} args.gates - A parsed gates.json
- * @param {{folder: string, path: string}[]} args.repos - The backlog's repos, in order
+ * @param {{folder: string, path: string, gatedForOwnChanges?: boolean}[]} args.repos - The backlog's repos, in order.
+ *   A repo with `gatedForOwnChanges` runs its own rungs, but neither counts
+ *   as built for an e2e rung's `forRepos` nor adds to its pull request scope
  * @param {'unit'|'fit'|'e2e'|'all'} [args.phase]
  * @param {string} [args.workspaceRoot] - Needed only for a scopeFrom rung that
  *   is not narrowed by e2eScope
@@ -303,6 +305,9 @@ export const planRungs = ({
   e2eScope
 }) => {
   const folders = repos.map(({ folder }) => folder)
+  const builtFolders = repos
+    .filter(({ gatedForOwnChanges }) => !gatedForOwnChanges)
+    .map(({ folder }) => folder)
   const missing = repos
     .filter(({ folder }) => !gates.repos[folder])
     .map(({ folder }) =>
@@ -316,7 +321,7 @@ export const planRungs = ({
   const known = repos.filter(({ folder }) => gates.repos[folder])
   const rungs = selectedPhases(phase).flatMap((selected) =>
     known.flatMap((repo) =>
-      repoPlan(gates, repo, selected, folders, workspaceRoot, e2eScope)
+      repoPlan(gates, repo, selected, builtFolders, workspaceRoot, e2eScope)
     )
   )
   const plan = [...missing, ...rungs]

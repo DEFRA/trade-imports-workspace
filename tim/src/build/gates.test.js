@@ -120,7 +120,8 @@ describe('the workspace gates.json', () => {
     expect(fitPorts).toEqual({
       'trade-imports-plants-frontend': [3053],
       'trade-imports-animals-frontend': [3050],
-      'trade-imports-ins-frontend': [3052]
+      'trade-imports-ins-frontend': [3052],
+      'trade-imports-prototype': [3054]
     })
   })
 
@@ -214,7 +215,8 @@ describe('the workspace gates.json', () => {
       'trade-imports-stub',
       'trade-imports-defra-id-stub',
       'trade-imports-performance-tests',
-      'trade-imports-ins-tests'
+      'trade-imports-ins-tests',
+      'trade-imports-prototype'
     ])
   })
 
@@ -640,6 +642,31 @@ describe('planRungs', () => {
       repos: [
         repo('trade-imports-ins-tests'),
         repo('trade-imports-animals-frontend')
+      ],
+      phase: 'e2e',
+      workspaceRoot
+    })
+
+    expect(namesAndScopes(plan)).toEqual([
+      ['e2e', ['tests/animals/']],
+      ['e2e-tagged', ['--grep', '@animals-frontend']]
+    ])
+  })
+
+  test('scopes a scopeFrom rung to the built services alone when the workspace is gated for its own changes', () => {
+    const gates = scopeFromGates(['trade-imports-animals-frontend'])
+    const plan = planRungs({
+      gates: {
+        ...gates,
+        repos: {
+          ...gates.repos,
+          'trade-imports-workspace': { rungs: [unitRung('unit', 'test')] }
+        }
+      },
+      repos: [
+        repo('trade-imports-ins-tests'),
+        repo('trade-imports-animals-frontend'),
+        { ...repo('trade-imports-workspace'), gatedForOwnChanges: true }
       ],
       phase: 'e2e',
       workspaceRoot

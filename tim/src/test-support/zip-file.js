@@ -1,4 +1,13 @@
+import { afterEach } from 'vitest'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { crc32, deflateRawSync } from 'node:zlib'
+
+export const JOURNEY_TRACE_ZIP = fileURLToPath(
+  new URL('../capture/__fixtures__/journey-trace.zip', import.meta.url)
+)
 
 const LOCAL_FILE_HEADER = 0x04034b50
 const CENTRAL_FILE_HEADER = 0x02014b50
@@ -36,7 +45,7 @@ const centralHeaderOf = ({ name, data, compressed, checksum }, offset) => {
  * A zip archive holding the given files, deflated, for tests that read zips
  * the way a Playwright trace is read.
  *
- * @param {Record<string, string>} files - File name to text content
+ * @param {Record<string, string | Buffer>} files - File name to text or bytes
  * @returns {Buffer}
  */
 export const makeZip = (files) => {
@@ -64,4 +73,27 @@ export const makeZip = (files) => {
   end.writeUInt32LE(central.length, 12)
   end.writeUInt32LE(localBytes.length, 16)
   return Buffer.concat([localBytes, central, end])
+}
+
+/**
+ * Registers an `afterEach` that removes the files written, and returns a
+ * writer that puts each file in one temporary folder named from `prefix`.
+ *
+ * @param {string} prefix - The temporary folder's name prefix
+ * @returns {(name: string, contents: string | Buffer) => string} Writes the file and returns its path
+ */
+export const useTempFiles = (prefix) => {
+  let folder
+
+  afterEach(() => {
+    if (folder) rmSync(folder, { recursive: true, force: true })
+    folder = undefined
+  })
+
+  return (name, contents) => {
+    folder = folder ?? mkdtempSync(join(tmpdir(), prefix))
+    const path = join(folder, name)
+    writeFileSync(path, contents)
+    return path
+  }
 }

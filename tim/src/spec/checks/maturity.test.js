@@ -3,7 +3,8 @@ import { parseSpecMarkdown } from '../corpus.js'
 import {
   checkMaturityLine,
   checkSignedOffMarks,
-  checkSignedOffNeedsSignedOffPage
+  checkSignedOffNeedsSignedOffPage,
+  scenarioSignedOffDate
 } from './maturity.js'
 
 const specText = ({
@@ -38,6 +39,68 @@ const capabilityAt = (path, text) => ({
 })
 
 const messagesOf = (findings) => findings.map((finding) => finding.message)
+
+describe('scenarioSignedOffDate', () => {
+  const dateOf = (body) => scenarioSignedOffDate({ body })
+
+  test('gives the date of one well-formed Signed off line', () => {
+    expect(dateOf('**Signed off**: 2026-11-03\n- GIVEN x')).toBe('2026-11-03')
+  })
+
+  test('gives nothing for a scenario with no Signed off line', () => {
+    expect(dateOf('- GIVEN x')).toBeUndefined()
+  })
+
+  test('gives nothing for a Signed off line away from the ID line, which the lint reports', () => {
+    const body = '- GIVEN x\n**Signed off**: 2026-11-03'
+    const text = specText().replace(
+      '- **THEN** it asks for the country of origin',
+      '- **THEN** it asks for the country of origin\n**Signed off**: 2026-11-03'
+    )
+
+    expect({
+      date: dateOf(body),
+      lint: messagesOf(
+        checkSignedOffMarks(capabilityAt('plants/journey-flow', text))
+      )
+    }).toEqual({
+      date: undefined,
+      lint: [
+        'Scenario "The page shows the country question" has its Signed off line away from its ID line. It must sit directly after it.'
+      ]
+    })
+  })
+
+  test('gives nothing for a correctly placed line with spaces around it, which the lint reports as malformed', () => {
+    const text = specText({ scenarioMeta: '  **Signed off**: 2026-11-03  \n' })
+
+    expect({
+      date: dateOf('  **Signed off**: 2026-11-03  \n- GIVEN x'),
+      lint: messagesOf(
+        checkSignedOffMarks(capabilityAt('plants/journey-flow', text))
+      )
+    }).toEqual({
+      date: undefined,
+      lint: [
+        'Scenario "The page shows the country question" Signed off line "**Signed off**: 2026-11-03" must read **Signed off**: <YYYY-MM-DD>, with a real date.'
+      ]
+    })
+  })
+
+  test('gives nothing for a scenario with two Signed off lines', () => {
+    expect(
+      dateOf('**Signed off**: 2026-11-03\n**Signed off**: 2026-11-04')
+    ).toBeUndefined()
+  })
+
+  test('gives nothing for a malformed date', () => {
+    expect(dateOf('**Signed off**: 3 November 2026')).toBeUndefined()
+  })
+
+  test('gives nothing for a date that is not real', () => {
+    expect(dateOf('**Signed off**: 2026-02-31')).toBeUndefined()
+  })
+})
 
 describe('checkMaturityLine', () => {
   test('passes a page spec with a valid Maturity line under Purpose', () => {

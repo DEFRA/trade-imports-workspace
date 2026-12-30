@@ -6,7 +6,8 @@ import { parseSpecMarkdown } from '../corpus.js'
 import {
   checkPageLine,
   checkPageMaturityMatchesFrontend,
-  pageMaturityReader
+  pageMaturityReader,
+  specPrefixOfRepo
 } from './page-maturity.js'
 
 const PLANTS_FRONTEND = 'trade-imports-plants-frontend'
@@ -214,5 +215,19 @@ describe('#checkPageLine', () => {
         'Only a journey-pages page spec carries a Page line.'
       ]
     ])
+  })
+})
+
+describe('specPrefixOfRepo', () => {
+  test.each([
+    ['trade-imports-animals-frontend', 'live-animals'],
+    ['trade-imports-plants-frontend', 'plants'],
+    ['trade-imports-ins-frontend', 'ins']
+  ])('gives the spec prefix of %s', (repo, specPrefix) => {
+    expect(specPrefixOfRepo(repo)).toBe(specPrefix)
+  })
+
+  test('gives an empty prefix for a repo with no pages specified', () => {
+    expect(specPrefixOfRepo('trade-imports-stub')).toBe('')
   })
 })

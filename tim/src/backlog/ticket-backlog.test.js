@@ -1,10 +1,9 @@
 import { describe, test, expect } from 'vitest'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { VERDICTS } from '../commands/refine/finalize.js'
-import { loadBacklogSchema, loadIntakeSchema } from './backlog-schema.js'
+import { timWorkspaceRoot } from '../test-support/roster.js'
+import { loadIntakeSchema } from './backlog-schema.js'
 import { checkBacklog } from './shape.js'
-import { row } from './__fixtures__/backlog-rows.js'
+import { loadWorkspaceBacklogSchema, row } from './__fixtures__/backlog-rows.js'
 import {
   intakeRecord,
   question,
@@ -12,14 +11,8 @@ import {
 } from './__fixtures__/intake-record.js'
 import { ticketBacklogRepos } from './__fixtures__/workarea-workspace.js'
 
-const workspaceRoot = join(
-  dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  '..'
-)
-const backlogSchema = loadBacklogSchema(workspaceRoot)
-const intakeSchema = loadIntakeSchema(workspaceRoot)
+const backlogSchema = loadWorkspaceBacklogSchema()
+const intakeSchema = loadIntakeSchema(timWorkspaceRoot)
 
 const CITATION = '(ticket:EUDPA-100 AC1)'
 

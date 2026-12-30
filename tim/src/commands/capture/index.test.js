@@ -6,17 +6,10 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { renderCaptureText } from './index.js'
+import { JOURNEY_TRACE_ZIP } from '../../test-support/zip-file.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const cliPath = join(here, '..', '..', 'cli.js')
-const fixtureTrace = join(
-  here,
-  '..',
-  '..',
-  'capture',
-  '__fixtures__',
-  'journey-trace.zip'
-)
 
 const WORKAREA = 'shared/programme'
 const TRACE_TEST = 'journey-walks-part-of-the-journey'
@@ -29,16 +22,13 @@ export const sections = [
 ]
 `
 
-// Stands in for the browser run the real script starts: it reads the --output
-// folder tim forces on the command line and leaves a recorded trace there,
-// which proves the arguments reach Playwright through `npm run <script> --`.
 const FAKE_FIT = `
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 const outputDir = process.argv[process.argv.indexOf('--output') + 1]
 mkdirSync(join(outputDir, '${TRACE_TEST}'), { recursive: true })
-copyFileSync('${fixtureTrace}', join(outputDir, '${TRACE_TEST}', 'trace.zip'))
+copyFileSync('${JOURNEY_TRACE_ZIP}', join(outputDir, '${TRACE_TEST}', 'trace.zip'))
 `
 
 let root
@@ -145,6 +135,48 @@ describe('tim capture', () => {
       stderr:
         'Can\'t find an app called "plants-frontend" in capture.json. It has: animals-frontend.'
     })
+  }, 30_000)
+
+  test.each([
+    [
+      'a commit that is not a full sha',
+      ['--commit', 'abc123'],
+      'Give --commit the full 40-character sha.'
+    ]
+  ])(
+    'refuses %s before anything runs',
+    async (_name, options, message) => {
+      await seedWorkspace()
+
+      const run = await runTim([
+        'capture',
+        WORKAREA,
+        '--app',
+        'animals-frontend',
+        ...options
+      ])
+
+      expect({ exitCode: run.exitCode, stderr: run.stderr.trim() }).toEqual({
+        exitCode: 2,
+        stderr: message
+      })
+    },
+    30_000
+  )
+
+  test('lists exactly the capture options in its help', async () => {
+    await seedWorkspace()
+
+    const run = await runTim(['capture', '--help'])
+
+    const lines = run.stdout.split('\n')
+    const afterOptions = lines.slice(lines.indexOf('Options:') + 1)
+    const flags = afterOptions
+      .slice(0, afterOptions.indexOf(''))
+      .filter((line) => line.startsWith('  -'))
+      .map((line) => line.trim().split('  ')[0])
+
+    expect(flags).toEqual(['--app <name>', '--commit <sha>', '-h, --help'])
   }, 30_000)
 
   test('says where it looked when the workarea has no capture.json', async () => {

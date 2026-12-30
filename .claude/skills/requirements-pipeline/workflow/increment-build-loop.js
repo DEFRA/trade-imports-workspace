@@ -287,7 +287,7 @@ if (configuredKeys.length === 0 || malformedRepoKeys.length > 0) {
 }
 if (IS_BRANCH && configuredKeys.includes(WORKSPACE_KEY)) {
   throw new Error(
-    `${WORKFLOW_NAME}: lifecycle "branch" never branches the workspace repo, so config.repos must not name "${WORKSPACE_KEY}". Drop it from three places that have to agree: config.repos, the backlog envelope's repos, and every row's repos. The spec still lands on this branch without it — the land stage commits \`openspec/\` on whatever branch the workspace is on. Anything else a row writes in the workspace is left uncommitted and listed in the run's \`leftUncommitted\` for you to commit`
+    `${WORKFLOW_NAME}: lifecycle "branch" never branches the workspace repo, so config.repos must not name "${WORKSPACE_KEY}". Drop it from three places that have to agree: config.repos, the backlog envelope's repos, and every row's repos. The spec still lands on this branch without it — the land stage commits \`openspec/\` on whatever branch the workspace is on. Anything else a row writes in the workspace is gated with tim's own rungs and committed and pushed with the row by the done stage`
   )
 }
 
@@ -570,8 +570,12 @@ Listing a repo the change leaves alone costs nothing — no change means no comm
 const BRANCH_REPO_RULE = `REPO PATHS: ${repoTable}. This run builds straight onto \`${BASE_BRANCH}\`, which already exists in
 every one of them with an open pull request. No stage creates a branch or a pull request.
 ITS REPOS: the increment's \`repos\` list, exactly as written. \`[]\` means it changes no backlog repo: its output is in
-the workspace repo itself (under workareas/), which is not a backlog repo and which the orchestrator commits. Where the
-row has no \`repos\` at all, every configured repo: ${REPO_KEYS.join(', ')}.`
+the workspace repo itself (under workareas/), which is not a backlog repo and which the done stage commits. Where the
+row has no \`repos\` at all, every configured repo: ${REPO_KEYS.join(', ')}.
+THE WORKSPACE'S OWN CODE: any row may change the workspace repo as well — tim, docs, skills. Leave those edits in the
+working tree, never staged or committed, and report each as \`${WORKSPACE_KEY}:<path relative to the workspace root>\`.
+Every gate command carries \`--with-workspace-changes\`, so the gate runs tim's own rungs whenever the workspace has a
+change of its own, and the done stage commits and pushes every file \`tim build workspace-changes\` lists with the row.`
 
 const REPO_RULE = IS_BRANCH ? BRANCH_REPO_RULE : FULL_REPO_RULE
 
@@ -1011,7 +1015,9 @@ const specLandStep = () => {
 const specPreserveStep = (id, branch) =>
   buildsWorkspace()
     ? `6a. ${SPEC_IN_WORKSPACE} It goes in the wip commit with the rest of the workspace repo's work.`
-    : `6a. ${SPEC_RULE} If it has changes, they cannot go on \`${branch}\` — the workspace is not on it — so stash them:
+    : `6a. ${SPEC_RULE} If it has changes, they cannot go on \`${branch}\` — the workspace is not on it — so stash them.
+   ${FREE_STASH_NAME_RULE}
+   Free the name with \`${freeStashNameCommand(`failed-${id}`, '<the workspace branch>')}\`, then
    \`git -C ${TILDE} stash push -u -m "failed-${id}" -- openspec/\`, then confirm
    \`git -C ${TILDE} status --short -- openspec/\` is empty. Name the stash ref in the note below.`
 
@@ -1030,6 +1036,8 @@ const RUN_HOLDER = RUN_ID
 
 const gateResultFile = (phase, logs) => `${logs}/gate-result-${phase}.json`
 const repoFlags = (repoKeys) => (repoKeys ?? []).map((key) => ` --repo ${key}`).join('')
+const WORKSPACE_CHANGES_FLAG = IS_BRANCH ? ' --with-workspace-changes' : ''
+const WORKSPACE_CHANGES_COMMAND = `tim build workspace-changes --workspace ${TILDE} --json`
 // What a row has changed, wherever that work sits, which differs by lifecycle
 // because a failed attempt is preserved differently in each.
 //
@@ -1050,14 +1058,14 @@ const gateCommand = (
   base = ROW_CHANGE_BASE,
   { narrowStack = false } = {}
 ) =>
-  `tim build gate ${WORKAREA_REL} --phase ${phase} --e2e ${E2E}${E2E === 'targeted' ? ` --base ${base}` : ''} --workspace ${TILDE} --json --logs ${logs} --holder "${RUN_HOLDER}"${repoFlags(repoKeys)}${narrowStack ? ' --narrow-stack' : ''} --result ${gateResultFile(phase, logs)} --detach`
+  `tim build gate ${WORKAREA_REL} --phase ${phase} --e2e ${E2E}${E2E === 'targeted' ? ` --base ${base}` : ''} --workspace ${TILDE} --json --logs ${logs} --holder "${RUN_HOLDER}"${repoFlags(repoKeys)}${WORKSPACE_CHANGES_FLAG}${narrowStack ? ' --narrow-stack' : ''} --result ${gateResultFile(phase, logs)} --detach`
 const MAX_GATE_WAITS = 20
 const GATE_WAIT_RULE = `WAITING FOR THE GATE. Every gate command carries \`--detach\`: it starts the gate in its own background
   process and returns at once, printing \`result.detached\` true and the gate's \`pid\`. The gate is now running: never
   kill it and never run the command again. Wait for it with ONE FOREGROUND Bash call, \`timeout\` 600000:
   \`tim build gate-wait <the --result file of that command> --workspace ${TILDE} --json\`
   It prints the gate's own JSON line once the gate finishes, and exits as the gate did. If it prints
-  \`GATE_STILL_RUNNING\` instead, make the same call again, up to ${MAX_GATE_WAITS} times. If it prints \`GATE_DIED\`, the
+  \`STILL_RUNNING\` instead, make the same call again, up to ${MAX_GATE_WAITS} times. If it prints \`DIED_WITHOUT_RESULT\`, the
   gate's process stopped without a result: that gate is RED, reported as "the gate died", with the error's message
   copied word for word. A gate that has still written no result after the last wait is RED, reported as "the gate did
   not finish". Never use run_in_background, a trailing \`&\` or \`sleep\` for any of this: each wait returns by itself.`
@@ -1132,7 +1140,7 @@ The plan's sections 5 and 6 checks are yours to run as the plan writes them.
 ${RUN_STACK_RULE}`
 
 const codexGateUnit = (id, stage, repoKeys) =>
-  `tim build gate ${WORKAREA_REL} --phase unit --workspace ${ABS} --json --logs ${WORKAREA}/logs/${id}-${stage} --holder "${RUN_HOLDER}"${repoFlags(repoKeys)}`
+  `tim build gate ${WORKAREA_REL} --phase unit --workspace ${ABS} --json --logs ${WORKAREA}/logs/${id}-${stage} --holder "${RUN_HOLDER}"${repoFlags(repoKeys)}${WORKSPACE_CHANGES_FLAG}`
 
 const CODEX_NO_GATE = 'none'
 const codexGateBinding = (id, stage, phases, repoKeys) =>
@@ -1334,6 +1342,8 @@ const stackHeldDetail = (id, stage, held) =>
   `${id} ${stage}: the workspace stack is held by ${describeStackHolder(held.holder)}. ${held.detail}`
 
 const RUN_LEASE_LOGS = `${WORKAREA_TILDE}/logs/${RUN_ID}-lease`
+const RUN_LEASE_RESULT = `${RUN_LEASE_LOGS}/lease-acquire-result.json`
+const MAX_LEASE_WAITS = 8
 
 const RUN_LEASE_ACQUIRE_SCHEMA = {
   type: 'object',
@@ -1368,18 +1378,28 @@ const acquireRunLease = () =>
     `You are the LEASE TAKER for build run ${RUN_ID}. You take the workspace stack's lease for the whole run, before
 its first increment. That is your whole job.
 ${leaseGuardrails('acquire')}
-Run exactly one command, in the FOREGROUND with the Bash tool's \`timeout\` set to 600000:
-\`tim docker lease acquire --holder "${RUN_HOLDER}" --mode dev --workspace ${TILDE} --for-workarea ${WORKAREA_REL} --e2e ${E2E} --next-row --json --logs ${RUN_LEASE_LOGS}\`
+Run exactly one command:
+\`tim docker lease acquire --holder "${RUN_HOLDER}" --mode dev --workspace ${TILDE} --for-workarea ${WORKAREA_REL} --e2e ${E2E} --next-row --json --logs ${RUN_LEASE_LOGS} --result ${RUN_LEASE_RESULT} --detach\`
+A cold start builds every service from local source and can run longer than one Bash call may, so \`--detach\` runs the
+acquire in its own background process and returns at once, printing \`result.detached\` true and its \`pid\`. The
+acquire is now running: never kill it and never run the command again. Wait for it with ONE FOREGROUND Bash call,
+\`timeout\` 600000:
+\`tim build gate-wait ${RUN_LEASE_RESULT} --workspace ${TILDE} --json\`
+It prints the acquire's own JSON line once it finishes, and exits as the acquire did. If it prints
+\`STILL_RUNNING\` instead, make the same call again, up to ${MAX_LEASE_WAITS} times. If it prints \`DIED_WITHOUT_RESULT\`, the
+acquire stopped without a result: acquired:false, refused:false, with that message word for word. Still no result
+after the last wait is acquired:false, refused:false, "the stack did not start in time". Never use run_in_background,
+a trailing \`&\` or \`sleep\`: each wait returns by itself.
 It works the domains out from the backlog itself: the services the NEXT BUILDABLE ROW puts in play, which under
 \`--e2e targeted\` leaves out the domains whose specs run on the pull request rather than in this run's gate. Each
 row's own gate then asks for the domains its specs run in, and a stack missing one is started again for that row, so
 the run never holds services no row needs. A backlog needing every domain, or no stack, starts the whole stack as
 before. You pass no \`--domain\`.
-It prints one JSON line. Report acquired:true only when it exited 0 and printed ok:true, whether it started the stack
-or found it already leased to \`${RUN_HOLDER}\`. When it printed ok:false, report acquired:false with \`errors[0].message\`
-word for word as summary; set refused:true only when \`errors[0].code\` is STACK_HELD, and copy \`result.holder\` into
-holder. A command that hits the Bash timeout or prints no JSON is acquired:false, refused:false, with what it printed.
-Run nothing else, and never start or stop the stack any other way.
+Report from the acquire's own JSON line, the one the wait printed. Report acquired:true only when it is ok:true, whether
+the acquire started the stack or found it already leased to \`${RUN_HOLDER}\`. When it is ok:false, report
+acquired:false with \`errors[0].message\` word for word as summary; set refused:true only when \`errors[0].code\` is
+STACK_HELD, and copy \`result.holder\` into holder. A command that prints no JSON is acquired:false, refused:false, with
+what it printed. Run nothing else, and never start or stop the stack any other way.
 Return the structured output only.`,
     light({ label: 'run lease:acquire', phase: 'Baseline', schema: RUN_LEASE_ACQUIRE_SCHEMA })
   )
@@ -1527,7 +1547,7 @@ ${OTHER_COMPOSE_GUARD}`
 
 const leaseStackGuard = (verb) => `- THE WORKSPACE STACK: your task below is to ${verb === 'acquire' ? 'take' : 'give back'} its lease for this run, as
   \`${RUN_HOLDER}\`, with \`tim docker lease ${verb}\`. Run that command exactly as given: it is the one stack command
-  you run. Never start, stop, restart or rebuild the stack any other way — no \`tim docker up\`, \`dev\` or \`down\`, no
+  you run${verb === 'acquire' ? ', and `tim build gate-wait` only waits for it' : ''}. Never start, stop, restart or rebuild the stack any other way — no \`tim docker up\`, \`dev\` or \`down\`, no
   \`docker compose\` against it.
 ${OTHER_COMPOSE_GUARD}`
 
@@ -1751,6 +1771,10 @@ ${step}. RECORD HOW FAR THIS ATTEMPT GOT, so the next run resumes here rather th
    wrong place. Where you saved nothing at all, write \`"work":{"kind":"none"}\`.`
 }
 
+const STEPS_IN_NOTE_RULE = `<steps done and next step> is the EVIDENCE's own sentence naming the steps done and the next
+   step, copied word for word, so the next attempt carries on from that step. Where the EVIDENCE names none, write
+   \`steps not named\`.`
+
 const preserveWork = (id, branch, reason, evidence, record) =>
   `Attempt at increment ${id} failed: ${reason}. PRESERVE THE WORK so it survives this machine.
 ${guardrails()}
@@ -1763,13 +1787,14 @@ TASK — the work goes onto its own branch, not into a stash. A stash ref does n
 2. For EACH repo with changes, stage what the increment produced — but NOTHING under logs/, no coverage output, no
    test-results/, no Playwright artefacts.
 3. Commit it on \`${branch}\`, marked as failing: subject \`wip(${SCOPE}): <increment title> — ${reason}\`,
-   body naming exactly what went red, and the usual trailer.
+   body naming exactly what went red, then <steps done and next step> as step 7 says, and the usual trailer.
 4. \`git -C ${TILDE}/<repoPath> push -u origin refs/heads/${branch}:refs/heads/${branch}\` — never \`--force\`.
    That is what lets another engineer fetch the attempt and see what was tried.
 5. Do NOT open a pull request. This work does not pass its ladder and must not look reviewable.
 6. Confirm each tree is clean: \`git -C ${TILDE}/<repoPath> status --short\`.
 ${specPreserveStep(id, branch)}
-7. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; branch <branch>; wip <sha>'")}\`.
+7. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; <steps done and next step>; branch <branch>; wip <sha>'")}\`.
+   ${STEPS_IN_NOTE_RULE}
    Write the text inside those single quotes, and write any ' in it as \`'\\''\` — backticks and $ are then safe.
    Do NOT record a commit — the increment is not built, and a recorded commit would make the next attempt skip
    the build.${attemptRecordStep(id, record, 8, `{"kind":"wip","branch":"${branch}","sha":"<the wip SHA, or several in the order of the configured repos, space separated>"}`)}
@@ -1790,7 +1815,8 @@ TASK:
 0. COMMITS A STAGE MADE. No stage commits: only landing does, and it pushes at once. So a configured repo on \`${branch}\`
    whose \`git -C ${TILDE}/<repoPath> rev-list --count origin/${branch}..HEAD\` prints more than 0 holds this attempt's
    work in local commits (overview and review inc-107 left one, and the next run's baseline went red on it). Check
-   EVERY configured repo — ${REPO_KEYS.filter((key) => key !== WORKSPACE_KEY).map((key) => `\`${repoTilde(key)}\``).join(', ')} — even one whose status is clean. For each with a count above 0:
+   EVERY configured repo — ${REPO_KEYS.filter((key) => key !== WORKSPACE_KEY).map((key) => `\`${repoTilde(key)}\``).join(', ')} — even one whose status is clean. Skip a repo that is not on \`${branch}\`: its commits
+   are not this attempt's. For each with a count above 0:
    \`git -C ${TILDE}/<repoPath> log --oneline origin/${branch}..HEAD > ${WORKAREA_TILDE}/logs/${id}-preserve-<repoKey>.commits.txt\`
    \`git -C ${TILDE}/<repoPath> format-patch --stdout --binary origin/${branch}..HEAD > ${WORKAREA_TILDE}/logs/${id}-preserve-<repoKey>.commits.patch\`
    then \`git -C ${TILDE}/<repoPath> reset --soft origin/${branch}\`, which leaves those commits' changes staged for the steps
@@ -1806,17 +1832,35 @@ TASK:
 3. MID-MERGE repos only: note the ref being merged (\`git -C ${TILDE}/<repoPath> rev-parse MERGE_HEAD\`), then
    \`git -C ${TILDE}/<repoPath> merge --abort\`. Never \`git commit\`, never \`merge --continue\`: a commit now would
    put a half-resolved merge on \`${branch}\`.
+${FREE_STASH_NAME_RULE}
 4. If a repo is still not clean (\`git -C ${TILDE}/<repoPath> status --short\` prints anything — work outside a merge,
-   or untracked files a merge left behind), \`git -C ${TILDE}/<repoPath> stash push -u -m "failed-${id}"\` and note the
-   stash ref. Never \`reset --hard\`, never \`clean -fd\`.
+   or untracked files a merge left behind), free the name with
+   \`${freeStashNameCommand(`failed-${id}`, branch, `${TILDE}/<repoPath>`)}\`, then
+   \`git -C ${TILDE}/<repoPath> stash push -u -m "failed-${id}"\` and note the stash ref. Never \`reset --hard\`, never
+   \`clean -fd\`.
 5. Confirm each tree is clean and no merge is in progress: \`git -C ${TILDE}/<repoPath> status --short\` prints nothing and
    \`git -C ${TILDE}/<repoPath> rev-parse --verify --quiet MERGE_HEAD\` prints nothing.
-5a. ${SPEC_RULE} If it has changes, stash them:
+5a. ${SPEC_RULE} If it has changes, stash them. Free the name with
+   \`${freeStashNameCommand(`failed-${id}`, '<the workspace branch>')}\`, then
    \`git -C ${TILDE} stash push -u -m "failed-${id}" -- openspec/\`, then confirm
    \`git -C ${TILDE} status --short -- openspec/\` is empty. Name the stash ref in the note below.
-6. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; merge of <ref> aborted in <repo>; local commits <SHAs or none> moved back from <repo>; patches and unresolved paths at <the logs files>; stash <ref or none>'")}\`.
+5b. THE WORKSPACE'S OWN CODE. This is the one other change you act on in the workspace. Run
+   \`${WORKSPACE_CHANGES_COMMAND}\`. Its \`result.paths\` are the attempt's changes to tim, docs and skills: the main
+   sync found none at the start of the row. When it lists any, save them first, one Bash call each, output redirected:
+   \`git -C ${TILDE} diff HEAD --binary -- <every listed path> > ${WORKAREA_TILDE}/logs/${id}-preserve-workspace.patch\`
+   \`git -C ${TILDE} status --short -- <every listed path> > ${WORKAREA_TILDE}/logs/${id}-preserve-workspace.status.txt\`
+   then free the name with \`${freeStashNameCommand(`failed-${id}-workspace`, '<the workspace branch>')}\`
+   and stash them,
+   \`git -C ${TILDE} stash push -u -m "failed-${id}-workspace" -- <every listed path>\`, and confirm
+   \`${WORKSPACE_CHANGES_COMMAND}\` now lists nothing, so the next row's main sync finds the workspace clean. Name the
+   stash ref in the note below. When it lists nothing, there is nothing to save.
+6. Record it: \`${setRow(id, "--note 'ATTEMPT FAILED: <what went red>; <steps done and next step>; merge of <ref> aborted in <repo>; local commits <SHAs or none> moved back from <repo>; patches and unresolved paths at <the logs files>; stash <ref or none>; workspace stash <ref or none>'")}\`.
+   ${STEPS_IN_NOTE_RULE}
    Write the text inside those single quotes, and write any ' in it as \`'\\''\` — backticks and $ are then safe.
-   Do NOT record a commit — the increment is not built.${attemptRecordStep(id, record, 7, '{"kind":"patches","files":[<every .staged.patch and .unstaged.patch you wrote in step 2, each as "logs/<its name>", comma separated>]}')}
+   Do NOT record a commit — the increment is not built.${attemptRecordStep(id, record, 7, '{"kind":"patches","stashBranch":"<the branch the workspace is on>","files":[<every .staged.patch and .unstaged.patch you wrote in step 2, each as "logs/<its name>", comma separated>]}')}
+   The branch the workspace is on, as its own Bash call: \`git -C ${TILDE} branch --show-current\`. Read it here even
+   when no step stashed anything, and write exactly what it prints. It is the branch FREE THE NAME FIRST read for
+   steps 5a and 5b, and the restore finds their stashes by it.
    Name only the \`.staged.patch\` and \`.unstaged.patch\` files: step 0's \`.commits.patch\` is a mailbox that \`git apply\`
    cannot take, and step 0's \`reset --soft\` already left its changes staged, so the staged patch holds them.
    Leave out any patch file that is empty (0 bytes, \`test -s <file>\` fails): there was no work of that kind, and
@@ -1877,9 +1921,124 @@ const RESTORE_SCHEMA = {
       items: { type: 'string' },
       description: 'Every file the restored work touches, each written `<repoKey>:<repo-relative path>`'
     },
-    summary: { type: 'string' }
+    summary: { type: 'string' },
+    repoState: {
+      type: 'string',
+      description: 'When restored is false after putting back patches: the repo-state file from your last tim run, word for word'
+    }
   },
   additionalProperties: false
+}
+
+const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1)
+
+const conflictRules = ({ newer, older }) => {
+  const Newer = capitalised(newer)
+  const Older = capitalised(older)
+  return `- Both sides state something true and they do not contradict → keep both. A documentation paragraph, a list, a table.
+- ${Newer} carries a value with an owner or an expiry ${older} predates, such as an audit allowlist entry → take ${newer}'s.
+- A lockfile → take ${newer}'s, then re-run the repo's install so the lockfile matches its package file.
+- ${Older}'s own feature work against a refactor on ${newer} → keep ${older}'s behaviour expressed the way ${newer} now
+  writes it. Never drop either side's behaviour to make the conflict go away.`
+}
+
+const restoreDriftRule = (at) => `DRIFT. A conflict while putting the work back means the branch moved after the work was saved. Resolve it the
+way the main sync resolves one. Read BOTH sides before you write anything: \`git -C <tree> diff -- <path>\` shows the
+conflict, and what HEAD changed the file for is in \`git -C <tree> log --oneline <result.ref>^1..HEAD -- <path>\` for a
+stash (its first parent is the commit it was saved on), or \`git -C <tree> log --oneline --since=${at ?? '<when the attempt stopped>'} -- <path>\`
+for a patch. Then lay the saved work onto HEAD's version:
+${conflictRules({ newer: 'HEAD', older: 'the saved work' })}
+Then \`git -C <tree> add -- <path>\` for each path you resolved, so \`git -C <tree> diff --name-only --diff-filter=U\`
+prints nothing, name each in your summary with what each side said, and carry on to the restore gate. Only a conflict
+these rules cannot settle is restored:false, naming the path and quoting both sides.`
+
+const restoreStateCommand = (id, rowRepos) => {
+  const repoEntries = branchRepoKeys(rowRepos).map((key) => `${key}:${REPO_PATH[key]}`)
+  const entries = WORKSPACE_CONFIGURED ? repoEntries : [...repoEntries, `${WORKSPACE_KEY}:${WORKSPACE_PATH}`]
+  const logFile = repoStateLog(id, 'restore')
+  return `tim workspace repo-state --repos ${entries.join(',')} --workspace ${TILDE} --json > ${logFile} 2> ${logFile.replace(/\.json$/, '.err')}`
+}
+
+const restoreFailedStateStep = (id, rowRepos) => `5. WHEN restored IS FALSE, whatever the reason, read every tree's state from tim, last of all:
+   \`${restoreStateCommand(id, rowRepos)}\`
+   and put that file's contents, word for word, in \`repoState\`. The loop reads it: a tree still dirty stops the row,
+   because building from the top needs clean trees.`
+
+const isWorkspaceTree = (key) => key === WORKSPACE_KEY || isWorkspaceRepo(key)
+
+const uncommittedEntriesOf = (state) =>
+  (state.changed ?? []).filter(({ status }) => status !== '??' || !isWorkspaceTree(state.key))
+
+const dirtyTreeReport = (restored) => {
+  const states = repoStatesIn(restored?.repoState)
+  if (states === null) return 'the restore stage reported no repo-state, so its trees are unproven'
+  const dirty = states
+    .map((state) => ({ key: state.key, paths: uncommittedEntriesOf(state).map(({ path }) => path) }))
+    .filter(({ paths }) => paths.length > 0)
+  if (dirty.length === 0) return null
+  return dirty.map(({ key, paths }) => `${key} has ${paths.length} uncommitted path(s), ${paths.slice(0, 5).join(', ')}`).join('; ')
+}
+
+const TREE_CHECK_SCHEMA = {
+  type: 'object',
+  required: ['repoState'],
+  properties: {
+    repoState: { type: 'string', description: 'The repo-state file tim wrote, word for word' }
+  },
+  additionalProperties: false
+}
+
+const treeCheckKeys = (rowRepos) =>
+  (IS_BRANCH ? branchRepoKeys(rowRepos) : rowRepos).filter((key) => !isWorkspaceTree(key))
+
+const treeCheckPrompt = (id, stage, slug, keys) => `You are the TREE CHECK for increment ${id}, run after its ${stage} committed. Read every repo's state from
+tim and report it. That is your whole job: change nothing.
+${BASE_GUARDRAILS}
+1. \`${repoStateCommand(keys, { logFile: repoStateLog(id, `tree-check-${slug}`) })}\`
+2. Read that file once, and put its contents, word for word, in \`repoState\`. Never summarise, sort, filter or correct
+   it, and run nothing else.
+Return the structured output only.`
+
+const trackedChangesIn = (states) =>
+  states
+    .map((state) => ({
+      key: state.key,
+      paths: (state.changed ?? []).filter(({ status }) => status !== '??').map(({ path }) => path)
+    }))
+    .filter(({ paths }) => paths.length > 0)
+
+const leftUncommittedAfter = async (id, { stage, slug, phaseName, rowRepos }) => {
+  const keys = treeCheckKeys(rowRepos ?? [])
+  if (keys.length === 0) return null
+  const checked = await agent(
+    treeCheckPrompt(id, stage, slug, keys),
+    light({ label: `${id} tree check:${slug}`, phase: phaseName, schema: TREE_CHECK_SCHEMA })
+  )
+  const states = repoStatesIn(checked?.repoState)
+  if (states === null) {
+    return `the tree check after the ${stage} read no repo-state, so whether it left a change uncommitted is unproven`
+  }
+  const left = trackedChangesIn(states)
+  if (left.length === 0) return null
+  return `uncommitted after the ${stage}: ${left.map(({ key, paths }) => `${key} still holds ${paths.join(', ')}`).join('; ')}`
+}
+
+const leftUncommittedStop = ({ id, ticket, branch, commit, left, prs, findings }) => {
+  const detail = `${id}: ${left}. The next row's branch stage would refuse these trees. Commit each change on ${branch} or put it back, by hand, then run again`
+  log(`${id}: LEFT UNCOMMITTED — ${detail}`)
+  return {
+    result: {
+      id,
+      ticket: ticket ?? null,
+      branch,
+      outcome: 'left-uncommitted',
+      commit,
+      ...(prs ? { prs } : {}),
+      detail,
+      findings
+    },
+    stopped: { reason: 'left-uncommitted', detail }
+  }
 }
 
 const restoreCommitsStep = (branch, work) => `1. PUT THE WORK BACK. It is already committed: the preserve stage
@@ -1893,7 +2052,29 @@ const restoreCommitsStep = (branch, work) => `1. PUT THE WORK BACK. It is alread
       machine: report restored:false naming it.
    Never \`checkout\`, \`reset\`, \`cherry-pick\`, \`revert\` or commit anything.`
 
-const restorePatchesStep = (id, work) => {
+const preservedStashCommand = (name, stashBranch) =>
+  `tim build preserved-stash --name ${name} --branch ${stashBranch} --workspace ${TILDE} --json`
+
+const freeStashNameCommand = (name, stashBranch, repoPath) =>
+  `tim build preserved-stash --name ${name} --branch ${stashBranch}${repoPath ? ` --repo ${repoPath}` : ''} --relabel-earlier --workspace ${TILDE} --json`
+
+const FREE_STASH_NAME_RULE = `FREE THE NAME FIRST. An earlier failed attempt at this row may have left a stash of the name you are about to use,
+   and two stashes of one name stop the restore. So before each \`stash push\` below, run the \`--relabel-earlier\`
+   command it gives: tim stores every earlier stash of that name on that branch again as \`<name>-attempt-<n>\`, keeping
+   its work, so the stash you save is the only one with the plain name. Never drop or rename a stash yourself. When tim
+   exits non-zero, stash nothing in that tree: report ok:false quoting tim. A workspace stash is saved on the branch the
+   workspace is on: read it once, as its own Bash call, \`git -C ${TILDE} branch --show-current\`, and write it wherever
+   <the workspace branch> appears.`
+
+const PRESERVED_STASH_RULE = `A PRESERVED STASH is found by \`tim build preserved-stash\` alone, never by reading \`git stash list\` yourself:
+   row ids repeat across programmes, so another branch's stash can carry the same name. tim matches only the stash
+   whose subject is exactly \`On <branch>: <name>\`, so a stash from another branch, or one whose name only starts with
+   this one, is never it. Apply only the \`result.ref\` it prints. When it exits non-zero for any reason (more than one
+   stash matches, a usage error, an unknown failure), report restored:false quoting tim, which names every ref it
+   found, and apply nothing more.`
+
+const restorePatchesStep = (id, branch, work, at) => {
+  const stashBranch = work.stashBranch || branch
   const files = work.files ?? []
   if (files.length === 0) {
     return `1. PUT THE WORK BACK. The record names no patch file, so there is nothing to restore: report restored:false
@@ -1911,31 +2092,55 @@ ${files.map((file) => `   - ${file}`).join('\n')}
       \`git -C ${TILDE}/<repoPath> apply ${WORKAREA_TILDE}/<the .unstaged.patch>\`
       First check each named patch with \`test -s ${WORKAREA_TILDE}/<the patch>\`. One that is on disk but empty
       (0 bytes) holds no work: skip it, and it still counts as put back. Never pass \`--allow-empty\`.
-   c. A patch that is not on disk, or that git refuses, is restored:false naming it and quoting git. Never add
-      \`--3way\`, \`--reject\` or \`--exclude\`, and never edit a patch to make it apply: a half-applied tree is a tree
-      nobody wrote, and the gate would measure it as though somebody had.
-   d. When restored is false and step 1 already applied a patch to a repo, leave that repo clean, because the loop
-      then builds the row from the top and its baseline refuses a dirty tree. For each such repo run
-      \`git -C ${TILDE}/<repoPath> stash push -u -m "restore-failed-${id}"\`, then confirm
-      \`git -C ${TILDE}/<repoPath> status --short\` prints nothing. Name each stash ref in your summary. The patches
-      stay on disk, so nothing is lost.
-   e. PUT THE SPEC BACK. The attempt's \`openspec/\` writes live in the workspace, which is no repo of this row, so
-      no patch above holds them: the preserve stage stashed them instead. Find the stash with
-      \`git -C ${TILDE} stash list\`, which names it \`failed-${id}\`, and apply it with
-      \`git -C ${TILDE} stash apply <that ref>\`. Then \`git -C ${TILDE} status --short -- openspec/\` must print the
-      spec and coverage files it restored. No stash of that name means the attempt wrote no spec change: say so and
-      carry on. A conflict is restored:false, quoting git. Leave the stash in place.
-   Apart from steps d and e, never \`checkout\`, \`reset\`, \`stash\` or commit anything.`
+   c. A patch that is not on disk is restored:false naming it. A patch git refuses is drift: the repo moved after the
+      patch was saved. Apply it once more with \`--3way\` added, which leaves conflicts in the files for DRIFT below
+      to resolve. A patch that \`--3way\` refuses too is restored:false naming it and quoting git. Never add
+      \`--reject\` or \`--exclude\`, and never edit a patch to make it apply: a half-applied tree is a tree nobody
+      wrote, and the gate would measure it as though somebody had.
+   ${PRESERVED_STASH_RULE}
+   d. PUT THE SPEC BACK. The attempt's \`openspec/\` writes live in the workspace, which is no repo of this row, so
+      no patch above holds them: the preserve stage stashed them instead, on \`${stashBranch}\`. Find the stash with
+      \`${preservedStashCommand(`failed-${id}`, stashBranch)}\`, and apply it with
+      \`git -C ${TILDE} stash apply <result.ref>\`. Then \`git -C ${TILDE} status --short -- openspec/\` must print the
+      spec and coverage files it restored. A \`result.ref\` of null means the attempt wrote no spec change: say so and
+      carry on. A conflict is drift: resolve it as DRIFT below. Leave the stash in place.
+   e. PUT THE WORKSPACE'S OWN CODE BACK. The attempt's changes to tim, docs and skills live in the workspace too, and
+      the preserve stage stashed them on \`${stashBranch}\` as \`failed-${id}-workspace\`. First \`${WORKSPACE_CHANGES_COMMAND}\` must list
+      nothing: a change there now is somebody else's, so report restored:false naming it, and apply nothing. Then
+      find the stash with \`${preservedStashCommand(`failed-${id}-workspace`, stashBranch)}\` and apply it with
+      \`git -C ${TILDE} stash apply <result.ref>\`. A \`result.ref\` of null means the attempt changed no workspace
+      code: say so and carry on. A conflict is drift: resolve it as DRIFT below. Leave the stash in place.
+   f. WHEN restored IS FALSE, LEAVE CLEAN TREES. The loop then builds the row from the top, and its main sync refuses
+      a dirty tree. Put back to clean HEAD every tree steps b, d and e changed, and nothing else.
+      FIRST prove the record of the work is still there, because once the trees are clean it is the only copy: every
+      patch file step b applied passes \`test -s\` again, and every stash steps d and e applied is found again by its
+      \`tim build preserved-stash\` command, printing the same \`result.ref\`. When any piece is missing, change
+      nothing and say so in your summary: the trees are then the only copy of the work, and the loop stops on them.
+      THEN, for each repo step b changed (step a proved it clean, so every change in it now is the attempt's):
+      \`git -C ${TILDE}/<repoPath> add -- .\`
+      \`git -C ${TILDE}/<repoPath> restore --source=HEAD --staged --worktree -- .\`
+      For the workspace, only the paths of each stash you applied. First add its untracked files, the paths
+      \`git -C ${TILDE} stash show --name-only --only-untracked <result.ref>\` lists, so restore can remove them:
+      \`git -C ${TILDE} add -- <those untracked paths>\`
+      Then restore every path \`git -C ${TILDE} stash show --name-only --include-untracked --no-renames <result.ref>\`
+      lists (\`--no-renames\`, or a renamed file's old path is left out), leaving out a path git says matches nothing:
+      \`git -C ${TILDE} restore --source=HEAD --staged --worktree -- <those paths>\`
+      Then \`git -C ${TILDE}/<repoPath> status --short\` must print nothing in each repo, and
+      \`git -C ${TILDE} status --short --untracked-files=no\` nothing in the workspace. Never drop or pop a stash, and
+      never delete a patch: they stay the record of the work.
+   Apart from steps b, d, e and f, and \`git add\` as DRIFT says, never \`checkout\`, \`reset\`, \`restore\`, \`stash\`
+   or commit anything.
+${restoreDriftRule(at)}`
 }
 
-const restoreWorkStep = (id, branch, work) => {
+const restoreWorkStep = (id, branch, work, at) => {
   if (work.kind === 'wip') return restoreCommitsStep(branch, work)
-  if (work.kind === 'patches') return restorePatchesStep(id, work)
+  if (work.kind === 'patches') return restorePatchesStep(id, branch, work, at)
   return `1. PUT THE WORK BACK. The preserve stage saved nothing for this attempt, so there is nothing to restore:
    report restored:false and green:false, run no gate command, and report changedFiles as [].`
 }
 
-const restoreAttempt = (id, branch, attempt, phases) =>
+const restoreAttempt = (id, branch, attempt, phases, repos) =>
   agent(
     `You are the RESTORE STAGE for increment ${id}. Its last attempt reached the ${attempt.stage} stage and stopped at
 ${attempt.reason}. The work was preserved. Put it back, prove it, and report what it touches. You plan nothing, you
@@ -1943,22 +2148,24 @@ write no code, and you repair nothing.
 ${guardrails()}
 ${REPO_RULE}
 ${GATE_RULE}
-${restoreWorkStep(id, branch, attempt.work ?? {})}
+${restoreWorkStep(id, branch, attempt.work ?? {}, attempt.at)}
 2. WHAT IT TOUCHES. For EACH of the increment's repos, two Bash calls:
    \`git -C ${TILDE}/<repoPath> diff --staged --name-only\`
    \`git -C ${TILDE}/<repoPath> diff --name-only\`
    ${attempt.work?.kind === 'wip' ? `Both print nothing for this attempt: its work is committed and pushed, so the tree is clean and \`origin/${branch}\`\n   already holds it. What the attempt changed is its branch against the base:\n   \`git -C ${TILDE}/<repoPath> diff --name-only origin/${BASE_BRANCH}...HEAD\`\n   ` : ''}Report every path once in changedFiles, each written \`<repoKey>:<repo-relative path>\` with the repo keys
-   ${REPO_KEYS.join(', ')}. The review stages are grouped from this list, so a path left out is a file nobody reads.
-${localGateStep(phases, gateLogs(id, 'resume'))}
+   ${REPO_KEYS.join(', ')}. The review stages are grouped from this list, so a path left out is a file nobody reads.${IS_BRANCH ? `
+   Add every path \`${WORKSPACE_CHANGES_COMMAND}\` lists, each written \`${WORKSPACE_KEY}:<path>\`.` : ''}
+${localGateStep(phases, gateLogs(id, 'resume'), branchGateRepoKeys(repos))}
 4. REPORT what tim printed, not your reading of it. rungs[]: every rung from every phase, each with the \`repo\`,
    \`name\`, \`phase\`, \`ok\`, \`log\` and \`reason\` tim gave it. restored:true only when step 1 put every piece back.
    green:true only when every phase that had rungs came back green, and false whenever restored is false, whatever
    else ran. Put each red rung's reason in your summary, word for word.
 A RED RUNG IS NOT YOURS TO FIX. The loop reads green:false and sends the work to the implementor, which is the stage
-that repairs code. Never edit a file, never weaken a test, and never attempt a repair.
-${RUN_STACK_RULE}
+that repairs code. Apart from resolving a conflict as DRIFT says in step 1, never edit a file, never weaken a test,
+and never attempt a repair.
+${attempt.work?.kind === 'patches' ? `${restoreFailedStateStep(id, repos)}\n` : ''}${RUN_STACK_RULE}
 Return the structured output only.`,
-    light({ label: `${id} restore`, phase: 'Resume', schema: withStackHeld(RESTORE_SCHEMA) })
+    code({ label: `${id} restore`, phase: 'Resume', schema: withStackHeld(RESTORE_SCHEMA) })
   )
 
 const LANDED_RESUME_POINTS = ['pr', 'ci', 'done']
@@ -1995,19 +2202,21 @@ const guardedRepoKeys = (branchedRepos) =>
     ? REPO_KEYS.filter((key) => branchedRepos.includes(key) || key !== WORKSPACE_KEY)
     : REPO_KEYS
 
+const GUARDED_SCOPE = IS_BRANCH ? 'the rows still to build, this row included' : 'the increment'
+
 const outsideRepoRule = (branchedRepos) => {
   const outsideRepos = REPO_KEYS.filter((key) => key !== WORKSPACE_KEY && !branchedRepos.includes(key))
   if (outsideRepos.length === 0) return ''
   return `
-- The repos outside the increment: ${outsideRepos.join(', ')}. One of them is a repo to check only when its \`dirty\` is
-  true. A clean repo outside the increment is fine on ANY branch. Do not check its branch, and leave it out of your
+- The repos outside ${GUARDED_SCOPE}: ${outsideRepos.join(', ')}. One of them is a repo to check only when its \`dirty\` is
+  true. A clean repo outside ${GUARDED_SCOPE} is fine on ANY branch. Do not check its branch, and leave it out of your
   summary and your ok decision.`
 }
 
 const reposToCheckRule = (branchedRepos) =>
   branchedRepos
     ? `WORK OUT THE REPOS TO CHECK from that file, before you look at any branch:
-- The increment's repos: ${branchedRepos.join(', ')}. Every one is a repo to check.${outsideRepoRule(branchedRepos)}
+- The repos of ${GUARDED_SCOPE}: ${branchedRepos.join(', ')}. Every one is a repo to check.${outsideRepoRule(branchedRepos)}
 THEN check the branch of each repo to check, and of no other repo.`
     : `CHECK every configured repo in that file.`
 
@@ -2024,8 +2233,7 @@ const BRANCH_GUARD_SCHEMA = {
 
 const branchGuardPrompt = (id, stageName, branch, branchedRepos) => {
   const command = repoStateCommand(guardedRepoKeys(branchedRepos), { branch, logFile: repoStateLog(id, `branch-guard-${stageName}`) })
-  return `You are the BRANCH GUARD for increment ${id}, run after the ${stageName} stage. Every repo this increment works
-in must be on \`${branch}\`. A stage that switched a repo to another branch, or cut a new one, leaves the work where
+  return `You are the BRANCH GUARD for increment ${id}, run after the ${stageName} stage. Every repo ${IS_BRANCH ? 'a row still to build works in, and every repo this row works in,' : 'this increment works\nin'} must be on \`${branch}\`. A stage that switched a repo to another branch, or cut a new one, leaves the work where
 the land stage refuses it. You check, move a repo back where that is safe, and change nothing else.
 ${guardrails()}
 FIRST, read every repo's state from tim:
@@ -2619,10 +2827,15 @@ For every fix-now item, write a COMPLETE instruction in fixNow[]: the file, exac
 prove it (the test or assertion that should now pass). A fixer with no other context must be able to execute it.
 Return the structured output only.`
 
+const STAGE_EVERY_EDIT = `STAGE EVERY EDIT. After your last edit to a file in a backlog repo, whatever tool made it (\`sed\` included),
+stage it by explicit path: \`git -C ${TILDE}/<repoPath> add -- <path>\`. An edit made after a file's \`git add\` is
+unstaged until you add the file again, and the reviewers read only the staged diff. The workspace repo's own code is
+the one exception: where a rule above says to leave a workspace edit unstaged, leave it so.`
+
 const FIX_RULES = `RULES: apply each fix and prove it with the test or assertion the instruction names. Do NOT re-open anything the
 judge rejected or deferred. Do NOT expand scope. If a fix turns out to be wrong or impossible, say so in your
-summary rather than forcing it — a fix that requires weakening a test is not a fix. Leave everything STAGED, do
-not commit.`
+summary rather than forcing it — a fix that requires weakening a test is not a fix. Do not commit.
+${STAGE_EVERY_EDIT}`
 
 const fixHunksReviewPrompt = ({ subject, ruledFixes, fix, mergeNote = '' }) => `You are the STYLE RE-REVIEWER for ${subject}. The fixer has just staged the ruled fixes. You review ONLY the
 lines it added or changed, for code quality, so that no fix lands a defect of its own.
@@ -3143,7 +3356,7 @@ const WHOSE_FAILURE_RULE = `WHOSE FAILURE IS IT? Decide this for every red thing
    FIRST, THE HALF-TAKEN BASE. This run brings \`main\` into each repo separately, so the branch can hold main's
    changes for some services and not others, and an end-to-end run then drives a stack whose services disagree. It
    is the likeliest cause of a failure nobody recognises, and it is this run's own doing, not a defect. For EVERY
-   repo the branch builds: \`git -C ${TILDE}/<repoPath> fetch origin\` then
+   repo whose pull request this task names: \`git -C ${TILDE}/<repoPath> fetch origin\` then
    \`git -C ${TILDE}/<repoPath> rev-list --count HEAD..origin/main\`. Any count above 0 in any repo → say so in
    failures[], put NOTHING in notOurs[], and set onlyNotOurs false: the base has to come in before the failure means
    anything.
@@ -3261,6 +3474,39 @@ say what the code returns and what it changes. Where the plan names an exemplar,
 comments or names. Where it follows a repo's recipe, read the recipe it cites and follow it exactly. Where a decision
 would break a house rule or a written repo rule, follow the rule and say why in notes. Where the plan is wrong about
 the tree, do the smallest thing that meets the increment's acceptance criteria and say what you changed in notes.`
+
+const BUILD_AS_FAR_AS_IT_GOES = `
+A LARGE ROW IS BUILT AS FAR AS IT GOES. When the plan's work looks larger than one run, never stop on that judgement
+alone. Build in the plan's order: its sections 1 to 3 (moves, edits, new files), each step with its tests from section
+4, one step at a time, keeping the tree loading where that order allows. Carry on until you truly cannot continue,
+because your own context or turn budget is near its end. Then stop with ok:false, the work staged in the tree, and
+name in your summary and notes the steps done and the next step. The loop saves that work, and the next attempt
+resumes from it. Stopping with nothing written because the row looks big is not allowed. A split is a person's or the
+orchestrator's call: you may still suggest one in notes, after building as far as you got.
+RESUMED WORK. When an earlier attempt's work is already here (the row's notes carry an \`ATTEMPT FAILED\` line, and
+\`git -C <repo> log\` shows a \`wip(...)\` commit or \`git -C <repo> status --short\` shows changes), read that work and
+carry on from the next step it names. Do not assess the whole row again.`
+
+const resumedWorkWhere = (work) => {
+  if (work?.kind === 'wip') {
+    return `It is committed and pushed, so the tree is clean and \`git diff\` shows none of it: the wip commit(s)
+${work.sha ?? '(the record names none)'} on \`${work.branch ?? 'the row branch'}\`. Read each with
+\`git -C ${TILDE}/<repoPath> show <sha>\`, in the repo whose history holds it.`
+  }
+  if (work?.kind === 'patches') {
+    return `The restore stage put it back in the tree from the saved patches. Read it in each of the row's repos with
+\`git -C ${TILDE}/<repoPath> diff --staged\` and \`git -C ${TILDE}/<repoPath> diff\`, and the spec it wrote with
+\`git -C ${TILDE} status --short -- openspec/\`.`
+  }
+  return 'The record names no saved work, so the tree holds none of it.'
+}
+
+const resumedAtImplementLine = (id, attempt) => `
+THIS ATTEMPT RESUMES AT IMPLEMENT. An earlier attempt at ${id} reached the ${attempt.stage} stage, stopped at
+${attempt.reason}, and its work was saved. ${resumedWorkWhere(attempt.work)}
+The row's latest \`ATTEMPT FAILED\` note (\`jq -r '.increments[] | select(.id=="${id}") | .notes' ${BACKLOG_TILDE}\`)
+names the steps done and the next step. Carry on from that next step, as RESUMED WORK says: do not build the saved
+steps again, and do not assess the whole row again.`
 
 const planListOrNone = (entries) =>
   (entries ?? []).length > 0 ? entries.map((entry) => `   - ${entry}`).join('\n') : '   (the plan returned none)'
@@ -3542,6 +3788,25 @@ work any test or npm script a rewritten check needs. Keep the rest of the plan u
 
 const codeTextLine = (entry) => `plan line ${entry.lineNumber} (${entry.kind}): ${entry.text}`
 
+const COMMENTS_ARE_THE_IMPLEMENTORS = `COMMENTS ARE THE IMPLEMENTOR'S. A plan says nothing about the comments or doc comments the code will carry: not
+their words, not what they state, not that one exists, and not that new code has one as an exemplar does. The house
+rules already tell the implementor when a doc comment belongs. The only comments a plan names are existing ones, by
+file:line: one to delete, and in section 12 one the change makes untrue, with the fact it must state now (never its
+wording).
+Bad: "Follow test-support/page-server.js for shape: one CommonJS module exporting one function, with a doc comment
+stating its contract as that file's does."
+Good: "Follow test-support/page-server.js for shape: one CommonJS module exporting one function."`
+
+const flagsAComment = (entry) => /comment/i.test(entry.kind)
+
+const commentRuleFor = (codeText) =>
+  codeText.some(flagsAComment)
+    ? `A line about a comment or doc comment breaks COMMENTS ARE THE IMPLEMENTOR'S below. Delete what it says about the
+comment, and never reword it into another mention of one: the replan is refused if it still names a comment the code
+will carry.
+`
+    : ''
+
 const codeTextNote = (id, codeText) =>
   codeText.length
     ? `YOUR LAST PLAN WRITES CODE TEXT, which is the implementor's to write:
@@ -3549,7 +3814,7 @@ ${codeText.map((entry) => `  - ${codeTextLine(entry)}`).join('\n')}
 Rewrite each of these in ${PLANS}/${id}.md as the decision, home or owner behind it, or as the behaviour a test must
 prove, or delete it. Cite existing code, a comment or a test by file:line rather than quoting it. Keep the rest of the
 plan unless that change needs it.
-`
+${commentRuleFor(codeText)}`
     : ''
 
 const planReviewNote = (id, findings) =>
@@ -3591,6 +3856,7 @@ and why. Against the code as it is now, you decide where each piece of the chang
 goes through, which one function owns each rule, and what each test must prove. You never write code text: no names
 for new things, no comment or doc comment text, no test titles or bodies, no log wording, no code bodies. Names and
 code shape are the implementor's to get right. A plan review checks your plan before any code exists.
+${COMMENTS_ARE_THE_IMPLEMENTORS}
 ${IDS_TO_BEHAVIOUR}
 ${BOUNDED_TIDY_UP}
 
@@ -3610,8 +3876,9 @@ ${BOUNDED_TIDY_UP}
    0. Decisions — every choice the increment left open, how you settled it, and the alternative you rejected.
    1. Moves — every file that moves or is deleted, from → to. "None" is an answer.
    2. Edits — for each file that changes, what must change in it and why, as behaviour, homes and owners. Name an
-      exemplar where its structure helps. Never the code.
-   3. New files — what each one owns, why it is not part of an existing file, and the file whose structure to follow.
+      exemplar where its structure helps (its structure, never its comments). Never the code.
+   3. New files — what each one owns, why it is not part of an existing file, and the file whose structure to follow
+      (its structure, never its comments).
    4. Tests — each test that changes or is new, stated as the behaviour it must prove and the production line
       (file:line, or the edit in section 2 or 3) whose removal turns it red. Never a title or a body. Prove a removal
       with an exact positive assertion of what shows now, never by absence. Where the slice changes anything a user
@@ -3683,17 +3950,23 @@ const PLAN_LINT_PREFILTER = '^## |comment|jsdoc|javadoc|docblock|arrange|title|t
 
 const COMMENT_WORDS = '(comments?|jsdoc|javadoc|doc comments?|docblocks?)'
 
+const PULL_REQUEST_WORDS = '(pull requests?|PRs?|issues?)'
+
+const PULL_REQUEST_NOUN_END = '(?=$|[.,;:)]|\\s+#\\d|\\s+(with|pointing|saying|that|which|and|so|when)\\b)'
+
+const CODE_COMMENT_WORDS = `(?<!\\b(${PULL_REQUEST_WORDS}|review|gh pr) )${COMMENT_WORDS}\\b(?!\\s+(on|to)\\s+(the |a |an |its |each |that |this )?([^ .;:]+ ){0,2}${PULL_REQUEST_WORDS}${PULL_REQUEST_NOUN_END})`
+
 const NOT_IN_A_RELATIVE_CLAUSE = '(?<!\\b(what|which|whatever|how|why|where|who|whose)( [^ .;:]+){0,2} )'
 
 const OPEN_QUOTE = `["“\`']`
 
-const QUOTED_TEXT = '(["“][A-Za-z]+ [A-Za-z][^"”]*["”]|`[A-Za-z]+ [A-Za-z][^`]*`|(?<![A-Za-z`])\'[A-Za-z]+ [A-Za-z][^\']*\')'
+const QUOTED_TEXT = '(["“][A-Za-z]+ [A-Za-z][^"”]*["”]|(?<!\\w)`[A-Za-z]+ [A-Za-z][^`]*`|(?<![A-Za-z`])\'[A-Za-z]+ [A-Za-z][^\']*\')'
 
 const SOURCE_REFERENCE =
   '(\\S+\\.(md|js|mjs|ts|java|njk|json|ya?ml)(:\\d+(-\\d+)?)?`?|§ ?\\d+\\w*`?|\\b(house rules?|rules?|guides?|standards?|best[- ]practices?)\\b)'
 
 const CITED_QUOTE = new RegExp(
-  `${SOURCE_REFERENCE}([^"“”.;]{0,40}?([:(—–]|\\b(says|states|exempts|reads|logs|log text|log message))\\s*|\\s+)["“][^"”]*["”]`,
+  `${SOURCE_REFERENCE}(,\\s*which\\s+(already\\s+)?(logs|warns)\\s*|[^"“”.;]{0,40}?([:(—–]|\\b(says|states|exempts|reads|log text|log message))\\s*|\\s+)["“][^"”]*["”]`,
   'gi'
 )
 
@@ -3719,7 +3992,7 @@ const CODE_TEXT_DIRECTIVES = [
   {
     kind: 'a comment or doc comment to add, keep, copy or reword',
     pattern: new RegExp(
-      `\\b(add|adds|adding|write|writes|insert|inserts|put|keep|keeps|carry|carries|copy|copies|mirror|mirrors|rewrite|rewrites|reword|rewords)( [^ .;:,]+){0,4} ${NOT_IN_A_RELATIVE_CLAUSE}${COMMENT_WORDS}\\b|\\bwith (a|an|one) ([^ .;:]+ )?${COMMENT_WORDS}\\b`,
+      `\\b(add|adds|adding|write|writes|insert|inserts|put|keep|keeps|carry|carries|copy|copies|mirror|mirrors|rewrite|rewrites|reword|rewords)( [^ .;:,]+){0,4} ${NOT_IN_A_RELATIVE_CLAUSE}${CODE_COMMENT_WORDS}|(?<!\\b(pull requests?|PRs?) )\\bwith (a|an|one) ([^ .;:]+ )?${CODE_COMMENT_WORDS}|\\b(add|adds|adding|write|writes|insert|inserts|put|keep|keeps)\\b[^.;]{0,80}?\\band (a|an) ([^ .;:]+ )?${CODE_COMMENT_WORDS}`,
       'i'
     )
   },
@@ -3727,7 +4000,7 @@ const CODE_TEXT_DIRECTIVES = [
     kind: 'dictated comment or doc comment text',
     dictation: true,
     pattern: new RegExp(
-      `\\b(update|updates|change|changes|edit|edits|correct|corrects|amend|amends|fix|fixes|extend|extends|expand|expands)\\b[^;]{0,60}?\\b${NOT_IN_A_RELATIVE_CLAUSE}${COMMENT_WORDS}\\b[^;]{0,80}?\\b(to say|saying|to read|to explain|explaining|to state|stating|to note|noting|to mention|mentioning|to describe|describing)\\b`,
+      `\\b(update|updates|change|changes|edit|edits|correct|corrects|amend|amends|fix|fixes|extend|extends|expand|expands)\\b[^;]{0,60}?\\b${NOT_IN_A_RELATIVE_CLAUSE}${CODE_COMMENT_WORDS}[^;]{0,80}?\\b(to say|saying|to read|to explain|explaining|to state|stating|to note|noting|to mention|mentioning|to describe|describing)\\b`,
       'i'
     )
   },
@@ -3748,7 +4021,7 @@ const CODE_TEXT_DIRECTIVES = [
     kind: 'a quoted log message',
     dictation: true,
     pattern: new RegExp(
-      `(\\blogger\\.\\w+\\([^"“\`')]{0,60}?|\\b(log|logs|logged|warn|warns)\\b(?!\\s+(shows?|showed|names?|named|lists?|listed|has|had|holds?|records?|recorded)\\b)[^"“\`'.;:()]{0,30}?\\s*(:|saying|reading|that (reads|says)|with (the )?(message|text|wording)|as)?\\s*)${QUOTED_TEXT}`,
+      `(\\blogger\\.\\w+\\([^"“\`')]{0,60}?|\\b(log|logs|logged|warn|warns)\\b(\`s)?(?!\\s+(shows?|showed|names?|named|lists?|listed|has|had|holds?|records?|recorded)\\b)[^"“\`'.;:()]{0,30}?\\s*(:|saying|reading|that (reads|says)|with (the )?(message|text|wording)|as)?\\s*)${QUOTED_TEXT}`,
       'i'
     )
   }
@@ -3764,6 +4037,19 @@ const NEGATED_COMMENT_WORDS = new RegExp(
 
 const isInstructionNotToWrite = (text) => DELETION_DIRECTIVE.test(text) || NEGATED_COMMENT_WORDS.test(text)
 
+const COMMENTS_GO = new RegExp(
+  `(?<!\\bwhere )\\b(every|each|all|the|its|their|these|those)( [^ .;:]+){0,3} ${COMMENT_WORDS}\\b((?!\\bwhere\\b)[^.;]){0,60}?\\b(goes|go|comes out|come out)(?=\\s*([:.,;)]|$))`,
+  'gi'
+)
+
+const CONTRACT_ONLY_ALLOWANCE = new RegExp(
+  `\\b((may|can|might) )?(keep|keeps) (a|an|its|one) (contract-only ${COMMENT_WORDS}|${COMMENT_WORDS} that states? (only )?(its|the) contract( only)?)\\b(?=\\s*([.;]|$))`,
+  'gi'
+)
+
+const withoutDeletionsAndContractOnlyAllowances = (text) =>
+  text.replace(COMMENTS_GO, ' ').replace(CONTRACT_ONLY_ALLOWANCE, ' ')
+
 const withoutCheckCommands = (text, checkCommands) =>
   checkCommands
     .filter(Boolean)
@@ -3772,7 +4058,8 @@ const withoutCheckCommands = (text, checkCommands) =>
 
 const withoutCitedQuotes = (text) => text.replace(CITED_QUOTE, (cited) => cited.replace(/["“][^"”]*["”]$/, '"…"'))
 
-const proseOf = (text, checkCommands) => withoutCitedQuotes(withoutCheckCommands(text, checkCommands))
+const proseOf = (text, checkCommands) =>
+  withoutDeletionsAndContractOnlyAllowances(withoutCitedQuotes(withoutCheckCommands(text, checkCommands)))
 
 const writesCodeText = ({ pattern, excusedIn }, prose) =>
   excusedIn
@@ -3792,25 +4079,26 @@ const DICTATION_DIRECTIVES = CODE_TEXT_DIRECTIVES.filter((directive) => directiv
 const directivesFor = (prose, reportsExistingText) =>
   reportsExistingText && !DICTATED_TITLE.test(prose) ? DICTATION_DIRECTIVES : CODE_TEXT_DIRECTIVES
 
-const codeTextDirectiveOf = (grepLine, checkCommands, reportsExistingText = false) => {
+const codeTextDirectiveOf = (grepLine, checkCommands, section = null) => {
   const [, lineNumber, text] = grepLine.match(/^(\d+):(.*)$/) ?? [null, '?', grepLine]
   if (CHECK_COMMAND_LINE.test(text.trim())) return null
   const prose = proseOf(text, checkCommands)
   if (isInstructionNotToWrite(prose)) return null
+  const reportsExistingText = REPORTS_EXISTING_TEXT_SECTION.test(section ?? '')
   const directive = directivesFor(prose, reportsExistingText).find((candidate) => writesCodeText(candidate, prose))
-  return directive ? { lineNumber, kind: directive.kind, text: text.trim() } : null
+  return directive ? { lineNumber, kind: directive.kind, text: text.trim(), section } : null
 }
 
 const codeTextDirectivesIn = (stdout, checkCommands = []) => {
-  let reportsExistingText = false
+  let section = null
   return String(stdout ?? '')
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => {
       const heading = line.match(PLAN_SECTION_HEADING)
-      if (!heading) return codeTextDirectiveOf(line, checkCommands, reportsExistingText)
-      reportsExistingText = REPORTS_EXISTING_TEXT_SECTION.test(heading[1])
+      if (!heading) return codeTextDirectiveOf(line, checkCommands, section)
+      section = heading[1].trim()
       return null
     })
     .filter(Boolean)
@@ -3830,15 +4118,92 @@ The loop reads the lines itself.`,
     light({ label, phase: 'Plan', schema: COMMAND_OUTPUT_SCHEMA })
   )
 
+const CODE_TEXT_VERDICT_SCHEMA = {
+  type: 'object',
+  required: ['verdicts', 'summary'],
+  properties: {
+    verdicts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['lineNumber', 'dictates', 'reason'],
+        properties: {
+          lineNumber: { type: 'string', description: 'The plan line number, exactly as the flagged line gives it' },
+          dictates: {
+            type: 'boolean',
+            description:
+              'true when the line tells the implementor to add, copy or reword a comment or doc comment, or gives what one says, a test title or a log message to write'
+          },
+          reason: { type: 'string', description: 'One line: what the line does, in the words of the plan' }
+        },
+        additionalProperties: false
+      }
+    },
+    summary: { type: 'string' }
+  },
+  additionalProperties: false
+}
+
+const flaggedLineText = (entry) =>
+  `  - line ${entry.lineNumber}, under ${entry.section ? `"${entry.section}"` : 'no section heading'}, flagged as ${entry.kind}: ${entry.text}`
+
+const confirmCodeText = (id, flagged, label) =>
+  agent(
+    `You are the CODE TEXT CONFIRMER for increment ${id}. A pattern match flagged the plan lines below as code text. You
+decide, for each one, whether it really is. That is your whole job.
+${BASE_GUARDRAILS}
+1. Read ${PLANS}/${id}.md in full with the Read tool.
+2. Read each flagged line with its section heading and the lines around it.
+3. Decide whether the line dictates code text. Dictation, and dictates is true, is a line that:
+   - tells the implementor to add, keep, copy or reword a code comment or doc comment, with or without its words
+   - says the new code carries a comment or doc comment, such as "with a doc comment stating its contract as that
+     file's does"
+   - says what a comment or doc comment should say, in its words or in a paraphrase such as "saying it retries"
+   - gives the title of a test, or the message of a log line, to write
+   It is not dictation, and dictates is false, when the line:
+   - describes text already in the code, such as a comment, test title or log line it cites by file:line
+   - lists comments to delete, or says comments go
+   - restates a house rule, a guide or a repo doc
+   - uses the word in another sense, such as a comment on a pull request, a page title, a log file or UI copy
+   A line that does both dictates.
+Return one verdict for every flagged line: its lineNumber exactly as given, dictates, and a one-line reason. Never edit
+the plan, and run nothing else.
+
+Flagged lines:
+${flagged.map(flaggedLineText).join('\n')}`,
+    light({ label, phase: 'Plan', schema: CODE_TEXT_VERDICT_SCHEMA })
+  )
+
+const verdictFor = (verdicts, entry) =>
+  verdicts.find((verdict) => String(verdict?.lineNumber) === String(entry.lineNumber))
+
+const confirmedCodeText = async (id, label, flagged) => {
+  if (flagged.length === 0) return flagged
+  const answer = await confirmCodeText(id, flagged, label)
+  if (!Array.isArray(answer?.verdicts)) {
+    log(`${id}: the code text confirmer returned nothing, so every line the plan lint flagged counts.`)
+    return flagged
+  }
+  return flagged.filter((entry) => {
+    const verdict = verdictFor(answer.verdicts, entry)
+    if (verdict?.dictates !== false) return true
+    log(
+      `${id}: the code text confirmer cleared plan line ${entry.lineNumber} (${entry.kind}), because ${verdict.reason}: ${entry.text}`
+    )
+    return false
+  })
+}
+
 const codeTextOf = async (id, label, plan) => {
   const answer = await readPlanLintLines(id, label)
   if (!answer) return null
   if (answer.exitCode === GREP_FOUND_NONE) return []
   if (answer.exitCode !== 0) return null
-  return codeTextDirectivesIn(
+  const flagged = codeTextDirectivesIn(
     answer.stdout,
     (plan?.checks ?? []).map((check) => check.command)
   )
+  return confirmedCodeText(id, `${label} confirm`, flagged)
 }
 
 const planProblemsOf = async (id, plan, lintLabel) => ({
@@ -3944,8 +4309,9 @@ ${BOUNDED_TIDY_UP}
      section misses. Run its grep yourself, and one of your own for the behaviour the change alters;
    - Departures: a departure from a written rule that is not listed, or one listed with no rule quoted or no reason;
    - Reachability: something built that nothing reaches once this increment lands, with no consumer row named;
-   - Code text: a name, comment or doc comment text, test title or body, log wording or code body; an id from the
-     row (c-NNN, inc-NNN, a ruling id, a ticket key) in sections 2, 3, 4, 9, 10, 11 or 13;
+   - Code text: a name, comment or doc comment text, test title or body, log wording or code body; any mention of a
+     comment or doc comment the code will carry, even with no words; an id from the row (c-NNN, inc-NNN, a ruling
+     id, a ticket key) in sections 2, 3, 4, 9, 10, 11 or 13;
    - Standards: a rules, bestPractice or repoDocs path tim lists for a changed file that section 16 leaves out;
    - Scope: a footprint widened for clean-up alone, against BOUNDED TIDY-UP above, or callers changed for a
      structural decision with no reason under Decisions;
@@ -4143,10 +4509,27 @@ const PREFLIGHT_SCHEMA = {
       items: ENVELOPE_REPO_SCHEMA,
       description: "The backlog envelope's repos exactly as the second command printed them, or null when it printed null"
     },
-    branchWithoutPr: {
+    branchStates: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['key', 'branch', 'openPr'],
+        properties: {
+          key: { type: 'string' },
+          branch: { type: 'string', description: 'What rev-parse printed, word for word' },
+          openPr: {
+            type: 'boolean',
+            description: `true when gh listed an open pull request for ${BASE_BRANCH}, false when it printed []`
+          }
+        },
+        additionalProperties: false
+      },
+      description: `Branch lifecycle only: one entry for each configured repo, the branch it is checked out on and whether ${BASE_BRANCH} has an open pull request there`
+    },
+    unconfiguredWithoutPr: {
       type: 'array',
       items: { type: 'string' },
-      description: `Branch lifecycle only: every repo checked out on ${BASE_BRANCH} with no open pull request for it`
+      description: `Branch lifecycle only: every workspace repo this run does not configure that is on ${BASE_BRANCH} with no open pull request for it, by its repo name, or [] when there is none`
     },
     e2ePhasesOwed: {
       type: 'boolean',
@@ -4166,30 +4549,38 @@ const PREFLIGHT_SCHEMA = {
         required: ['id', 'repos'],
         properties: {
           id: { type: 'string' },
-          repos: { type: 'array', items: { type: 'string' } },
+          repos: { type: ['array', 'null'], items: { type: 'string' } },
           rigour: { type: ['string', 'null'] }
         },
         additionalProperties: false
       },
       description:
-        "Every todo increment's id, its repos list ([] where it names none) and its rigour (null where it sets none)"
+        "Every todo increment's id, its repos list exactly as written ([] where it is empty, null where it has none) and its rigour (null where it sets none)"
     }
   },
   additionalProperties: false
 }
 
+const SERVICE_REPO_KEYS = REPO_KEYS.filter((key) => !isWorkspaceRepo(key))
+
 const BRANCH_PR_STEP = IS_BRANCH
   ? `
-3. \`tim workspace status --workspace ${TILDE} --json\`. For every entry of \`result\` whose \`branch\` is
-   \`${BASE_BRANCH}\`, run \`gh pr list --repo DEFRA/<repo> --head ${BASE_BRANCH} --state open --json number\`, with
-   <repo> the entry's \`repo\`. Put every repo whose list prints \`[]\` in branchWithoutPr, and [] when there is none.`
+3. For EACH of ${SERVICE_REPO_KEYS.map((key) => `${key} \`${repoTilde(key)}\` (${GH_REPO[key]})`).join(', ')}:
+   \`git -C <path> rev-parse --abbrev-ref HEAD\`, then, whatever branch it printed,
+   \`gh pr list --repo <github> --head ${BASE_BRANCH} --state open --json number\`. Put one entry for each repo in
+   branchStates: its key, the branch rev-parse printed, and openPr true when gh listed a pull request, false when it
+   printed \`[]\`.
+   Then \`tim workspace status --workspace ${TILDE} --json\`. For every entry of \`result\` whose \`branch\` is
+   \`${BASE_BRANCH}\` and whose \`repo\` is none of ${SERVICE_REPO_KEYS.map((key) => `\`${repoTilde(key).split('/').pop()}\``).join(', ') || 'none'}, run
+   \`gh pr list --repo DEFRA/<repo> --head ${BASE_BRANCH} --state open --json number\`, with <repo> the entry's
+   \`repo\`. Put every repo whose list prints \`[]\` in unconfiguredWithoutPr, and [] when there is none.`
   : ''
 
 const E2E_PHASES_STEP = `
 ${IS_BRANCH ? 4 : 3}. \`jq -c '[.increments[] | select(.status=="todo") | (.gatePhases // ["e2e"])] | any(index("e2e") != null)' ${BACKLOG_TILDE}\``
 
 const TODO_ROWS_STEP = `
-${IS_BRANCH ? 5 : 4}. \`jq -c '[.increments[] | select(.status=="todo") | {id, repos: (.repos // []), rigour}]' ${BACKLOG_TILDE}\``
+${IS_BRANCH ? 5 : 4}. \`jq -c '[.increments[] | select(.status=="todo") | {id, repos, rigour}]' ${BACKLOG_TILDE}\``
 
 const BACKLOG_CHECK_STEP = `
 ${IS_BRANCH ? 6 : 5}. \`tim backlog check ${WORKAREA_REL} --workspace ${TILDE} --json\`. It exits 1 when the backlog
@@ -4249,13 +4640,6 @@ if (backlogCheckProblems.length > 0) {
   )
 }
 
-const branchWithoutPr = IS_BRANCH ? (preflight.branchWithoutPr ?? []) : []
-if (branchWithoutPr.length > 0) {
-  throw new Error(
-    `${WORKFLOW_NAME}: ${branchWithoutPr.join(', ')} ${branchWithoutPr.length === 1 ? 'is' : 'are'} on ${BASE_BRANCH} with no open pull request, so CI publishes no branch image there and its E2E runs that repo's :latest instead. Open a draft pull request for ${BASE_BRANCH} in each, then launch again`
-  )
-}
-
 const ENVELOPE_REPOS = preflight.envelopeRepos ?? null
 if (ENVELOPE_REPOS === null) {
   log(`${WORKFLOW_NAME}: the backlog envelope names no repos, so the args' repos cannot be checked against it. The gate needs them there`)
@@ -4270,7 +4654,7 @@ if (ENVELOPE_REPOS === null) {
 
 const rowRepoProblems = (rows) =>
   rows.flatMap(({ id, repos: rowRepos }) =>
-    rowRepos
+    (rowRepos ?? [])
       .filter((key) => !REPO_KEYS.includes(key))
       .map((key) => `${id} names repo ${JSON.stringify(key)}, which config.repos does not configure`)
   )
@@ -4289,6 +4673,81 @@ if (rowProblems.length > 0) {
       ? 'Fix the rows, or add the repo to config.repos and the backlog envelope, then launch again'
       : 'Fix the rows, then launch again'
   throw new Error(`${WORKFLOW_NAME}: ${rowProblems.join('; ')}. ${fix}`)
+}
+
+const reposRowsWorkIn = (rows) => {
+  const named = rows.some(({ repos: rowRepos }) => !Array.isArray(rowRepos))
+    ? REPO_KEYS
+    : rows.flatMap(({ repos: rowRepos }) => rowRepos)
+  return REPO_KEYS.filter((key) => isWorkspaceRepo(key) || named.includes(key))
+}
+
+const TODO_REPO_KEYS = reposRowsWorkIn(todoRows)
+
+const branchRepoKeys = (rowRepos = []) =>
+  REPO_KEYS.filter((key) => TODO_REPO_KEYS.includes(key) || rowRepos.includes(key))
+
+const E2E_SUITE_PATHS = [TESTS_REPO_PATH, 'repos/trade-imports-performance-tests']
+
+const branchGateRepoKeys = (rowRepos = []) => {
+  if (!IS_BRANCH) return undefined
+  const keys = branchRepoKeys(rowRepos)
+  if (E2E !== 'local') return keys
+  return REPO_KEYS.filter((key) => keys.includes(key) || E2E_SUITE_PATHS.includes(REPOS[key].path))
+}
+
+const isLeftOnMain = (state) => state.branch === 'main' && state.openPr === false
+
+const unreadyBranchRepos = (states, unconfiguredWithoutPr) => {
+  const stateOf = (key) => states.find((state) => state.key === key)
+  const required = TODO_REPO_KEYS.filter((key) => !isWorkspaceRepo(key))
+  const others = states.filter((state) => !required.includes(state.key))
+  return {
+    offBranch: required
+      .filter((key) => stateOf(key)?.branch !== BASE_BRANCH)
+      .map((key) => `${key} (on ${stateOf(key)?.branch ?? 'a branch the preflight did not report'})`),
+    withoutPr: required.filter((key) => stateOf(key)?.branch === BASE_BRANCH && stateOf(key)?.openPr !== true),
+    misplaced: others
+      .filter((state) => state.branch !== BASE_BRANCH && !isLeftOnMain(state))
+      .map((state) => `${state.key} (on ${state.branch}${state.openPr ? `, with an open pull request for ${BASE_BRANCH}` : ''})`),
+    leftAlone: [
+      ...others.filter((state) => state.branch === BASE_BRANCH && state.openPr === false).map((state) => state.key),
+      ...unconfiguredWithoutPr
+    ]
+  }
+}
+
+const isOrAre = (list) => (list.length === 1 ? 'is' : 'are')
+
+const branchReadinessProblems = ({ offBranch, withoutPr, misplaced }) => [
+  ...(misplaced.length > 0
+    ? [
+        `${misplaced.join(', ')} ${isOrAre(misplaced)} neither on ${BASE_BRANCH} nor on main with no open pull request for ${BASE_BRANCH}. No row still to build works there, so either will do, but no other: the theme-end signed-off check reads a repo on main as unchanged. Check out ${BASE_BRANCH} in each, or close its pull request and check out main`
+      ]
+    : []),
+  ...(offBranch.length > 0
+    ? [
+        `${offBranch.join(', ')} ${isOrAre(offBranch)} not on ${BASE_BRANCH}, and a row still to build works there. Check out ${BASE_BRANCH} in each and open a draft pull request for it`
+      ]
+    : []),
+  ...(withoutPr.length > 0
+    ? [
+        `${withoutPr.join(', ')} ${isOrAre(withoutPr)} on ${BASE_BRANCH} with no open pull request, so CI publishes no branch image there and its E2E runs that repo's :latest instead. A row still to build works there. Open a draft pull request for ${BASE_BRANCH} in each`
+      ]
+    : [])
+]
+
+if (IS_BRANCH) {
+  const unready = unreadyBranchRepos(preflight.branchStates ?? [], preflight.unconfiguredWithoutPr ?? [])
+  const problems = branchReadinessProblems(unready)
+  if (problems.length > 0) {
+    throw new Error(`${WORKFLOW_NAME}: ${problems.join('. ')}, then launch again`)
+  }
+  if (unready.leftAlone.length > 0) {
+    log(
+      `${WORKFLOW_NAME}: ${unready.leftAlone.join(', ')} ${isOrAre(unready.leftAlone)} on ${BASE_BRANCH} with no open pull request. No row still to build works there, so the run leaves it as it is: the local gate builds what is checked out, and CI's E2E runs its :latest`
+    )
+  }
 }
 
 const NEXT_SCHEMA = {
@@ -4439,10 +4898,18 @@ const BRANCH_ROW_SCHEMA = {
   additionalProperties: false
 }
 
+const branchStageOthersRule = () => {
+  const others = REPO_KEYS.filter((key) => !TODO_REPO_KEYS.includes(key))
+  if (others.length === 0) return ''
+  return `
+No row still to build works in ${others.join(', ')}. The launch checked each is on ${BASE_BRANCH}, or on main with no open pull
+request for ${BASE_BRANCH}: leave it as it is, and do not check, fetch or report it, unless this row's \`repos\` names it.`
+}
+
 const assertBranch = (id) =>
   agent(
     `You are the BRANCH STAGE for increment ${id}. This run builds straight onto \`${BASE_BRANCH}\`, which already exists in
-every backlog repo. You CREATE NOTHING: no branch, no commit, no pull request. You check, fast-forward and report.
+every repo a row still to build works in. You CREATE NOTHING: no branch, no commit, no pull request. You check, fast-forward and report.
 ${guardrails()}
 ${REPO_RULE}
 STEP 1 — THE ROW AND THE ENVELOPE. Two Bash calls:
@@ -4451,8 +4918,10 @@ STEP 1 — THE ROW AND THE ENVELOPE. Two Bash calls:
 The envelope's keys must be exactly ${[...REPO_KEYS].sort().join(', ')}: the repos this run was configured with. Any
 difference is ok:false naming it, because the gate reads the envelope and this run reads its args.
 
-STEP 2 — EVERY CONFIGURED REPO, not only the row's: the gate and the end-to-end rung build from all of them.
-For EACH of ${repoPathList(REPO_KEYS)}:
+STEP 2 — EVERY REPO A ROW STILL TO BUILD WORKS IN, not only this row's: ${repoPathList(TODO_REPO_KEYS) || 'none'}.
+Add any repo of this row's \`repos\` from STEP 1 that list leaves out, and every configured repo,
+${repoPathList(REPO_KEYS)}, when the row has no \`repos\` (null or absent).${branchStageOthersRule()}
+For EACH repo to check:
 1. ${HEAD_BRANCH_CHECK} must print \`${BASE_BRANCH}\`. Anything else, ${protectedBranchNames} above all, is ok:false naming the
    repo and the branch it is on. Never check out, never create a branch.
 2. \`git -C ${TILDE}/<repoPath> status --short\` must print nothing, and ${MERGE_HEAD_CHECK} must print
@@ -4581,7 +5050,7 @@ every merging repo. List every path you resolved or edited in changedFiles.${ski
 
 const WORKSPACE_ONLY_TASK = `
 THIS ROW CHANGES NO BACKLOG REPO. Its output is in the workspace repo, \`${TILDE}\`, where the plan puts it. Leave every
-edit there in the working tree: never \`git add\`, commit or stash anything in the workspace. The orchestrator commits it.
+edit there in the working tree: never \`git add\`, commit or stash anything in the workspace. The done stage commits it.
 Report each file as \`${WORKSPACE_KEY}:<path relative to the workspace root>\`.`
 
 const WORKSPACE_REVIEW_LINE = `
@@ -4625,23 +5094,23 @@ const baselineReportStep = () =>
 // The gate a stage runs itself, whatever `--e2e` is. The restore stage uses this
 // directly: it has just put unpushed work back, so no pull request has seen it
 // and only a local run says whether it stands.
-const localGateStep = (phases, logs) => {
+const localGateStep = (phases, logs, repoKeys) => {
   if (phases.length === 0) return `3. THE GATE, for the phases this row owes.\n${NO_GATE_STEP}`
   if (owesWholeGate(phases)) {
     return `3. THE GATE, for the phases this row owes — every one, so it is ONE command, which runs unit, FIT and E2E
    side by side. Run it, and nothing else:
-${gateCommandList([WHOLE_GATE], logs)}
+${gateCommandList([WHOLE_GATE], logs, repoKeys)}
    Its \`result.rungs[]\` holds every rung of every phase.`
   }
   return `3. THE GATE, for the phases this row owes. Run these, in this order, one Bash call each, and nothing else:
-${gateCommandList(phases, logs)}
+${gateCommandList(phases, logs, repoKeys)}
    Stop after the first one that comes back red: nothing is built on a red baseline, so a later phase proves nothing.`
 }
 
-const baselineGateStep = (phases, logs, { id, repoKeys } = {}) =>
+const baselineGateStep = (phases, logs, { id, repoKeys, gateRepoKeys } = {}) =>
   BASELINE_FROM_PULL_REQUESTS
     ? prBaselineStep(id, repoKeys)
-    : localGateStep(phases, logs)
+    : localGateStep(phases, logs, gateRepoKeys)
 
 const ciE2eEvidenceStep = (repoKeys) => {
   if (E2E_IS_LOCAL) return ''
@@ -4657,17 +5126,25 @@ const ciE2eEvidenceStep = (repoKeys) => {
 
 const NARROW_AT_LADDER = { narrowStack: true }
 
-const ladderGateStep = (phases, logs, base) => {
+const awakeCommand = (id, { release = false } = {}) =>
+  `tim build awake ${gateLogs(id, 'ladder')}/awake.json${release ? ' --release' : ''} --workspace ${TILDE} --json`
+
+const ladderAwakeStep = (id) => `0. KEEP THE MACHINE AWAKE. First of all, one Bash call: \`${awakeCommand(id)}\`
+   On a Mac it stops the machine sleeping until you release it, as the LAST step below says: a Mac that sleeps
+   mid-ladder freezes the stack and every check running against it, and turns the ladder red. It does nothing on
+   another platform. It is not a check: whatever it prints, carry on.`
+
+const ladderGateStep = (phases, logs, base, repoKeys) => {
   if (phases.length === 0) return `1. THE GATE.\n${NO_GATE_STEP}`
   if (owesWholeGate(phases)) {
     return `1. THE GATE. ONE command — the same one the baseline ran, into its own folder — which runs unit, FIT and E2E
    side by side:
-${gateCommandList([WHOLE_GATE], logs, undefined, base, NARROW_AT_LADDER)}
+${gateCommandList([WHOLE_GATE], logs, repoKeys, base, NARROW_AT_LADDER)}
    Its \`result.rungs[]\` holds every rung of every phase, red or green: you have the whole picture before you repair
    anything.`
   }
   return `1. THE GATE. These, in this order, one Bash call each — the same commands the baseline ran, into their own folder:
-${gateCommandList(phases, logs, undefined, base, NARROW_AT_LADDER)}
+${gateCommandList(phases, logs, repoKeys, base, NARROW_AT_LADDER)}
    Run every one, even after a red one, so you have the whole picture before you repair anything.`
 }
 
@@ -4720,6 +5197,12 @@ ${repos.map(({ label, tilde }) => `- ${label} (\`${tilde}\`)`).join('\n')}
 For EACH, in that order, one Bash call per command:
 1. ${HEAD_BRANCH_CHECK} must print \`${BASE_BRANCH}\`, and \`git -C <repo> status --short\` must print nothing.
    Otherwise outcome:failed for that repo, naming what it printed, and touch nothing in it.
+   The workspace repo, \`${TILDE}\`, always carries untracked files that are no repo's work, this run's logs under
+   workareas/ above all, and a merge refuses by itself when one is in its way. So for it alone the check is
+   \`git -C ${TILDE} status --short --untracked-files=no\`, which must print nothing.${IS_BRANCH ? ` Then
+   \`${WORKSPACE_CHANGES_COMMAND}\`, whose \`result.paths\` must be empty: an untracked file under tim, docs,
+   \`.claude/\`, \`config/\` or \`tools/\` would otherwise be committed with this row's own workspace changes. When it
+   lists any, outcome:failed naming them, and touch nothing.` : ''}
 2. \`git -C <repo> fetch origin main\`
 3. \`git -C <repo> merge-base --is-ancestor origin/main HEAD\` — exit 0 means main is already in: outcome:already-in,
    and go to the next repo without merging.
@@ -4729,11 +5212,7 @@ For EACH, in that order, one Bash call per command:
    - It refuses to start (unrelated histories, a lock) → outcome:failed quoting what it said.
 RESOLVING A CONFLICT. Read BOTH sides before you write anything: \`git -C <repo> diff\` shows the conflict, and
 \`git -C <repo> log --oneline HEAD..origin/main -- <path>\` says what main changed it for. Then:
-- Both sides state something true and they do not contradict → keep both. A documentation paragraph, a list, a table.
-- Main carries a value with an owner or an expiry this branch predates, such as an audit allowlist entry → take main's.
-- A lockfile → take main's, then re-run the repo's install so the lockfile matches its package file.
-- The branch's own feature work against a refactor on main → keep the branch's behaviour expressed the way main now
-  writes it. Never drop either side's behaviour to make the conflict go away.
+${conflictRules({ newer: 'main', older: 'this branch' })}
 Record each one in resolutions[], with \`why\` naming what each side said. A reviewer reads that line instead of the diff.
 PROVING IT. A repo you resolved a conflict in must be proved before you commit: run its checks
 (\`npm --prefix <repo> test\`, or the repo's own, redirected to ${WORKAREA_TILDE}/logs/${id}-sync-<repo>.log) and put
@@ -4745,11 +5224,8 @@ Anything printed → loopScriptChanged:true. The loop running now was read befor
 ok:true only when every repo is already-in, merged-clean or merged-after-conflicts.
 Return the structured output only.`
 
-// Every configured repo and the workspace, because openspec and the loop's own
-// tooling live in the workspace and drift there stops a run as readily. The
-// workspace is only added when no configured repo already is it.
-const SYNC_REPOS = [
-  ...REPO_KEYS.map((key) => ({ label: key, tilde: repoTilde(key) })),
+const syncRepos = (rowRepos) => [
+  ...branchRepoKeys(rowRepos).map((key) => ({ label: key, tilde: repoTilde(key) })),
   ...(REPO_KEYS.some(isWorkspaceRepo)
     ? []
     : [{ label: 'workspace', tilde: TILDE }])
@@ -4796,22 +5272,30 @@ const logMainSync = (id, sync) => {
   }
 }
 
-const branchBaselinePrompt = (id, phases) => `You are the BASELINE GUARD for increment ${id}. Establish that the tree is clean, on the right branch and
+const baselineOthersRule = (branchedKeys) => {
+  const others = REPO_KEYS.filter((key) => !branchedKeys.includes(key))
+  if (others.length === 0) return ''
+  return `
+   No row still to build works in ${others.join(', ')}. Their branch is not checked here: the launch checked each is on
+   \`${BASE_BRANCH}\`, or on main with no open pull request for it.`
+}
+
+const branchBaselinePrompt = (id, phases, branchedKeys) => `You are the BASELINE GUARD for increment ${id}. Establish that the tree is clean, on the right branch and
 green BEFORE any edit, so a failure later in this increment is unambiguously ours. You run fixed commands and
 report what they printed. You choose no test, script or suite: \`tim build gate\` does that.
 ${guardrails()}
 ${REPO_RULE}
 ${GATE_RULE}
 TASK:
-1. THE BRANCH. Every configured repo, ${repoPathList(REPO_KEYS)}, must be on \`${BASE_BRANCH}\`:
-   ${HEAD_BRANCH_CHECK}. Anything else, ${protectedBranchNames} above all, is ok:false naming the repo. Do not switch
-   branches.
-2. CLEAN TREES. For each of them, \`git -C ${TILDE}/<repoPath> status --short\` must print nothing and ${MERGE_HEAD_CHECK}
-   must print nothing. If any is dirty or mid-merge, stop and report ok:false.
+1. THE BRANCH. Every repo a row still to build works in, ${repoPathList(branchedKeys)}, must be on
+   \`${BASE_BRANCH}\`: ${HEAD_BRANCH_CHECK}. Anything else, ${protectedBranchNames} above all, is ok:false naming the
+   repo. Do not switch branches.${baselineOthersRule(branchedKeys)}
+2. CLEAN TREES. For every configured repo, ${repoPathList(REPO_KEYS)}, \`git -C ${TILDE}/<repoPath> status --short\`
+   must print nothing and ${MERGE_HEAD_CHECK} must print nothing. If any is dirty or mid-merge, stop and report ok:false.
    ${SPEC_RULE} It too must be clean before the increment starts: the land stage commits everything under it as
    this increment's, so anything already there would go in with it. If it is dirty, report ok:false naming the files.
-${baselineGateStep(phases, gateLogs(id, 'baseline'), { id, repoKeys: REPO_KEYS })}
-${ciE2eEvidenceStep()}
+${baselineGateStep(phases, gateLogs(id, 'baseline'), { id, repoKeys: branchedKeys, gateRepoKeys: branchGateRepoKeys(branchedKeys) })}
+${ciE2eEvidenceStep(branchedKeys)}
 ${baselineReportStep()}
 Return the structured output only.`
 
@@ -4862,6 +5346,13 @@ const pushBlockedStep = () => `SAY WHY A PUSH DID NOT GO. This workspace runs a 
    Anything else is \`other\`. Name every repo whose push did not go in blockedRepos, by its repoKey. Never fix a
    quality-gate refusal yourself and never push again after one: a later stage owns both.`
 
+const stageTheWholeChangeStep = (step, producer) => `${step}. Every path in a repo's \`changed\` list is ${producer}'s, staged or not: an earlier stage's edit can be
+   left unstaged, and a commit holds only what is staged. In each repo you commit in, other than the workspace repo,
+   stage every path in its \`changed\` list by explicit path, \`git -C ${TILDE}/<repoPath> add -- <path>\`: modified and
+   deleted files as well as untracked (\`??\`) ones. Stage NOTHING under logs/, no coverage output, no test-results/ and
+   no .playwright artefacts. Then \`git -C ${TILDE}/<repoPath> diff --name-only\` must print nothing: a path it prints
+   is a tracked change your commit would leave behind, so stage it, or report landed:false naming it.`
+
 const branchLandPrompt = (id, behaviourChanges, started) => `Increment ${id} is implemented, reviewed, judged and verified green on \`${BASE_BRANCH}\`. COMMIT IT AND PUSH IT.
 ${guardrails()}
 ${REPO_RULE}
@@ -4875,8 +5366,7 @@ TASK:
    landed:false naming the repo and its \`branch\`, and change nothing in it.
 3. In a repo whose \`merging\` is true, \`unresolved\` must be empty. Otherwise landed:false naming the paths: a merge is
    never committed with a path unresolved.
-4. What is staged and untracked is that repo's \`changed\` list. Stage anything the increment produced that is still
-   untracked (\`??\`), but NOTHING under logs/, no coverage output, no test-results/, no .playwright artefacts.
+${stageTheWholeChangeStep(4, 'the increment')}
 5. Commit, one commit per repo, each with the same message: \`<type>(${SCOPE}): <increment title>\`, where the type is
    \`feat\` or \`fix\` when the behaviour changes below are not empty, otherwise the type the increment's \`kind\`
    implies; and a body saying what changed and naming the increment id (this run has no ticket). No trailer.
@@ -4888,17 +5378,18 @@ TASK:
    subject and trailer, and nothing else from the workspace. Two commands, the pathspec on both:
    \`git -C ${TILDE} add -- openspec/\` then \`git -C ${TILDE} commit -m "<message>" -- openspec/\`.
    Do NOT push the workspace. Name the spec commit in your summary, separately from the repo commits.
-   Anything else changed in the workspace, under workareas/ above all, is the orchestrator's to commit: leave it exactly
-   as it is.
+   Anything else changed in the workspace, under workareas/ above all, is the done stage's to commit, once the backlog
+   records the row: leave it exactly as it is.
 6. Record the commit BEFORE you push: \`${setRow(id, '--commit "<sha, or several in the order of the configured repos, space separated>"')}\`.
    Leave the status alone.
 7. Push every repo you committed in, by HOW TO PUSH above:
    \`git -C ${TILDE}/<repoPath> push origin refs/heads/${BASE_BRANCH}:refs/heads/${BASE_BRANCH}\`. A rejected push is
    pushed:false, saying which repo and what git said. Never \`--force\`.
-   Push a repo whose branch is AHEAD OF ORIGIN too, even one you committed nothing in: an earlier attempt's commit that
-   the quality gate refused is here and not on the branch. \`git -C ${TILDE}/<repoPath> status -sb\` names it as ahead.
+   Push a repo on \`${BASE_BRANCH}\` whose branch is AHEAD OF ORIGIN too, even one you committed nothing in: an earlier
+   attempt's commit that the quality gate refused is here and not on the branch. \`git -C ${TILDE}/<repoPath> status -sb\`
+   names it as ahead. Leave a clean repo on any other branch alone: no row still to build works there.
 7a. ${pushBlockedStep()}${testsImageFirstRule(id, BASE_BRANCH)}
-8. When no backlog repo had changes, none was mid-merge and none is ahead of origin, commit nothing and push nothing:
+8. When no backlog repo had changes, none was mid-merge and none on \`${BASE_BRANCH}\` is ahead of origin, commit nothing and push nothing:
    landed:true, pushed:true, no commit, and say so in your summary.
 Report landed, pushed, the commit SHA or SHAs, and a summary.
 Return the structured output only.`
@@ -5146,17 +5637,76 @@ Return the structured output only.`,
     light({ label: `${id} attempt`, phase: 'Land', schema: incrementSchema })
   )
 
-const markDoneOnBranch = (id, commit) =>
+const BRANCH_DONE_SCHEMA = {
+  type: 'object',
+  required: ['ok', 'markedDone', 'summary'],
+  properties: {
+    ok: {
+      type: 'boolean',
+      description: "The row is marked done AND its record and the workspace's own changes are committed, and pushed when there were any"
+    },
+    markedDone: { type: 'boolean', description: "tim backlog set exited 0 and its JSON reports ok:true" },
+    workspaceCommit: { type: 'string', description: 'The SHA of the workspace commit you made. Left out when you made none' },
+    workspaceCodeCommit: {
+      type: 'string',
+      description: "The SHA of the commit of the workspace's own changes. Left out when tim build workspace-changes listed none"
+    },
+    workspacePushed: { type: 'boolean', description: 'git push of the workspace exited 0. Left out when nothing needed pushing' },
+    summary: { type: 'string' }
+  },
+  additionalProperties: false
+}
+
+const rowRecordPaths = (id, workspaceEdits) => [
+  `workareas/${WORKAREA_REL}/backlog.json`,
+  `workareas/${WORKAREA_REL}/plans/${id}.md`,
+  ...workspaceEdits.map(withoutWorkspacePrefix).filter(isRunState)
+]
+
+const reportedCodePaths = (workspaceEdits) =>
+  workspaceEdits.map(withoutWorkspacePrefix).filter((path) => !isRunState(path))
+
+const markDoneOnBranch = (id, commit, recordPaths, codePaths) =>
   agent(
-    `Increment ${id} is built on \`${BASE_BRANCH}\` and pushed. Mark it done in the backlog. That is your whole job: this
+    `Increment ${id} is built on \`${BASE_BRANCH}\` and pushed. Mark it done in the backlog, then commit the workspace's
+own changes and the row's record, and push the workspace when it holds changes of its own. That is your whole job: this
 run has no ticket, and nothing is merged.
 ${guardrails()}
 ${SET_ROW_RULE}
-Run exactly one command: \`${setRow(id, commit ? `--status done --commit "${commit}"` : '--status done')}\`
-It leaves \`branch\`, \`commit\` and \`prs\` in place: they are the record of how it got there.
-Report ok:true only when tim exited 0 and its JSON reports ok:true.
+1. Run exactly one command: \`${setRow(id, commit ? `--status done --commit "${commit}"` : '--status done')}\`
+   It leaves \`branch\`, \`commit\` and \`prs\` in place: they are the record of how it got there. markedDone is true only
+   when tim exited 0 and its JSON reports ok:true. When it is false, stop here: ok:false, and commit nothing.
+2. \`git -C ${TILDE} rev-parse --abbrev-ref HEAD\` must print \`${BASE_BRANCH}\`. Otherwise ok:false naming the branch,
+   and commit nothing. In every step below, stage one \`git -C ${TILDE} add -- <path>\` per path, and never \`add -A\`,
+   \`add .\` or \`commit -a\`: the workspace carries other people's work. \`git add\` of a deleted path stages its deletion.
+3. COMMIT THE WORKSPACE'S OWN CHANGES. Run \`${WORKSPACE_CHANGES_COMMAND}\`. Its \`result.paths\` are the files changed
+   in the workspace outside \`workareas/\` and \`openspec/\`, deletions included: every tracked change, and every untracked
+   file under tim, docs, \`.claude/\`, \`config/\` or \`tools/\`. The main sync found none at the start of the row, so they
+   are the row's. The gate already ran tim's rungs against them. ${codePaths.length > 0 ? `The implementor also reported these, which
+   belong in the same commit wherever they are:
+${codePaths.map((path) => `   - ${path}`).join('\n')}
+   Take \`result.paths\` together with each reported path that \`git -C ${TILDE} status --short -- <path>\` lists.` : 'Take `result.paths`.'}
+   Stage every one of them, then
+   \`git -C ${TILDE} commit -m "<type>(${SCOPE}): <the increment's title> (${id})" -- <every path you staged>\`,
+   with the title from \`jq -r '.increments[] | select(.id=="${id}") | .title' ${BACKLOG_TILDE}\`. Pick the type from
+   \`git -C ${TILDE} diff --staged --stat\`: \`feat\` when it adds a tim command, option or skill step, \`fix\` when it
+   corrects one, \`docs\` when every path is documentation, \`chore\` otherwise. Report its SHA as workspaceCodeCommit.
+   When there is nothing to take, commit nothing here. When the command fails, ok:false with its error, and commit
+   nothing.
+4. COMMIT THE ROW'S RECORD, so the next row's main sync finds the workspace clean. These paths, relative to the
+   workspace root, and no others:
+${recordPaths.map((path) => `   - ${path}`).join('\n')}
+   \`git -C ${TILDE} status --short -- ${recordPaths.join(' ')}\` lists the ones with changes. Stage each of them, then
+   \`git -C ${TILDE} commit -m "chore(${SCOPE}): record ${id} as built, with its plan" -- <every path you staged>\`.
+   The pathspec keeps out anything somebody else had staged. Report the commit's SHA as workspaceCommit. When the status
+   lists nothing, commit nothing here.
+5. PUSH, only when step 3 made a commit: \`git -C ${TILDE} push origin ${BASE_BRANCH}\`, so the workspace's pull request
+   carries the code the row's other repos now depend on. The push carries step 4's record commit with it. Report
+   workspacePushed. When step 3 made no commit, push nothing: the record stays local, as every row's does.
+Report ok:true only when the row is marked done, every path from steps 3 and 4 with changes is committed, and the push
+step 5 called for exited 0.
 Return the structured output only.`,
-    light({ label: `${id} done`, phase: 'Done', schema: incrementSchema })
+    light({ label: `${id} done`, phase: 'Done', schema: BRANCH_DONE_SCHEMA })
   )
 
 const noteNotOursOnPrs = (id, prs, lines) =>
@@ -5384,15 +5934,26 @@ Return the structured output only.`
 
 const themeSignedOffName = (theme) => `theme-${theme}`
 
+const themeOthersCheck = () => {
+  const others = REPO_KEYS.filter((key) => !isWorkspaceRepo(key) && !branchRepoKeys().includes(key))
+  if (others.length === 0) return ''
+  return `
+   No row still to build works in the other repos, so each may be on \`${BASE_BRANCH}\`, or on \`main\` when
+   \`${BASE_BRANCH}\` has no open pull request there. One Bash call each:
+${others.map((key) => `   \`git -C ${repoTilde(key)} fetch origin main\`, then \`git -C ${repoTilde(key)} rev-parse --abbrev-ref HEAD\` must print \`${BASE_BRANCH}\` or \`main\`. Where it prints \`main\`, \`gh pr list --repo ${GH_REPO[key]} --head ${BASE_BRANCH} --state open --json number\` must print \`[]\``).join('\n')}
+   A repo on any other branch, or on \`main\` with an open pull request for \`${BASE_BRANCH}\`, → ok:false naming it, its
+   branch and the pull request. Run nothing more: the comparison below would read that pull request's changes as none.`
+}
+
 const themeSignedOffCheckPrompt = (id, theme) => {
   const name = themeSignedOffName(theme)
   return `You are the SIGNED-OFF CHECK for theme \`${theme}\`. Every row of the theme is built on \`${BASE_BRANCH}\`, and ${id} was its
 last. Say whether \`${BASE_BRANCH}\` changes a signed-off scenario in the Behaviour Spec, or edits a test linked to one,
 compared with \`main\`. You change nothing: no file, no commit, no backlog write, no pull request.
 ${guardrails()}
-1. EVERY REPO ON \`${BASE_BRANCH}\`, the workspace repo included, one Bash call each:
-${branchCheckLines([TILDE, ...repoPathsOf(REPO_KEYS)], { base: 'main', branch: BASE_BRANCH })}
-   A repo on any other branch → ok:false naming it and its branch. Run nothing more.
+1. EVERY REPO A ROW STILL TO BUILD WORKS IN ON \`${BASE_BRANCH}\`, the workspace repo included, one Bash call each:
+${branchCheckLines([TILDE, ...repoPathsOf(branchRepoKeys())], { base: 'main', branch: BASE_BRANCH })}
+   A repo on any other branch → ok:false naming it and its branch. Run nothing more.${themeOthersCheck()}
 2. Run exactly one command, in the foreground:
    \`${signedOffCommand(name, REPO_KEYS, { base: 'main', workspaceRange: 'origin/main...HEAD' })}\`
    It compares the workspace's commits on \`${BASE_BRANCH}\` with \`origin/main\`, and each repo, committed and
@@ -5927,7 +6488,7 @@ ${ruledFixes}
 
 ${treeDuty}${FIX_RULES}
 ${THEME_FIX_SPEC_LINE}
-${builderGateRule(id, 'theme-fix')}
+${builderGateRule(id, 'theme-fix', BUILDER_PHASES, branchGateRepoKeys())}
 Return the structured output only.`
 
 const themeLadderPrompt = (id, theme, phases, fix) => `You are the VERIFIER for the engineering review of theme \`${theme}\`. Its fixer has staged the ruled fixes on
@@ -5942,10 +6503,11 @@ ${GATE_RULE}
 Every rung was green at the ladder of ${id}, the theme's last row, just before this review, so a rung red now is these
 fixes' to repair.
 TASK:
-${ladderGateStep(phases, gateLogs(id, 'theme-ladder'), `origin/${BASE_BRANCH}`)}
+${ladderGateStep(phases, gateLogs(id, 'theme-ladder'), `origin/${BASE_BRANCH}`, branchGateRepoKeys())}
 - REPAIRS. You get at most 3. A repair fixes the code: never weaken, skip or delete a test to get green, and never mark a
   rung green that was not. A red format rung is repaired by running the repo's \`format\` script. After a repair, re-run
   the gate phase that was red, and the unit phase as well when the red phase was not unit.
+- ${STAGE_EVERY_EDIT} A repair, a \`format\` run included, is an edit.
 ${RUN_STACK_RULE}
 In ran[], list every gate rung as \`<repo> <name>\`. In failures[], one line per red rung, with its reason and its log.
 Report green:true ONLY if every rung actually ran and actually passed, with no repair after it.
@@ -5960,8 +6522,7 @@ TASK:
 1. ${changedReposRule(id, 'theme-land', BASE_BRANCH)}
 2. Every repo you are about to commit in must have \`onBranch\` true in that file. Where it is false, stop:
    landed:false naming the repo and its \`branch\`, and change nothing in it.
-3. What is staged and untracked is that repo's \`changed\` list. Stage anything the fixes produced that is still
-   untracked (\`??\`), but NOTHING under logs/, no coverage output, no test-results/, no .playwright artefacts.
+${stageTheWholeChangeStep(3, "the theme review's fixes")}
 4. Commit, one commit per repo, each with the same subject: \`refactor(${SCOPE}): apply the engineering review of the ${theme} theme\`,
    and a body listing the fixes below that touched that repo and naming the theme's last row, ${id}. No trailer.
    THE FIXES:
@@ -6057,7 +6618,7 @@ const gateAndLandThemeFixes = async (id, theme, ruledFixes, phases, fix) => {
 const reposChangedBy = (fix) => {
   const changed = new Set((fix.changedFiles ?? []).map(repoOfFile))
   const keys = REPO_KEYS.filter((key) => changed.has(key))
-  return keys.length > 0 ? keys : REPO_KEYS
+  return keys.length > 0 ? keys : branchRepoKeys()
 }
 
 const watchThemeFixes = async (id, repoKeys) => {
@@ -6406,7 +6967,7 @@ while (stopped === null) {
       rowAwaitsCi = row.awaitCi !== false
       rowRigour = row.rigour ?? RIGOUR
       log(
-        `${id}: on ${workBranch} in every repo; row repos ${repos.join(', ') || 'none'}; merges ${rowMerges.map((entry) => `${entry.repo}<-${entry.ref}`).join(', ') || 'none'}; gate ${rowGatePhases.join(', ') || 'none'}; CI ${rowAwaitsCi ? 'awaited' : 'not awaited'}; resuming at ${resumeAt}`
+        `${id}: on ${workBranch} in every repo a row still to build works in; row repos ${repos.join(', ') || 'none'}; merges ${rowMerges.map((entry) => `${entry.repo}<-${entry.ref}`).join(', ') || 'none'}; gate ${rowGatePhases.join(', ') || 'none'}; CI ${rowAwaitsCi ? 'awaited' : 'not awaited'}; resuming at ${resumeAt}`
       )
       break ticketAndBranch
     }
@@ -6517,7 +7078,7 @@ while (stopped === null) {
   }
 
   const offBranch = async (stageName, phaseName) => {
-    const guard = await branchGuard(id, stageName, phaseName, workBranch, IS_BRANCH ? null : repos)
+    const guard = await branchGuard(id, stageName, phaseName, workBranch, IS_BRANCH ? branchRepoKeys(repos) : repos)
     if (guard?.ok) return null
     return preserveAttempt({
       ...attempt,
@@ -6638,10 +7199,19 @@ while (stopped === null) {
 
     if (enterAt !== 'build') {
       phase('Resume')
-      const restored = await recoverRunStack(id, 'restore', () => restoreAttempt(id, workBranch, rowAttempt, builderPhases))
+      const restored = await recoverRunStack(id, 'restore', () => restoreAttempt(id, workBranch, rowAttempt, builderPhases, repos ?? []))
       const restoreHeld = restored?.stackHeld
       if (restoreHeld) {
         await stopForHeldStack('restore', 'Resume', restoreHeld)
+        break
+      }
+      const restorePutBackPatches = rowAttempt.work?.kind === 'patches'
+      const dirtyAfterRestore = restored?.restored || !restorePutBackPatches ? null : dirtyTreeReport(restored)
+      if (dirtyAfterRestore) {
+        const detail = `the restore gave up and left trees dirty, so building from the top would start on them: ${dirtyAfterRestore}. ${restored?.summary ?? 'The restore agent died.'}`
+        log(`${id}: RESTORE LEFT DIRTY TREES — ${detail}`)
+        results.push({ id, ticket: ticket?.key ?? null, outcome: 'restore-left-dirty', detail })
+        stopped = { reason: 'restore-left-dirty', detail: `${id}: ${detail}` }
         break
       }
       enterAt = enteredAfterRestore(id, enterAt, restored)
@@ -6661,7 +7231,7 @@ while (stopped === null) {
   // this row against what main says today. Drift caught here costs one merge;
   // the same drift caught at the pull request costs the whole increment.
   if (IS_BRANCH) {
-    const sync = await syncWithMain(id, SYNC_REPOS)
+    const sync = await syncWithMain(id, syncRepos(repos))
     if (!sync || !sync.ok) {
       const detail = sync?.summary ?? 'the main sync agent died'
       log(`${id}: MAIN SYNC FAILED — ${detail}`)
@@ -6679,7 +7249,7 @@ while (stopped === null) {
   }
 
   const baseline = await recoverRunStack(id, 'baseline', () => agent(
-    IS_BRANCH ? branchBaselinePrompt(id, rowGatePhases) : `You are the BASELINE GUARD for increment ${id}. Establish that the tree is clean, on the right branch and
+    IS_BRANCH ? branchBaselinePrompt(id, rowGatePhases, branchRepoKeys(repos)) : `You are the BASELINE GUARD for increment ${id}. Establish that the tree is clean, on the right branch and
 green BEFORE any edit, so a failure later in this increment is unambiguously ours. You run fixed commands and
 report what they printed. You choose no test, script or suite: \`tim build gate\` does that.
 ${guardrails()}
@@ -6797,6 +7367,7 @@ ${baselineRungList(baseline)}`
   mergeNote = mergeNoteOf(mergesInProgress)
 
   const notesReadBy = rules.consistencyReview ? 'the consistency reviewer' : 'the whole-change reviewer'
+  const resumedAtImplement = resumedFrom === 'implement' ? resumedAtImplementLine(id, rowAttempt) : ''
 
   impl = EXECUTOR === 'codex'
     ? await codexStage(id, 'implement', {
@@ -6804,7 +7375,7 @@ ${baselineRungList(baseline)}`
         schema: incrementSchema,
         instructions: `You are implementing increment ${id}. Build the change the plan at ${PLANS}/${id}.md decides.
 ${PLAN_CONTRACT_FOR_IMPLEMENTOR}${planStandardsLine(plan)}${mustAddressForImplementor(plan)}
-${HOUSE_RULES_TO_WRITE}${IS_BRANCH ? implementMergeTask(mergesInProgress, mergesAlreadyIn) : ''}${IS_BRANCH && repos.length === 0 ? WORKSPACE_ONLY_TASK : ''}${FRONTEND_CHANGE_IMPLEMENT_LINE}${specSyncDuty(rowRigour)}${COMPLETION_LINES_DUTY}${workspaceRepoRule()}`,
+${HOUSE_RULES_TO_WRITE}${IS_BRANCH ? implementMergeTask(mergesInProgress, mergesAlreadyIn) : ''}${IS_BRANCH && repos.length === 0 ? WORKSPACE_ONLY_TASK : ''}${FRONTEND_CHANGE_IMPLEMENT_LINE}${specSyncDuty(rowRigour)}${COMPLETION_LINES_DUTY}${BUILD_AS_FAR_AS_IT_GOES}${resumedAtImplement}${workspaceRepoRule()}`,
         workingBranch: workBranch,
         bindings: { gateUnit: codexGateBinding(id, 'implement', builderPhases, repos) }
       })
@@ -6823,6 +7394,7 @@ rules, bestPractice and repoDocs file it lists. Read each one IN FULL with the R
 \`head\`, \`tail\` or \`sed\` over it.${FRONTEND_CHANGE_IMPLEMENT_LINE}
 ${specSyncDuty(rowRigour)}
 ${COMPLETION_LINES_DUTY}
+${BUILD_AS_FAR_AS_IT_GOES}${resumedAtImplement}
 
 RULES:
 - Build the plan's scope: its decisions, homes, rule owners and tests. Do not fix adjacent things you notice — report
@@ -7204,6 +7776,7 @@ ${wholeChangeDuties}${mergeNote}${IS_BRANCH && repos.length === 0 ? WORKSPACE_RE
       instructions: `THE RULED FIXES for increment ${id} — apply exactly these, in order:\n${ruledFixes}
 
 ${treeDuty}${HOUSE_RULES_TO_WRITE}
+${STAGE_EVERY_EDIT}
 ${baselineEvidence}
 
 THE IMPLEMENTOR'S NOTES — a diagnosis it already made is yours to use:
@@ -7332,7 +7905,8 @@ ${baselineEvidence}
 
 TASK — the ladder, IN ORDER. Every rung runs here, after the fix stage, even one the implementor or fixer already
 ran green: their runs are evidence, not proof.
-${ladderGateStep(rowGatePhases, gateLogs(id, 'ladder'))}
+${ladderAwakeStep(id)}
+${ladderGateStep(rowGatePhases, gateLogs(id, 'ladder'), undefined, branchGateRepoKeys(repos ?? []))}
 2. THE INCREMENT'S OWN CHECKS. The plan's section 5, "Invariants to prove", then its section 6, "Increment-specific
    checks beyond the gate", as the plan writes them, each to its own log under ${WORKAREA_TILDE}/logs/ named
    \`${id}-ladder-<step>.log\`, reading each log ONCE. These are the only commands you choose to run.
@@ -7363,6 +7937,7 @@ ${ladderCompletionStep(impl.notes, fixResult ? fixResult.notes : null, rowRigour
   phase as well when the red phase was not unit — a repair edits source, and unit carries format and lint — then the
   plan's checks again. Green means the latest run of every phase and every check passed, with no
   repair after it.
+- ${STAGE_EVERY_EDIT} A repair, a \`format\` run included, is an edit.
 - **The one exception: an assertion that is wrong about the framework, not about the application.** A test can
   itself be the defect — most often an exact-text assertion against a component that renders more than the text
   it was given, such as a GDS macro that prepends visually-hidden fallback text. Correcting such an assertion is
@@ -7390,6 +7965,7 @@ ${ladderCompletionStep(impl.notes, fixResult ? fixResult.notes : null, rowRigour
   green:false. Where the gate's \`result.stack.held\` is not null (the e2e rungs' stack lease), return \`stackHeld\` as
   THE GATE rule says.
 ${RUN_STACK_RULE}
+LAST, before you report, green or red: \`${awakeCommand(id, { release: true })}\`. It lets the machine sleep again.
 In ran[], list every gate rung as \`<repo> <name>\`, every plan check and every spec check you ran. In failures[], one
 line per red rung or check, with its reason and its log.
 Report green:true ONLY if every rung and every check actually ran and actually passed, with no repair after it. A
@@ -7456,8 +8032,7 @@ TASK:
    landed:false naming the repo and its \`branch\`, and change nothing in it. Do not commit and do not "fix it up
    after": a commit made on the base branch is one \`git push\` away from being on the base branch for good, with no
    PR, no CI and no review behind it. That has happened here once already.
-3. What is staged and untracked is that repo's \`changed\` list. Stage anything the increment produced that is still
-   untracked (\`??\`), but NOTHING under logs/, no coverage output, no test-results/, no .playwright artefacts.
+${stageTheWholeChangeStep(3, 'the increment')}
 4. Commit with a conventional message: \`<type>(${SCOPE}): <increment title>\` — \`feat\` or \`fix\` when the
    behaviour changes below are not empty, otherwise the type the increment's \`kind\` implies — a body saying what
    changed and naming the increment id and its ticket \`${ticket?.key}\`. No trailer.
@@ -7522,6 +8097,19 @@ Return the structured output only.`,
     break
   }
 
+  const leftAfterLand = await leftUncommittedAfter(id, {
+    stage: 'land stage',
+    slug: 'land',
+    phaseName: 'Land',
+    rowRepos: repos
+  })
+  if (leftAfterLand) {
+    const left = leftUncommittedStop({ id, ticket: ticket?.key, branch: workBranch, commit: land.commit, left: leftAfterLand, findings: findingCounts() })
+    results.push(left.result)
+    stopped = left.stopped
+    break
+  }
+
   specPrefixesOfRow = {
     planned: plan.specPrefixes ?? [],
     written: inPrefixOrder([...specPrefixesIn(impl.notes), ...specPrefixesIn(fixResult?.notes)])
@@ -7532,6 +8120,13 @@ Return the structured output only.`,
   const judgementCalls = judgement.decisions.map((d) => `${d.call}: ${d.what}`)
 
   const prList = (list) => list.map((p) => `${p.repo}: ${p.url}`).join('\n')
+
+  const leftUncommittedAfterCiFix = async (attempt, ciFixStages) => {
+    const committed = ciFixStages.some((stage) => (stage?.commits ?? []).some((commit) => commit?.sha))
+    if (!committed) return null
+    return leftUncommittedAfter(id, { stage: `CI fix ${attempt}`, slug: `ci-fix-${attempt}`, phaseName: 'CI', rowRepos: repos })
+  }
+  let leftAfterCiFix = null
 
   let prs = []
   let mainRunsGreenByJobs = []
@@ -7582,8 +8177,17 @@ Return the structured output only.`,
               branchCiFixPrompt(id, ciAttempt, prList(prs), seen, plan),
               code({ label: `${id} ci fix ${ciAttempt}`, phase: 'CI', schema: BRANCH_CI_FIX_SCHEMA })
             )
-            await reviewThenStyleFixCiCommits({ id, attempt: ciAttempt, fix, branch: BASE_BRANCH, commitNames: `increment ${id}` })
+            const styleFix = await reviewThenStyleFixCiCommits({ id, attempt: ciAttempt, fix, branch: BASE_BRANCH, commitNames: `increment ${id}` })
+            leftAfterCiFix = await leftUncommittedAfterCiFix(ciAttempt, [fix, styleFix])
+            if (leftAfterCiFix) break
             ci = await watchOnBranch()
+          }
+
+          if (leftAfterCiFix) {
+            const left = leftUncommittedStop({ id, branch: workBranch, commit: land?.commit, left: leftAfterCiFix, prs: prs.map((p) => p.url), findings })
+            results.push(left.result)
+            stopped = left.stopped
+            break
           }
 
           if (ci?.stopReason === PR_CONFLICT) {
@@ -7622,11 +8226,17 @@ Return the structured output only.`,
       }
 
       phase('Done')
-      const doneOnBranch = await markDoneOnBranch(id, land?.commit)
+      const recordPaths = rowRecordPaths(id, workspaceEdits)
+      const codePaths = reportedCodePaths(workspaceEdits)
+      const doneOnBranch = await markDoneOnBranch(id, land?.commit, recordPaths, codePaths)
       if (!doneOnBranch || !doneOnBranch.ok) {
-        log(`${id}: NOT MARKED DONE — ${doneOnBranch ? doneOnBranch.summary : 'agent failed'}. The push stands.`)
-        results.push({ id, branch: workBranch, outcome: 'done-failed', prs: prs.map((p) => p.url), detail: doneOnBranch?.summary ?? 'agent failed', findings })
-        stopped = { reason: 'done-failed', detail: `${id}: ${doneOnBranch?.summary ?? 'agent failed'}. The push stands` }
+        const why = doneOnBranch?.summary ?? 'agent failed'
+        const detail = doneOnBranch?.markedDone
+          ? `${why}. The row is marked done, but the workspace is not committed and pushed: commit ${[...recordPaths, ...codePaths].join(', ')} and every path \`${WORKSPACE_CHANGES_COMMAND}\` lists, by explicit path on ${workBranch}, and push it before the next run, or its main sync finds the workspace dirty`
+          : `${why}. The push stands`
+        log(`${id}: ${doneOnBranch?.markedDone ? 'RECORD NOT COMMITTED' : 'NOT MARKED DONE'} — ${detail}`)
+        results.push({ id, branch: workBranch, outcome: 'done-failed', prs: prs.map((p) => p.url), detail, findings })
+        stopped = { reason: 'done-failed', detail: `${id}: ${detail}` }
         break
       }
 
@@ -7647,7 +8257,8 @@ Return the structured output only.`,
         commit: land?.commit,
         prs: prs.map((p) => p.url),
         ci: ciOutcome(),
-        leftUncommitted: workspaceEdits,
+        ...(doneOnBranch.workspaceCommit ? { workspaceCommit: doneOnBranch.workspaceCommit } : {}),
+        ...(doneOnBranch.workspaceCodeCommit ? { workspaceCodeCommit: doneOnBranch.workspaceCodeCommit } : {}),
         ...(resumedFrom ? { resumedFrom } : {}),
         ...(rowRigour === RIGOUR ? {} : { rigour: rowRigour }),
         findings,
@@ -7655,7 +8266,7 @@ Return the structured output only.`,
         followUps: plan?.followUps
       })
       log(
-        `${id}: LANDED on ${workBranch}, CI ${ciOutcome()} — ${findingTally()}${workspaceEdits.length ? `. Left uncommitted for the orchestrator: ${workspaceEdits.join(', ')}` : ''}`
+        `${id}: LANDED on ${workBranch}, CI ${ciOutcome()} — ${findingTally()}${doneOnBranch.workspaceCodeCommit ? `. Its workspace changes are committed and pushed as ${doneOnBranch.workspaceCodeCommit}` : ''}${doneOnBranch.workspaceCommit ? `. Its record is committed in the workspace as ${doneOnBranch.workspaceCommit}` : ''}`
       )
       break finish
     }
@@ -7859,7 +8470,16 @@ Return the structured output only.`,
         }
       }
 
+      leftAfterCiFix = await leftUncommittedAfterCiFix(ciAttempt, [fix, styleFix])
+      if (leftAfterCiFix) break
       ci = await watch()
+    }
+
+    if (leftAfterCiFix) {
+      const left = leftUncommittedStop({ id, ticket: ticket.key, branch: workBranch, commit: land?.commit, left: leftAfterCiFix, prs: prs.map((p) => p.url), findings })
+      results.push(left.result)
+      stopped = left.stopped
+      break
     }
 
     if (ci?.stopReason === PR_CONFLICT) {

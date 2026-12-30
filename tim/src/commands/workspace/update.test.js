@@ -1,56 +1,34 @@
-import { markWorkspaceRoot } from '../../test-support/workspace-marker.js'
-import { describe, test, expect, beforeEach, afterEach } from 'vitest'
+import { describe, test, expect } from 'vitest'
 import { execa } from 'execa'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
-import { join, dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { tmpdir } from 'node:os'
-import { isWorkspaceBranchSynced } from '../../constants/repos.js'
-import { bundledRoster, timWorkspaceRoot } from '../../test-support/roster.js'
-
-const { repos: REPOS } = bundledRoster
-const isSynced = (repo) => isWorkspaceBranchSynced(timWorkspaceRoot, repo)
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import {
+  TIM_CLI_PATH,
+  useCliWorkspaceAndFixtures
+} from '../../test-support/tim-cli.js'
+import { exemptRepos, syncedRepos } from '../../test-support/roster.js'
 import {
   createBareRepo,
   createFatClone,
   pushCommit
 } from '../../test-support/git-fixtures.js'
 
-const here = dirname(fileURLToPath(import.meta.url))
-const cliPath = join(here, '..', '..', 'cli.js')
-
-const syncedRepos = REPOS.filter(isSynced)
-const exemptRepos = REPOS.filter((repo) => !isSynced(repo))
-
-let workspace
-let fixturesDir
+const folders = useCliWorkspaceAndFixtures('update')
 
 const runUpdate = (extraArgs = []) =>
   execa(
     'node',
     [
-      cliPath,
+      TIM_CLI_PATH,
       'workspace',
       'update',
       '--workspace',
-      workspace,
+      folders.workspace,
       '--json',
       ...extraArgs
     ],
     { reject: false }
   )
-
-beforeEach(() => {
-  workspace = mkdtempSync(join(tmpdir(), 'tim-update-'))
-  fixturesDir = mkdtempSync(join(tmpdir(), 'tim-update-fixtures-'))
-  markWorkspaceRoot(workspace)
-  mkdirSync(join(workspace, 'repos'))
-})
-
-afterEach(() => {
-  rmSync(workspace, { recursive: true, force: true })
-  rmSync(fixturesDir, { recursive: true, force: true })
-})
 
 describe('tim workspace update CLI', () => {
   test('reports every synced repo as skipped when none are cloned', async () => {
@@ -81,9 +59,12 @@ describe('tim workspace update CLI', () => {
   }, 30_000)
 
   test('heals a fat clone on first update, then pulls without gh-pages', async () => {
-    const repo = REPOS[0]
-    const { barePath, workPath, shas } = await createBareRepo(fixturesDir, repo)
-    const dir = join(workspace, 'repos', repo)
+    const repo = syncedRepos[0]
+    const { barePath, workPath, shas } = await createBareRepo(
+      folders.fixturesDir,
+      repo
+    )
+    const dir = join(folders.workspace, 'repos', repo)
     await createFatClone(barePath, dir)
     await execa('git', ['-C', dir, 'branch', 'local-work', shas.feature])
     writeFileSync(join(dir, 'README.md'), 'uncommitted edit\n')

@@ -1,22 +1,23 @@
 import { defineConfig, configDefaults } from 'vitest/config'
 
+const GIT_WITHOUT_BACKGROUND_GARBAGE_COLLECTION = {
+  GIT_CONFIG_COUNT: '2',
+  GIT_CONFIG_KEY_0: 'gc.auto',
+  GIT_CONFIG_VALUE_0: '0',
+  GIT_CONFIG_KEY_1: 'maintenance.auto',
+  GIT_CONFIG_VALUE_1: 'false'
+}
+
 export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    env: GIT_WITHOUT_BACKGROUND_GARBAGE_COLLECTION,
     clearMocks: true,
-    // Subprocess-spawning tests (docker, start, exec, status — anything
-    // that shells out or spawns `node src/cli.js`) hit the default 5s
-    // timeout under parallel load when many test files run concurrently.
-    // 30s is the headroom they need without slowing passing tests; the
-    // status.test.js beforeEach also runs `git init` per test which can
-    // queue up behind sibling subprocess work.
+    // Spawning tests need more than the 5s default under parallel load
     testTimeout: 30_000,
     hookTimeout: 30_000,
-    // Many test files spawn `node src/cli.js` subprocesses. Letting vitest
-    // run one worker per CPU saturates the box and starves Ink tests'
-    // vi.waitFor windows. (poolOptions.threads.maxThreads is ignored by
-    // Vitest 4 outside `test`, and superseded by maxWorkers within it.)
+    // One worker per CPU starves the Ink tests' waits
     maxWorkers: 4,
     coverage: {
       provider: 'v8',
@@ -32,15 +33,8 @@ export default defineConfig({
         'src/test-support/**',
         'src/**/__fixtures__/**',
         'src/**/fixtures/**',
-        // cli.js is the bin entry and program.js the commander program it
-        // loads — covered behaviourally via subprocess tests in cli.test.js,
-        // which v8 coverage can't instrument.
         'src/cli.js',
         'src/program.js',
-        // Command action handlers are integration-tested through the CLI
-        // (real subprocess spawn in *.test.js). The logic inside each
-        // command file (buildTasks, parseBranch, collectStatuses, etc.) is
-        // exercised through those tests; the action() boilerplate is glue.
         'src/commands/**'
       ],
       thresholds: {

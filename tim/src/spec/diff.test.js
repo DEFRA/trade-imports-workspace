@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { commitAll, git, writeFiles } from '../test-support/branched-repo.js'
-import { diffSpecCommits } from './diff.js'
+import { blobTextWithFinalNewline, diffSpecCommits } from './diff.js'
 
 let root
 
@@ -85,6 +85,18 @@ const repoWithSpec = async () => {
   await commitAll(root, 'spec')
   return root
 }
+
+describe('#blobTextWithFinalNewline', () => {
+  test('Should read a committed blob by its id and answer null for an id git lacks', async () => {
+    const repoPath = await repoWithSpec()
+    const { stdout } = await git(repoPath, 'rev-parse', `HEAD:${SPEC_PATH}`)
+
+    expect(await blobTextWithFinalNewline(repoPath, stdout.trim())).toBe(
+      specOf([KEPT, REWORDED, DROPPED])
+    )
+    expect(await blobTextWithFinalNewline(repoPath, 'a'.repeat(40))).toBeNull()
+  })
+})
 
 describe('#diffSpecCommits', () => {
   test('Should name each scenario a commit added, changed, removed or only re-proved, with its coverage after', async () => {

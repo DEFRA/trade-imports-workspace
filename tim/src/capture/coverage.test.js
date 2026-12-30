@@ -7,7 +7,9 @@ import {
   countRequestRows,
   coverageFor,
   pageUrlPattern,
-  readTraceCoverage
+  pageUrlPatternOf,
+  readTraceCoverage,
+  slugUnderPagePath
 } from './coverage.js'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -18,6 +20,75 @@ const PAGE_PATH = '/notifications/{journeyId}/{slug}'
 
 const matches = (slug, url) =>
   new RegExp(pageUrlPattern({ pagePath: PAGE_PATH, slug })).test(url)
+
+const SET_ADDRESSES = {
+  dashboard: '/notifications-base',
+  hub: '/notifications/{journeyId}'
+}
+const DASHBOARD = { id: 'dashboard', slug: '' }
+const HUB = { id: 'hub', slug: 'hub' }
+
+const addressMatches = (page, url, pageAddresses = SET_ADDRESSES) =>
+  new RegExp(
+    pageUrlPatternOf({ pagePath: PAGE_PATH, pageAddresses, page })
+  ).test(url)
+
+describe('slugUnderPagePath', () => {
+  const slugAt = (path) => slugUnderPagePath({ pagePath: PAGE_PATH, path })
+
+  test('gives the slug after the page path prefix, without the query string', () => {
+    expect(slugAt('/notifications/J-1/consignor-edit?return=x')).toBe(
+      'consignor-edit'
+    )
+  })
+
+  test('gives every segment of a slug that holds two', () => {
+    expect(slugAt('/notifications/J-1/a/b/')).toBe('a/b')
+  })
+
+  test('gives no slug for the prefix alone or for a path outside the page path', () => {
+    expect([
+      slugAt('/notifications/J-1'),
+      slugAt('/notifications/J-1/'),
+      slugAt('/sign-in')
+    ]).toEqual([undefined, undefined, undefined])
+  })
+})
+
+describe('pageUrlPatternOf', () => {
+  test('matches a page with a named address at that address and nowhere else', () => {
+    expect([
+      addressMatches(HUB, '/notifications/GBN-1'),
+      addressMatches(HUB, '/notifications/GBN-1/'),
+      addressMatches(HUB, '/notifications/GBN-1?x=1'),
+      addressMatches(HUB, '/notifications/GBN-1/hub')
+    ]).toEqual([true, true, true, false])
+  })
+
+  test('matches a dashboard named at the set base and not the page path prefix', () => {
+    expect([
+      addressMatches(DASHBOARD, '/notifications-base'),
+      addressMatches(DASHBOARD, '/notifications/GBN-1')
+    ]).toEqual([true, false])
+  })
+
+  test('matches a slug-less page with no named address at the bare page path prefix', () => {
+    expect(addressMatches(DASHBOARD, '/notifications/GBN-1', {})).toBe(true)
+  })
+
+  test('matches a page with no named address by its slug', () => {
+    expect([
+      addressMatches(
+        { id: 'origin', slug: 'origin' },
+        '/notifications/G-1/origin'
+      ),
+      addressMatches(
+        { id: 'origin', slug: 'origin' },
+        '/notifications/G-1/origin/x'
+      )
+    ]).toEqual([true, false])
+  })
+})
 
 describe('pageUrlPattern', () => {
   test('matches the page it names', () => {
@@ -122,6 +193,27 @@ describe('readTraceCoverage', () => {
         run
       })
     ).resolves.toEqual(['origin'])
+  })
+
+  test('counts a load of the hub address as the hub and not the dashboard', async () => {
+    const { run } = fakeCli({
+      [pageUrlPatternOf({
+        pagePath: PAGE_PATH,
+        pageAddresses: SET_ADDRESSES,
+        page: HUB
+      })]: fixtureText('requests-one-hit.txt')
+    })
+
+    await expect(
+      readTraceCoverage({
+        tracePath: '/captures/journey.zip',
+        pages: [DASHBOARD, HUB],
+        pagePath: PAGE_PATH,
+        pageAddresses: SET_ADDRESSES,
+        workDir: '/tmp/work',
+        run
+      })
+    ).resolves.toEqual(['hub'])
   })
 
   test('opens the trace, asks about each page, then closes it', async () => {

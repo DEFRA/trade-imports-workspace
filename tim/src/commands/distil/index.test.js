@@ -180,6 +180,42 @@ describe('tim distil check', () => {
     })
   })
 
+  test('passes a sources.json whose sources have no extract yet, listing each with its kind', async () => {
+    workspace = makeDistilWorkspace()
+    rmSync(workspace.layout.extractDir, { recursive: true, force: true })
+
+    const run = await runTim(['check', DEMO_WORKAREA, '--stage', 'sources'])
+
+    const { ok, result } = envelopeOf(run)
+    expect({
+      exitCode: run.exitCode,
+      ok,
+      stage: result.stage,
+      sources: result.sources.map(({ id, kind }) => ({ id, kind }))
+    }).toEqual({
+      exitCode: 0,
+      ok: true,
+      stage: 'sources',
+      sources: expect.arrayContaining([{ id: 'repo:tests', kind: 'repo' }])
+    })
+  })
+
+  test('exits 1 with LINT naming the kind when a source in sources.json has none', async () => {
+    workspace = makeDistilWorkspace()
+    workspace.editJson(workspace.layout.sources, (sources) => ({
+      ...sources,
+      sources: sources.sources.map(({ kind, ...source }) => source)
+    }))
+
+    const run = await runTim(['check', DEMO_WORKAREA, '--stage', 'sources'])
+
+    expect({
+      exitCode: run.exitCode,
+      code: envelopeOf(run).errors[0].code,
+      namesKind: envelopeOf(run).errors[0].message.includes('kind')
+    }).toEqual({ exitCode: 1, code: 'LINT', namesKind: true })
+  })
+
   test('refuses an unknown stage with exit 2 before reading anything', async () => {
     workspace = makeDistilWorkspace()
 
@@ -187,7 +223,7 @@ describe('tim distil check', () => {
 
     expect(run.exitCode).toBe(2)
     expect(envelopeOf(run).errors[0].message).toBe(
-      '--stage must be one of: partition, extract, verify, all.'
+      '--stage must be one of: sources, partition, extract, verify, all.'
     )
   })
 

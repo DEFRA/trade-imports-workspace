@@ -1,4 +1,12 @@
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -38,6 +46,7 @@ const answerHook = (testCase, inputOf) =>
     const exitCode = await runPushCheckHook({
       input: inputOf(paths),
       env: caseEnv(paths, testCase),
+      platform: 'linux',
       writeError: stderr.write
     })
     return { exitCode, stderr: stderr.text() }
@@ -110,6 +119,67 @@ describe('#runPushCheckHook', () => {
       exitCode: 0,
       stderr: ''
     })
+  })
+})
+
+describe('#runPushCheckHook keeps a Mac awake', () => {
+  let home
+
+  beforeEach(() => {
+    home = mkdtempSync(join(tmpdir(), 'tim-push-awake-'))
+  })
+
+  afterEach(() => {
+    rmSync(home, { recursive: true, force: true })
+  })
+
+  const binWithRecordingCaffeinate = () => {
+    const bin = join(home, 'bin')
+    const recorded = join(home, 'caffeinate-args')
+    mkdirSync(bin)
+    writeFileSync(join(bin, 'zsh'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
+    writeFileSync(
+      join(bin, 'caffeinate'),
+      `#!/bin/sh\necho "$@" > ${recorded}\n`,
+      { mode: 0o755 }
+    )
+    return { env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` }, recorded }
+  }
+
+  const recordedArguments = async (recorded) => {
+    const deadline = Date.now() + 5000
+    while (!existsSync(recorded) && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    return existsSync(recorded) ? readFileSync(recorded, 'utf8') : null
+  }
+
+  test('holds a Mac awake until the hook process ends while it checks a push', async () => {
+    const { env, recorded } = binWithRecordingCaffeinate()
+    await createRepo(join(home, 'service'))
+
+    await runPushCheckHook({
+      input: hookInput('git push', join(home, 'service')),
+      env,
+      platform: 'darwin',
+      writeError: collectedText().write
+    })
+
+    expect(await recordedArguments(recorded)).toBe(`-s -i -w ${process.pid}\n`)
+  })
+
+  test('starts no hold on Linux', async () => {
+    const { env, recorded } = binWithRecordingCaffeinate()
+    await createRepo(join(home, 'service'))
+
+    await runPushCheckHook({
+      input: hookInput('git push', join(home, 'service')),
+      env,
+      platform: 'linux',
+      writeError: collectedText().write
+    })
+
+    expect(existsSync(recorded)).toBe(false)
   })
 })
 

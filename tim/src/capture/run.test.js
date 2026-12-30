@@ -1,7 +1,9 @@
 import { describe, test, expect, afterEach } from 'vitest'
 import { execa } from 'execa'
+import { run as execRun } from '../exec/exec.js'
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -9,12 +11,9 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { runCapture } from './run.js'
-
-const here = dirname(fileURLToPath(import.meta.url))
-const FIXTURE_TRACE = join(here, '__fixtures__', 'journey-trace.zip')
+import { join } from 'node:path'
+import { captureApp, runCapture } from './run.js'
+import { JOURNEY_TRACE_ZIP } from '../test-support/zip-file.js'
 
 const WORKAREA = 'shared/programme'
 const APP = 'animals-frontend'
@@ -84,14 +83,12 @@ const seedWorkspace = async ({
   return { repoPath, sha: stdout.trim() }
 }
 
-// Stands in for the browser run: the real suite leaves trace zips in the
-// output folder, so the fake leaves the recorded one there.
 const fitRunLeaving =
   (traceNames, exitCode = 0) =>
   async ({ outputDir }) => {
     for (const name of traceNames) {
       mkdirSync(join(outputDir, name), { recursive: true })
-      copyFileSync(FIXTURE_TRACE, join(outputDir, name, 'trace.zip'))
+      copyFileSync(JOURNEY_TRACE_ZIP, join(outputDir, name, 'trace.zip'))
     }
     return {
       command: 'npm run test:fit',
@@ -109,6 +106,54 @@ const capture = (overrides = {}) =>
     runFit: fitRunLeaving([TRACE_TEST]),
     ...overrides
   })
+
+const writeMachineFile = (content) => {
+  mkdirSync(join(root, 'config'), { recursive: true })
+  writeFileSync(join(root, 'config', 'machine.json'), content)
+}
+
+const workersTheSuiteWasGiven = async () => {
+  const received = []
+  await capture({
+    runFit: async (args) => {
+      received.push(args.workers)
+      return fitRunLeaving([TRACE_TEST])(args)
+    }
+  })
+  return received
+}
+
+describe('runCapture worker count', () => {
+  test('runs the suite at the machine file count for the app repo', async () => {
+    await seedWorkspace()
+    writeMachineFile(JSON.stringify({ workers: { 'animals-frontend/fit': 3 } }))
+
+    expect(await workersTheSuiteWasGiven()).toEqual([3])
+  }, 60_000)
+
+  test('gives the suite no count when the machine file names no key for the repo', async () => {
+    await seedWorkspace()
+    writeMachineFile(JSON.stringify({ workers: { 'other-repo/fit': 3 } }))
+
+    expect(await workersTheSuiteWasGiven()).toEqual([undefined])
+  }, 60_000)
+
+  test('gives the suite no count when there is no machine file', async () => {
+    await seedWorkspace()
+
+    expect(await workersTheSuiteWasGiven()).toEqual([undefined])
+  }, 60_000)
+
+  test('refuses a malformed machine file naming it', async () => {
+    await seedWorkspace()
+    writeMachineFile('{ not json')
+
+    await expect(capture()).rejects.toMatchObject({
+      code: 'PARSE',
+      message: expect.stringContaining('machine.json is not valid JSON')
+    })
+  }, 60_000)
+})
 
 describe('runCapture', () => {
   test('says which pages the suite reached and which it did not', async () => {
@@ -156,6 +201,8 @@ describe('runCapture', () => {
         repo: 'repos/animals-frontend',
         sha,
         command: 'npm run test:fit',
+        fitScript: 'test:fit',
+        projects: ['journeys'],
         suite: { exitCode: 0, passed: true, durationMs: 100 },
         traces: [{ file: `${TRACE_TEST}.zip`, test: TRACE_TEST }]
       })
@@ -195,6 +242,116 @@ describe('runCapture', () => {
     await expect(capture()).rejects.toThrow('There is already a capture of')
   }, 60_000)
 
+  describe('with a commit', () => {
+    const installing = (exitCode = 0) => {
+      const commands = []
+      return {
+        commands,
+        run: async (command, args, opts) => {
+          if (command === 'npm') {
+            commands.push({ command, args, cwd: opts.cwd })
+            return {
+              exitCode,
+              stdout: '',
+              stderr: 'npm ERR! boom',
+              durationMs: 1
+            }
+          }
+          return execRun(command, args, opts)
+        }
+      }
+    }
+
+    const commitEverything = async (repoPath) => {
+      await execa('git', ['add', '.'], { cwd: repoPath })
+      await execa(
+        'git',
+        [
+          '-c',
+          'user.name=tim-test',
+          '-c',
+          'user.email=tim-test@example.invalid',
+          'commit',
+          '--quiet',
+          '-m',
+          'flow'
+        ],
+        { cwd: repoPath }
+      )
+      const { stdout } = await execa('git', ['rev-parse', 'HEAD'], {
+        cwd: repoPath
+      })
+      return stdout.trim()
+    }
+
+    test('runs the suite in an extracted copy of that commit, records its sha and writes exactly the commit run manifest keys', async () => {
+      const { repoPath } = await seedWorkspace()
+      const sha = await commitEverything(repoPath)
+      const { commands, run } = installing()
+      const suiteRuns = []
+
+      const result = await capture({
+        commit: sha,
+        run,
+        runFit: async (args) => {
+          suiteRuns.push({
+            repoPath: args.repoPath,
+            holdsFlow: existsSync(join(args.repoPath, 'src', 'flow', 'flow.js'))
+          })
+          return fitRunLeaving([TRACE_TEST])(args)
+        }
+      })
+
+      const manifest = JSON.parse(
+        readFileSync(join(result.captureDir, 'manifest.json'), 'utf8')
+      )
+      expect({
+        captureDir: result.captureDir,
+        install: commands.map(({ command, args }) => [command, ...args]),
+        suiteRunsInCopy: suiteRuns.map(
+          ({ repoPath: runDir, holdsFlow }) => runDir !== repoPath && holdsFlow
+        ),
+        manifest
+      }).toEqual({
+        captureDir: join(root, 'workareas', WORKAREA, 'traces', APP, sha),
+        install: [['npm', 'ci']],
+        suiteRunsInCopy: [true],
+        manifest: expect.objectContaining({ sha })
+      })
+      expect(Object.keys(manifest).sort()).toEqual([
+        'app',
+        'capturedAt',
+        'command',
+        'fitScript',
+        'projects',
+        'repo',
+        'sha',
+        'suite',
+        'traces'
+      ])
+      expect(existsSync(suiteRuns[0].repoPath)).toBe(false)
+    }, 60_000)
+
+    test('refuses a commit the repo does not have, naming the commit, the repo and the step', async () => {
+      await seedWorkspace()
+      const missingSha = 'f'.repeat(40)
+
+      await expect(capture({ commit: missingSha })).rejects.toThrow(
+        `Can't capture ${missingSha} of repos/animals-frontend: the extract step failed.`
+      )
+    }, 60_000)
+
+    test('refuses when the install fails and removes the copy', async () => {
+      const { repoPath } = await seedWorkspace()
+      const sha = await commitEverything(repoPath)
+      const { run } = installing(1)
+
+      await expect(capture({ commit: sha, run })).rejects.toThrow(
+        `Can't capture ${sha} of repos/animals-frontend: the install step failed. npm ci exited 1. npm ERR! boom`
+      )
+    }, 60_000)
+  })
+
   test('refuses an app capture.json does not have', async () => {
     await seedWorkspace()
 
@@ -214,7 +371,7 @@ describe('runCapture', () => {
           throw new Error('the suite must not run')
         }
       })
-    ).rejects.toThrow(/Can't find the repo at .*not-cloned/)
+    ).rejects.toThrow(/Can't find the repo at .*not-cloned\.$/)
   })
 
   test('refuses a flow module it cannot read before running the suite', async () => {
@@ -237,6 +394,33 @@ describe('runCapture', () => {
     expect({ traces: result.traces, gaps: result.gaps.length }).toEqual({
       traces: [],
       gaps: 5
+    })
+  }, 60_000)
+})
+
+describe('captureApp', () => {
+  test('captures with the settings it is given and no capture.json', async () => {
+    const { sha } = await seedWorkspace()
+    const workareaPath = join(root, 'workareas', 'prototype-snapshots')
+
+    const result = await captureApp({
+      workspaceRoot: root,
+      workareaPath,
+      app: 'journey-one',
+      config: APP_CONFIG,
+      runFit: fitRunLeaving([TRACE_TEST])
+    })
+
+    expect({
+      captureDir: result.captureDir,
+      manifest: JSON.parse(
+        readFileSync(join(result.captureDir, 'manifest.json'), 'utf8')
+      ).sha,
+      gaps: result.gaps.map(({ id }) => id)
+    }).toEqual({
+      captureDir: join(workareaPath, 'traces', 'journey-one', sha),
+      manifest: sha,
+      gaps: ['cphNumber']
     })
   }, 60_000)
 })

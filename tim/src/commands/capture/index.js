@@ -1,31 +1,11 @@
-import { z } from 'zod'
 import { resolveWorkspaceRoot } from '../../env/workspace-root.js'
 import { OK } from '../../constants/exitCodes.js'
 import { jsonEnvelope, exitCodeFor, errorPayloadFor } from '../envelope.js'
-import { TimError } from '../../errors.js'
 import { runCapture } from '../../capture/run.js'
+import { parseCaptureOptions } from './options.js'
 
 const emit = (text) => process.stdout.write(`${text}\n`)
 const emitError = (text) => process.stderr.write(`${text}\n`)
-
-const optionsSchema = z.object({
-  workarea: z
-    .string()
-    .trim()
-    .min(1, 'Name a workarea, such as shared/my-programme.'),
-  app: z
-    .string()
-    .trim()
-    .min(1, 'Name an app with --app, such as --app animals-frontend.')
-})
-
-const parseOptions = (opts) => {
-  const result = optionsSchema.safeParse(opts)
-  if (!result.success) {
-    throw new TimError('USAGE', result.error.issues[0].message)
-  }
-  return result.data
-}
 
 const GAP = 2
 const REACHED_WIDTH = 'reached'.length + GAP
@@ -92,17 +72,25 @@ export const register = (program, { timVersion }) => {
       'The workarea under workareas/, such as shared/my-programme'
     )
     .requiredOption('--app <name>', 'The app in capture.json to capture')
+    .option(
+      '--commit <sha>',
+      "Capture this commit of the app's repo, run from a copy tim extracts and removes afterwards"
+    )
     .description(
       "Run an app's own FIT suite with tracing on, keep the traces under the workarea, and say which of the journey's pages the suite reached. The pages it did not reach are the ones still needing a spec."
     )
     .addHelpText(
       'after',
-      '\nExample:\n  tim capture shared/my-programme --app animals-frontend --json'
+      '\nExamples:\n  tim capture shared/my-programme --app animals-frontend --json\n  tim capture shared/my-programme --app plants-frontend --commit <sha> --json'
     )
     .action(async function captureAction(workarea, opts) {
       const globalOpts = this.optsWithGlobals()
       try {
-        const parsed = parseOptions({ workarea, app: opts.app })
+        const parsed = parseCaptureOptions({
+          workarea,
+          app: opts.app,
+          commit: opts.commit
+        })
         const workspaceRoot = resolveWorkspaceRoot({
           explicit: globalOpts.workspace
         })

@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  completeCaptureAt,
   copyTraces,
   findTraces,
   refuseExistingCapture,
@@ -119,5 +120,39 @@ describe('writeCaptureFile', () => {
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
       app: 'animals-frontend'
     })
+  })
+})
+
+describe('completeCaptureAt', () => {
+  const seedCapture = (files) => {
+    root = mkdtempSync(join(tmpdir(), 'tim-capture-complete-'))
+    for (const [name, content] of Object.entries(files)) {
+      writeCaptureFile({ captureDir: root, name, content })
+    }
+    return root
+  }
+
+  test('gives the manifest and coverage of a finished capture', () => {
+    const captureDir = seedCapture({
+      'manifest.json': { sha: 'abc' },
+      'coverage.json': { gaps: [] }
+    })
+
+    expect(completeCaptureAt(captureDir)).toEqual({
+      manifest: { sha: 'abc' },
+      coverage: { gaps: [] }
+    })
+  })
+
+  test('gives nothing for a capture with a manifest and no coverage', () => {
+    const captureDir = seedCapture({ 'manifest.json': { sha: 'abc' } })
+
+    expect(completeCaptureAt(captureDir)).toBeNull()
+  })
+
+  test('gives nothing for a folder that does not exist', () => {
+    root = mkdtempSync(join(tmpdir(), 'tim-capture-complete-'))
+
+    expect(completeCaptureAt(join(root, 'missing'))).toBeNull()
   })
 })

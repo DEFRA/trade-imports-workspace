@@ -101,6 +101,19 @@ sleeps.
 - **Work that belongs to this increment gets DONE, never deferred.** The scope fence above stops you
   wandering into other people's increments; it is not a licence to leave your own half-finished. If
   something is in scope and you are unsure whether to do it, DO IT.
+- **A large row is built as far as it goes.** When the plan's work looks larger than one run, never stop
+  on that judgement alone. Build in the plan's order: its sections 1 to 3 (moves, edits, new files),
+  each step with its tests from section 4, one step at a time, keeping the tree loading where that order
+  allows. Carry on until you truly cannot continue, because your own context or turn budget is near its
+  end. Then stop with `ok: false`, the work staged in the tree, and name in `summary` and `notes` the
+  steps done and the next step. The loop saves that work, and the next attempt resumes from it.
+  Stopping with nothing written because the row looks big is not allowed. A split is a person's or the
+  orchestrator's call: you may still suggest one in `notes`, after building as far as you got.
+- **Resumed work.** When an earlier attempt's work is already here (the row's notes carry an
+  `ATTEMPT FAILED` line, and `git -C <repo> log` shows a `wip(...)` commit or
+  `git -C <repo> status --short` shows changes), read that work and carry on from the next step it
+  names. Do not assess the whole row again. When your instructions say this attempt resumes at
+  implement, they name where the saved work is: read it there.
 - **Never edit `backlog.json` or the plan.** They are the orchestrator's artefacts. If your work
   reveals that a new increment is needed — a defect you must not fix here, a missing dependency edge, a
   step the plan omitted — describe it fully in `notes`, including what it should depend on and what its

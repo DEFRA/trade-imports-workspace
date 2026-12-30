@@ -39,8 +39,8 @@ const wholeNumberAbove0 = (option) =>
 
 const checkOptsSchema = z.object({
   source: sourceIdSchema.optional(),
-  stage: z.enum(['partition', 'extract', 'verify', 'all'], {
-    message: '--stage must be one of: partition, extract, verify, all.'
+  stage: z.enum(['sources', 'partition', 'extract', 'verify', 'all'], {
+    message: '--stage must be one of: sources, partition, extract, verify, all.'
   }),
   chunk: wholeNumberAbove0('--chunk'),
   part: wholeNumberAbove0('--part')
@@ -176,6 +176,13 @@ const renderPartRange = (part) =>
   `  part ${part.part}, ${part.title}: ${countOf(part.claims, 'claim')}${part.from ? `, ${part.from} to ${part.to}` : ''}`
 
 const renderCheck = (result) =>
+  result.stage === 'sources'
+    ? result.sources
+        .map((source) => `${source.id}: ${source.kind}. In shape.`)
+        .join('\n')
+    : renderCheckedSources(result)
+
+const renderCheckedSources = (result) =>
   [
     ...(result.stage === 'partition'
       ? result.sources.map(renderPartition)
@@ -438,10 +445,15 @@ export const register = (program, { timVersion }) => {
         '  tim distil check shared/my-programme --source repo:tests --stage extract --part 2 --json\n' +
         '  tim distil check shared/my-programme --source repo:tests --stage extract --chunk 60 --clear-parts --json\n' +
         '  tim distil check shared/my-programme --stage all --json\n' +
+        '  tim distil check shared/my-programme --stage sources --json\n' +
         'Exits 1 and names every problem when anything is out of shape.'
     )
     .option('--source <id>', 'One source id from sources.json')
-    .option('--stage <stage>', 'partition, extract, verify or all', 'all')
+    .option(
+      '--stage <stage>',
+      'sources, partition, extract, verify or all',
+      'all'
+    )
     .option(
       '--chunk <claims>',
       'Split each extract into verify ranges of at most this many claims'

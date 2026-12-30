@@ -4,18 +4,17 @@ import { OK, ERROR } from '../../constants/exitCodes.js'
 import { jsonEnvelope, exitCodeFor, errorPayloadFor } from '../envelope.js'
 import { parseOptions } from '../backlog/shared.js'
 import { runBuildBranch } from '../../build/branch.js'
-import { spawn } from 'node:child_process'
-import { mkdirSync, openSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { startDetached } from '../../build/detach.js'
+import { join, resolve } from 'node:path'
 import { runGate, GATE_PHASES, defaultLogsDir } from '../../build/gate.js'
 import { E2E_LOCATIONS } from '../../build/machine-config.js'
 import { keepSystemAwakeWhile } from '../../exec/keep-awake.js'
 import {
-  clearGateResult,
-  recordGateProcess,
-  waitForGateResult,
-  writeGateResult
-} from '../../build/gate-result.js'
+  clearDetachedResult,
+  recordDetachedProcess,
+  waitForDetachedResult,
+  writeDetachedResult
+} from '../../build/detached-result.js'
 import { registerRuns } from './runs.js'
 import { registerStart } from './start.js'
 import { registerProbe } from './probe.js'
@@ -28,6 +27,9 @@ import { registerRigour } from './rigour.js'
 import { registerTune } from './tune.js'
 import { registerPushWorkflows } from './push-workflows.js'
 import { registerRunJobs } from './run-jobs.js'
+import { registerAwake } from './awake.js'
+import { registerWorkspaceChanges } from './workspace-changes.js'
+import { registerPreservedStash } from './preserved-stash.js'
 
 const SCHEMA_VERSION = 1
 
@@ -84,6 +86,7 @@ const gateOptionsSchema = z.object({
   base: z.string().trim().min(1).optional(),
   coveredSpec: z.array(z.string().trim().min(1)).optional(),
   narrowStack: z.boolean(),
+  withWorkspaceChanges: z.boolean(),
   serial: z.boolean()
 })
 
@@ -391,21 +394,6 @@ const registerBranch = (build, timVersion) =>
       }
     })
 
-const startDetachedGate = (resultPath) => {
-  mkdirSync(dirname(resultPath), { recursive: true })
-  const output = openSync(`${resultPath}.out`, 'w')
-  const gateArguments = process.argv
-    .slice(1)
-    .filter((argument) => argument !== '--detach')
-  const gate = spawn(process.execPath, gateArguments, {
-    detached: true,
-    stdio: ['ignore', output, output]
-  })
-  recordGateProcess(resultPath, gate.pid)
-  gate.unref()
-  return gate.pid
-}
-
 const detachedEnvelope = (resultPath, pid, timVersion) =>
   jsonEnvelope({
     ok: true,
@@ -461,6 +449,10 @@ const registerGate = (build, timVersion) =>
       'Start a stack up for more test domains than this gate’s specs run in again for those alone, so one row’s needs do not stay up for every row after it. It costs a stack restart, so only the gate that proves a row passes it, and a gate whose specs name no domain narrows nothing'
     )
     .option(
+      '--with-workspace-changes',
+      'Gate the workspace repo’s own rungs (tim’s) as well, under the key `workspace`, when the backlog envelope does not name it and the workspace has changes of its own: a tracked change outside workareas/ and openspec/, or an untracked file in a folder its rungs run in. A branch-lifecycle build passes it, since its envelope never names the workspace'
+    )
+    .option(
       '--detach',
       'Start the gate in its own background process and return at once, printing its process id. The gate keeps running when the shell that started it ends. Wait for it with `tim build gate-wait`; its own output goes to the result file plus `.out`'
     )
@@ -469,7 +461,7 @@ const registerGate = (build, timVersion) =>
     )
     .addHelpText(
       'after',
-      '\nExamples:\n  tim build gate shared/my-programme --phase unit --json\n  tim build gate shared/my-programme --phase e2e --holder "ibl-20261001T150000Z" --json\n  tim build gate shared/my-programme --serial --json\n  tim build gate shared/my-programme --phase unit --repo frontend --repo tests --json\n  tim build gate shared/my-programme --e2e ci --json\n  tim build gate shared/my-programme --logs /tmp/gate-logs\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json --detach'
+      '\nExamples:\n  tim build gate shared/my-programme --phase unit --json\n  tim build gate shared/my-programme --phase e2e --holder "ibl-20261001T150000Z" --json\n  tim build gate shared/my-programme --serial --json\n  tim build gate shared/my-programme --phase unit --repo frontend --repo tests --json\n  tim build gate shared/my-programme --phase unit --repo frontend --with-workspace-changes --json\n  tim build gate shared/my-programme --e2e ci --json\n  tim build gate shared/my-programme --logs /tmp/gate-logs\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json\n  tim build gate shared/my-programme --json --result /tmp/gate-logs/gate-result.json --detach'
     )
     .action(async function gateAction(workarea, opts) {
       const globalOpts = this.optsWithGlobals()
@@ -486,6 +478,7 @@ const registerGate = (build, timVersion) =>
           base: opts.base,
           coveredSpec: opts.coveredSpec?.length ? opts.coveredSpec : undefined,
           narrowStack: opts.narrowStack === true,
+          withWorkspaceChanges: opts.withWorkspaceChanges === true,
           serial: opts.serial === true
         })
         const workspaceRoot = resolveWorkspaceRoot({
@@ -497,9 +490,9 @@ const registerGate = (build, timVersion) =>
         resultPath = parsed.result
           ? resolve(parsed.result)
           : defaultResultPath(logsDir, parsed.phase)
-        clearGateResult(resultPath)
+        clearDetachedResult(resultPath)
         if (opts.detach) {
-          const pid = startDetachedGate(resultPath)
+          const pid = startDetached({ resultPath })
           emit(
             globalOpts.json
               ? JSON.stringify(detachedEnvelope(resultPath, pid, timVersion))
@@ -507,7 +500,7 @@ const registerGate = (build, timVersion) =>
           )
           process.exit(OK)
         }
-        recordGateProcess(resultPath, process.pid)
+        recordDetachedProcess(resultPath, process.pid)
         keepSystemAwakeWhile({ pid: process.pid })
         const outcome = await runGate({
           workspaceRoot,
@@ -520,17 +513,18 @@ const registerGate = (build, timVersion) =>
           ...(parsed.base ? { base: parsed.base } : {}),
           ...(parsed.coveredSpec ? { coveredSpecs: parsed.coveredSpec } : {}),
           narrowStack: parsed.narrowStack === true,
+          withWorkspaceChanges: parsed.withWorkspaceChanges,
           ...(parsed.holder ? { holder: parsed.holder } : {})
         })
         const envelope = gateEnvelope(outcome, timVersion)
-        if (resultPath) writeGateResult(resultPath, envelope)
+        if (resultPath) writeDetachedResult(resultPath, envelope)
         emit(
           globalOpts.json ? JSON.stringify(envelope) : renderGateText(outcome)
         )
         process.exit(outcome.green ? OK : ERROR)
       } catch (error) {
         if (resultPath) {
-          writeGateResult(
+          writeDetachedResult(
             resultPath,
             jsonEnvelope({
               ok: false,
@@ -547,8 +541,8 @@ const stillRunningEnvelope = (resultPath, seconds, timVersion) =>
   jsonEnvelope({
     ok: false,
     error: {
-      code: 'GATE_STILL_RUNNING',
-      message: `The gate has not written ${resultPath} after ${seconds} seconds, so it is still running. Run the same wait again.`
+      code: 'STILL_RUNNING',
+      message: `Nothing has written ${resultPath} after ${seconds} seconds, so the run is still going. Run the same wait again.`
     },
     timVersion
   })
@@ -557,8 +551,8 @@ const diedEnvelope = (resultPath, timVersion) =>
   jsonEnvelope({
     ok: false,
     error: {
-      code: 'GATE_DIED',
-      message: `The gate stopped without writing ${resultPath}, so it did not finish. Its rung logs show how far it got, and ${resultPath}.out holds its own output when it was started with --detach.`
+      code: 'DIED_WITHOUT_RESULT',
+      message: `The run stopped without writing ${resultPath}, so it did not finish. Its logs show how far it got, and ${resultPath}.out holds its own output when it was started with --detach.`
     },
     timVersion
   })
@@ -587,7 +581,7 @@ const registerGateWait = (build, timVersion) =>
       String(DEFAULT_WAIT_SECONDS)
     )
     .description(
-      "Wait for a gate started with --result to finish, then print its result and exit as the gate did: 0 when every rung passed, 1 otherwise. A gate still running when the wait ends prints a GATE_STILL_RUNNING error and exits 1: run the same wait again. A gate whose process has stopped without writing a result prints a GATE_DIED error and exits 1 at once: it did not finish, so run it again. Each wait ends inside the Bash tool's 600-second limit, so you can wait on a longer gate in slices."
+      "Wait for a gate started with --result to finish, then print its result and exit as the gate did: 0 when every rung passed, 1 otherwise. A gate or acquire still running when the wait ends prints a STILL_RUNNING error and exits 1: run the same wait again. One whose process has stopped without writing a result prints a DIED_WITHOUT_RESULT error and exits 1 at once: it did not finish, so run it again. Each wait ends inside the Bash tool's 600-second limit, so you can wait on a longer gate in slices. It waits the same way on `tim docker lease acquire --result <file> --detach`, and prints the acquire's own result."
     )
     .addHelpText(
       'after',
@@ -601,7 +595,7 @@ const registerGateWait = (build, timVersion) =>
           seconds: opts.seconds
         })
         const resultPath = resolve(parsed.result)
-        const wait = await waitForGateResult({
+        const wait = await waitForDetachedResult({
           resultPath,
           seconds: parsed.seconds
         })
@@ -640,4 +634,7 @@ export const register = (program, { timVersion }) => {
   registerTune(build, timVersion)
   registerPushWorkflows(build, timVersion)
   registerRunJobs(build, timVersion)
+  registerAwake(build, timVersion)
+  registerWorkspaceChanges(build, timVersion)
+  registerPreservedStash(build, timVersion)
 }

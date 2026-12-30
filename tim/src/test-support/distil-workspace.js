@@ -55,7 +55,13 @@ export const makeDistilWorkspace = () => {
     readJson,
     writeJson,
     editJson: (path, edit) => writeJson(path, edit(readJson(path))),
-    remove: () => rmSync(root, { recursive: true, force: true })
+    remove: () =>
+      rmSync(root, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 100
+      })
   }
 }
 

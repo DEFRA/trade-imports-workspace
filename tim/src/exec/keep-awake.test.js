@@ -2,8 +2,6 @@ import { describe, test, expect, beforeEach, afterEach } from 'vitest'
 import {
   mkdtempSync,
   mkdirSync,
-  writeFileSync,
-  chmodSync,
   rmSync,
   readFileSync,
   existsSync
@@ -11,6 +9,7 @@ import {
 import { once } from 'node:events'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { binWithFakeCaffeinate } from '../test-support/fake-caffeinate.js'
 import {
   holdSystemAwake,
   keepAwakeCommand,
@@ -27,15 +26,6 @@ beforeEach(() => {
 afterEach(() => {
   rmSync(sandbox, { recursive: true, force: true })
 })
-
-const binWithRecordingCaffeinate = () => {
-  const bin = join(sandbox, 'bin')
-  const recorded = join(sandbox, 'caffeinate-args')
-  mkdirSync(bin)
-  writeFileSync(join(bin, 'caffeinate'), `#!/bin/sh\necho "$@" > ${recorded}\n`)
-  chmodSync(join(bin, 'caffeinate'), 0o755)
-  return { env: { PATH: `${bin}:/bin:/usr/bin` }, recorded }
-}
 
 describe('#keepAwakeCommand', () => {
   test('holds a Mac out of idle and system sleep until the process ends', () => {
@@ -59,7 +49,7 @@ describe('#keepAwakeCommand', () => {
 
 describe('#keepSystemAwakeWhile', () => {
   test('starts caffeinate waiting on the given process on a Mac', async () => {
-    const { env, recorded } = binWithRecordingCaffeinate()
+    const { env, recorded } = binWithFakeCaffeinate(sandbox)
 
     const holder = keepSystemAwakeWhile({ pid: 4242, platform: 'darwin', env })
     await once(holder, 'exit')
@@ -68,7 +58,7 @@ describe('#keepSystemAwakeWhile', () => {
   })
 
   test('starts nothing on Linux', () => {
-    const { env, recorded } = binWithRecordingCaffeinate()
+    const { env, recorded } = binWithFakeCaffeinate(sandbox)
 
     const holder = keepSystemAwakeWhile({ pid: 4242, platform: 'linux', env })
 
@@ -95,18 +85,6 @@ describe('#keepSystemAwakeWhile', () => {
   })
 })
 
-const binWithWaitingCaffeinate = () => {
-  const bin = join(sandbox, 'bin')
-  const recorded = join(sandbox, 'caffeinate-args')
-  mkdirSync(bin)
-  writeFileSync(
-    join(bin, 'caffeinate'),
-    `#!/bin/sh\necho "$@" > ${recorded}.partial\nmv ${recorded}.partial ${recorded}\nexec sleep 30\n`
-  )
-  chmodSync(join(bin, 'caffeinate'), 0o755)
-  return { env: { PATH: `${bin}:/bin:/usr/bin` }, recorded }
-}
-
 const isRunning = (pid) => {
   try {
     process.kill(pid, 0)
@@ -131,7 +109,9 @@ describe('#holdSystemAwake', () => {
   const NOW = Date.parse('2026-12-15T09:00:00.000Z')
 
   test('holds a Mac awake for the minutes given and records the hold in the file', async () => {
-    const { env, recorded } = binWithWaitingCaffeinate()
+    const { env, recorded } = binWithFakeCaffeinate(sandbox, {
+      keepsRunning: true
+    })
     const file = join(sandbox, 'logs', 'awake.json')
 
     const hold = await holdSystemAwake({
@@ -199,7 +179,7 @@ describe('#holdSystemAwake', () => {
 
 describe('#releaseSystemAwake', () => {
   test('stops the hold and removes its file', async () => {
-    const { env } = binWithWaitingCaffeinate()
+    const { env } = binWithFakeCaffeinate(sandbox, { keepsRunning: true })
     const file = join(sandbox, 'awake.json')
     const hold = await holdSystemAwake({
       file,
@@ -222,7 +202,7 @@ describe('#releaseSystemAwake', () => {
   })
 
   test('leaves the process alone once the hold’s time is up, since another process may have its id by then', async () => {
-    const { env } = binWithWaitingCaffeinate()
+    const { env } = binWithFakeCaffeinate(sandbox, { keepsRunning: true })
     const file = join(sandbox, 'awake.json')
     const hold = await holdSystemAwake({
       file,

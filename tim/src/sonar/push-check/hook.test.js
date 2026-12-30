@@ -1,6 +1,5 @@
 import {
   existsSync,
-  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -14,6 +13,7 @@ import {
   closeHttpMocks,
   installHttpMocks
 } from '../../test-support/http-mock.js'
+import { binWithFakeCaffeinate } from '../../test-support/fake-caffeinate.js'
 import {
   caseEnv,
   checkCases,
@@ -134,16 +134,9 @@ describe('#runPushCheckHook keeps a Mac awake', () => {
   })
 
   const binWithRecordingCaffeinate = () => {
-    const bin = join(home, 'bin')
-    const recorded = join(home, 'caffeinate-args')
-    mkdirSync(bin)
+    const { bin, env, recorded } = binWithFakeCaffeinate(home)
     writeFileSync(join(bin, 'zsh'), '#!/bin/sh\nexit 0\n', { mode: 0o755 })
-    writeFileSync(
-      join(bin, 'caffeinate'),
-      `#!/bin/sh\necho "$@" > ${recorded}\n`,
-      { mode: 0o755 }
-    )
-    return { env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` }, recorded }
+    return { env: { ...env, HOME: home }, recorded }
   }
 
   const recordedArguments = async (recorded) => {

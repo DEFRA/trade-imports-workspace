@@ -890,7 +890,8 @@
         "Stands alone from inc-126: too much for one plan, the merged row would carry 27 criteria.",
         "Consolidated 30 November: absorbed inc-356. Both change the same species record in the backend and its published trade line, so one plan widens the count and adds the germinal identification fields in one pass over that record.",
         "From inc-356, before it merged: Pre-flight, 30 November: req-2132 is a requirement the re-distil handed this theme (pickUp), because the record that holds the count (Species.java, Commodity.java and the GBN-AG trade line mapping) is in this theme's touches. c-376 is ruled by precedence: the data fields page's 9,223,372,036,854,775,807 wins and the message names that figure. Stands alone with a reason: a different code area with no shared set-up. The germinal set asks no number of animals, so no germinal row shares this change, and inc-017, the germinal Commodity details row that also changes the record, already carries 17 criteria. Pre-flight, 30 November: the frontend half of this row is the live animals Commodity details page (frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details) and its tests (tests:tests/animals/e2e/pages/consignment-details.spec.ts), which are also in the open prototype-catch-up theme's touches (its inc-294 and inc-340 change that page). The germinal pointer's dependsOn is fixed and does not name prototype-catch-up, so this row carries no external dependency on them. The plan takes the page as it is on main when the row builds, and the change is a one-line cap and message, so a conflict with that branch stays small. The number of packages keeps its 2,147,483,647 cap while c-325 is open.",
-        "No longer waits on identification-and-permanent-address inc-045 (1 December): that row makes Identification details return to template review, and it is deferred with the whole templates concept (ruling:sam-2026-11-25). No criterion of this row touches templates, the germinal templates row inc-186 is deferred too, and the wait held up every germinal row behind this one."
+        "No longer waits on identification-and-permanent-address inc-045 (1 December): that row makes Identification details return to template review, and it is deferred with the whole templates concept (ruling:sam-2026-11-25). No criterion of this row touches templates, the germinal templates row inc-186 is deferred too, and the wait held up every germinal row behind this one.",
+        "30 December 2026: ruling:sam-2026-12-30 point 8 puts the live number of animals back to main (2,147,483,647, stored as a number), and inc-360 reverts that part of this row. The germinal identification parts stay. It stays done as a record of what was built."
       ],
       "touches": [
         "frontend:src/server/app/sets/germinal-products/journeys/linear/features/commodities/animal-identification",
@@ -2146,7 +2147,8 @@
         "Combines four thin slices that all change the transporter list page's GET and its save: the selected-transporter summary with Change and Remove (req-2634, req-2635, req-2636), matching the saved pick to its address book record id (req-2272), holding only the chosen type's record on save (req-2170) and keeping the notification unchanged on a failed save (req-466). They share the controller, view and fit set-up, so building them apart would repeat it. The prototype's '?change=1' is not used; how Change carries its state is the service's own (req-2635 delta note). The add forms' part of req-466 sits with the address book's add pages, which become the one route (req-2264, transporter-records). req-2170's add-form half goes with those pages too; on the list it is the save that keeps one record. Both animals frontend details pages are signed off, but this row changes only the transporter list.",
         "Combine review 30 November: stands alone from inc-305, inc-306 and inc-309: too much for one plan, together 20, 22 and 16 criteria.",
         "Moved from prototype catch-up on 10 December 2026 so germinal can finish; Sam approves the signed-off changes at theme end.",
-        "30 December 2026: ruling:sam-2026-12-30 sets this prototype change aside, and inc-359 reverts it to the live animals behaviour on main. It stays done as a record of what was built."
+        "30 December 2026: ruling:sam-2026-12-30 sets this prototype change aside, and inc-359 reverts it to the live animals behaviour on main. It stays done as a record of what was built.",
+        "30 December 2026: ruling:sam-2026-12-30 point 9 puts the transporter matching and listing back to main, and inc-360 reverts what inc-359 kept of this row: matching by address book record id, two transporters of one name both listed, and the transporters service change. A failed save leaving the notification as it was, and holding only the chosen type's record, stay unless they depend on record-id matching."
       ],
       "commit": "fccdfb1583ad386d0cfaa31c297fdfbe42f51631 e3ba980840020a3824c816f068f2115f4c789a74",
       "prs": [
@@ -4287,6 +4289,80 @@
           "repo": "trade-imports-ins-tests",
           "number": 168
         }
+      ]
+    },
+    {
+      "id": "inc-360",
+      "title": "Live animals takes a number of animals up to 2,147,483,647, and both journeys' transporter lists keep a transporter chosen in an earlier draft ticked",
+      "detail": "Two changes the theme built on live animals came from the requirements sources, not from a person, and change behaviour a person agreed. The first raised the most a trader can enter for a species' number of animals to 9,223,372,036,854,775,807. The second matched the saved transporter by its address book record and listed every transporter that shares a name. A draft saved before release holds no record, so it would reopen with 'The one you chose is no longer available' and nothing ticked. Both go back to how live animals works on main: the number of animals stops at 2,147,483,647, the transporter list ticks the saved transporter as main does, and two transporters with the same name show as main shows them. The germinal products transporter list copies the live one, so it follows. A higher limit, and the same-name mix-up, can each come later as a ticket of their own, with old drafts in mind.",
+      "acceptanceCriteria": [
+        "On a live animals notification, entering a number of animals above 2,147,483,647 for a species and saving Commodity details is refused with 'Number of animals must be 2,147,483,647 or fewer' against that species' own field, which still shows the digits typed. (ruling:sam-2026-12-30 point 8; repo:frontend origin/main features/commodities/consignment-details)",
+        "On a live animals notification, a number of animals of 2,147,483,647 for a species saves, the journey moves on, and reopening Commodity details shows 2,147,483,647. (ruling:sam-2026-12-30 point 8; repo:frontend origin/main features/commodities/consignment-details)",
+        "A live animals notification with a number of animals of 2,147,483,647 is held and published with that number of animals, and the totals shown on Identification details and on review match what main shows for the same entries. (ruling:sam-2026-12-30 point 8; repo:backend origin/main notification/Species.java)",
+        "On a live animals notification saved with a transporter before this change, reopening the transporter page shows the list with that transporter's radio checked and no error. (ruling:sam-2026-12-30 point 9; repo:frontend origin/main transport/transporters)",
+        "On a live animals notification, a transporter ticked and saved, then the transporter page reopened, shows the list with that transporter's radio checked. (ruling:sam-2026-12-30 point 9; repo:frontend origin/main transport/transporters)",
+        "When the address book holds two transporters with the same name, the live animals transporter list shows them as main does: one row, for the newest. (ruling:sam-2026-12-30 point 9; repo:frontend origin/main services/transporters)",
+        "The germinal products transporter list ticks a saved transporter, including one saved in an earlier draft, and shows two transporters with the same name, in the same way as the live animals list. (ruling:sam-2026-12-30 points 6 and 9; repo:frontend origin/main transport/transporters)",
+        "On both journeys, a transporter save that fails leaves the notification's transporter as it was, and the notification holds only the chosen type's transporter, commercial or private. (ruling:sam-2026-12-30 point 9; repo:frontend transport/transporter-details-save.js)",
+        "On both journeys, Remove on an Upload documents page shown before the notification changed in another tab deletes nothing and shows 'The notification has been updated'. (ruling:sam-2026-12-30 point 4; repo:frontend documents/controller.js)"
+      ],
+      "dependsOn": [],
+      "status": "todo",
+      "theme": "germinal-products",
+      "kind": "fix",
+      "repos": [
+        "backend",
+        "frontend",
+        "tests"
+      ],
+      "touches": [
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/commodities/consignment-details",
+        "frontend:src/server/app/lib/validate",
+        "frontend:src/server/app/lib/count-total.js",
+        "frontend:src/server/app/services/persistence/records/notification-mapper",
+        "frontend:src/server/app/services/transporters",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporters",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/fit",
+        "frontend:src/server/app/sets/live-animals/journeys/linear/features/transport/transporter-details-save.js",
+        "frontend:src/server/app/sets/germinal-products/journeys/linear/features/transport",
+        "backend:src/main/java/uk/gov/defra/trade/imports/animals/notification/Species.java",
+        "backend:src/main/java/uk/gov/defra/trade/imports/animals/notification/Commodity.java",
+        "backend:src/main/java/uk/gov/defra/trade/imports/animals/outbox/gbnag",
+        "tests:tests/animals/e2e/pages/consignment-details.spec.ts",
+        "tests:page-objects/animals/transporter-page.ts",
+        "tests:tests/animals/e2e/pages/transporter.spec.ts",
+        "tests:tests/animals/e2e/features/address-book/transporter-added-via-address-book.spec.ts",
+        "tests:page-objects/germinal-products",
+        "tests:tests/animals/e2e/germinal-products"
+      ],
+      "sources": [
+        {
+          "source": "ruling:sam-2026-12-30",
+          "ref": "points 4, 6, 8 and 9"
+        },
+        {
+          "source": "repo:frontend",
+          "ref": "origin/main: features/commodities/consignment-details, lib/validate/validators.js, services/transporters, features/transport/transporters"
+        },
+        {
+          "source": "repo:backend",
+          "ref": "origin/main: notification/Species.java, notification/Commodity.java, outbox/gbnag"
+        },
+        {
+          "source": "repo:tests",
+          "ref": "origin/main: tests/animals/e2e/pages/consignment-details.spec.ts, tests/animals/e2e/pages/transporter.spec.ts"
+        }
+      ],
+      "requirements": [],
+      "openQuestions": [],
+      "gate": null,
+      "notes": [
+        "Added 30 December 2026 under ruling:sam-2026-12-30 points 8 and 9. Point 8: the 9,223,372,036,854,775,807 limit came from the data dictionary precedence call (c-376, req-2132) during the distil, not from a person, and changed a page signed off on 11 November. Point 9 completes point 1: inc-359 removed inc-304's screens but kept its record-id matching, which would reopen a pre-release draft with 'The one you chose is no longer available' and nothing ticked.",
+        "What it reverts. inc-052, the number-of-animals part only (workspace c679ad6db, frontend 76afc10c, ins-tests 116e9875, backend d22f21f7): the live number of animals cap and message, the count stored and sent as digit text (totalNoOfAnimals and totalNoOfPackages, the species line and the GBN-AG trade line quantity) back to a number as on main, and the exact-sum count total if it only exists for the wider count. The germinal Identification details page, its four answers on the record and the 'Quantity (unit/pieces)' column stay. Whether 'a commodity whose lines all have a blank count carries no total instead of 0' stays is the plan's call against main: keep it only if it does not depend on digit text. inc-304 (frontend fccdfb15, workspace fa7ef0d0c): the saved transporter matched by address book record id, two transporters of one name both listed, and the transporters service's change (services/transporters/index.js), back to main's matching by name and listing only the newest.",
+        "What it keeps from inc-304, unless the plan finds either depends on record-id matching: a failed save leaving the notification as it was, and the notification holding only the chosen type's record. The stale-tab document fix (ruling point 4) stays. The germinal transporter list (inc-178) copies the live list, so it moves with it.",
+        "openspec: the live animals commodity-details spec reads exactly as origin/main for SCN-COMMODITY-DETAILS-013-A and 013-B (check with git show origin/main:openspec/specs/live-animals/journey-pages/commodity-details/spec.md), so tim spec diff --signed-off no longer reports them; their coverage links point back at the 2,147,483,647 tests. The live animals transporter page and obligation specs drop the scenarios fa7ef0d0c added or changed around SCN-TRANSPORTER-001-D and 001-E, 007-C, 013-D, 013-E and 013-G, 014-A and OB-TRANSPORTER-004, back to main's wording, keeping any scenario for the two kept parts above; the germinal transporter spec follows. The live animals notification-events spec drops the digit-text totals scenarios inc-052 added.",
+        "Both live animals Commodity details and the transporter page are signed off (maturity agreed). This row narrows the theme's diff on them back towards main; the theme-end signed-off check still reports what is left.",
+        "Stands alone: the two points share the ruling and the signed-off pages, and together come to 9 criteria in 3 repos, one plan."
       ]
     }
   ]

@@ -117,11 +117,11 @@ The system MUST NOT let a user create, edit or remove an address book record fro
 - **THEN** the Consignment addresses page opens with a "Success" banner reading "<name> address added to your address book", naming the address as it is stored
 - **AND** the role shows the address with a "Change" link
 
-#### Scenario: Cancelling out of the address book's own service lands on the overview with nothing added
+#### Scenario: Cancelling out of the address book's own service returns to the role's picker with nothing added
 **ID**: SCN-ADDR-001-F
 - **GIVEN** the user has followed "Add a new address" from the picker of a consignment role that holds no address yet to the address book's own add-address page
 - **WHEN** they follow "Cancel and return to hub"
-- **THEN** the notification's Overview opens
+- **THEN** the role's picker opens
 - **AND** the Consignment addresses page still offers the role only its add link, and the address book holds nothing new
 
 #### Scenario: Saving with Save and return to address page lands on the role's picker with the new address listed first and none selected

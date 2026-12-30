@@ -859,7 +859,7 @@ The system MUST show every address and contact field, with no address search, on
 - **THEN** the Country field is a drop-down list holding its countries as options
 - **AND** it is not a type-ahead search
 
-### Requirement: The add page reached from a notification journey returns through the journey to the page each control names
+### Requirement: The add page reached from a notification journey returns every control through the journey, Back and Cancel to the role's picker
 **ID**: REQ-INS-ADDR-036
 The system MUST, on the add page reached from a notification's role picker, offer 'Back' to that picker, a primary 'Save and select', a secondary 'Save and return to address page' and a 'Cancel and return to hub' link. Each MUST return the user to the journey, and the address book's own success banner MUST NOT show.
 
@@ -886,7 +886,7 @@ The system MUST, on the add page reached from a notification's role picker, offe
 **ID**: SCN-INS-ADDR-036-D
 - **GIVEN** a trader on the add page reached from a notification's role picker who has typed an address
 - **WHEN** they follow 'Cancel and return to hub'
-- **THEN** the journey is handed back to the notification's hub, and the address book holds nothing new
+- **THEN** the trader is handed back to the journey at the role's picker, and the address book holds nothing new
 
 #### Scenario: Save and return to address page makes the same checks as Save and select
 **ID**: SCN-INS-ADDR-036-F

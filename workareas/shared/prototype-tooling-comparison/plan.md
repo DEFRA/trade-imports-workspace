@@ -32,7 +32,7 @@ What is lost:
 | Retiring Heroku and the plants prototype on a schedule | Everyone. People decide when; both stay live until then |
 | Our fixes offered to NRF as we build | NRF. They wait in `deferred.md` for Sam |
 
-Where the detail is: `backlog.json` holds the 14 rows to build, `deferred.md` what moved out. The increments table below is generated from `backlog.json`. Sections marked **Superseded** keep their reasoning for the record.
+Where the detail is: `backlog.json` holds every row (the run has finished: 62 done, 4 deferred), `deferred.md` what moved out and what people still do. The increments table below is generated from `backlog.json`. Sections marked **Superseded** keep their reasoning for the record.
 
 ## How this plan was made
 
@@ -447,42 +447,76 @@ Five options were probed in the scratchpad and judged; the combination takes a p
 
 ## Increments
 
-14 rows to build, in build order, on `feat/NO_JIRA-design-prototype`. No pilots and no gates. Each ends with something a designer or the loop can do.
+The build loop has finished. `backlog.json` holds 72 rows: 62 done, 4 deferred, 4 merged into others and 2 dropped. All on `feat/NO_JIRA-design-prototype`, with no pilots and no gates.
 
-Generated from `trade-imports-workspace/workareas/shared/prototype-tooling-comparison/backlog.json`:
+Generated from `trade-imports-workspace/workareas/shared/prototype-tooling-comparison/backlog.json`, in backlog order:
 
-| # | Row | Increment | At the end | Repos | Waits for |
+| # | Row | Increment | Status | Repos | Waits for |
 |---|---|---|---|---|---|
-| 1 | `inc-025` | The workspace knows the design prototype: its roster entry, gate rungs and doc page | Every later row can build in the design prototype under the gate, and anyone reading the workspace learns what the repo is, how it is hosted and who merges what | workspace | — |
-| 2 | `inc-002` | Stand up the design prototype on the CDP template with the content engine, hardened | A designer changes words and flow in markdown and `journey.yaml`, by hand or with their own agent, shares a preview link that never overwrites anyone's answers, runs research with errors off, and sees it live on a password-protected address | design prototype | 1 |
-| 3 | `inc-008` | Real-journey base: the real plants and animals frontends in stub mode under the design prototype, pinned, behind its password | A designer starts a prototype from today's real germinal products, live animals or plants journey with one command, locally or on the hosted copy | plants frontend, animals frontend, design prototype | 2 |
-| 4 | `inc-018` | Take a page: a designer changes one real page and walks on through the real journey | A designer changes a page in markdown or GOV.UK macros, or adds a new page between two real pages, and walks on through the real journey | design prototype, workspace | 3 |
-| 5 | `inc-019` | Reality back and the ledger: a designer moves to a newer main and reads what changed and what the real service refused | A designer moves their prototype to a newer main and reads, in plain words, what changed under it; a designer and a researcher read what the real service refused and what is not built yet | design prototype, workspace | 4 |
-| 6 | `inc-022` | Taking a live-data page: check answers, the hub, the dashboard and the pickers show the participant's own answers | A designer takes check answers, the hub, the dashboard or a picker and still sees the participant's own answers, so a research round can run on the base | plants frontend, animals frontend, design prototype | 4, 5 |
-| 7 | `inc-014` | Lift the Heroku prototype: everything designers do in Heroku today, in the design prototype | A designer does everything they do in Heroku today in the design prototype, locally and on its hosted copy | design prototype | 2 |
-| 8 | `inc-007` | Around the journey: dashboards, address book, templates and sign-in as custom pages with words in markdown | A designer changes dashboard, address book, templates and sign-in words alone in markdown, sees those pages on the flow diagram and screen wall, and changes their layout through their agent | design prototype | 7 |
-| 9 | `inc-023` | Realistic data from the real services, kept in step with main by a sync | Lifted pages, the work around the journey and taken pages on the base show the real service's commodities, countries, ports, addresses and transporters, and a change on main arrives without anyone copying it | design prototype | 3, 7, 8 |
-| 10 | `inc-011` | Walkthroughs and the demo page, on content journeys, lifted Heroku journeys and the base | A designer runs one command and gets, for every scenario, a video, a picture of each page, a trace and a demo page to send stakeholders | design prototype | 3, 7 |
-| 11 | `inc-010` | Handoff as a trace-based source for the requirements pipeline | A designer hands pages over and sees engineering build from the comparison of their walkthrough with the real app | design prototype, workspace | 5, 10 |
-| 12 | `inc-004` | Date, reveal, task list and add-another page types for the content designer | A content designer builds and changes date pages, conditional reveals, a task list hub and repeating items without code; every custom page of those kinds is converted | design prototype | 8 |
-| 13 | `inc-009` | Words back: changed words on taken pages become a copy patch for the real frontend | A designer changes words and sees them reach the real service through a pull request they did not write | workspace | 4, 11 |
-| 14 | `inc-024` | Adopt a content journey onto the base | A designer's earlier journey runs on today's real journey, keeping their changes | design prototype | 4, 8 |
+| 1 | `inc-025` | The workspace knows the design prototype: its roster entry, gate rungs and doc page | done | workspace | — |
+| 2 | `inc-002` | Stand up the design prototype on the CDP template with the content engine, hardened | done | design prototype, workspace | 1 |
+| 3 | `inc-008` | Real-journey base: the real plants and animals frontends in stub mode under the design prototype, pinned, behind its password | done | plants frontend, animals frontend, design prototype | 2 |
+| 4 | `inc-018` | Take a page: a designer changes one real page and walks on through the real journey | done | design prototype, workspace | 3 |
+| 5 | `inc-019` | Reality back and the ledger: a designer moves to a newer main and reads what changed and what the real service refused | done | design prototype, workspace | 4 |
+| 6 | `inc-022` | Taking a live-data page: check answers, the hub, the dashboard and the pickers show the participant's own answers | done | plants frontend, animals frontend, design prototype | 4, 5 |
+| 7 | `inc-014` | Lift the Heroku prototype: everything designers do in Heroku today, in the design prototype | done | design prototype | 2 |
+| 8 | `inc-007` | Around the journey: dashboards, address book, templates and sign-in as custom pages with words in markdown | done | design prototype | 7 |
+| 9 | `inc-023` | Realistic data from the real services, kept in step with main by a sync | done | design prototype | 3, 7, 8 |
+| 10 | `inc-011` | Walkthroughs and the demo page, on content journeys, lifted Heroku journeys and the base | done | design prototype | 3, 7 |
+| 11 | `inc-010` | Handoff as a trace-based source for the requirements pipeline | done | design prototype, workspace | 5, 10 |
+| 12 | `inc-004` | Date, reveal, task list and add-another page types for the content designer | done | design prototype | 8 |
+| 13 | `inc-009` | Words back: changed words on taken pages become a copy patch for the real frontend | done | workspace | 4, 11 |
+| 14 | `inc-024` | Adopt a content journey onto the base | done | design prototype | 4, 8 |
+| 15 | `inc-026` | Cut running the real frontends behind the design prototype, and the tim commands that ask a running prototype | done | design prototype, workspace | — |
+| 16 | `inc-027` | Take a snapshot: a real journey at a commit becomes a content journey designers build on | done | design prototype, workspace | 15 |
+| 17 | `inc-028` | Snapshots show the real pages as rendered: the capture traces joined to the source | done | design prototype, workspace | 16 |
+| 18 | `inc-044` | Snapshots lay out the real pages as rendered, with their error states, custom pages and a hub worked out from the answers | done | design prototype, workspace | 16, 17 |
+| 19 | `inc-045` | A snapshot keeps the error states the traces show, with their pictures on the page's card | done | design prototype | 16, 17, 18 |
+| 20 | `inc-046` | A snapshot writes the pages its content files cannot say as custom pages that list their links | done | design prototype | 16, 17, 18, 19 |
+| 21 | `inc-047` | A snapshot's hub, dashboard and check answers are worked out from the participant's own answers | done | design prototype | 16, 17, 18, 20 |
+| 22 | `inc-029` | Snapshots carry their reference data and the frontend's own styles and images | done | design prototype, workspace | 16 |
+| 23 | `inc-030` | The first snapshots: high-risk plants, live animals and germinal products | done | design prototype, workspace | 17, 18, 19, 20, 21, 22 |
+| 24 | `inc-031` | Copy a journey, Not built yet, and handoff and words back from the comparison with the real source | done | design prototype, workspace | 16 |
+| 25 | `inc-032` | Move a journey onto a newer snapshot, and see the real changes since its snapshot | done | design prototype, workspace | 23, 24 |
+| 26 | `inc-048` | A move lists the clashes and what engineering removed, and keeps the designer's added pages | done | design prototype | 23, 24, 25 |
+| 27 | `inc-049` | After a move, the Not built yet list shows what is now built, and each copy moves on its own | done | design prototype | 23, 24, 25, 26 |
+| 28 | `inc-050` | Each move's report is kept and shown on the journey's move page, with old, new and designer pictures side by side | done | design prototype | 23, 24, 25, 26, 27 |
+| 29 | `inc-051` | A journey's real changes since its snapshot, and how far behind the frontend's main it is | done | design prototype | 23, 24, 25, 26, 27, 28 |
+| 30 | `inc-033` | Catch up with Heroku once, and check conversions side by side | done | design prototype | 15 |
+| 31 | `inc-034` | The prototype's own layout, includes and data for converted Heroku pages, with the full UK postcode lookup | done | design prototype | 30 |
+| 32 | `inc-035` | Heroku's intro and checker pages, and its index of versions, as content journeys | done | design prototype | 31 |
+| 33 | `inc-052` | Heroku's root notification flow to consignment details, as a content journey | done | design prototype | 32 |
+| 34 | `inc-056` | Heroku's root notification flow from animal identification to the transporter, as content journey pages | done | design prototype | 33 |
+| 35 | `inc-057` | The walkthroughs choose an answer in a type-ahead search | done | design prototype | 34 |
+| 36 | `inc-054` | Heroku's root notification flow from documents to the submitted page, as content journey pages | done | design prototype | 35 |
+| 37 | `inc-055` | Heroku's root notification overview and dashboard, as content journey pages | done | design prototype | 36 |
+| 38 | `inc-053` | The pages around Heroku's root notification flow, as content journey pages | done | design prototype | 37 |
+| 39 | `inc-036` | Sign-in to dashboard: the 19 pages converted before, and its dashboard, on the prototype's own code | done | design prototype | 31 |
+| 40 | `inc-058` | Sign-in to dashboard: the notification from its type to the transporter, on the prototype's own code | done | design prototype | 39 |
+| 41 | `inc-059` | Sign-in to dashboard: documents to the submitted page and the address pages, on the prototype's own code | done | design prototype | 40 |
+| 42 | `inc-037` | Cross-journey dashboard: all 36 pages on the prototype's own code | done | design prototype | 31 |
+| 43 | `inc-038` | Heroku's newest version, the notification: its question pages, check answers and submit as a content journey | done | design prototype | 31 |
+| 44 | `inc-039` | Heroku's newest version, around the notification: every other page, with the dashboard, address book and postcode lookup, templates and hub | done | design prototype | 31 |
+| 45 | `inc-072` | Converted journeys link to no lifted page: amend, copy as new, make template and the template actions in sign-in to dashboard and the cross-journey dashboard | done | design prototype | 44 |
+| 46 | `inc-073` | Heroku's newest version: the address book without tabs and with a transporters tab, and address types added as you use them, in its content journey | done | design prototype | 44 |
+| 47 | `inc-040` | Heroku's /testing3 version (Round 2, live animals) from the notification type to additional animal details, as a content journey | done | design prototype | 43, 44 |
+| 48 | `inc-060` | Heroku's /testing3 version (Round 2, live animals) from arrival details to the documents, as content journey pages | done | design prototype | 47 |
+| 49 | `inc-061` | Heroku's /testing3 version (Round 2, live animals) from roles and addresses to the submitted page, with the overview, as content journey pages | done | design prototype | 48 |
+| 50 | `inc-062` | Heroku's /testing3 version (Round 2, live animals): its dashboards and notification actions, as content journey pages | done | design prototype | 49 |
+| 51 | `inc-063` | Heroku's /testing3 version (Round 2, live animals): its templates and address book, as content journey pages | done | design prototype | 50 |
+| 52 | `inc-041` | Heroku's /testing4 version (Round 1, germinal products) from the notification type to additional animal details, as a content journey | done | design prototype | 51 |
+| 53 | `inc-064` | Heroku's /testing4 version (Round 1, germinal products) from arrival details to the documents, as content journey pages | done | design prototype | 52 |
+| 54 | `inc-065` | Heroku's /testing4 version (Round 1, germinal products) from roles and addresses to the submitted page, with the overview, as content journey pages | done | design prototype | 53 |
+| 55 | `inc-066` | Heroku's /testing4 version (Round 1, germinal products): its dashboards and notification actions, as content journey pages | done | design prototype | 54 |
+| 56 | `inc-067` | Heroku's /testing4 version (Round 1, germinal products): its templates and address book, as content journey pages | done | design prototype | 55 |
+| 57 | `inc-042` | Heroku's as-built version (Design release 1, as built) from its start to the transporter, with its notes on how each page was built, as a content journey | done | design prototype | 31 |
+| 58 | `inc-068` | Heroku's as-built version (Design release 1, as built) from the documents to the submitted page, with the overview and dashboard, as content journey pages | done | design prototype | 57 |
+| 59 | `inc-069` | Heroku's as-built version (Design release 1, as built): its own address book and postcode lookup, as content journey pages | done | design prototype | 58 |
+| 60 | `inc-070` | Heroku's /testing version (Round 1, live animals) from its start to the transporter, as a content journey | done | design prototype | 31 |
+| 61 | `inc-071` | Heroku's /testing version (Round 1, live animals) from the documents to the submitted page, with the overview and its dashboard, as content journey pages | done | design prototype | 60 |
+| 62 | `inc-043` | Delete the Heroku lift: every lifted file and the lift machinery | done | design prototype, workspace | 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61 |
 
-Before row 1: Sam creates `DEFRA/trade-imports-prototype` in the CDP Portal and it is cloned to `repos/`. Nothing launches until then, row 1 included. The branch is then opened in every repo, and this folder's `backlog.json`, `deferred.md`, `plan.md` and `README.md` are committed on the workspace branch, so the loop's "record as landed" commits have a tracked backlog to write.
-
-Merge points, so designers get something before the run ends:
-
-| After row | The design prototype's pull request merges, and the hosted copy shows |
-|---|---|
-| 2, `inc-002` | The light tool, behind the password |
-| 3, `inc-008` | The real-journey base under the light tool |
-
-- The branch lifecycle merges nothing, and CDP publishes from `main`. Without these merges the hosted copy shows the bare template until row 14.
-- Merging closes the pull request, so a new one opens on `feat/NO_JIRA-design-prototype` before the next launch. Otherwise the next row stops at `no-open-pr`.
-- Sam merges, or the orchestrating session on green under his own-PR rule. The branch is kept.
-- Detail in `deferred.md`, "When designers first get something".
-
-The order builds the combined proposal early:
+The first 14 rows were ordered to build the combined proposal early:
 
 - the factory, then the light tool on the CDP template
 - fresh from main straight after: the base, taking a page, reality back with the ledger, live-data pages
@@ -490,9 +524,18 @@ The order builds the combined proposal early:
 - then the bridge: walkthroughs, the demo page and the trace-based handoff
 - then improvements: page types, words back, adopt
 
-Combined rows: the old stand-up and hardening rows are one (inc-002); reality back and the ledger are one (inc-019); the four page types are one (inc-004); walkthroughs through the base split between inc-011 and inc-010. Each row that stands alone says why in its notes.
+Combined rows: the old stand-up and hardening rows are one (inc-002); reality back and the ledger are one (inc-019); the four page types are one (inc-004); walkthroughs through the base split between inc-011 and inc-010.
 
-Withheld rows keep their ids in `backlog.json`, so no id is reused:
+Two parts of the 15 December snapshot design undid some of what the first 14 rows built:
+
+| Ruling | Row that did it | What went |
+|---|---|---|
+| 15 December: snapshots replace running the real frontends behind the prototype | `inc-026` | The real-journey base, taking a page, reality back with the ledger, live-data pages, adopt and the data sync (`inc-008`, `inc-018`, `inc-019`, `inc-022`, `inc-024`, and the base parts of `inc-023`, `inc-011`, `inc-010` and `inc-009`). Snapshots (`inc-027` onwards) took their place |
+| 15 December, in the snapshot design: convert every Heroku version once, then delete the lift | `inc-043` | The Heroku lift (`inc-014`). inc-007's pages around the journey were redone on the prototype's own code (`inc-036`, `inc-037`, `inc-058`, `inc-059`). Every Heroku version is now a content journey (`inc-033` to `inc-042` and `inc-052` to `inc-073`) |
+
+Those rows stay `done` in `backlog.json`: they were built, and the later rows record what replaced them.
+
+Rows not built keep their ids in `backlog.json`, so no id is reused:
 
 | Row | Was | Now |
 |---|---|---|
@@ -500,12 +543,12 @@ Withheld rows keep their ids in `backlog.json`, so no id is reused:
 | `inc-020` | Ledger | Merged into `inc-019` |
 | `inc-021` | Walkthroughs and traces through the base | Merged: walkthroughs into `inc-011`, `tim capture` into `inc-010` |
 | `inc-006` | Add-another page type | Merged into `inc-004` |
-| `inc-005` | The germinal products pilot slice | Dropped: it was Pilot A's slice; the base gives germinal products as the real journey |
-| `inc-016` | Germinal journey smoke and `happy-path.json` | Deferred: belongs on the germinal products branch |
-| `inc-001` | Repair the plants prototype | Deferred |
-| `inc-012` | Retire the plants prototype and slim down | Deferred |
-| `inc-015` | Retire the Heroku prototype | Deferred |
-| `inc-013` | A shared tools package with NRF | Deferred |
+| `inc-005` | The germinal products pilot slice | Dropped: it was Pilot A's slice |
+| `inc-016` | Germinal journey smoke and `happy-path.json` | Dropped by the snapshot design: nothing walks a running real frontend any more |
+| `inc-001` | Repair the plants prototype | Deferred (`deferred.md`) |
+| `inc-012` | Retire the plants prototype and slim down | Deferred (`deferred.md`) |
+| `inc-015` | Retire the Heroku prototype | Deferred (`deferred.md`) |
+| `inc-013` | A shared tools package with NRF | Deferred (`deferred.md`) |
 | `inc-017`, Pilot A, Pilot B | The second spike and the two pilots | Removed |
 
 The numbered sections below ("1. Repair the plants prototype" to "24. Retire the Heroku prototype") are the earlier revision's detail, numbered by the superseded table that follows. Their reasoning still holds wherever it does not gate on a pilot, the second spike or the platform's answer.
@@ -1570,7 +1613,7 @@ New with Sam's build-now ruling:
 - **Criteria a person had to judge became checks or moved out:** "a designer read it without help" and "each designer opened their latest work" moved to `deferred.md` or were dropped; "no research round runs until" became behaviour under test.
 - **The image sets `USE_HTTPS=false` itself,** so Sam raises no `DEFRA/cdp-app-config` change before the first deploy. Only the `PASSWORD` secret is his, in the CDP Portal (`deferred.md`).
 - **The whole run waits for the repo.** The branch lifecycle opens its branch in every envelope repo before any row, so even the workspace-only factory row waits for Sam to create and clone the design prototype. Landing the factory row first would mean editing the envelope twice for one row.
-- **The design prototype's pull request merges after `inc-002` and after `inc-008`,** so designers get the light tool and then the real-journey base on the hosted copy mid-run. A new pull request on the same branch opens before the next launch (`deferred.md`, "When designers first get something").
+- **The design prototype's pull request merges after `inc-002` and after `inc-008`,** so designers get the light tool and then the real-journey base on the hosted copy mid-run. A new pull request on the same branch opens before the next launch.
 - **The live-data row's tests pin each frontend on `feat/NO_JIRA-design-prototype`,** so the view-model read it adds is exercised before that branch merges. A manifest may pin a commit on any branch the frontend's origin has.
 - **The repo keeps a way to take NRF's later engine changes** from the commit it recorded: an `upstream` remote or a sync command like the plants prototype's `sync:upstream`, the plan stage's choice.
 

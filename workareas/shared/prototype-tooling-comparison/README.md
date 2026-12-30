@@ -4,18 +4,22 @@ What this is: a study of the Nature Restoration Fund (NRF) team's content-driven
 
 Written 10 December 2026. Revised the same day for Sam's ruling that full feature parity with our existing prototypes comes first, then for the fresh-from-main study, its spike and judges, and Sam's rulings on data, walkthroughs, traces and fresh from main, then for Sam's ruling to build now. Every claim cites a file path, prefixed with its repo's name.
 
+## Status, 30 December 2026: the build loop has finished
+
+- 62 of 62 rows to build are done (100%). 4 rows are deferred to people (see `deferred.md`), 4 were merged into others and 2 dropped.
+- The design prototype holds content journeys only. Real journeys come in as snapshots taken at a commit, and every Heroku version is a content journey. Nothing runs a real frontend behind it, and the Heroku lift is deleted.
+- What is left is in `deferred.md`: Sam's hooks file for the prototype, the 4 deferred rows, people's checks and follow-ups.
+
 ## Summary: build now
 
 Sam's ruling, 10 December 2026: build the combined proposal now. Building is cheap; waiting on people is the slow part.
 
-1. The new repo is the design prototype, `DEFRA/trade-imports-prototype`. Sam creates it from the CDP Portal with the CDP prototype template; the first row there brings in NRF's fresh engine (Kit 14).
-2. Hosting is solved as NRF does it: CDP, basic auth on, the password a CDP secret. The real frontends run in stub mode inside the prototype's own container, reachable only through its password.
-3. `backlog.json` holds 14 rows to build, on `feat/NO_JIRA-design-prototype`, with no Jira tickets and no gates. `tim backlog check` passes and `tim backlog next` gives the factory row.
-   - **Nothing launches until Sam creates the repo in the CDP Portal and it is cloned**, the factory row included: the branch must be open in every repo the backlog builds first.
-   - Designers get the hosted copy mid-run: the design prototype's pull request merges after the light tool and after the real-journey base (`deferred.md`, "When designers first get something").
-4. Order: the factory row in the workspace; the light tool, hardened; then fresh from main (the base, taking a page, reality back with the ledger, live-data pages); then the Heroku lift, the work around the journey and realistic data; then walkthroughs and the trace-based handoff; then page types, words back and adopt.
+1. The new repo is the design prototype, `DEFRA/trade-imports-prototype`. Sam created it from the CDP Portal with the CDP prototype template on 11 December; the first row there brought in NRF's fresh engine (Kit 14).
+2. Hosting is solved as NRF does it: CDP, basic auth on, the password a CDP secret. The first plan ran the real frontends in stub mode inside the prototype's own container; snapshots replaced that on 15 December.
+3. `backlog.json` started with 14 rows to build, on `feat/NO_JIRA-design-prototype`, with no Jira tickets and no gates. Later rulings added rows for snapshots and for converting every Heroku version, to 62 built in all. `tim backlog check` passes.
+4. Order of the first 14: the factory row in the workspace; the light tool, hardened; then fresh from main (the base, taking a page, reality back with the ledger, live-data pages); then the Heroku lift, the work around the journey and realistic data; then walkthroughs and the trace-based handoff; then page types, words back and adopt. `plan.md` "Increments" says which of these the later rows replaced.
 5. Gone: both pilots and the second spike. What is lost: no evidence from designers before building, and no hosted-shaped security settings beyond the password.
-6. Moved to `deferred.md`, for people or other teams: retiring Heroku, retiring or repairing the plants prototype, pull requests to NRF, a shared package with NRF, germinal products' own smoke and fixture, and Sam's CDP Portal steps.
+6. Moved to `deferred.md`, for people or other teams: retiring Heroku, retiring or repairing the plants prototype, pull requests to NRF and a shared package with NRF.
 
 ## Summary of the study
 
@@ -50,12 +54,15 @@ Points 10 to 21 describe the plan before the build-now ruling. Where they mentio
 
 | File | What it is |
 |---|---|
-| `plan.md` | The final plan, led by Sam's ruling to build now: the increments table generated from `backlog.json`, then the earlier reasoning, with superseded sections marked |
-| `backlog.json` | The 14 rows to build as JSON state the build loop can run, on `feat/NO_JIRA-design-prototype`, plus the withheld rows that keep their ids. `tim backlog check shared/prototype-tooling-comparison` passes |
-| `deferred.md` | What moved out of the backlog because a person decides it or another team owns the repo, and Sam's steps before the loop can start |
+| `plan.md` | The final plan, led by Sam's ruling to build now: the increments table generated from `backlog.json`, with every row's status, then the earlier reasoning, with superseded sections marked |
+| `backlog.json` | Every row as JSON state the build loop ran, on `feat/NO_JIRA-design-prototype`: 62 done, 4 deferred, 4 merged into others, 2 dropped. `tim backlog check shared/prototype-tooling-comparison` passes |
+| `deferred.md` | What moved out of the backlog because a person decides it or another team owns the repo, Sam's hooks file for the prototype, and the follow-ups still open |
 | `their-setup.md` | NRF's setup in depth: the content format, engine, tools, handoff, AI tooling and how the team works |
 | `our-setup.md` | Our Heroku prototype, plants prototype, real plants and germinal products frontends, the route a design takes into them, and our workspace tooling |
 | `feature-comparison.md` | Feature by feature across five columns: Heroku, plants prototype, real app, NRF's fresh repo and NRF's project |
+| `snapshot-design.md` | The design that replaced running the real frontends with snapshots, and turned the Heroku lift into a one-off conversion |
+| `cut-map.md` | What was cut, kept or reworked when snapshots replaced the real frontends and the Heroku lift went |
+| `first-snapshots-check.md` | The check of the first three snapshots: high-risk plants, live animals and germinal products |
 | `plans/bridge.md` | Candidate plan: a light tool with a narrow bridge to the real service. Chosen, with changes |
 | `plans/fork.md` | Candidate plan: a light tool with no link to the real service |
 | `plans/graft.md` | Candidate plan: NRF's ideas built into the plants prototype |

@@ -74,13 +74,12 @@ describe('#countPatternHits', () => {
   })
 
   test('Should refuse a folder outside a git work tree as not found', async () => {
-    root = createDepsWorkspace()
+    root = createDepsWorkspace({ cloned: [] })
+    const plainFolder = join(root, 'repos', 'trade-imports-animals-frontend')
+    mkdirSync(plainFolder, { recursive: true })
 
     await expect(
-      countPatternHits(
-        join(root, 'repos', 'trade-imports-animals-frontend'),
-        OLD_HEADER_CLASS
-      )
+      countPatternHits(plainFolder, OLD_HEADER_CLASS)
     ).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 

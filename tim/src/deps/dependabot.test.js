@@ -1,10 +1,14 @@
 import { describe, test, expect } from 'vitest'
 import * as yaml from 'js-yaml'
 import { renderDependabotConfig } from './dependabot.js'
+import { imageReferenceOf } from './docker-images.js'
+import { loadDependencySets } from './dependency-sets.js'
 import {
   AXE_HOLD,
   HTTPCOMPONENTS_SET,
+  OUTBOUND_PROXY_SET,
   SPRINGDOC_HOLD,
+  CHECKOUT_WORKSPACE_ROOT,
   fixtureDependencySets,
   fixtureDependencySetsAdding,
   fixtureDependencySetsHolding
@@ -12,8 +16,14 @@ import {
 
 const JAVA_REPO = 'trade-imports-animals-backend'
 
-const renderMaven = (dependencySets = fixtureDependencySets()) =>
+const renderNamingEveryMember = (args) =>
   renderDependabotConfig({
+    packageNames: args.dependencySets.sets.flatMap(({ members }) => members),
+    ...args
+  })
+
+const renderMaven = (dependencySets = fixtureDependencySets()) =>
+  renderNamingEveryMember({
     repo: JAVA_REPO,
     dependencySets,
     ecosystem: 'maven'
@@ -32,7 +42,7 @@ const mavenSetsWith = (dependabot) => {
 
 const renderParsed = (dependencySets = fixtureDependencySets()) =>
   yaml.load(
-    renderDependabotConfig({
+    renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets
     })
@@ -142,13 +152,13 @@ describe('#renderDependabotConfig', () => {
   test('Should leave a repo the hold does not list unchanged', () => {
     const elsewhere = { ...AXE_HOLD, repos: ['tim'] }
 
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySetsHolding([elsewhere])
     })
 
     expect(text).toBe(
-      renderDependabotConfig({
+      renderNamingEveryMember({
         repo: 'trade-imports-animals-frontend',
         dependencySets: fixtureDependencySets()
       })
@@ -170,7 +180,7 @@ describe('#renderDependabotConfig', () => {
   })
 
   test("Should write a hold's package, date, reason, failing test, what clears it and link as comments above its entry", () => {
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySetsHolding([AXE_HOLD])
     })
@@ -195,7 +205,7 @@ describe('#renderDependabotConfig', () => {
   test('Should say only the held package clears a hold with no clashesWith, and write no link line without a link', () => {
     const { clashesWith, link, ...plainHold } = AXE_HOLD
 
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySetsHolding([plainHold])
     })
@@ -234,10 +244,10 @@ describe('#renderDependabotConfig', () => {
 
   test('Should point npm at the given folder and GitHub Actions at each given folder', () => {
     const config = yaml.load(
-      renderDependabotConfig({
+      renderNamingEveryMember({
         repo: 'tim',
         dependencySets: fixtureDependencySets(),
-        directories: { npm: '/tim', actions: ['/', '/.github/actions/*'] }
+        directories: { npm: ['/tim'], actions: ['/', '/.github/actions/*'] }
       })
     )
 
@@ -292,7 +302,7 @@ describe('#renderDependabotConfig', () => {
   })
 
   test("Should write each set's reason as a comment above its group", () => {
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySets()
     })
@@ -303,7 +313,7 @@ describe('#renderDependabotConfig', () => {
   })
 
   test('Should name the command that regenerates the file in its header', () => {
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySets()
     })
@@ -318,7 +328,7 @@ const mavenUpdate = (config) =>
   config.updates.find((update) => update['package-ecosystem'] === 'maven')
 
 describe('#renderDependabotConfig for Maven', () => {
-  test('Should give the Maven update its folder, limit and schedule, with no groups, ignore, cooldown or allow', () => {
+  test('Should give the Maven update its folder, limit, cooldown and schedule, with no groups, ignore or allow', () => {
     const config = yaml.load(renderMaven())
 
     expect(config.updates.map((update) => update['package-ecosystem'])).toEqual(
@@ -328,6 +338,7 @@ describe('#renderDependabotConfig for Maven', () => {
       'package-ecosystem': 'maven',
       directory: '/',
       'open-pull-requests-limit': 10,
+      cooldown: { 'default-days': 7 },
       schedule: {
         interval: 'weekly',
         time: '10:30',
@@ -337,12 +348,13 @@ describe('#renderDependabotConfig for Maven', () => {
     })
   })
 
-  test('Should give GitHub Actions the Maven schedule, with no groups or cooldown', () => {
+  test('Should give GitHub Actions the Maven schedule and the cooldown, with no groups', () => {
     const config = yaml.load(renderMaven())
 
     expect(actionsUpdate(config)).toEqual({
       'package-ecosystem': 'github-actions',
       directory: '/',
+      cooldown: { 'default-days': 7 },
       schedule: {
         interval: 'weekly',
         time: '10:30',
@@ -405,13 +417,13 @@ describe('#renderDependabotConfig for Maven', () => {
 
     expect({
       maven: renderMaven(fixtureDependencySetsHolding([bothRepos])),
-      npm: renderDependabotConfig({
+      npm: renderNamingEveryMember({
         repo: 'trade-imports-animals-frontend',
         dependencySets: fixtureDependencySetsHolding([springdocInFrontend])
       })
     }).toEqual({
       maven: renderMaven(),
-      npm: renderDependabotConfig({
+      npm: renderNamingEveryMember({
         repo: 'trade-imports-animals-frontend',
         dependencySets: fixtureDependencySets()
       })
@@ -483,21 +495,27 @@ describe('#renderDependabotConfig for Maven', () => {
   })
 
   test('Should leave a Maven set out of the npm update', () => {
-    const text = renderDependabotConfig({
+    const text = renderNamingEveryMember({
       repo: 'trade-imports-animals-frontend',
       dependencySets: fixtureDependencySetsAdding([HTTPCOMPONENTS_SET])
     })
 
     expect(text).toBe(
-      renderDependabotConfig({
+      renderNamingEveryMember({
         repo: 'trade-imports-animals-frontend',
         dependencySets: fixtureDependencySets()
       })
     )
   })
 
-  test('Should apply a Maven cooldown to Maven and GitHub Actions when the config gives one', () => {
-    const config = yaml.load(renderMaven(mavenSetsWith({ cooldownDays: 3 })))
+  test('Should apply defaults.cooldownDays to Maven and GitHub Actions', () => {
+    const dependencySets = fixtureDependencySets()
+    const threeDays = {
+      ...dependencySets,
+      defaults: { ...dependencySets.defaults, cooldownDays: 3 }
+    }
+
+    const config = yaml.load(renderMaven(threeDays))
 
     expect([
       mavenUpdate(config).cooldown,
@@ -509,5 +527,378 @@ describe('#renderDependabotConfig for Maven', () => {
     expect(renderMaven().split('\n')[0]).toBe(
       '# Generated by `tim deps dependabot trade-imports-animals-backend --write` from'
     )
+  })
+})
+
+const dockerFile = (path, ecosystem, ...references) => ({
+  path,
+  ecosystem,
+  images: references.map(imageReferenceOf).filter(Boolean)
+})
+
+const renderWithDocker = (
+  dockerFiles,
+  { dependencySets = fixtureDependencySets(), ecosystem = 'npm' } = {}
+) =>
+  renderNamingEveryMember({
+    repo: 'trade-imports-performance-tests',
+    dependencySets,
+    ecosystem,
+    dockerFiles
+  })
+
+const updateFor = (config, ecosystem) =>
+  config.updates.find((update) => update['package-ecosystem'] === ecosystem)
+
+const WEEKLY = { interval: 'weekly', time: '10:30', timezone: 'Europe/London' }
+
+const playwrightMovingItsImage = () => {
+  const dependencySets = fixtureDependencySets()
+  return {
+    ...dependencySets,
+    sets: dependencySets.sets.map((set) =>
+      set.name === 'playwright'
+        ? { ...set, images: ['mcr.microsoft.com/playwright'] }
+        : set
+    )
+  }
+}
+
+describe('#renderDependabotConfig for Docker images', () => {
+  test('Should add a docker update for the folder of a Dockerfile, with the Docker limit and schedule and the cooldown, after GitHub Actions', () => {
+    const config = yaml.load(
+      renderWithDocker([dockerFile('Dockerfile', 'docker', 'grafana/k6:2.3.0')])
+    )
+
+    expect(config.updates.map((update) => update['package-ecosystem'])).toEqual(
+      ['npm', 'github-actions', 'docker']
+    )
+    expect(updateFor(config, 'docker')).toEqual({
+      'package-ecosystem': 'docker',
+      directory: '/',
+      'open-pull-requests-limit': 10,
+      cooldown: { 'default-days': 7 },
+      schedule: WEEKLY
+    })
+  })
+
+  test('Should add a docker-compose update listing every folder that holds a Compose file, sorted', () => {
+    const config = yaml.load(
+      renderWithDocker([
+        dockerFile(
+          'docker/stack/infrastructure.compose.yml',
+          'docker-compose',
+          'redis:7.2.3'
+        ),
+        dockerFile('compose.yml', 'docker-compose', 'mongo:7.0.28')
+      ])
+    )
+
+    expect(updateFor(config, 'docker-compose')).toEqual({
+      'package-ecosystem': 'docker-compose',
+      directories: ['/', '/docker/stack'],
+      'open-pull-requests-limit': 10,
+      cooldown: { 'default-days': 7 },
+      schedule: WEEKLY
+    })
+  })
+
+  test('Should add no Docker update for files whose images a set moves or a variable sets', () => {
+    const text = renderWithDocker([
+      dockerFile(
+        'Dockerfile',
+        'docker',
+        'defradigital/node:3.2.13-node26.15.1'
+      ),
+      dockerFile(
+        'compose.yml',
+        'docker-compose',
+        // eslint-disable-next-line no-template-curly-in-string -- the variable is the input under test
+        'defradigital/trade-imports-stub:${TRADE_IMPORTS_STUB:-latest}'
+      )
+    ])
+
+    expect(text).toBe(renderWithDocker([]))
+  })
+
+  test('Should group one image written in Compose files in two folders, so one pull request moves both', () => {
+    const config = yaml.load(
+      renderWithDocker([
+        dockerFile(
+          'compose.yml',
+          'docker-compose',
+          'redis:7.2.3',
+          'mongo:7.0.28'
+        ),
+        dockerFile(
+          'docker/stack/infrastructure.compose.yml',
+          'docker-compose',
+          'redis:7.2.3'
+        )
+      ])
+    )
+
+    expect(updateFor(config, 'docker-compose').groups).toEqual({
+      redis: { 'applies-to': 'version-updates', patterns: ['redis'] }
+    })
+  })
+
+  test('Should name a group by the image without its registry, the name Dependabot matches', () => {
+    const config = yaml.load(
+      renderWithDocker([
+        dockerFile(
+          'a/compose.yml',
+          'docker-compose',
+          'mcr.microsoft.com/mssql/server:2022-latest'
+        ),
+        dockerFile(
+          'b/compose.yml',
+          'docker-compose',
+          'mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04'
+        )
+      ])
+    )
+
+    expect(updateFor(config, 'docker-compose').groups).toEqual({
+      'mssql-server': {
+        'applies-to': 'version-updates',
+        patterns: ['mssql/server']
+      }
+    })
+  })
+
+  test('Should ignore an image a set moves when it sits beside one Dependabot moves, with the set reason as a comment', () => {
+    const text = renderWithDocker(
+      [
+        dockerFile(
+          'Dockerfile',
+          'docker',
+          'zaproxy/zap-stable:2.17.0',
+          'mcr.microsoft.com/playwright:v1.66.1-jammy'
+        )
+      ],
+      { dependencySets: playwrightMovingItsImage() }
+    )
+
+    expect(updateFor(yaml.load(text), 'docker').ignore).toEqual([
+      setIgnore('playwright')
+    ])
+    expect(text).toContain(
+      '      # playwright\n      # The frontends record traces that the tests repo and tim read, and a\n'
+    )
+  })
+
+  test('Should put the docker and docker-compose updates in one multi-ecosystem group, with no pull request limit of their own, when one image is written in both', () => {
+    const config = yaml.load(
+      renderWithDocker([
+        dockerFile('Dockerfile', 'docker', 'grafana/k6:2.3.0'),
+        dockerFile(
+          'compose.yml',
+          'docker-compose',
+          'grafana/k6:2.3.0',
+          'nginx:1.29-alpine'
+        )
+      ])
+    )
+
+    expect({
+      groups: config['multi-ecosystem-groups'],
+      docker: updateFor(config, 'docker'),
+      compose: updateFor(config, 'docker-compose')
+    }).toEqual({
+      groups: { 'docker-images': { schedule: WEEKLY } },
+      docker: {
+        'package-ecosystem': 'docker',
+        directory: '/',
+        cooldown: { 'default-days': 7 },
+        'multi-ecosystem-group': 'docker-images',
+        patterns: ['*']
+      },
+      compose: {
+        'package-ecosystem': 'docker-compose',
+        directory: '/',
+        cooldown: { 'default-days': 7 },
+        'multi-ecosystem-group': 'docker-images',
+        patterns: ['*']
+      }
+    })
+  })
+
+  test('Should add Docker updates to a Maven repo too, with the default cooldown', () => {
+    const config = yaml.load(
+      renderWithDocker(
+        [dockerFile('Dockerfile', 'docker', 'amazoncorretto:25-alpine')],
+        { ecosystem: 'maven' }
+      )
+    )
+
+    expect(config.updates.map((update) => update['package-ecosystem'])).toEqual(
+      ['maven', 'github-actions', 'docker']
+    )
+  })
+})
+
+describe("#renderDependabotConfig for Docker images, with the workspace's own sets", () => {
+  const workspaceSets = () => loadDependencySets(CHECKOUT_WORKSPACE_ROOT)
+
+  test('Should ignore the DEFRA Node base image with the Node set, in a folder Dependabot scans', () => {
+    const config = yaml.load(
+      renderWithDocker(
+        [
+          dockerFile(
+            'Dockerfile',
+            'docker',
+            'defradigital/node:3.2.13-node26.15.1',
+            'grafana/k6:2.3.0'
+          )
+        ],
+        { dependencySets: workspaceSets() }
+      )
+    )
+
+    expect(
+      updateFor(config, 'docker').ignore.map(
+        (entry) => entry['dependency-name']
+      )
+    ).toEqual(['defradigital/node'])
+  })
+
+  test('Should add no Docker update for a Dockerfile built only from the DEFRA Node base image and the Playwright image', () => {
+    const config = yaml.load(
+      renderWithDocker(
+        [
+          dockerFile(
+            'Dockerfile',
+            'docker',
+            'defradigital/node:3.2.13-node26.15.1',
+            'mcr.microsoft.com/playwright:v1.66.1-jammy'
+          )
+        ],
+        { dependencySets: workspaceSets() }
+      )
+    )
+
+    expect(updateFor(config, 'docker')).toBeUndefined()
+  })
+})
+
+const renderNaming = (packageNames) =>
+  renderDependabotConfig({
+    repo: 'trade-imports-animals-frontend',
+    dependencySets: fixtureDependencySetsAdding([OUTBOUND_PROXY_SET]),
+    packageNames
+  })
+
+describe('#renderDependabotConfig for the packages a repo names', () => {
+  test('Should list a group only for each repo-scoped set a named package matches', () => {
+    const config = yaml.load(renderNaming(['undici', '@vitest/coverage-v8']))
+
+    expect(Object.keys(npmUpdate(config).groups)).toEqual([
+      'vitest',
+      'outbound-proxy',
+      'patch-and-minor'
+    ])
+  })
+
+  test('Should write no set group, set reason or set-ordering comment when no named package matches a set', () => {
+    const text = renderNaming(['@hapi/hapi'])
+
+    expect({
+      groups: Object.keys(npmUpdate(yaml.load(text)).groups),
+      mentionsProxy: text.includes(OUTBOUND_PROXY_SET.reason),
+      mentionsSetOrder: text.includes(
+        '# Dependabot puts a dependency in the first group'
+      )
+    }).toEqual({
+      groups: ['patch-and-minor'],
+      mentionsProxy: false,
+      mentionsSetOrder: false
+    })
+  })
+})
+
+const TOMCAT_SET = {
+  name: 'tomcat',
+  members: ['org.apache.tomcat.embed:*', 'org.apache.tomcat:*'],
+  scope: 'repo',
+  policy: 'ci-is-enough',
+  line: '10.1',
+  reason: 'Spring Boot 3.5 supports only Tomcat 10.1.'
+}
+
+describe('#renderDependabotConfig for a Maven set that stays on one line', () => {
+  test("Should ignore every release of each member from the line's next minor on, before the holds", () => {
+    const dependencySets = fixtureDependencySetsAdding([TOMCAT_SET])
+
+    const config = yaml.load(
+      renderMaven({ ...dependencySets, holds: [SPRINGDOC_HOLD] })
+    )
+
+    expect(mavenUpdate(config).ignore).toEqual([
+      {
+        'dependency-name': 'org.apache.tomcat.embed:*',
+        versions: ['[10.2,)']
+      },
+      { 'dependency-name': 'org.apache.tomcat:*', versions: ['[10.2,)'] },
+      {
+        'dependency-name': 'org.springdoc:springdoc-openapi-starter-webmvc-ui',
+        versions: ['[3.0.0,4.0.0)']
+      }
+    ])
+  })
+
+  test('Should say why a line set is ignored, and name the set and its line above its entries', () => {
+    const text = renderMaven(fixtureDependencySetsAdding([TOMCAT_SET]))
+
+    expect(text).toContain(
+      [
+        "    # A set with a line stays on it: Dependabot proposes only that line's",
+        '    # releases, security fixes among them.',
+        '    ignore:',
+        '      # tomcat stays on 10.1',
+        "      - dependency-name: 'org.apache.tomcat.embed:*'"
+      ].join('\n')
+    )
+  })
+
+  test('Should still group a line set, so its members move in one pull request', () => {
+    const config = yaml.load(
+      renderMaven(fixtureDependencySetsAdding([TOMCAT_SET]))
+    )
+
+    expect(mavenUpdate(config).groups.tomcat).toEqual({
+      'applies-to': 'version-updates',
+      patterns: ['org.apache.tomcat.embed:*', 'org.apache.tomcat:*']
+    })
+  })
+})
+
+describe('#renderDependabotConfig for a Maven repo with npm projects', () => {
+  test('Should add an npm update for the given folders between the Maven and GitHub Actions updates', () => {
+    const config = yaml.load(
+      renderDependabotConfig({
+        repo: JAVA_REPO,
+        dependencySets: fixtureDependencySets(),
+        ecosystem: 'maven',
+        directories: {
+          maven: '/',
+          npm: ['/.github/scripts'],
+          actions: ['/']
+        },
+        packageNames: ['@defra/cdp-log-pipeline']
+      })
+    )
+
+    expect(
+      config.updates.map((update) => [
+        update['package-ecosystem'],
+        update.directory,
+        update.schedule.interval
+      ])
+    ).toEqual([
+      ['maven', '/', 'weekly'],
+      ['npm', '/.github/scripts', 'daily'],
+      ['github-actions', '/', 'weekly']
+    ])
   })
 })

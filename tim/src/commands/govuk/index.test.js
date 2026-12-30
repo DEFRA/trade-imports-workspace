@@ -20,73 +20,102 @@ const golden = readGovukGolden()
 
 const isJsonCase = (args) => args.includes('--json')
 
+const textCasesOf = (cases) => cases.filter(({ args }) => !isJsonCase(args))
+
+const jsonCasesOf = (cases) => cases.filter(({ args }) => isJsonCase(args))
+
+const caseNamesOf = (cases) => cases.map(({ name }) => name)
+
+const goldenTextRunsOf = (goldenRuns) =>
+  goldenRuns.filter(({ input }) => !isJsonCase(input))
+
+const goldenJsonRunsOf = (goldenRuns) =>
+  goldenRuns.filter(
+    ({ input, exitCode }) => isJsonCase(input) && exitCode === OK
+  )
+
+const goldenCaseNamesOf = (goldenRuns) =>
+  goldenRuns.map(({ case: name }) => name)
+
+const goldenRunOf = (goldenRuns, caseName) =>
+  goldenRuns.find(({ case: name }) => name === caseName)
+
 const bashRefusalAsEnvelopeError = (stderr) => stderr.replace(/\n$/, '')
 
 const asTimArgs = (bashArgs) =>
   bashArgs.map((arg) => (arg === '--version' ? '--govuk-version' : arg))
 
-const recordEach = async (command, cases) => {
-  const runs = []
-  for (const { name, args } of cases) {
-    runs.push({
-      case: name,
-      input: args,
-      ...(await recordTimRun(staged, ['govuk', command, ...asTimArgs(args)]))
-    })
-  }
-  return runs
-}
+const recordCase = async (command, { name, args }) => ({
+  case: name,
+  input: args,
+  ...(await recordTimRun(staged, ['govuk', command, ...asTimArgs(args)]))
+})
 
-const textRunsOf = (runs) =>
-  runs
-    .filter(({ input }) => !isJsonCase(input))
-    .map((run) => ({ ...run, stderr: asTimStartHint(run.stderr) }))
+const withTimStartHint = (goldenRun) => ({
+  ...goldenRun,
+  stderr: asTimStartHint(goldenRun.stderr)
+})
 
-const jsonRunsOf = (runs) =>
-  runs
-    .filter(({ input }) => isJsonCase(input))
-    .map(({ case: name, exitCode, stdout }) => ({
-      case: name,
-      exitCode,
-      result: JSON.parse(stdout).result
-    }))
+const envelopeResultOf = ({ case: name, exitCode, stdout }) => ({
+  case: name,
+  exitCode,
+  result: JSON.parse(stdout).result
+})
 
-const goldenJsonRunsOf = (runs) =>
-  runs
-    .filter(({ input, exitCode }) => isJsonCase(input) && exitCode === OK)
-    .map(({ case: name, exitCode, stdout }) => ({
-      case: name,
-      exitCode,
-      result: stdout === '' ? [] : JSON.parse(stdout)
-    }))
+const goldenResultOf = ({ case: name, exitCode, stdout }) => ({
+  case: name,
+  exitCode,
+  result: stdout === '' ? [] : JSON.parse(stdout)
+})
 
 let staged
 
 afterEach(() => staged?.remove())
 
 describe('tim govuk plans matches list-plans.sh and upgrade-status.sh', () => {
-  test('Should print the recorded text for every listing and refusal', async () => {
-    staged = stageGovukWorkspace()
-    const cases = [...plansCases, ...plansRefusals].filter(
-      ({ args }) => !isJsonCase(args)
+  const textCases = textCasesOf([...plansCases, ...plansRefusals])
+  const jsonCases = jsonCasesOf(plansCases)
+
+  test('Should cover every case the scripts were recorded on', () => {
+    expect(caseNamesOf(textCases)).toEqual(
+      goldenCaseNamesOf(goldenTextRunsOf(golden.plans))
     )
-
-    const runs = await recordEach('plans', cases)
-
-    expect(runs).toEqual(textRunsOf(golden.plans))
-    expect(runs).toEqual(textRunsOf(golden.status))
+    expect(caseNamesOf(textCases)).toEqual(
+      goldenCaseNamesOf(goldenTextRunsOf(golden.status))
+    )
+    expect(caseNamesOf(jsonCases)).toEqual(
+      goldenCaseNamesOf(goldenJsonRunsOf(golden.plans))
+    )
   })
 
-  test('Should give the recorded JSON as the envelope result for every listing', async () => {
-    staged = stageGovukWorkspace()
+  test.each(textCases)(
+    'Should print the recorded text for $name',
+    async (plansCase) => {
+      staged = stageGovukWorkspace()
 
-    const runs = await recordEach(
-      'plans',
-      plansCases.filter(({ args }) => isJsonCase(args))
-    )
+      const run = await recordCase('plans', plansCase)
 
-    expect(jsonRunsOf(runs)).toEqual(goldenJsonRunsOf(golden.plans))
-  })
+      expect(run).toEqual(
+        withTimStartHint(goldenRunOf(golden.plans, plansCase.name))
+      )
+      expect(run).toEqual(
+        withTimStartHint(goldenRunOf(golden.status, plansCase.name))
+      )
+    }
+  )
+
+  test.each(jsonCases)(
+    'Should give the recorded JSON as the envelope result for $name',
+    async (plansCase) => {
+      staged = stageGovukWorkspace()
+
+      const run = await recordCase('plans', plansCase)
+
+      expect(envelopeResultOf(run)).toEqual(
+        goldenResultOf(goldenRunOf(golden.plans, plansCase.name))
+      )
+    }
+  )
 
   test('Should refuse an unknown filter with an error envelope and exit 1', async () => {
     staged = stageGovukWorkspace()
@@ -106,8 +135,7 @@ describe('tim govuk plans matches list-plans.sh and upgrade-status.sh', () => {
       {
         code: 'USAGE',
         message: bashRefusalAsEnvelopeError(
-          golden.plans.find(({ case: name }) => name === 'unknown filter')
-            .stderr
+          goldenRunOf(golden.plans, 'unknown filter').stderr
         )
       }
     ])
@@ -115,27 +143,43 @@ describe('tim govuk plans matches list-plans.sh and upgrade-status.sh', () => {
 })
 
 describe('tim govuk summaries matches list-plan-summaries.sh', () => {
-  test('Should print the recorded tab-separated lines for every case and refusal', async () => {
-    staged = stageGovukWorkspace()
-    const cases = [...summariesCases, ...summariesRefusals].filter(
-      ({ args }) => !isJsonCase(args)
+  const textCases = textCasesOf([...summariesCases, ...summariesRefusals])
+  const jsonCases = jsonCasesOf(summariesCases)
+
+  test('Should cover every case the script was recorded on', () => {
+    expect(caseNamesOf(textCases)).toEqual(
+      goldenCaseNamesOf(goldenTextRunsOf(golden.summaries))
     )
-
-    const runs = await recordEach('summaries', cases)
-
-    expect(runs).toEqual(textRunsOf(golden.summaries))
+    expect(caseNamesOf(jsonCases)).toEqual(
+      goldenCaseNamesOf(goldenJsonRunsOf(golden.summaries))
+    )
   })
 
-  test('Should give the recorded rows as the envelope result, and no rows for a run with no state files', async () => {
-    staged = stageGovukWorkspace()
+  test.each(textCases)(
+    'Should print the recorded tab-separated lines for $name',
+    async (summariesCase) => {
+      staged = stageGovukWorkspace()
 
-    const runs = await recordEach(
-      'summaries',
-      summariesCases.filter(({ args }) => isJsonCase(args))
-    )
+      const run = await recordCase('summaries', summariesCase)
 
-    expect(jsonRunsOf(runs)).toEqual(goldenJsonRunsOf(golden.summaries))
-  })
+      expect(run).toEqual(
+        withTimStartHint(goldenRunOf(golden.summaries, summariesCase.name))
+      )
+    }
+  )
+
+  test.each(jsonCases)(
+    'Should give the recorded rows as the envelope result for $name',
+    async (summariesCase) => {
+      staged = stageGovukWorkspace()
+
+      const run = await recordCase('summaries', summariesCase)
+
+      expect(envelopeResultOf(run)).toEqual(
+        goldenResultOf(goldenRunOf(golden.summaries, summariesCase.name))
+      )
+    }
+  )
 
   test('Should print nothing and exit 0 for an empty run folder', async () => {
     staged = stageGovukWorkspace()
@@ -153,16 +197,22 @@ describe('tim govuk summaries matches list-plan-summaries.sh', () => {
 })
 
 describe('tim govuk render-plan matches render-version-plan.sh', () => {
-  test('Should print the recorded markdown for every version and refusal', async () => {
-    staged = stageGovukWorkspace()
+  const cases = [...renderCases, ...renderRefusals]
 
-    const runs = await recordEach('render-plan', [
-      ...renderCases,
-      ...renderRefusals
-    ])
-
-    expect(runs).toEqual(golden.render)
+  test('Should cover every case the script was recorded on', () => {
+    expect(caseNamesOf(cases)).toEqual(goldenCaseNamesOf(golden.render))
   })
+
+  test.each(cases)(
+    'Should print the recorded markdown for $name',
+    async (renderCase) => {
+      staged = stageGovukWorkspace()
+
+      const run = await recordCase('render-plan', renderCase)
+
+      expect(run).toEqual(goldenRunOf(golden.render, renderCase.name))
+    }
+  )
 
   test('Should give the markdown as the envelope result with --json', async () => {
     staged = stageGovukWorkspace()

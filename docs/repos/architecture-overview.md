@@ -134,6 +134,15 @@ a page that shows it: ins-administration's unlinked `/next/session`, which the
 routing proxy serves at `/administration/next/session`. The stack runs it
 under the opt-in `auth` profile; start it with `--with idm --with auth`.
 
+**Outbound calls on CDP.** On CDP, the Java services and the template Node
+services send every outbound call through the CDP proxy that `HTTP_PROXY`
+names, calls to other services on `*.cdp-int` hosts included. That is CDP's
+design: its template says internal CDP URLs are routed by the proxy. So no
+service keeps a list of hosts that bypass the proxy, and a call to a
+`cdp-int` host going through the proxy is not a leak. ins-frontend is the
+exception: it sends only the IDM hosts through the proxy, by design (see its
+`architecture.md`).
+
 ## Target direction
 
 The sections above describe the code **as it is today**. This section records the

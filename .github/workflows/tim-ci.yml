@@ -42,10 +42,10 @@ jobs:
       run:
         working-directory: tim
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # tim's baseline is Node >= 26 (tim/package.json engines). npm 10 (Node 22)
           # also rejects the lockfile: it auto-installs the @emnapi/* peers
@@ -62,6 +62,9 @@ jobs:
       - run: npm run format:check
 
       - run: npm run lint
+
+      - name: Check the workspace's dependency declarations
+        run: node src/cli.js deps check tim
 
       - name: Install the headless Chromium the page snapshot tests launch
         run: npx playwright install --with-deps --only-shell chromium

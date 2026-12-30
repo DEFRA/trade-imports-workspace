@@ -51,7 +51,7 @@ export const register = (program, { timVersion }) => {
   program
     .command('dependabot <repo>')
     .description(
-      "Generate a repo's .github/dependabot.yml from config/dependency-sets.json: for an npm repo, a group for each set the repo moves on its own, an ignore for each set the nightly job moves across repos and each hold, and the cooldown; for a Java repo, Maven updates with a group for each Maven set, listed before patch-and-minor and taking every update type, and an ignore for each Maven hold. Prints the file unless you ask to write or check it."
+      "Generate a repo's .github/dependabot.yml from config/dependency-sets.json: for an npm repo, a group for each set the repo moves on its own that its package.json declares a member of, an ignore for each set the nightly job moves across repos and each hold, and the cooldown; for a Java repo, Maven updates with a group for each Maven set, listed before patch-and-minor and taking every update type, an ignore keeping each Maven set with a line on that line, an ignore for each Maven hold and the cooldown, and npm updates for each folder whose package.json names a package maven.npmProjectsNaming lists; and for every repo, docker and docker-compose updates for each folder holding a Dockerfile or Compose file with an image no set moves. Prints the file unless you ask to write or check it."
     )
     .option('--write', 'Write the file into the repo')
     .option(
@@ -61,7 +61,8 @@ export const register = (program, { timVersion }) => {
     .addHelpText(
       'after',
       '\nThe repo must be in scope for the sets (see defaults.repos in config/dependency-sets.json) or for Maven updates (see maven.repos), and cloned under repos/.\n' +
-        'A repo in maven.repos gets Maven and GitHub Actions updates set by maven.dependabot, a Maven group for each repo-scoped set of Maven members, listed before patch-and-minor and taking every update type, and an ignore for each Maven hold that lists it.\n' +
+        'A repo in maven.repos gets Maven and GitHub Actions updates set by maven.dependabot, a Maven group for each repo-scoped set of Maven members, listed before patch-and-minor and taking every update type, an ignore of every release from the next minor on for each Maven set with a line (such as 10.1), an ignore for each Maven hold that lists it, and a cooldown of defaults.cooldownDays. Each folder of the repo whose package.json names a package in maven.npmProjectsNaming, such as the log check in .github/scripts, also gets an npm update, set as an npm repo gets it.\n' +
+        "Every repo also gets a docker update for each folder holding a Dockerfile, and a docker-compose update for each folder holding a Compose file, that names an image no set moves (sets[].images and runtime.images), with docker.dependabot's schedule and limit and defaults.cooldownDays. An image written in several files gets a group, and the two updates join one multi-ecosystem group when they share an image. For tim, the search covers the workspace outside repos/ and workareas/.\n" +
         "tim is the workspace's own tim folder: its file is the workspace's .github/dependabot.yml, with npm updates for /tim and GitHub Actions updates for the workspace's workflows and composite actions.\n" +
         '\nExamples:\n' +
         '  tim deps dependabot trade-imports-animals-frontend\n' +

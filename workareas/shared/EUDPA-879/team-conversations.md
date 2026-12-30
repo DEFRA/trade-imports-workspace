@@ -109,11 +109,11 @@ This covers two follow-ups: measuring the session check's cost, and deploying tr
 
 **Also decide:** should `lastSeenAt` move less often, or with a lower write concern? This waits for the measurements, and is when to revisit the `lastSeenAt` rule from conversation 1.
 
-**Unblocks:** tickets to measure the session check and to deploy the stub to perf-test. Timings from dev need the structured logging ticket ([EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924)) first. The stub in perf-test needs accounts, which come from the seed file in [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927).
+**Unblocks:** tickets to measure the session check and to deploy the stub to perf-test. Timings from dev need the structured logging ticket ([EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924)) first. The stub in perf-test needs accounts, which come from the seed list in [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927).
 
 ## Already answered
 
-- **A static account list for trade-imports-idm-stub (was conversation 5):** decided 22 December by the team lead, and its own ticket, [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927). On 22 December Luke's account was gone in dev and test, and the stub refused his sign-in as no account, because Redis on CDP is not permanent storage. The stub will keep its accounts in memory, loaded at start-up from a checked-in seed file, the stub's `data/accounts.json`. Redis stays for sessions, grants and tokens, which are fine to lose. Still open, and noted in the ticket: one list for every environment or one per environment, and who owns it. See [For the INS teams](findings.md#for-the-ins-teams-building-the-real-flow).
+- **A static account list for trade-imports-idm-stub (was conversation 5):** decided 22 December by the team lead, and its own ticket, [EUDPA-927](https://eaflood.atlassian.net/browse/EUDPA-927). On 22 December Luke's account was gone in dev and test, and the stub refused his sign-in as no account, because Redis on CDP is not permanent storage. The stub will keep its accounts in memory, loaded at start-up from a checked-in seed list, probably the stack's `docker/stack/idm/accounts.json`. Redis stays for sessions, grants and tokens, which are fine to lose. Still open, and noted in the ticket: one list for every environment or one per environment, and who owns it. See [For the INS teams](findings.md#for-the-ins-teams-building-the-real-flow).
 
 - **Structured logging for the auth service:** it has its own ticket, [EUDPA-924](https://eaflood.atlassian.net/browse/EUDPA-924).
 - **Moving test to real IDM:** tracked by [EUDPA-926](https://eaflood.atlassian.net/browse/EUDPA-926), "Test against real IDM in CDP test".

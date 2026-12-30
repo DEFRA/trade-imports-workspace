@@ -38,10 +38,6 @@ services:
       # trade-imports-auth signs users in as the first client, through the routing
       # proxy's callback; trade-imports-ins-frontend's IDM contract tests as the second.
       - 'OIDC_CLIENTS=[{"client_id":"trade-imports-auth","client_secret":"stack-auth-client-secret","redirect_uris":["http://localhost:3004/auth/next/callback"]},{"client_id":"ins-frontend-contract","client_secret":"ins-frontend-contract-secret","redirect_uris":["http://localhost:3002/auth/callback"]}]'
-      # Read once at start-up and insert-only: an account already in Redis is not updated.
-      - SEED_FILE_PATH=/seed/accounts.json
-    volumes:
-      - ./idm/accounts.json:/seed/accounts.json:ro
     healthcheck:
       interval: 5s
       retries: 10

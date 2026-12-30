@@ -153,14 +153,24 @@ const touchesAny =
 
 const withoutIsNew = ({ isNew, ...clone }) => clone
 
+const SET_FOLDER_LAYOUTS = [
+  /^(.*?(?:^|\/)sets\/)([^/]+)\/(.+)$/,
+  /^((?:flows|page-objects)\/)(animals|germinal-products|plants)\/(.+)$/,
+  /^(tests\/animals\/e2e\/)(pages|germinal-products)\/(.+)$/
+]
+
 const placeInSet = (file) => {
-  const match = /^(.*?(?:^|\/)sets\/)([^/]+)\/(.+)$/.exec(file)
+  const match = SET_FOLDER_LAYOUTS.map((layout) => layout.exec(file)).find(
+    Boolean
+  )
   return match && { setsRoot: match[1], set: match[2], pathInSet: match[3] }
 }
 
 /**
  * Whether a clone is a set copy: both sides at the same path under two
- * different `sets/<set>/` folders of one sets root. Each set keeps its own
+ * different set folders of one root: `sets/<set>/`, or in the tests repo
+ * `flows/<set>/`, `page-objects/<set>/` or `tests/animals/e2e/<set>/`, where
+ * `pages` holds the live animals set. Each set keeps its own
  * full copy of every page, tests included, so such a copy is required.
  *
  * @param {{first: {file: string}, second: {file: string}}} clone

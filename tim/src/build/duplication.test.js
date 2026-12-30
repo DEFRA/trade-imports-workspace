@@ -115,6 +115,32 @@ describe('findNewTestClones', () => {
       expect(outcome).toEqual({ setCopies: 1, clones: [] })
     })
 
+    test('counts a copy between the two animals spec folders of the tests repo as a set copy', async () => {
+      const outcome = await outcomeOfCopy({
+        from: 'tests/animals/e2e/pages/transporter.spec.ts',
+        to: 'tests/animals/e2e/germinal-products/transporter.spec.ts'
+      })
+
+      expect(outcome).toEqual({ setCopies: 1, clones: [] })
+    })
+
+    test('reports a copy between a set flow and a shared flow of the tests repo', async () => {
+      const outcome = await outcomeOfCopy({
+        from: 'flows/shared/seed.spec.ts',
+        to: 'flows/germinal-products/seed.spec.ts'
+      })
+
+      expect(outcome).toEqual({
+        setCopies: 0,
+        clones: [
+          [
+            `flows/germinal-products/seed.spec.ts:${SET_UP_FIRST_LINE}`,
+            `flows/shared/seed.spec.ts:${SET_UP_FIRST_LINE}`
+          ]
+        ]
+      })
+    })
+
     test('reports a copy between a set and shared code', async () => {
       const outcome = await outcomeOfCopy({
         from: `src/server/app/shared/${pagePath}`,

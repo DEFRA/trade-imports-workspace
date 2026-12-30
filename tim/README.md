@@ -1731,8 +1731,10 @@ not) and `--base` does not already have the copy. So a clone already on
 `origin/main` never fails a branch. Set-up used by two tests belongs in the
 shared test helper.
 
-A block whose two sides sit at the same path under two different
-`sets/<set>/` folders is a set copy, and does not fail the run: the set rule in
+A block whose two sides sit at the same path under two different set folders
+of one root is a set copy, and does not fail the run. A set folder is
+`sets/<set>/`, or in the tests repo `flows/<set>/`, `page-objects/<set>/` or
+`tests/animals/e2e/<set>/`, where `pages` holds the live animals set. The set rule in
 [`.claude/rules/code-quality.md`](../.claude/rules/code-quality.md) has each set
 keep its own full copy of every page and its tests. The run counts them in
 `setCopies` and says how many there are. Any other copy, such as one between a

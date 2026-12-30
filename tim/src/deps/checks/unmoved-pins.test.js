@@ -41,7 +41,7 @@ const DOCKERFILE = {
   text: [
     'FROM amazoncorretto:25.0.5-alpine3.24 AS corretto',
     'FROM corretto AS build',
-    'FROM node:lts-alpine AS tools',
+    'FROM python:alpine AS tools',
     ''
   ].join('\n')
 }
@@ -107,8 +107,44 @@ describe('#unmovedPinsIn', () => {
       'compose.yml:5 image: amazon/aws-cli',
       'compose.yml:9 image: "redis:latest"',
       'compose.yml:11 image: mcr.microsoft.com/mssql/server:2022-latest',
-      'Dockerfile:3 FROM node:lts-alpine AS tools'
+      'Dockerfile:3 FROM python:alpine AS tools'
     ])
+  })
+
+  test('Should name each Node version a Dockerfile writes out of the reach of tim deps node move, leaving out ARG PARENT_VERSION, an ARG built from it and a Compose file', () => {
+    const dockerfile = {
+      file: 'Dockerfile',
+      ecosystem: 'docker',
+      text: [
+        'ARG PARENT_VERSION=3.2.8-node26.13.1',
+        'ARG FRONTEND_NODE_VERSION=26.13.1',
+        `ARG BUILD_PARENT_VERSION=\${PARENT_VERSION}`,
+        'FROM node:26.13.1-bookworm-slim AS node',
+        'FROM --platform=linux/amd64 defradigital/node:3.2.8-node26.13.1 AS pinned',
+        `FROM defradigital/node:\${PARENT_VERSION} AS production`,
+        ''
+      ].join('\n')
+    }
+    const compose = {
+      file: 'compose.yml',
+      ecosystem: 'docker-compose',
+      text: 'services:\n  app:\n    image: node:26.13.1-bookworm-slim\n'
+    }
+
+    const findings = unmovedPinsIn(
+      { ...noFiles, dockerFiles: [dockerfile, compose] },
+      ['/'],
+      []
+    )
+
+    expect(placesOf(findings)).toEqual([
+      'Dockerfile:2 ARG FRONTEND_NODE_VERSION=26.13.1',
+      'Dockerfile:4 FROM node:26.13.1-bookworm-slim AS node',
+      'Dockerfile:5 FROM --platform=linux/amd64 defradigital/node:3.2.8-node26.13.1 AS pinned'
+    ])
+    expect(findings[0].message).toBe(
+      'This line writes a Node version that tim deps node move cannot move, so a Node move would leave it behind. Derive it from ARG PARENT_VERSION.'
+    )
   })
 
   test('Should say a floating image names no version and how to pin it', () => {

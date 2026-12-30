@@ -488,13 +488,10 @@ multi-ecosystem group's name, in its title or branch. Dependabot's
 branch name for that group has not been seen on a real pull request
 yet: when you meet the first one, put its branch name in the digest
 under "Needs you", so a person writes its prefix here. It is classified
-by each image it moves, as
-"Docker, Compose and Maven-set pull requests" in `nightly.md` says. Read
+by each image it moves, as the image-tag row of
+"Docker, Compose and Maven-set pull requests" in `nightly.md` says: read
 `Bumps <image> from <old> to <new>`, or each `Updates <image> from <old>
-to <new>` line of a group, and run `tim deps policy <image> --from
-<version> --to <version>` on each tag's version without its variant: for
-`1.29-alpine` to `1.30-alpine`, `--from 1.29 --to 1.30`. A tag whose
-variant changes, or that has no version, is `changelog-driven`. The
+to <new>` line of a group, and apply that row to each. The
 `docker-images` multi-ecosystem group moves a Dockerfile and a Compose file
 together: classify every image in it, and take the strictest. A
 `changelog-driven` Docker or Compose pull request goes to the digest under

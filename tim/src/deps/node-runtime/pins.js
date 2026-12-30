@@ -1,6 +1,5 @@
 import { basename, join } from 'node:path'
 import semver from 'semver'
-
 import { WORKSPACE_NPM_PROJECT } from '../checkout.js'
 
 const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/
@@ -47,36 +46,19 @@ export const nodePinScopeOf = (workspaceRoot, repo) =>
 
 const linesOf = (text) => text.split('\n')
 
-const UNMANAGED_KINDS = new Set(['nodeArg', 'fromNodeImage'])
-
 const pin = (file, index, kind, text, value) => ({
   file,
   line: index + 1,
   kind,
   text,
-  value,
-  managed: !UNMANAGED_KINDS.has(kind)
+  value
 })
 
-const DOCKERFILE_KEYS = [
-  [/^ARG PARENT_VERSION=(\S+)\s*$/, 'parentVersion'],
-  [/^ARG \w*(?:NODE_VERSION|_PARENT_VERSION)=(\S+)\s*$/, 'nodeArg'],
-  [
-    /^FROM\s+(?:--platform=\S+\s+)?(?:docker\.io\/)?(?:library\/|defradigital\/)?node(?:-development)?:([^\s$]+)(?=\s|$)/,
-    'fromNodeImage'
-  ]
-]
-
-const dockerfileLinePins = (file, line, index) => {
-  const found = DOCKERFILE_KEYS.map(([pattern, kind]) => [
-    pattern.exec(line),
-    kind
-  ]).find(([match]) => match)
-  return found ? [pin(file, index, found[1], line, found[0][1])] : []
-}
-
 const dockerfilePins = (file, text) =>
-  linesOf(text).flatMap((line, index) => dockerfileLinePins(file, line, index))
+  linesOf(text).flatMap((line, index) => {
+    const match = /^ARG PARENT_VERSION=(\S+)\s*$/.exec(line)
+    return match ? [pin(file, index, 'parentVersion', line, match[1])] : []
+  })
 
 const nvmrcPins = (file, text) => {
   const lines = linesOf(text)
@@ -162,16 +144,12 @@ const pinsInFile = (path, text, docVersions) => {
  * `ARG PARENT_VERSION`, `.nvmrc`, `engines.node`, `engines.npm`,
  * `packageManager`, a workflow's `node-version` and `node-version-file`,
  * and, given `docVersions`, each Markdown line that names one of them.
- * These are `managed: true`. A Dockerfile `ARG` whose name ends in
- * `NODE_VERSION` or `_PARENT_VERSION`, and a `FROM` line on `node`,
- * `defradigital/node` or `defradigital/node-development` with a tag
- * written out, are `managed: false`: `tim deps node move` cannot move them.
  *
  * @param {object} args
  * @param {{files: () => Promise<string[]>, read: (path: string) => Promise<string|null>}} args.source - From `trackedFilesAt` or `trackedFilesOnDisk`
  * @param {(path: string, options?: {docs?: boolean}) => boolean} args.holdsPins - From {@link nodePinScopeOf}
  * @param {string[]} [args.docVersions] - The Node versions to look for in Markdown files; none reads no Markdown
- * @returns {Promise<{file: string, line: number, kind: string, text: string, value: string, managed: boolean}[]>}
+ * @returns {Promise<{file: string, line: number, kind: string, text: string, value: string}[]>}
  */
 export const readNodePins = async ({ source, holdsPins, docVersions = [] }) => {
   const docs = docVersions.length > 0
@@ -194,22 +172,11 @@ const enginesFloorOf = (value) => {
   return exact ? exact[1] : null
 }
 
-const leadingVersionOf = (value) =>
-  /^(\d+\.\d+\.\d+)(?![\d.])/.exec(value)?.[1] ?? null
-
-const writtenNodeVersionOf = (value, imageTagOf) =>
-  value.includes('-node')
-    ? (imageTagOf(value)?.node ?? null)
-    : leadingVersionOf(value)
-
 const exactNodeVersionsOf = (pins, imageTagOf) =>
   pins.flatMap(({ kind, value }) => {
     if (kind === 'nvmrc') return [nvmrcVersionOf(value)]
     if (kind === 'parentVersion') return [imageTagOf(value)?.node ?? null]
     if (kind === 'enginesNode') return [enginesFloorOf(value)]
-    if (UNMANAGED_KINDS.has(kind)) {
-      return [writtenNodeVersionOf(value, imageTagOf)]
-    }
     return []
   })
 

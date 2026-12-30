@@ -1,3 +1,4 @@
+import { setOfPackage } from './policy.js'
 import { dependabotFolderOf } from './npm-projects.js'
 import {
   DEPENDENCY_SETS_FILE,
@@ -177,17 +178,8 @@ const directoryLines = (directories) =>
     ? [`    directory: ${directories[0]}`]
     : listOf('directories', directories, '    ')
 
-const patternMatcherOf = (member) => {
-  const escaped = member
-    .split('*')
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-  return new RegExp(`^${escaped.join('.*')}$`)
-}
-
-const isNamedByRepo = ({ members }, packageNames) =>
-  members
-    .map(patternMatcherOf)
-    .some((matcher) => packageNames.some((name) => matcher.test(name)))
+const isNamedByRepo = (set, packageNames) =>
+  packageNames.some((name) => setOfPackage([set], name))
 
 const repoSetsNamedBy = (repoSets, packageNames) =>
   repoSets.filter((set) => isNamedByRepo(set, packageNames))

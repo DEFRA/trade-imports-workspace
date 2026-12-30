@@ -39,7 +39,13 @@ export const packageJsonPathsIn = (paths) =>
         .some((folder) => SKIPPED_FOLDERS.has(folder))
   )
 
-const declaredNamesIn = (text) => {
+/**
+ * The npm packages a `package.json` declares in any dependency field.
+ *
+ * @param {string} text - The `package.json`
+ * @returns {string[]}
+ */
+export const declaredNamesIn = (text) => {
   const packageJson = JSON.parse(text)
   return DECLARING_FIELDS.flatMap((field) =>
     Object.keys(packageJson?.[field] ?? {})

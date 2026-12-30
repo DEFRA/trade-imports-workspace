@@ -49,6 +49,7 @@
   "actions": {
     "mainBranchAllowed": [
       "DEFRA/cdp-build-action",
+      "DEFRA/trade-imports-performance-tests",
       "DEFRA/trade-imports-workspace"
     ]
   },
@@ -75,13 +76,6 @@
       "scope": "repo",
       "policy": "ci-is-enough",
       "reason": "@vitest/coverage-v8 and the other @vitest packages pin the exact vitest version they were released with."
-    },
-    {
-      "name": "outbound-proxy",
-      "members": ["undici", "global-agent"],
-      "scope": "repo",
-      "policy": "ci-is-enough",
-      "reason": "On CDP every outbound fetch, Wreck and Bell call goes through the proxy these packages wire, and CI and the stack set no proxy, so a bump of one alone merges on green and can break every outbound call on CDP. Each service's real-proxy test proves the pair together, so they move in one pull request. Once every service wires the proxy without global-agent, the set holds undici alone."
     },
     {
       "name": "apache-httpcomponents",
@@ -175,10 +169,8 @@
         "package.json packageManager (the npm version)",
         "Dockerfile ARG PARENT_VERSION (defradigital/node and defradigital/node-development)",
         "GitHub workflow setup-node node-version",
-        "the Node version a Markdown file names",
-        "a Dockerfile FROM line on the official node image (tim deps node status names it, and a person moves it with the set)"
+        "the Node version a Markdown file names"
       ],
-      "images": ["node"],
       "scope": "cross-repo",
       "policy": "ci-is-enough",
       "reason": "CI, the Docker images and local installs must run one Node, and the DEFRA base image tag carries the image release and the Node version together. Dependabot moves none of these pins, so the cross-repo-sets job moves them, with the npm packageManager names, as tim deps node status gives them.",
@@ -258,21 +250,6 @@
       "reason": "Spring Boot 4 is a major upgrade of every Java service, planned under EUDPA-852. Hold it at 3.5 until that ticket moves the services to Spring Boot 4.",
       "failingTest": "Test Docker Image Build, publish builds, SonarCloud Scan and E2E Tests on Dependabot's Spring Boot 4.2.0 pull requests",
       "link": "https://github.com/DEFRA/trade-imports-stub/pull/45",
-      "since": "2026-11-30"
-    },
-    {
-      "package": "org.springframework.cloud:spring-cloud-starter-openfeign",
-      "versions": "[5.0.0,6.0.0)",
-      "repos": [
-        "trade-imports-auth",
-        "trade-imports-ins-backend",
-        "trade-imports-plants-backend",
-        "trade-imports-stub"
-      ],
-      "reason": "spring-cloud-starter-openfeign 5 needs Spring Boot 4, which waits on EUDPA-852",
-      "failingTest": "E2E Tests on Dependabot's spring-cloud-starter-openfeign 5.1.0 pull requests",
-      "clashesWith": "org.springframework.boot:spring-boot-starter-parent",
-      "link": "https://github.com/DEFRA/trade-imports-stub/pull/46",
       "since": "2026-11-30"
     },
     {

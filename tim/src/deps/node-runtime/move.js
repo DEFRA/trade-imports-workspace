@@ -74,9 +74,8 @@ const lineMovers = {
  * `>=` it, `packageManager` to the npm version, `engines.npm` to `>=` it
  * only when the npm major changes, a workflow's `node-version` to the
  * target's major (or full version, when it names one), and a Markdown
- * mention of `fromNode` to the Node version. A `node-version-file`, a
- * workflow expression and a pin `readNodePins` marks `managed: false`
- * stay as they are.
+ * mention of `fromNode` to the Node version. A `node-version-file` and a
+ * workflow expression stay as they are.
  *
  * @param {object[]} pins - From `readNodePins`
  * @param {{tag: string|null, node: string, npm: string|null, fromNode: string}} to
@@ -85,7 +84,6 @@ const lineMovers = {
  */
 export const pinMoves = (pins, to) =>
   pins
-    .filter(({ managed }) => managed !== false)
     .map((pin) => ({
       file: pin.file,
       line: pin.line,

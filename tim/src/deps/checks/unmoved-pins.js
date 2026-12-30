@@ -91,6 +91,30 @@ const floatingImagePins = ({ file, text, ecosystem }) => {
     }))
 }
 
+const NODE_PIN_LINE =
+  /^ARG \w*(?:NODE_VERSION|_PARENT_VERSION)=[^\s$]\S*\s*$|^FROM\s+(?:--platform=\S+\s+)?(?:docker\.io\/)?(?:library\/|defradigital\/)?node(?:-development)?:[^\s$]+(?=\s|$)/
+
+const nodePins = ({ file, text, ecosystem }) => {
+  if (ecosystem !== 'docker') return []
+  const lines = text.split('\n')
+  return lines.flatMap((line, index) =>
+    NODE_PIN_LINE.test(line)
+      ? [
+          {
+            kind: 'node-pin',
+            finding: unmovedPin({
+              file,
+              lines,
+              index,
+              message:
+                'This line writes a Node version that tim deps node move cannot move, so a Node move would leave it behind. Derive it from ARG PARENT_VERSION.'
+            })
+          }
+        ]
+      : []
+  )
+}
+
 /**
  * Each pin in a repo that no bot moves, less those `accepted` lists:
  *
@@ -99,6 +123,10 @@ const floatingImagePins = ({ file, text, ecosystem }) => {
  *   Dependabot config covers
  * - a Dockerfile or Compose image with no tag, a tag with no version
  *   number, or a `latest` tag, unless a digest pins it
+ * - a Dockerfile `ARG` whose name ends in `NODE_VERSION` or
+ *   `_PARENT_VERSION` with a value written out, and a `FROM` line on
+ *   `node`, `defradigital/node` or `defradigital/node-development` with
+ *   its tag written out
  *
  * @param {object} files
  * @param {{file: string, text: string}[]} files.wrapperFiles - Files at {@link MAVEN_WRAPPER_FILE}
@@ -116,7 +144,8 @@ export const unmovedPinsIn = (
   [
     ...wrapperFiles.flatMap(wrapperPins),
     ...packageJsonFiles.flatMap((file) => npmProjectPins(file, npmFolders)),
-    ...dockerFiles.flatMap(floatingImagePins)
+    ...dockerFiles.flatMap(floatingImagePins),
+    ...dockerFiles.flatMap(nodePins)
   ]
     .filter((pin) => !isAccepted(accepted, pin))
     .map(({ finding }) => finding)

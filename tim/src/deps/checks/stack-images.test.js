@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import {
-  TEST_IMAGE_FILE,
-  TEST_SOURCE_FILE,
-  stackImageMismatchesIn,
-  testImageLiteralsIn
-} from './stack-images.js'
+import { TEST_SOURCE_FILE, testImageLiteralsIn } from './stack-images.js'
 
 const STACK = [
   {
@@ -22,106 +17,10 @@ const STACK = [
   }
 ]
 
-const testImage = (name, reference) => ({
-  file: `src/test/resources/containers/${name}.Dockerfile`,
-  text: `FROM ${reference}\n`
-})
-
-describe('#stackImageMismatchesIn', () => {
-  test('Should name a test image whose tag differs from the one the stack runs, with both places', () => {
-    const findings = stackImageMismatchesIn(
-      [
-        testImage('floci', 'floci/floci:2.8.0'),
-        testImage('sqlserver', 'mcr.microsoft.com/mssql/server:2022-latest')
-      ],
-      STACK
-    )
-
-    expect(findings).toEqual([
-      {
-        check: 'stack-images',
-        file: 'src/test/resources/containers/floci.Dockerfile',
-        line: 1,
-        text: 'FROM floci/floci:2.8.0',
-        message:
-          'The tests run floci/floci:2.8.0, but the workspace stack runs floci/floci:2.7.0 (docker/stack/infrastructure.compose.yml:3). Move both to one version.'
-      },
-      {
-        check: 'stack-images',
-        file: 'src/test/resources/containers/sqlserver.Dockerfile',
-        line: 1,
-        text: 'FROM mcr.microsoft.com/mssql/server:2022-latest',
-        message:
-          'The tests run mcr.microsoft.com/mssql/server:2022-latest, but the workspace stack runs mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04 (docker/stack/infrastructure.compose.yml:5). Move both to one version.'
-      }
-    ])
-  })
-
-  test('Should accept a test image on the stack tag, and leave out an image the stack does not run', () => {
-    const findings = stackImageMismatchesIn(
-      [
-        testImage('floci', 'floci/floci:2.7.0'),
-        testImage('mongo', 'mongo:7.0.50')
-      ],
-      STACK
-    )
-
-    expect(findings).toEqual([])
-  })
-
-  test('Should name a Node test helper Dockerfile whose tag differs from the one the stack runs', () => {
-    const stackWithRedis = [
-      {
-        file: 'docker/stack/infrastructure.compose.yml',
-        text: 'services:\n  redis:\n    image: redis:7.2.3-alpine3.18\n'
-      }
-    ]
-
-    const findings = stackImageMismatchesIn(
-      [
-        {
-          file: 'src/server/common/test-helpers/redis-cluster-tls/redis.Dockerfile',
-          text: 'FROM redis:7.4.1-alpine3.20\n'
-        }
-      ],
-      stackWithRedis
-    )
-
-    expect(findings).toEqual([
-      {
-        check: 'stack-images',
-        file: 'src/server/common/test-helpers/redis-cluster-tls/redis.Dockerfile',
-        line: 1,
-        text: 'FROM redis:7.4.1-alpine3.20',
-        message:
-          'The tests run redis:7.4.1-alpine3.20, but the workspace stack runs redis:7.2.3-alpine3.18 (docker/stack/infrastructure.compose.yml:3). Move both to one version.'
-      }
-    ])
-  })
-
-  test('Should name a test image on a patch release when the stack names only its minor line', () => {
-    const stackOnMinorLine = [
-      {
-        file: 'docker/stack/database.compose.yml',
-        text: 'services:\n  mongodb:\n    image: mongo:7.0\n'
-      }
-    ]
-
-    const findings = stackImageMismatchesIn(
-      [testImage('mongo', 'mongo:7.0.50')],
-      stackOnMinorLine
-    )
-
-    expect(findings.map(({ message }) => message)).toEqual([
-      'The tests run mongo:7.0.50, but the workspace stack runs mongo:7.0 (docker/stack/database.compose.yml:3). Move both to one version.'
-    ])
-  })
-})
-
 const testSource = (file, ...lines) => ({ file, text: `${lines.join('\n')}\n` })
 
 describe('#testImageLiteralsIn', () => {
-  test('Should name an image written as a string in Java test code, with the stack tag when it differs', () => {
+  test('Should name an image written as a string in Java test code, with the Dockerfile to write it in', () => {
     const findings = testImageLiteralsIn(
       [
         testSource(
@@ -142,7 +41,7 @@ describe('#testImageLiteralsIn', () => {
         line: 3,
         text: 'DockerImageName.parse("floci/floci:latest"));',
         message:
-          'The tests write the image floci/floci:latest as a string, so Dependabot cannot move it. Write it in src/test/resources/containers/floci.Dockerfile and read it from there. The workspace stack runs floci/floci:2.7.0 (docker/stack/infrastructure.compose.yml:3).'
+          'The tests write the image floci/floci:latest as a string, so Dependabot cannot move it. Write it in src/test/resources/containers/floci.Dockerfile and read it from there.'
       }
     ])
   })
@@ -256,22 +155,7 @@ describe('#testImageLiteralsIn for a string that names a stack image', () => {
   })
 })
 
-describe('#TEST_IMAGE_FILE and #TEST_SOURCE_FILE', () => {
-  test('Should match test Dockerfiles in the Java resources, a test-helpers folder and a top-level test folder, and nothing else', () => {
-    const paths = [
-      'src/test/resources/containers/floci.Dockerfile',
-      'src/server/common/test-helpers/containers/redis.Dockerfile',
-      'test/test-helpers/containers/redis.Dockerfile',
-      'test/containers/redis.Dockerfile',
-      'Dockerfile',
-      'docker/app.Dockerfile'
-    ]
-
-    expect(paths.filter((path) => TEST_IMAGE_FILE.test(path))).toEqual(
-      paths.slice(0, 4)
-    )
-  })
-
+describe('#TEST_SOURCE_FILE', () => {
   test('Should match test code in src/test, test files, a test-helpers folder and a top-level test folder, and leave out application code', () => {
     const paths = [
       'src/test/java/IntegrationBase.java',

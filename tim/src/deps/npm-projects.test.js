@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
+  declaredNamesIn,
   dependabotFolderOf,
   npmProjectFoldersNaming,
   packageJsonPathsIn
@@ -8,6 +9,26 @@ import {
 const sourceOf = (files) => ({
   files: async () => Object.keys(files),
   read: async (path) => files[path] ?? null
+})
+
+describe('#declaredNamesIn', () => {
+  test("Should list every package the package.json's dependency fields declare, and no other field", () => {
+    const text = JSON.stringify({
+      name: 'service',
+      dependencies: { '@hapi/hapi': '^21.0.0' },
+      devDependencies: { vitest: '^4.0.0' },
+      optionalDependencies: { 'global-agent': '^3.0.0' },
+      peerDependencies: { undici: '^7.0.0' },
+      overrides: { joi: '$joi' }
+    })
+
+    expect(declaredNamesIn(text)).toEqual([
+      '@hapi/hapi',
+      'vitest',
+      'global-agent',
+      'undici'
+    ])
+  })
 })
 
 describe('#dependabotFolderOf', () => {

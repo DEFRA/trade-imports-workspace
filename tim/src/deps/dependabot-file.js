@@ -5,61 +5,85 @@ import {
   assertHoldsInScope,
   assertReposInScope,
   holdScopesOf,
-  loadDependencySets
+  loadDependencySets,
+  mavenReposInScope
 } from './dependency-sets.js'
 import { renderDependabotConfig } from './dependabot.js'
 import { WORKSPACE_NPM_PROJECT, depsCheckoutPath } from './checkout.js'
 import { findDockerFiles } from './docker-images.js'
-import { npmProjectFoldersNaming } from './npm-projects.js'
-import { declaredPackageNamesIn } from './package-names.js'
+import { declaredNamesIn, npmProjectFoldersNaming } from './npm-projects.js'
 import { trackedFilesOnDisk } from './repo-files.js'
 
 export const DEPENDABOT_MODES = ['print', 'write', 'check']
 
-const WORKSPACE_TARGET = {
-  path: join('.github', 'dependabot.yml'),
-  directories: {
-    npm: [`/${WORKSPACE_NPM_PROJECT}`],
-    actions: ['/', '/.github/actions/*']
+/**
+ * The folders the generated Dependabot config gives an npm update, as
+ * Dependabot names them: `/tim` for `tim`, each folder whose `package.json`
+ * declares one of `maven.npmProjectsNaming` for a repo in scope for Maven
+ * updates, else `/`.
+ *
+ * @param {object} args
+ * @param {string} args.workspaceRoot
+ * @param {string} args.repo - A repo in `repos.json`, or `tim`
+ * @param {{files: () => Promise<string[]>, read: (path: string) => Promise<string|null>}} args.source - The repo's files, from `trackedFilesAt` or `trackedFilesOnDisk`
+ * @param {object} dependencySets - From `loadDependencySets`
+ * @returns {Promise<string[]>}
+ */
+export const npmUpdateFolders = async (
+  { workspaceRoot, repo, source },
+  dependencySets
+) => {
+  if (repo === WORKSPACE_NPM_PROJECT) return [`/${WORKSPACE_NPM_PROJECT}`]
+  if (!mavenReposInScope(workspaceRoot, dependencySets).includes(repo)) {
+    return ['/']
   }
-}
-
-const repoDirectoriesOf = async (checkout, ecosystem, { maven }) => {
-  if (ecosystem === 'npm') return { npm: ['/'], actions: ['/'] }
-  const source = trackedFilesOnDisk(checkout)
-  const npm = await npmProjectFoldersNaming(
+  return npmProjectFoldersNaming(
     source,
     await source.files(),
-    maven.npmProjectsNaming
+    dependencySets.maven.npmProjectsNaming
   )
-  return { maven: '/', npm, actions: ['/'] }
 }
+
+const checkoutOf = (workspaceRoot, repo) =>
+  repo === WORKSPACE_NPM_PROJECT
+    ? workspaceRoot
+    : depsCheckoutPath(workspaceRoot, repo)
 
 const dependabotTargetOf = async (
   workspaceRoot,
   repo,
   ecosystem,
   dependencySets
-) =>
-  repo === WORKSPACE_NPM_PROJECT
-    ? WORKSPACE_TARGET
-    : {
-        path: join('repos', repo, '.github', 'dependabot.yml'),
-        directories: await repoDirectoriesOf(
-          depsCheckoutPath(workspaceRoot, repo),
-          ecosystem,
-          dependencySets
-        )
-      }
+) => {
+  const npm = await npmUpdateFolders(
+    {
+      workspaceRoot,
+      repo,
+      source: trackedFilesOnDisk(checkoutOf(workspaceRoot, repo))
+    },
+    dependencySets
+  )
+  if (repo === WORKSPACE_NPM_PROJECT) {
+    return {
+      path: join('.github', 'dependabot.yml'),
+      directories: { npm, actions: ['/', '/.github/actions/*'] }
+    }
+  }
+  return {
+    path: join('repos', repo, '.github', 'dependabot.yml'),
+    directories:
+      ecosystem === 'maven'
+        ? { maven: '/', npm, actions: ['/'] }
+        : { npm, actions: ['/'] }
+  }
+}
 
 const npmPackageNamesOf = (workspaceRoot, repo, npmDirectories) => {
-  const checkout =
-    repo === WORKSPACE_NPM_PROJECT
-      ? workspaceRoot
-      : depsCheckoutPath(workspaceRoot, repo)
-  const names = npmDirectories.flatMap((folder) =>
-    declaredPackageNamesIn(join(checkout, folder))
-  )
+  const checkout = checkoutOf(workspaceRoot, repo)
+  const names = npmDirectories.flatMap((folder) => {
+    const path = join(checkout, folder, 'package.json')
+    return existsSync(path) ? declaredNamesIn(readFileSync(path, 'utf8')) : []
+  })
   return [...new Set(names)].sort()
 }
 

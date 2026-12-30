@@ -3,9 +3,10 @@ import { join } from 'node:path'
 import { rosterOf } from '../../constants/repos.js'
 import { TimError } from '../../errors.js'
 import { WORKSPACE_NPM_PROJECT } from '../checkout.js'
-import { loadDependencySets, mavenReposInScope } from '../dependency-sets.js'
+import { loadDependencySets } from '../dependency-sets.js'
+import { npmUpdateFolders } from '../dependabot-file.js'
 import { dockerEcosystemOfPath } from '../docker-images.js'
-import { npmProjectFoldersNaming, packageJsonPathsIn } from '../npm-projects.js'
+import { packageJsonPathsIn } from '../npm-projects.js'
 import { trackedFilesAt, trackedFilesOnDisk } from '../repo-files.js'
 import { unpinnedActionRefsIn } from './action-refs.js'
 import { npmInstallFindingsIn } from './dockerfile-npm.js'
@@ -13,9 +14,7 @@ import { literalOverridesIn } from './overrides.js'
 import { rangedSetMembersIn } from './set-ranges.js'
 import {
   STACK_COMPOSE_FILE,
-  TEST_IMAGE_FILE,
   TEST_SOURCE_FILE,
-  stackImageMismatchesIn,
   testImageLiteralsIn
 } from './stack-images.js'
 import { MAVEN_WRAPPER_FILE, unmovedPinsIn } from './unmoved-pins.js'
@@ -51,12 +50,6 @@ const scopeOf = (workspaceRoot, repo) =>
 const isUnderSkippedFolder = (path, skipFolders) =>
   skipFolders.includes(path.split('/')[0])
 
-const npmFoldersOf = async ({ workspaceRoot, repo, source, paths }, sets) => {
-  if (repo === WORKSPACE_NPM_PROJECT) return [`/${WORKSPACE_NPM_PROJECT}`]
-  if (!mavenReposInScope(workspaceRoot, sets).includes(repo)) return ['/']
-  return npmProjectFoldersNaming(source, paths, sets.maven.npmProjectsNaming)
-}
-
 const assertCheckable = (workspaceRoot, repo, folder) => {
   if (
     repo !== WORKSPACE_NPM_PROJECT &&
@@ -89,7 +82,6 @@ const checkRunners = (
   {
     manifests,
     githubFiles,
-    testImageFiles,
     testSourceFiles,
     wrapperFiles,
     packageJsonFiles,
@@ -110,12 +102,8 @@ const checkRunners = (
       )
     ),
   'stack-images': async () => {
-    if (testImageFiles.length === 0 && testSourceFiles.length === 0) return []
-    const stackFiles = await context.stackFiles()
-    return [
-      ...stackImageMismatchesIn(testImageFiles, stackFiles),
-      ...testImageLiteralsIn(testSourceFiles, stackFiles)
-    ]
+    if (testSourceFiles.length === 0) return []
+    return testImageLiteralsIn(testSourceFiles, await context.stackFiles())
   },
   'unmoved-pins': async () =>
     unmovedPinsIn(
@@ -141,18 +129,8 @@ const stackComposeFilesOf = async (workspaceRoot) => {
 }
 
 /**
- * Run the dependency checks against one repo, or `tim` for the workspace,
- * and list what each finds:
- *
- * - `overrides`: an npm `overrides` entry that writes a version, not a
- *   reference such as `"$joi"`
- * - `set-ranges`: a cross-repo set member declared with a range
- * - `action-refs`: a GitHub Actions `uses:` that is neither a full commit
- *   SHA with a version comment nor `@main` on a repo
- *   `actions.mainBranchAllowed` names
- * - `stack-images`: an image in a test Dockerfile ({@link TEST_IMAGE_FILE})
- *   at a tag other than the one the workspace stack runs, and an image
- *   test code ({@link TEST_SOURCE_FILE}) writes as a string
+ * Run the dependency checks ({@link REPO_CHECKS}) against one repo, or
+ * `tim` for the workspace, and list what each finds.
  *
  * A repo is read at `ref` when given, else as it is on disk. The workspace
  * stack is always read as it is on disk. For `tim`, the manifest is
@@ -190,7 +168,6 @@ export const checkRepo = async ({
     githubFiles: await readMatching(source, paths, (path) =>
       GITHUB_FILE.test(path)
     ),
-    testImageFiles: await readRepoTestFiles(TEST_IMAGE_FILE),
     testSourceFiles: await readRepoTestFiles(TEST_SOURCE_FILE),
     wrapperFiles: await readMatching(
       source,
@@ -209,7 +186,7 @@ export const checkRepo = async ({
     dependencySets,
     stackFiles: () => stackComposeFilesOf(workspaceRoot),
     npmFolders: () =>
-      npmFoldersOf({ workspaceRoot, repo, source, paths }, dependencySets),
+      npmUpdateFolders({ workspaceRoot, repo, source }, dependencySets),
     npmrcTracked: paths.includes('.npmrc')
   })
   const ordered = REPO_CHECKS.filter((check) => checks.includes(check))

@@ -94,7 +94,7 @@ describe('#checkRepo', () => {
     })
   })
 
-  test("Should compare a Java repo's test images with the stack the workspace runs, and name an image its test code writes as a string", async () => {
+  test("Should name an image a Java repo's test code writes as a string", async () => {
     ;({ root } = await workspaceWithFindings())
 
     const result = await checkRepo({
@@ -103,12 +103,11 @@ describe('#checkRepo', () => {
     })
 
     expect(placesOf(result)).toEqual([
-      'stack-images src/test/resources/containers/floci.Dockerfile:1',
       'stack-images src/test/java/IntegrationBase.java:1'
     ])
   })
 
-  test("Should compare a Node repo's test helper images with the stack, and name an image its test code writes as a string, leaving out code that is not a test", async () => {
+  test("Should name an image a Node repo's test code writes as a string, leaving out code that is not a test and a test helper Dockerfile", async () => {
     ;({ root } = await createNodeSetWorkspace({
       repoFiles: {
         'package.json': '{}\n',
@@ -131,7 +130,6 @@ describe('#checkRepo', () => {
     })
 
     expect(placesOf(result)).toEqual([
-      'stack-images src/server/common/test-helpers/floci/floci.Dockerfile:1',
       'stack-images src/server/common/helpers/cache.test.js:1'
     ])
   })

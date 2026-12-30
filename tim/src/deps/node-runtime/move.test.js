@@ -116,25 +116,6 @@ describe('#pinMoves', () => {
       })
     )
   })
-
-  test.each([
-    [
-      'a FROM line on the official Node image',
-      pinOf('fromNodeImage', '26.13.1-bookworm-slim')
-    ],
-    [
-      'an ARG naming a Node version',
-      pinOf('nodeArg', '26.13.1', 'ARG FRONTEND_NODE_VERSION=26.13.1')
-    ]
-  ])('Should leave out %s, which tim does not move', (_case, pin) => {
-    const nvmrc = { ...pinOf('nvmrc', 'v26.13.1', 'v26.13.1'), line: 2 }
-
-    const moves = pinMoves([{ ...pin, managed: false }, nvmrc], TO_26_15_1)
-
-    expect(moves).toEqual([
-      { file: 'f', line: 2, from: 'v26.13.1', to: 'v26.15.1' }
-    ])
-  })
 })
 
 describe('#writePinMoves', () => {

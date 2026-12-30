@@ -741,14 +741,14 @@ describe('#renderDependabotConfig for Docker images', () => {
 describe("#renderDependabotConfig for Docker images, with the workspace's own sets", () => {
   const workspaceSets = () => loadDependencySets(CHECKOUT_WORKSPACE_ROOT)
 
-  test('Should ignore the official node image with the Node set, in a folder Dependabot scans', () => {
+  test('Should ignore the DEFRA Node base image with the Node set, in a folder Dependabot scans', () => {
     const config = yaml.load(
       renderWithDocker(
         [
           dockerFile(
             'Dockerfile',
             'docker',
-            'node:26.15.1-bookworm-slim',
+            'defradigital/node:3.2.13-node26.15.1',
             'grafana/k6:2.3.0'
           )
         ],
@@ -760,17 +760,17 @@ describe("#renderDependabotConfig for Docker images, with the workspace's own se
       updateFor(config, 'docker').ignore.map(
         (entry) => entry['dependency-name']
       )
-    ).toEqual(['node'])
+    ).toEqual(['defradigital/node'])
   })
 
-  test('Should add no Docker update for a Dockerfile built only from the official node and Playwright images', () => {
+  test('Should add no Docker update for a Dockerfile built only from the DEFRA Node base image and the Playwright image', () => {
     const config = yaml.load(
       renderWithDocker(
         [
           dockerFile(
             'Dockerfile',
             'docker',
-            'node:26.15.1-bookworm-slim',
+            'defradigital/node:3.2.13-node26.15.1',
             'mcr.microsoft.com/playwright:v1.66.1-jammy'
           )
         ],

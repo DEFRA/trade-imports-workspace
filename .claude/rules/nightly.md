@@ -567,7 +567,7 @@ policy above, read this way:
 
 | Pull request | Policy | Cooldown |
 |---|---|---|
-| A Docker or Compose image tag | `tim deps policy <image> --from <old> --to <new>`, with the image as Dependabot names it (`mssql/server`, no registry) and each tag's version without its variant: `1.29` for `1.29-alpine`. A change of variant, such as `-jammy` to `-noble`, or a tag with no version, is `changelog-driven`. A major is `changelog-driven`, as for a package | Dependabot waits `defaults.cooldownDays` before proposing a tag |
+| A Docker or Compose image tag | `tim deps policy <image> --from <old> --to <new>`, with the image as Dependabot names it (`mssql/server`, no registry) and each tag's version without its variant: `1.29` for `1.29-alpine`. A variant is compared with its digits removed, so `alpine3.18` and `alpine3.20` are one variant, and so are `ubuntu-22.04` and `ubuntu-24.04`. A change of variant, such as `-jammy` to `-noble`, or a tag with no version, is `changelog-driven`. A major is `changelog-driven`, as for a package | Dependabot waits `defaults.cooldownDays` before proposing a tag |
 | The `docker-images` group, a Dockerfile and a Compose file moved together | Each image in it, as above. The strictest image decides the whole pull request | As above |
 | A Maven set's group, such as `aws-sdk` or `testcontainers` | Each package in it, by `tim deps policy`, which gives the set's policy to a patch or minor. A major, or a Spring Cloud release-train step, of any member makes the whole group `changelog-driven` | Dependabot waits `defaults.cooldownDays` before proposing a Maven release |
 
@@ -582,10 +582,7 @@ request is left for a person and listed under "Needs you".
 
 An image a set lists in `images` or `runtime.images`, such as
 `mcr.microsoft.com/playwright` or `defradigital/node`, gets no Dependabot
-pull request: the set's own job moves it. The Node set lists the official
-`node` image too, so Node never moves apart from the set. `tim deps node
-move` does not move a `FROM node:` line, so the cross-repo-sets job lists
-each one under "Needs you" for a person to move with the set.
+pull request: the set's own job moves it.
 
 The merge order is the one the repo's other pull requests follow:
 

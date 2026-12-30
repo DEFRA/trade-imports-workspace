@@ -725,15 +725,6 @@ the newest tag that carries its Node, and `to.tag` is null when no base
 image carries it yet. Every repo moves to its own `to`, never straight
 to `result.target`.
 
-The command exits 1 when `result.unmanaged` lists a pin: a Dockerfile
-`ARG` ending in `NODE_VERSION` or `_PARENT_VERSION`, or a `FROM` line on a
-Node image with its tag written out. The envelope is still `ok: true`, so
-read the rest as usual. Move that repo like any other: `tim deps node
-move` moves its other pins, leaves each such pin as it was and lists it
-in `result.left`. List each pin under "Needs you", with its repo, file
-and line: a person derives it from `ARG PARENT_VERSION` or teaches tim to
-move it.
-
 A row whose `upstream` is set (today `trade-imports-plants-prototype`,
 from `trade-imports-plants-frontend`) takes its pins from that repo when it
 next syncs. Leave it out of every move below: no branch, no pull request.

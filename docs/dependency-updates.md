@@ -103,23 +103,21 @@ someone remembers it.
   says
 - (`unmoved-pins`) the Maven release the wrapper downloads, a
   `package.json` in a folder the generated Dependabot config gives no npm
-  update, and a Dockerfile or Compose image with no tag, no version
+  update, a Dockerfile or Compose image with no tag, no version
   number in its tag or a `latest` tag, unless `acceptedUnmovedPins`
-  lists it
+  lists it, and a Node version written in a form `tim deps node move`
+  cannot move, such as a `FROM node:` line or an `ARG` ending in
+  `NODE_VERSION`: derive it from `ARG PARENT_VERSION` instead
 
-It also fails when a test image names a tag other than the one the
-workspace stack runs for the same image (the tags must match exactly),
-when test code writes an image as a string, and (`dockerfile-npm`) when a
-Dockerfile installs with `npm install`, or runs `npm ci` in a stage that
-has not copied the repo's `.npmrc` yet, so the install would skip its
-`min-release-age`. `tim deps node status` fails on a Node version in a
-form `tim deps node move` cannot move, such as a `FROM node:` line or an
-`ARG` ending in `NODE_VERSION`.
+It also fails when test code writes an image as a string, and
+(`dockerfile-npm`) when a Dockerfile installs with `npm install`, or runs
+`npm ci` in a stage that has not copied the repo's `.npmrc` yet, so the
+install would skip its `min-release-age`.
 
-tim CI runs `tim deps check tim` with `overrides`, `set-ranges`,
-`unmoved-pins` and `dockerfile-npm` on every workspace pull request.
-`action-refs` joins it once the workspace's own actions are pinned to
-commit SHAs. No repo's own checks run `tim deps check` yet.
+tim CI runs every `tim deps check` against tim on every workspace pull
+request (`stack-images` reads nothing there). The nightly digest runs
+them against every service repo, with `tim deps dependabot <repo>
+--check`, and lists each finding under "Needs you".
 
 ## Versions left floating
 
@@ -129,7 +127,7 @@ stack never disagree about it.
 | Version | Why it floats | The one place it is read from |
 |---|---|---|
 | Each trade imports service image in the stack | The stack runs the newest published image of every service, or the image of a matching branch with `tim docker up -b <branch>`, so end-to-end tests run against what is deployed next | the `${TRADE_IMPORTS_<SERVICE>:-latest}` default in each `docker/stack/*.compose.yml` |
-| `DEFRA/cdp-build-action` and the workspace's reusable workflows and actions, at `@main` | CDP's build action follows the CDP platform, and the workspace workflows change only through a reviewed pull request in this workspace | `actions.mainBranchAllowed` in `config/dependency-sets.json` lists the repos that may be used at `@main` |
+| `DEFRA/cdp-build-action`, the workspace's reusable workflows and actions, and the performance suite's smoke workflow, at `@main` | CDP's build action follows the CDP platform, the workspace workflows change only through a reviewed pull request in this workspace, and the smoke workflow checks out the performance suite's scripts by branch or `main`, so it must run from the same branch as them | `actions.mainBranchAllowed` in `config/dependency-sets.json` lists the repos that may be used at `@main` |
 | The GitHub-hosted runner, `ubuntu-latest` | GitHub keeps the image patched, and Dependabot does not move a runner label | each workflow's `runs-on` |
 | A transitive npm package's patch and minor | npm resolves it inside the range its parent declares | `package-lock.json`, which `npm ci` installs exactly |
 | A Maven dependency a BOM or parent manages | the Spring Boot parent and the imported BOMs set it, so it moves when they do | the parent or BOM version in `pom.xml` |
@@ -179,12 +177,9 @@ says which one an upgrade takes.
 | `changelog-driven` | govuk-frontend at every version, every other major, 0.x minors, prereleases and Spring Cloud release-train steps | every check is green and every row of the evidence table is clean |
 | `held` | a version a hold covers | do not move to it |
 
-A Docker image tag takes the same policies: run `tim deps policy` on each
-tag's version without its variant (`1.29` for `1.29-alpine`). A change of
-variant, a tag with no version, or a major is `changelog-driven`, and the
-nightly jobs leave a `changelog-driven` image for a person.
-`.claude/rules/nightly.md` "Docker, Compose and Maven-set pull requests"
-has the merge order.
+A Docker image tag takes the same policies, read as the image-tag row
+of `.claude/rules/nightly.md` "Docker, Compose and Maven-set pull
+requests" says. That section also has the merge order.
 
 A changelog-driven pull request carries an evidence table, with a row for
 every changelog item between the old version and the new one:
@@ -205,7 +200,7 @@ and `tim govuk render-evidence` do the same.
 
 A set is packages that must move together.
 
-- **Repo-scoped sets** (eslint, vitest, outbound-proxy, and the Maven families
+- **Repo-scoped sets** (eslint, vitest, and the Maven families
   apache-httpcomponents, aws-sdk, azure, testcontainers, shedlock,
   spring-cloud, bouncycastle, tomcat and netty) move together inside one
   repo. A Maven set with a `line`, such as tomcat on `10.1` and netty on

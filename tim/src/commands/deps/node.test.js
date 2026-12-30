@@ -8,11 +8,7 @@ import {
   createNodeSetWorkspace
 } from '../../test-support/node-set-workspace.js'
 import { envelopeOf, runTimInWorkspace } from '../../test-support/tim-cli.js'
-import {
-  renderNodeMoveLeftText,
-  renderNodeMoveText,
-  renderNodeStatusText
-} from './node.js'
+import { renderNodeMoveText, renderNodeStatusText } from './node.js'
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000
 const daysAgo = (days) => new Date(Date.now() - days * ONE_DAY_MS)
@@ -137,68 +133,6 @@ describe('tim deps node status', () => {
         [NODE_SET_REPO, true, 'minor'],
         ['trade-imports-plants-frontend', false, null],
         ['trade-imports-plants-prototype', false, null]
-      ]
-    })
-  })
-
-  test('Should fail and name each Node pin tim does not manage', async () => {
-    ;({ root } = await createNodeSetWorkspace({
-      otherRepos: {
-        'trade-imports-plants-frontend': {
-          Dockerfile: [
-            'ARG PARENT_VERSION=3.2.8-node26.13.1',
-            'FROM node:26.13.1-bookworm-slim AS node',
-            ''
-          ].join('\n')
-        }
-      }
-    }))
-    network = await startNetwork()
-
-    const run = await runTimInWorkspace(root, ['deps', 'node', 'status'], {
-      env: network.env
-    })
-
-    expect({ exitCode: run.exitCode, stderr: run.stderr }).toEqual({
-      exitCode: 1,
-      stderr: [
-        'tim deps node does not move these Node pins, so a Node move would leave them behind:',
-        '  trade-imports-plants-frontend Dockerfile:2: FROM node:26.13.1-bookworm-slim AS node',
-        'Take each from ARG PARENT_VERSION, or teach tim deps node to move it.'
-      ].join('\n')
-    })
-  })
-
-  test('Should list the Node pins tim does not manage in the JSON result', async () => {
-    ;({ root } = await createNodeSetWorkspace({
-      otherRepos: {
-        'trade-imports-plants-frontend': {
-          Dockerfile: 'ARG FRONTEND_NODE_VERSION=26.13.1\n'
-        }
-      }
-    }))
-    network = await startNetwork()
-
-    const run = await runTimInWorkspace(
-      root,
-      ['deps', 'node', 'status', '--json'],
-      { env: network.env }
-    )
-
-    expect({
-      exitCode: run.exitCode,
-      unmanaged: envelopeOf(run).result.unmanaged
-    }).toEqual({
-      exitCode: 1,
-      unmanaged: [
-        {
-          repo: 'trade-imports-plants-frontend',
-          file: 'Dockerfile',
-          line: 1,
-          kind: 'nodeArg',
-          text: 'ARG FRONTEND_NODE_VERSION=26.13.1',
-          value: '26.13.1'
-        }
       ]
     })
   })
@@ -430,32 +364,5 @@ describe('#renderNodeMoveText', () => {
         changed: []
       })
     ).toBe('tim: every Node pin is already at 3.2.13-node26.15.1.')
-  })
-})
-
-describe('#renderNodeMoveLeftText', () => {
-  test('Should name each Node pin the move left behind', () => {
-    expect(
-      renderNodeMoveLeftText({
-        repo: 'trade-imports-ins-tests',
-        left: [
-          {
-            file: 'Dockerfile',
-            line: 1,
-            text: 'FROM node:26.15.1-bookworm-slim'
-          }
-        ]
-      })
-    ).toBe(
-      [
-        'trade-imports-ins-tests: tim deps node does not move these Node pins, so they stay as they were:',
-        '  Dockerfile:1: FROM node:26.15.1-bookworm-slim',
-        'Take each from ARG PARENT_VERSION, or teach tim deps node to move it.'
-      ].join('\n')
-    )
-  })
-
-  test('Should print nothing when the move left no pin behind', () => {
-    expect(renderNodeMoveLeftText({ repo: 'tim', left: [] })).toBe('')
   })
 })

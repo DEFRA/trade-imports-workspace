@@ -72,6 +72,18 @@ const unreadRepo = (repo, upstream, fetchedEntry) => ({
   pins: []
 })
 
+const pinsAt = async (folder, ref, holdsPins) => {
+  try {
+    return await readNodePins({
+      source: trackedFilesAt(folder, ref),
+      holdsPins
+    })
+  } catch (error) {
+    if (error instanceof TimError && error.code === 'NOT_FOUND') return []
+    throw error
+  }
+}
+
 const readRepoAt = async ({ workspaceRoot, repo, ref, fetch, imageTagOf }) => {
   const { folder, holdsPins } = nodePinScopeOf(workspaceRoot, repo)
   const upstream = upstreamOf(workspaceRoot, repo)
@@ -80,10 +92,7 @@ const readRepoAt = async ({ workspaceRoot, repo, ref, fetch, imageTagOf }) => {
     ? { fetched: cloned && (await fetchOrigin(folder)) }
     : {}
   if (!cloned) return unreadRepo(repo, upstream, fetchedEntry)
-  const pins = await readNodePins({
-    source: trackedFilesAt(folder, ref),
-    holdsPins
-  })
+  const pins = await pinsAt(folder, ref, holdsPins)
   if (pins.length === 0) return unreadRepo(repo, upstream, fetchedEntry)
   return {
     repo,
@@ -103,20 +112,6 @@ const readEachRepo = async (repos, request) => {
   return results
 }
 
-const unmanagedPinsOf = (repoStates) =>
-  repoStates.flatMap(({ repo, pins }) =>
-    pins
-      .filter(({ managed }) => !managed)
-      .map(({ file, line, kind, text, value }) => ({
-        repo,
-        file,
-        line,
-        kind,
-        text,
-        value
-      }))
-  )
-
 const installableNpmVersions = async (npm, cutoff) =>
   (await publishedVersionsOf('npm', { npm }, { cutoff })).versions
 
@@ -130,8 +125,7 @@ const installableNpmVersions = async (npm, cutoff) =>
  * read, from its local ref, and marked `fetched: false`. A repo with no
  * checkout, or no pin at the ref, is `read: false`. Each repo's `upstream`
  * is the repo it takes its pins from when it syncs, as `repos.json` names
- * it, or null. `unmanaged` lists each pin in a reported repo that
- * `readNodePins` marks `managed: false`, with its repo.
+ * it, or null.
  *
  * @param {object} args
  * @param {string} args.workspaceRoot
@@ -142,7 +136,7 @@ const installableNpmVersions = async (npm, cutoff) =>
  * @param {{releases: Function}} args.nodejs - From `createNodejsDistClient`
  * @param {{publishedVersions: Function, publishTimes: Function}} args.npm - From `createNpmRegistryClient`
  * @param {Date} [args.now]
- * @returns {Promise<{ref: string, policy: object, line: number|null, target: object|null, security: object|null, olderLines: object[], major: object|null, repos: object[], unmanaged: {repo: string, file: string, line: number, kind: string, text: string, value: string}[]}>}
+ * @returns {Promise<{ref: string, policy: object, line: number|null, target: object|null, security: object|null, olderLines: object[], major: object|null, repos: object[]}>}
  * @throws {TimError} USAGE naming each repo given that is not in scope, NOT_FOUND when no set has a runtime
  */
 export const nodeSetState = async ({
@@ -186,9 +180,6 @@ export const nodeSetState = async ({
     now
   })
   const reported = repos ?? inScope
-  const reportedStates = repoStates.filter(({ repo }) =>
-    reported.includes(repo)
-  )
   return {
     ref,
     policy: {
@@ -199,7 +190,6 @@ export const nodeSetState = async ({
       securityReleasesSkipCooldown: set.runtime.securityReleasesSkipCooldown
     },
     ...standing,
-    repos: standing.repos.filter(({ repo }) => reported.includes(repo)),
-    unmanaged: unmanagedPinsOf(reportedStates)
+    repos: standing.repos.filter(({ repo }) => reported.includes(repo))
   }
 }

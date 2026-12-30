@@ -374,13 +374,8 @@ tim deps node status --json
 ```
 
 Step 7's drift already fetched every repo, so this reads `origin/main` as
-it stands. It exits 1 when `result.unmanaged` lists a Node pin tim does
-not move. The envelope is still `ok: true`, so read the rest as usual.
-Write a "Node" block at the end of "Drift" (see step 10):
+it stands. Write a "Node" block at the end of "Drift" (see step 10):
 
-- One line under "Needs you" for each entry of `result.unmanaged`: its
-  repo, file, line and text. A Node move leaves it behind, and the
-  cross-repo-sets job leaves its repo out of every Node move.
 - One line per repo: its Node, its base image tag and its npm, and
   `behind` with its `jump`, or "up to date". Name a repo with `read: false`
   and put one line under "Needs you": the cross-repo-sets job makes only
@@ -408,6 +403,25 @@ Write a "Node" block at the end of "Drift" (see step 10):
   `flagAfterDays` days or more, or skips the cooldown, with no open
   cross-repo-sets pull request moving Node (step 3), put one line under
   "Needs you": the job should have moved it and has not.
+
+Then, for each repo in `repos.json`, read the pins no bot moves and the
+generated Dependabot config, one command at a time:
+
+```bash
+tim deps check <repo> --ref origin/main --json
+```
+
+```bash
+tim deps dependabot <repo> --check
+```
+
+`tim deps check` exits 1 when it finds anything: put one line under
+"Needs you" for each entry of `result.findings`, with the repo, its
+`check`, `file`, `line` and `message`. `tim deps dependabot --check`
+exits 1 when the repo's `.github/dependabot.yml` differs from what the
+generator gives: put one line under "Needs you" naming the repo, for a
+person to run `tim deps dependabot <repo> --write` and raise it. Leave
+out a repo with no checkout.
 
 ### 8. Audit allowlist entries
 

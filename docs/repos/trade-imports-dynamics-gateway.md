@@ -67,7 +67,7 @@ mvn test                                                # unit tests
 mvn verify                                              # plus integration tests (Docker required)
 ```
 
-Required outside `local`: `AZURE_SERVICE_BUS_CONNECTION_STRING`, `NOTIFICATION_SQS_FIFO_QUEUE_URL`, `NOTIFICATION_SQS_DLQ_URL`, `NOTIFICATION_SQS_DLQ_ARN`, `TRADE_IMPORTS_ANIMALS_ADMIN_SECRET`. The service refuses to start without the ASB connection string or any of the three queue variables. The `local` profile reads the same names.
+Required outside `local`: `AZURE_SERVICE_BUS_CONNECTION_STRING`, `NOTIFICATION_SQS_QUEUE_URL`, `NOTIFICATION_SQS_ARN`, `TRADE_IMPORTS_ANIMALS_ADMIN_SECRET`. The service refuses to start without the ASB connection string.
 
 Workspace stack: `tim docker up` (the `servicebus` profile provides the emulator); `-e gateway` excludes it to run natively.
 

@@ -197,6 +197,131 @@ describe('#loadDependencySets', () => {
     )
   })
 
+  test('Should read a Maven set whose groupId holds a wildcard', () => {
+    const jacksonSet = {
+      ...HTTPCOMPONENTS_SET,
+      name: 'jackson',
+      members: ['com.fasterxml.jackson.*:*']
+    }
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([jacksonSet])
+    })
+
+    const { sets } = loadDependencySets(root)
+
+    expect(sets.at(-1)).toEqual(jacksonSet)
+  })
+
+  test('Should read the Docker images a set moves', () => {
+    const playwrightImage = setsWith((config) => ({
+      ...config,
+      sets: config.sets.map((set) =>
+        set.name === 'playwright'
+          ? { ...set, images: ['mcr.microsoft.com/playwright'] }
+          : set
+      )
+    }))
+    root = createDepsWorkspace({ dependencySets: playwrightImage })
+
+    const { sets } = loadDependencySets(root)
+
+    expect(sets.find(({ name }) => name === 'playwright').images).toEqual([
+      'mcr.microsoft.com/playwright'
+    ])
+  })
+
+  test('Should refuse a set image with a tag, naming where', () => {
+    root = createDepsWorkspace({
+      dependencySets: setsWith((config) => ({
+        ...config,
+        sets: [{ ...config.sets[0], images: ['grafana/k6:2.3.0'] }]
+      }))
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: sets.0.images.0 must be a Docker image with no tag, such as mcr.microsoft.com/playwright'
+      })
+    )
+  })
+
+  test('Should read the Docker schedule and pull request limit', () => {
+    root = createDepsWorkspace()
+
+    const { docker } = loadDependencySets(root)
+
+    expect(docker).toEqual({
+      dependabot: {
+        schedule: {
+          interval: 'weekly',
+          time: '10:30',
+          timezone: 'Europe/London'
+        },
+        openPullRequestsLimit: 10
+      }
+    })
+  })
+
+  test('Should read the repos whose actions may be used at @main, and none when the file names none', () => {
+    const named = createDepsWorkspace({
+      dependencySets: setsWith((config) => ({
+        ...config,
+        actions: { mainBranchAllowed: ['DEFRA/cdp-build-action'] }
+      }))
+    })
+    root = createDepsWorkspace()
+
+    const allowed = [
+      loadDependencySets(named).actions,
+      loadDependencySets(root).actions
+    ]
+    rmSync(named, { recursive: true, force: true })
+
+    expect(allowed).toEqual([
+      { mainBranchAllowed: ['DEFRA/cdp-build-action'] },
+      { mainBranchAllowed: [] }
+    ])
+  })
+
+  test('Should refuse a repo allowed @main that is not a GitHub owner/name', () => {
+    root = createDepsWorkspace({
+      dependencySets: setsWith((config) => ({
+        ...config,
+        actions: { mainBranchAllowed: ['cdp-build-action'] }
+      }))
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: actions.mainBranchAllowed.0 must be a GitHub owner/name, such as DEFRA/cdp-build-action'
+      })
+    )
+  })
+
+  test('Should refuse a Maven cooldown of its own, since Maven takes defaults.cooldownDays', () => {
+    root = createDepsWorkspace({
+      dependencySets: setsWith((config) => ({
+        ...config,
+        maven: {
+          ...config.maven,
+          dependabot: { ...config.maven.dependabot, cooldownDays: 3 }
+        }
+      }))
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: maven.dependabot Unrecognized key: "cooldownDays"'
+      })
+    )
+  })
+
   test('Should refuse two sets with the same name', () => {
     root = createDepsWorkspace({
       dependencySets: setsWith((config) => ({
@@ -554,5 +679,153 @@ describe('#holdEcosystemOf', () => {
     ['stylelint', 'npm']
   ])('Should say %s is held through %s', (packageName, ecosystem) => {
     expect(holdEcosystemOf(packageName)).toBe(ecosystem)
+  })
+})
+
+const WRAPPER_EXCEPTION = {
+  kind: 'maven-wrapper',
+  movedBy: 'A person, with ./mvnw wrapper:wrapper.',
+  reason: 'Dependabot reads only pom.xml.'
+}
+
+const FLOATING_FLOCI_EXCEPTION = {
+  kind: 'floating-image',
+  image: 'hectorvent/floci:latest-aws',
+  movedBy: 'Nothing: it floats.',
+  reason: 'No versioned -aws tag exists.'
+}
+
+describe('#loadDependencySets for a Maven set on one line', () => {
+  test('Should read the line a Maven set stays on', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([
+        { ...HTTPCOMPONENTS_SET, line: '5.4' }
+      ])
+    })
+
+    const { sets } = loadDependencySets(root)
+
+    expect(sets.at(-1).line).toBe('5.4')
+  })
+
+  test('Should refuse a line that is not major.minor, naming where', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([
+        { ...HTTPCOMPONENTS_SET, line: '5.x' }
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: sets.5.line must be a major.minor line, such as 10.1'
+      })
+    )
+  })
+
+  test('Should refuse a line on a set of npm packages', () => {
+    root = createDepsWorkspace({
+      dependencySets: fixtureDependencySetsAdding([
+        {
+          name: 'joi',
+          members: ['joi'],
+          scope: 'repo',
+          policy: 'ci-is-enough',
+          line: '18.0',
+          reason: 'One joi.'
+        }
+      ])
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: sets.5.line is only for a set of Maven packages'
+      })
+    )
+  })
+})
+
+describe('#loadDependencySets for npm projects in a Java repo', () => {
+  test('Should read the packages that give a Java repo an npm update, and none when the file names none', () => {
+    const dependencySets = fixtureDependencySets()
+    root = createDepsWorkspace({
+      dependencySets: {
+        ...dependencySets,
+        maven: {
+          ...dependencySets.maven,
+          npmProjectsNaming: ['@defra/cdp-log-pipeline']
+        }
+      }
+    })
+    const withNames = loadDependencySets(root).maven.npmProjectsNaming
+    rmSync(root, { recursive: true, force: true })
+    root = createDepsWorkspace()
+
+    const withoutNames = loadDependencySets(root).maven.npmProjectsNaming
+
+    expect({ withNames, withoutNames }).toEqual({
+      withNames: ['@defra/cdp-log-pipeline'],
+      withoutNames: []
+    })
+  })
+})
+
+describe('#loadDependencySets for accepted unmoved pins', () => {
+  test('Should read each accepted unmoved pin, and none when the file names none', () => {
+    root = createDepsWorkspace({
+      dependencySets: {
+        ...fixtureDependencySets(),
+        acceptedUnmovedPins: [WRAPPER_EXCEPTION, FLOATING_FLOCI_EXCEPTION]
+      }
+    })
+    const accepted = loadDependencySets(root).acceptedUnmovedPins
+    rmSync(root, { recursive: true, force: true })
+    root = createDepsWorkspace()
+
+    const none = loadDependencySets(root).acceptedUnmovedPins
+
+    expect({ accepted, none }).toEqual({
+      accepted: [WRAPPER_EXCEPTION, FLOATING_FLOCI_EXCEPTION],
+      none: []
+    })
+  })
+
+  test('Should refuse an accepted floating image with no tag, naming where', () => {
+    root = createDepsWorkspace({
+      dependencySets: {
+        ...fixtureDependencySets(),
+        acceptedUnmovedPins: [
+          { ...FLOATING_FLOCI_EXCEPTION, image: 'hectorvent/floci' }
+        ]
+      }
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: acceptedUnmovedPins.0.image must be an image and its tag, such as hectorvent/floci:latest-aws'
+      })
+    )
+  })
+
+  test('Should refuse an accepted unmoved pin with no reason, naming where', () => {
+    root = createDepsWorkspace({
+      dependencySets: {
+        ...fixtureDependencySets(),
+        acceptedUnmovedPins: [{ ...WRAPPER_EXCEPTION, reason: '' }]
+      }
+    })
+
+    expect(() => loadDependencySets(root)).toThrow(
+      expect.objectContaining({
+        code: 'PARSE',
+        message:
+          'config/dependency-sets.json: acceptedUnmovedPins.0.reason must say why no bot moves it'
+      })
+    )
   })
 })

@@ -1,6 +1,6 @@
 # GitHub Actions — Best Practices
 
-Applies to every repo in the trade-imports workspace. Covers the publish-HTML-report-to-`gh-pages` story (E2E + Lighthouse), the checkout-depth knobs that interact with it, how a pipeline calls a repo's tests (§7), how to read a red or missing E2E or Lighthouse check (§8), the rule that protects `main` (§9), how to rebuild a published commit with a hotfix (§10), and where branch images are published (§11). Broader CI standardisation (e.g. `cdp-build-action` conventions, conventional-commits migration) is out of scope here.
+Applies to every repo in the trade-imports workspace. Covers the publish-HTML-report-to-`gh-pages` story (E2E + Lighthouse), the checkout-depth knobs that interact with it, how a pipeline calls a repo's tests (§7), how to read a red or missing E2E or Lighthouse check (§8), the rule that protects `main` (§9), how to rebuild a published commit with a hotfix (§10), where branch images are published (§11), and how to pin an action (§12). Broader CI standardisation (e.g. `cdp-build-action` conventions, conventional-commits migration) is out of scope here.
 
 ---
 
@@ -226,6 +226,31 @@ ECR gets no branch images. Its tags are immutable, so a branch tag could not mov
 Everything that reads a branch image reads Docker Hub: `tim docker up --branch` (`tim/src/stack/start.js`), the workspace `e2e-tests.yml` tests-image probe and the repos' `lighthouse.yml`.
 
 Release images from `main` go to ECR through each repo's own `publish.yml`. The branch workflow does not touch them.
+
+---
+
+## 12. Pin every action to a commit SHA
+
+A tag such as `@v7` or a branch such as `@master` can be moved to other code at any time, with no pull request. That is how the tj-actions compromise reached the repos that used it. A branch is also not a release, so Dependabot cannot propose a move to it or apply its cooldown.
+
+- **A third-party action** is pinned to the full 40-character commit SHA of a release, with that release in a comment on the same line. Dependabot's `github-actions` ecosystem reads the comment and moves the SHA and the comment together, after the cooldown.
+- **`@main`** is allowed only for `DEFRA/cdp-build-action`, which follows the CDP platform and which the CDP platform team owns, for this workspace's own reusable workflows and actions (`DEFRA/trade-imports-workspace/.github/...`), which change only through a reviewed pull request here, and for the performance suite's smoke workflow (`DEFRA/trade-imports-performance-tests/.github/workflows/smoke.yml`), which checks out the suite's scripts by branch or `main`, so its workflow file must run from the same branch as its scripts. `actions.mainBranchAllowed` in `config/dependency-sets.json` lists them.
+- **A local action** (`uses: ./.github/...`) and a `docker://` image are not covered by this rule. A Docker image follows the pinning rules in [`../dependency-updates.md`](../dependency-updates.md#which-pins-the-bots-move).
+- **No commented-out steps.** Delete a step you are not running. A commented-out `uses:` is a pin nobody moves.
+
+```yaml
+# bad — a tag and a branch, both moved without a pull request
+- uses: actions/checkout@v7
+- uses: SonarSource/sonarqube-scan-action@master
+
+# good
+- uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+- uses: DEFRA/cdp-build-action/build@main
+```
+
+To find the SHA of a release, read the tag with the GitHub CLI: `gh api repos/<owner>/<name>/commits/<tag> --jq .sha`.
+
+`tim deps check <repo> --only action-refs` fails on every `uses:` in `.github/workflows/*.yml` and `.github/actions/**/action.yml` that breaks this rule, naming the file and line.
 
 ---
 

@@ -33,7 +33,25 @@
       },
       "openPullRequestsLimit": 10,
       "groupPatchAndMinor": true
+    },
+    "npmProjectsNaming": ["@defra/cdp-log-pipeline"]
+  },
+  "docker": {
+    "dependabot": {
+      "schedule": {
+        "interval": "weekly",
+        "time": "10:30",
+        "timezone": "Europe/London"
+      },
+      "openPullRequestsLimit": 10
     }
+  },
+  "actions": {
+    "mainBranchAllowed": [
+      "DEFRA/cdp-build-action",
+      "DEFRA/trade-imports-performance-tests",
+      "DEFRA/trade-imports-workspace"
+    ]
   },
   "sets": [
     {
@@ -70,8 +88,67 @@
       "reason": "httpclient5 is built against one httpcore5 release and fails at runtime on an older one, and the AWS SDK's apache5-client runs on it. No repo declares a version for either today: they come from the Spring Boot parent, so this group raises nothing and only keeps a future pin's client and core in one pull request. A bad pair goes red through each service's own build guard and HTTPS-through-proxy integration test, not through this group."
     },
     {
+      "name": "aws-sdk",
+      "members": ["software.amazon.awssdk:*", "io.awspring.cloud:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "Each AWS SDK artifact is built against the SDK core of the same release, and Spring Cloud AWS imports its own SDK BOM, which a service overrides by importing the SDK BOM first. Moving the SDK BOM, an SDK artifact or the Spring Cloud AWS release train alone leaves a mixed SDK on the classpath, so they move in one pull request."
+    },
+    {
+      "name": "azure",
+      "members": ["com.azure:*", "io.projectreactor.netty:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "azure-messaging-servicebus is built against one azure-core, azure-core-amqp and azure-core-http-netty release, and http-netty runs on reactor-netty. Moving servicebus without azure-sdk-bom mixes them on a websocket path only CDP runs, so the whole family moves in one pull request."
+    },
+    {
+      "name": "testcontainers",
+      "members": ["org.testcontainers:*", "io.floci:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "Every Testcontainers module must match testcontainers-bom, and the Floci module is built against one Testcontainers release, so the BOM, its modules and Floci move in one pull request."
+    },
+    {
+      "name": "shedlock",
+      "members": ["net.javacrumbs.shedlock:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "shedlock-spring and its lock provider are released together and must be on the same version."
+    },
+    {
+      "name": "spring-cloud",
+      "members": ["org.springframework.cloud:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "Spring Cloud supports only the versions of one release train, so spring-cloud-dependencies and every Spring Cloud starter move in one pull request. A step to another train is changelog-driven whatever this says. Spring Cloud AWS, the other train, moves with the aws-sdk set."
+    },
+    {
+      "name": "bouncycastle",
+      "members": ["org.bouncycastle:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "reason": "bcprov, bcpkix and bcutil are released together and call into each other, so a mix of releases fails at runtime, and every BouncyCastle artifact a service manages moves in one pull request."
+    },
+    {
+      "name": "tomcat",
+      "members": ["org.apache.tomcat.embed:*", "org.apache.tomcat:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "line": "10.1",
+      "reason": "A service overrides the Tomcat release the Spring Boot parent manages to take security fixes before Boot does. Every Tomcat artifact is released together on one version, and Spring Boot 3.5 supports only Tomcat 10.1, so the override moves as one pull request and stays on 10.1."
+    },
+    {
+      "name": "netty",
+      "members": ["io.netty:*"],
+      "scope": "repo",
+      "policy": "ci-is-enough",
+      "line": "4.1",
+      "reason": "A service with Netty overrides the release the Spring Boot parent manages to take security fixes before Boot does. Every Netty artifact is released together on one version, and Spring Boot 3.5 manages Netty 4.1, so the override moves as one pull request and stays on 4.1."
+    },
+    {
       "name": "playwright",
       "members": ["playwright", "playwright-core", "@playwright/*"],
+      "images": ["mcr.microsoft.com/playwright"],
       "scope": "cross-repo",
       "policy": "ci-is-enough",
       "reason": "The frontends record traces that the tests repo and tim read, and a trace from one Playwright version will not open in another, so every repo moves to the same version on one branch name."
@@ -176,25 +253,9 @@
       "since": "2026-11-30"
     },
     {
-      "package": "org.springframework.cloud:spring-cloud-starter-openfeign",
-      "versions": "[5.0.0,6.0.0)",
-      "repos": [
-        "trade-imports-auth",
-        "trade-imports-ins-backend",
-        "trade-imports-plants-backend",
-        "trade-imports-reference-data",
-        "trade-imports-stub"
-      ],
-      "reason": "spring-cloud-starter-openfeign 5 needs Spring Boot 4, which waits on EUDPA-852",
-      "failingTest": "E2E Tests on Dependabot's spring-cloud-starter-openfeign 5.1.0 pull requests",
-      "clashesWith": "org.springframework.boot:spring-boot-starter-parent",
-      "link": "https://github.com/DEFRA/trade-imports-stub/pull/46",
-      "since": "2026-11-30"
-    },
-    {
       "package": "org.springframework.cloud:spring-cloud-dependencies",
       "versions": "[2025.1.0,2027.0.0)",
-      "repos": ["trade-imports-animals-backend"],
+      "repos": ["trade-imports-reference-data"],
       "reason": "spring-cloud-dependencies 2025.1 and 2026.0 need Spring Boot 4, which waits on EUDPA-852",
       "failingTest": "E2E Tests and SonarCloud Scan on Dependabot's spring-cloud-dependencies 2026.0.0 pull request",
       "clashesWith": "org.springframework.boot:spring-boot-starter-parent",
@@ -220,6 +281,15 @@
       "clashesWith": "org.springframework.boot:spring-boot-starter-parent",
       "link": "https://github.com/DEFRA/trade-imports-dynamics-gateway/pull/43",
       "since": "2026-11-30"
+    },
+    {
+      "package": "@ministryofjustice/frontend",
+      "versions": "11.x",
+      "repos": ["trade-imports-prototype"],
+      "reason": "11.0.0 restyles the search component the prototype's snapshot views use in hand-written markup; the changelog-driven job parked it for a person to check one search page per journey",
+      "failingTest": "None: a parked changelog-driven major (1 changelog row needs a person)",
+      "link": "https://github.com/DEFRA/trade-imports-prototype/pull/29",
+      "since": "2026-12-31"
     }
   ],
   "approvedChanges": [
@@ -236,6 +306,19 @@
       "approvedBy": "Sam Farrington",
       "approvedOn": "2026-12-15",
       "reason": "@ministryofjustice/frontend 13 loads govuk-frontend's Sass through pkg: URLs, and the webpack build fails with \"Can't find stylesheet to import\" until sass-loader has the Node package importer. The nightly job makes the bump and this build change in the same pull requests."
+    }
+  ],
+  "acceptedUnmovedPins": [
+    {
+      "kind": "maven-wrapper",
+      "movedBy": "A person, in every Java service at once: ./mvnw wrapper:wrapper -Dmaven=<version> -Dtype=only-script, then the new distributionSha256Sum.",
+      "reason": "Dependabot's maven ecosystem reads only pom.xml, so it never moves .mvn/wrapper/maven-wrapper.properties, and no nightly job moves it."
+    },
+    {
+      "kind": "floating-image",
+      "image": "hectorvent/floci:latest-aws",
+      "movedBy": "Nothing: it floats. Pin it once a versioned -aws tag is published.",
+      "reason": "Floci publishes its AWS-CLI variant only as latest-aws, with no versioned -aws tag to pin."
     }
   ]
 }

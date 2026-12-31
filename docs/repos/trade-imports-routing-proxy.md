@@ -47,8 +47,6 @@ None. It starts without Redis, a database or an identity provider. A forwarded r
 
 In the workspace stack it listens on port 3004 (`routing-proxy` label for `-e`). Open `http://localhost:3004`. It reads `cdp-nginx/local/trade-imports-ins-frontend.json`, with the two `UPSTREAM_..._URL` overrides the Integrations table gives. In `--dev` mode the stack mounts `cdp-nginx/` beside `src/`, so an edit to the routing file restarts the proxy.
 
-The stack also sets `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL` and `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL`, for older images only. An image built before the routing file ignores `cdp-nginx/`, forwards only `/auth/next/*` to ins-frontend and `/administration/next/*` to ins-administration, from those two variables, and serves the CDP template's own pages. Remove the pair once the `:latest` image reads `cdp-nginx/local`.
-
 Outside the stack the port defaults to 3000 (`PORT`), and it needs the two `UPSTREAM_..._URL` overrides, or `ENVIRONMENT=dev` to try the derived addresses.
 
 Docker:

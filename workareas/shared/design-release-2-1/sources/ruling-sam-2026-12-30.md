@@ -26,3 +26,8 @@ Two more points, made in conversation later on 30 December:
    - Why: a draft saved before release has no record id, so it would reopen with "The one you chose is no longer available" and nothing ticked. The same-name mix-up should be its own ticket, fixed with old drafts in mind.
    - The germinal transporter list (point 6) copies the live list, so it follows the same matching.
    - The stale-tab document fix (point 4) stays.
+
+One more point, made in conversation on 31 December:
+
+10. Prototype catch-up's inc-307 (the address book's add-a-transporter pages, reached from the journey) and inc-308 (the address book's transporter pages taking the design's error messages and country select) are dropped.
+   - Why: inc-307 builds on germinal's inc-306, dropped by points 5 and 7. inc-308 waits on inc-307 and assumes the address book pages are the one way to add a transporter, which points 5 and 7 rule out.

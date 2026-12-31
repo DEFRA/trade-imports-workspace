@@ -99,6 +99,29 @@
               "notes": "re-enters via the add route and confirms approvalNumber and nameOrOrganisationName are pre-filled"
             }
           ]
+        },
+        {
+          "id": "SCN-COMMERCIAL-TRANS-002-C",
+          "name": "A failed add leaves the notification's transporter as it was",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
+              "test": "Should keep the saved transporter and show the form at 500 when the address book refuses the new record",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
+              "test": "Should keep the saved transporter and show the form at 500 when the notification refuses the save",
+              "strength": "partial",
+              "notes": "not probed"
+            }
+          ]
         }
       ]
     },
@@ -490,8 +513,8 @@
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
-              "test": "Should keep nothing when a phone number holding letters is refused",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/test-support.js",
+              "test": "Should add no transporter to the address book when a phone number holding letters is refused",
               "strength": "full",
               "notes": "nothing kept for the organisation; red-probed: fails when the phone character pattern accepts any character"
             }
@@ -590,7 +613,7 @@
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
-              "test": "Should keep nothing when an authorisation number over 255 characters is refused",
+              "test": "Should add no transporter to the address book when an authorisation number over 255 characters is refused",
               "strength": "full",
               "notes": "nothing kept for the organisation; red-probed: fails when the limit is 256"
             },

@@ -6,7 +6,7 @@
     {
       "id": "REQ-GERMINAL-COMMERCIAL-TRANS-001",
       "name": "A complete set of commercial transporter details is saved and returns to the transporter list",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-COMMERCIAL-TRANS-001-A",
@@ -43,6 +43,29 @@
               "test": "returning through Add a transporter and Commercial shows the saved name and authorisation number",
               "strength": "full",
               "notes": "Saves a transporter, then from the list presses Add a transporter, chooses Commercial and asserts the name and authorisation number fields hold the saved values. Probed red with the saved record emptied and with the saved authorisation number left out of the form."
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-001-C",
+          "name": "A failed add leaves the notification's transporter as it was",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
+              "test": "Should keep the saved transporter and show the form at 500 when the address book refuses the new record",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
+              "test": "Should keep the saved transporter and show the form at 500 when the notification refuses the save",
+              "strength": "partial",
+              "notes": "not probed"
             }
           ]
         }

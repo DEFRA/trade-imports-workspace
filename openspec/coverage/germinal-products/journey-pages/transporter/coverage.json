@@ -156,32 +156,32 @@
         },
         {
           "id": "SCN-GERMINAL-TRANSPORTER-001-G",
-          "name": "Two transporters added under one name are both listed, newest first, and the saved one is checked",
+          "name": "Two transporters added under one name are listed as one row, the newest",
           "coverage": "partial",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "lists both transporters added under one name, and reopens with the one saved checked",
+              "test": "lists one row for two transporters added under one name, carrying the newest address, and reopens with it checked",
               "strength": "partial",
-              "notes": "not probed: adds two transporters under one name, asserts two rows, saves the older and asserts only it is checked when the list reopens"
+              "notes": "not probed"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/listed-transporters.test.js",
-              "test": "Should list both records when the organisation has added one name twice, newest first",
+              "test": "Should list only the newest record when the organisation has added one name twice",
               "strength": "partial",
-              "notes": "not probed: adds one name twice and asserts both records lead the listing, newest first"
+              "notes": "not probed"
             },
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/transporters.controller.test.js",
-              "test": "Should list both and check only the one the notification holds",
+              "test": "Should list only the newest, checked",
               "strength": "partial",
-              "notes": "not probed: seeds two transporters under one name and asserts the newer is listed first and only the held one is checked"
+              "notes": "not probed"
             }
           ]
         },
@@ -296,29 +296,6 @@
               "test": "reloading the list afterwards shows the same rows with no banner",
               "strength": "partial",
               "notes": "not probed: reloads after adding and asserts no success banner, the same rows and the added radio still checked"
-            }
-          ]
-        },
-        {
-          "id": "SCN-GERMINAL-TRANSPORTER-002-D",
-          "name": "An added transporter the notification could not record shows the list with it checked and an error",
-          "coverage": "partial",
-          "tests": [
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/commercial-transporter-details/commercial-transporter-details.controller.test.js",
-              "test": "Should land on the list with the new record chosen, the banner cleared and one line logged",
-              "strength": "partial",
-              "notes": "not probed: refuses the id commit after a commercial add and asserts the redirect to the list with the new record selected and the banner cleared"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
-              "test": "Should land on the list with the new record chosen, the banner cleared and one line logged",
-              "strength": "partial",
-              "notes": "not probed: refuses the id commit after a private add and asserts the redirect to the list with the new record selected and the banner cleared"
             }
           ]
         }
@@ -529,7 +506,7 @@
     },
     {
       "id": "REQ-GERMINAL-TRANSPORTER-007",
-      "name": "The list checks the saved transporter's own radio, and saving another one replaces it",
+      "name": "The list checks the radio of the saved transporter's name, and saving another one replaces it",
       "coverage": "partial",
       "scenarios": [
         {
@@ -549,24 +526,16 @@
         },
         {
           "id": "SCN-GERMINAL-TRANSPORTER-007-B",
-          "name": "A saved transporter that is not on the organisation's list is refused when the list opens",
+          "name": "A saved transporter whose name is not on the list is refused when the list opens",
           "coverage": "partial",
           "tests": [
             {
               "type": "unit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/validate.test.js",
-              "test": "Should reject a stored transporter that no longer appears in the list",
+              "test": "Should reject a stored transporter whose name is not on the list",
               "strength": "partial",
-              "notes": "not probed: asserts a stored transporter whose id is not on the list carries the no-longer-available error"
-            },
-            {
-              "type": "unit",
-              "repo": "trade-imports-animals-frontend",
-              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/transporters/validate.test.js",
-              "test": "Should reject a stored transporter that has no id even when its name is on the list",
-              "strength": "partial",
-              "notes": "not probed: asserts a stored transporter with a listed name and no id carries the no-longer-available error"
+              "notes": "not probed"
             }
           ]
         }

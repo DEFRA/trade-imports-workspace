@@ -178,13 +178,13 @@ A notification event MUST carry the revision number of the notification's submis
 - **WHEN** the creation event and the deletion event are read
 - **THEN** neither carries a revision number at all
 
-### Requirement: A species line's number of animals is published as its trade line quantity exactly as entered
+### Requirement: A species line's number of animals is published as its trade line quantity as stored
 **ID**: REQ-EVENTS-007
-The system MUST publish a species line's number of animals as that line's trade line quantity exactly as entered, including a number above 2,147,483,647.
+The system MUST publish a species line's number of animals as that line's trade line quantity as stored, up to the largest number of animals the service takes, 2,147,483,647.
 
-#### Scenario: A number of animals above 2,147,483,647 is published as entered
+#### Scenario: The largest number of animals the service takes is published as entered
 **ID**: SCN-EVENTS-007-A
-- **GIVEN** a notification whose species line holds 3,000,000,000 animals
+- **GIVEN** a notification whose species line holds 2,147,483,647 animals
 - **WHEN** it is saved, submitted and read back
-- **THEN** the species line still holds 3,000,000,000 animals
-- **AND** the submission event's trade line carries the quantity 3,000,000,000
+- **THEN** the species line still holds 2,147,483,647 animals
+- **AND** the submission event's trade line carries the quantity 2,147,483,647

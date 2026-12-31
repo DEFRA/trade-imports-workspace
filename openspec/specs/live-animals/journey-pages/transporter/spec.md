@@ -12,7 +12,7 @@ Lists the organisation's own transporters, held in the address book, followed by
 
 ### Requirement: The list shows the organisation's own transporters ahead of the ones the service ships, in headed columns, with a status tag
 **ID**: REQ-TRANSPORTER-001
-The system MUST list every transporter the organisation added in the address book, newest first and including two added under one name, followed by the ones the service ships whose name none of those carries, each row showing its name, address, approval number ("Not applicable" for a transporter with none), type, and a status tag — green for "Approved", magenta for "New" — under columns headed to match, alongside a radio to choose it.
+The system MUST list the organisation's own transporters, held in the address book, followed by the ones the service ships, each row showing its name, address, approval number ("Not applicable" for a transporter with none), type, and a status tag — green for "Approved", magenta for "New" — under columns headed to match, alongside a radio to choose it.
 
 #### Scenario: The list shows every transporter's key facts under the right column
 **ID**: SCN-TRANSPORTER-001-A
@@ -38,11 +38,11 @@ The system MUST list every transporter the organisation added in the address boo
 - **THEN** that transporter is shown as a row, tagged "New"
 - **AND** the user can choose it and save
 
-#### Scenario: Two transporters added under one name are both listed, newest first
+#### Scenario: Two transporters added under one name are listed as one row, the newest
 **ID**: SCN-TRANSPORTER-001-D
 - **GIVEN** the organisation has added two transporters under one name, with different addresses
 - **WHEN** the user opens the transporter list
-- **THEN** both are shown as rows of that name, the newest first
+- **THEN** one row of that name is shown, the newest, with its address
 
 #### Scenario: A shipped transporter is hidden by an added one of the same name
 **ID**: SCN-TRANSPORTER-001-E
@@ -52,7 +52,7 @@ The system MUST list every transporter the organisation added in the address boo
 
 ### Requirement: After adding a transporter, the list shows it as the first row, already chosen, under a one-time success banner
 **ID**: REQ-TRANSPORTER-007
-The system MUST, after the user saves a complete transporter from either add form, return them to the transporter list with the added transporter as its first row and its radio already checked, under a notification banner titled "Success" reading the transporter's name — with only its first letter capitalised — followed by " transporter added". The system MUST show that banner on that one view of the list only: reloading the list, or returning to it later, MUST show the list without it. When the added transporter is saved to the address book but the notification cannot record which address book record it is, the system MUST show the list with the added transporter's radio checked and the error "Select a transporter from the list. The one you chose is no longer available.", with no banner.
+The system MUST, after the user saves a complete transporter from either add form, return them to the transporter list with the added transporter as its first row and its radio already checked, under a notification banner titled "Success" reading the transporter's name — with only its first letter capitalised — followed by " transporter added". The system MUST show that banner on that one view of the list only: reloading the list, or returning to it later, MUST show the list without it.
 
 #### Scenario: The list returns with the added transporter first, checked, and names it in the banner
 **ID**: SCN-TRANSPORTER-007-A
@@ -67,15 +67,6 @@ The system MUST, after the user saves a complete transporter from either add for
 - **GIVEN** the transporter list has just shown the added-transporter banner
 - **WHEN** the user reloads the list, or leaves and comes back to it later
 - **THEN** the list is shown with no banner
-
-#### Scenario: An added transporter the notification could not record shows the list with it checked and an error
-**ID**: SCN-TRANSPORTER-007-C
-- **GIVEN** the user has saved a complete transporter from its add form
-- **AND** the transporter is saved to the address book but the notification cannot record which address book record it is
-- **WHEN** the save lands back on the transporter list
-- **THEN** the list is shown with the added transporter's radio checked
-- **AND** "Select a transporter from the list. The one you chose is no longer available." is shown in a "There is a problem" summary
-- **AND** no success banner is shown
 
 ### Requirement: The list can be searched by name, address, approval number, type or status, narrowing as the user types
 **ID**: REQ-TRANSPORTER-002
@@ -309,30 +300,6 @@ The system MUST return the user, when they follow the back link from the transpo
 - **GIVEN** the user opened the transporter list from a Change link on the review and chose "Add a transporter"
 - **WHEN** they follow the back link on the type question and then the back link on the list
 - **THEN** the review is shown
-
-### Requirement: The list checks the saved transporter's own radio, and saving another one replaces it
-**ID**: REQ-TRANSPORTER-013
-The system MUST, when the notification holds a transporter, check that transporter's own radio when the list opens, even when the organisation added another transporter under the same name. Ticking another transporter and saving MUST replace the one the notification holds. Back from a row's "View details" MUST return to the list the user left, on the same page with the same transporter checked.
-
-#### Scenario: Of two transporters with one name, the saved one is checked
-**ID**: SCN-TRANSPORTER-013-D
-- **GIVEN** the organisation has added two transporters under one name, with different addresses
-- **AND** the user has saved one of them on the notification
-- **WHEN** the user opens the transporter list
-- **THEN** the saved transporter's radio is checked and the other's is not
-
-#### Scenario: Back from View details returns to the list the user left
-**ID**: SCN-TRANSPORTER-013-E
-- **GIVEN** the notification holds a transporter and the user has followed a row's "View details" link
-- **WHEN** they follow Back on that transporter's record
-- **THEN** the list is shown on the same page, with the saved transporter's radio checked
-
-#### Scenario: Ticking another transporter and saving replaces the saved one
-**ID**: SCN-TRANSPORTER-013-G
-- **GIVEN** the notification holds a transporter and the list shows its radio checked
-- **WHEN** the user ticks another transporter and selects "Save and continue"
-- **THEN** the journey goes on to the next page
-- **AND** the list shows the newly saved transporter's radio checked when it is reopened
 
 ### Requirement: A save that fails recoverably keeps the transporter the notification held
 **ID**: REQ-TRANSPORTER-014

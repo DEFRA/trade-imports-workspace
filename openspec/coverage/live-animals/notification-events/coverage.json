@@ -130,7 +130,7 @@
           "coverage": "full",
           "tests": [
             { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldCarryEveryTypedIdentifierOntoTheAnimalsIdentifierList", "strength": "full", "notes": "all nine typed identifiers on one animal, each with its own typeCode and content, in order, and the one codelist urlId on every entry; red when addIfPresent passes null for urlId, restored green" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should carry the identifiers only the mapping now asks for onto the species entry", "strength": "partial", "notes": "the frontend half of the chain only: a ratite line's microchip, leg ring, mark or clip and unique code reach the notification payload, which is the mapper's input rather than the event" },
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should carry an ostrich line's microchip, leg ring, mark clip and unique code onto the species entry", "strength": "partial", "notes": "the frontend half of the chain only: a ratite line's microchip, leg ring, mark or clip and unique code reach the notification payload, which is the mapper's input rather than the event" },
             { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/services/persistence/records/notification-mapper/notification-mapper.test.js", "test": "Should carry a cattle line’s identification number onto the species entry", "strength": "partial", "notes": "the frontend half only: the identification number alongside the ear tag in the notification payload, not in the event" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-notification.spec.ts", "test": "records a NotificationSubmitted outbox event on UI submission", "strength": "partial", "notes": "not probed locally — the e2e rung runs on each repo's pull request; the submitted cattle animal carries exactly EAR_TAG, PASSPORT and IDENTIFICATION_NUMBER in the Mongo outbox entry" }
           ]
@@ -269,17 +269,18 @@
     },
     {
       "id": "REQ-EVENTS-007",
-      "name": "A species line's number of animals is published as its trade line quantity exactly as entered",
+      "name": "A species line's number of animals is published as its trade line quantity as stored",
       "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-EVENTS-007-A",
-          "name": "A number of animals above 2,147,483,647 is published as entered",
+          "name": "The largest number of animals the service takes is published as entered",
           "coverage": "partial",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldPublishATradeLineQuantityAboveTheLargestInteger", "strength": "partial", "notes": "not probed" },
-            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldPublishATradeLineQuantityAboveTheLargestInteger", "strength": "partial", "notes": "not probed; backend integration test against real Mongo (recorded as unit, the nearest type)" },
-            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-notification.spec.ts", "test": "stores a species line of 3,000,000,000 animals as entered and publishes that count as the trade line quantity", "strength": "partial", "notes": "not probed" }
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/outbox/gbnag/GbnAgMapperTest.java", "test": "shouldPublishATradeLineQuantityOfTheLargestInteger", "strength": "partial", "notes": "not probed" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "submit_shouldPublishATradeLineQuantityOfTheLargestInteger", "strength": "partial", "notes": "not probed; backend integration test against real Mongo (recorded as unit, the nearest type)" },
+            { "type": "unit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "save_shouldKeepANumberOfAnimalsOfTheLargestInteger", "strength": "partial", "notes": "not probed; backend integration test against real Mongo (recorded as unit, the nearest type)" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/admin-animals/e2e/features/outbox-event-notification.spec.ts", "test": "stores a species line of 2,147,483,647 animals as entered and publishes that count as the trade line quantity", "strength": "partial", "notes": "not probed; not run: the workspace stack backend was down" }
           ]
         }
       ]

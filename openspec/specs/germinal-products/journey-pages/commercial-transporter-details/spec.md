@@ -24,6 +24,13 @@ The system MUST save the transporter's details together as a single record once 
 - **WHEN** they return to the page through "Add a transporter" and "Commercial"
 - **THEN** the name and authorisation number they saved are shown in the form
 
+#### Scenario: A failed add leaves the notification's transporter as it was
+**ID**: SCN-GERMINAL-COMMERCIAL-TRANS-001-C
+- **GIVEN** a germinal products notification already holds a commercial transporter
+- **WHEN** the trader saves a new one and the save to the address book or to the notification fails
+- **THEN** the notification still holds the transporter it held
+- **AND** the form is shown again with what was entered
+
 ### Requirement: The page asks for the transporter's authorisation number, name, address and contact details, showing the country fixed to Northern Ireland
 **ID**: REQ-GERMINAL-COMMERCIAL-TRANS-002
 The system MUST ask the trader for the commercial transporter's transporter authorisation number, then its name or organisation name, then a full address — address line 1, an optional address line 2, town or city, an optional county, a "Postcode or Zip code" field — then, under the heading "Enter contact details", an email address followed by a phone number, and MUST show the country as Northern Ireland rather than asking for it.

@@ -6,7 +6,7 @@
     {
       "id": "REQ-GERMINAL-PRIVATE-TRANS-001",
       "name": "A complete set of private transporter details is saved as one record, returns to the transporter list with it chosen, and reloads into the form",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-GERMINAL-PRIVATE-TRANS-001-A",
@@ -43,6 +43,29 @@
               "test": "returning through Add a transporter and Private shows every saved detail in the form",
               "strength": "full",
               "notes": "asserts the name, both address lines, town, county, postcode, country, email address and phone number saved are each the value of their field on return; red with the saved name left out of the form values"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-001-C",
+          "name": "A failed add leaves the notification's transporter as it was",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should keep the saved transporter and show the form at 500 when the address book refuses the new record",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/private-transporter-details/private-transporter-details.controller.test.js",
+              "test": "Should keep the saved transporter and show the form at 500 when the notification refuses the save",
+              "strength": "partial",
+              "notes": "not probed"
             }
           ]
         }

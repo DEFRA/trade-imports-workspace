@@ -12,7 +12,7 @@ Lists the transporters a germinal products consignment may travel with, the orga
 
 ### Requirement: The page lists the transporters and offers a new one to add
 **ID**: REQ-GERMINAL-TRANSPORTER-001
-The system MUST show the section caption "Transport and arrival" above the heading "Transporter details", and MUST list, under the heading "Select a transporter", every transporter the organisation has added to the address book, newest first and including two added under one name, followed by the ones the service ships whose name none of those carries. Each row MUST carry a radio to choose it and show the transporter's name, address, approval number ("Not applicable" for a transporter with none), type ("Commercial" or "Private") and a status tag (green "Approved" or magenta "New"), under columns headed Name, Address, Approval number, Type and Status, and MUST end with a "View details" link. The system MUST offer a search labelled "Search", hinted "Name, address or approval number" and run from a "Search" button, that narrows the list to transporters matching the term by name, address, approval number, type or status, ignoring case and accents, and MUST show "No transporters match your search." in place of the table when nothing matches. The system MUST offer an "Add a transporter" button that opens "Choose a transporter type".
+The system MUST show the section caption "Transport and arrival" above the heading "Transporter details", and MUST list, under the heading "Select a transporter", the newest transporter the organisation has added to the address book under each name, followed by the ones the service ships whose name none of those carries. Each row MUST carry a radio to choose it and show the transporter's name, address, approval number ("Not applicable" for a transporter with none), type ("Commercial" or "Private") and a status tag (green "Approved" or magenta "New"), under columns headed Name, Address, Approval number, Type and Status, and MUST end with a "View details" link. The system MUST offer a search labelled "Search", hinted "Name, address or approval number" and run from a "Search" button, that narrows the list to transporters matching the term by name, address, approval number, type or status, ignoring case and accents, and MUST show "No transporters match your search." in place of the table when nothing matches. The system MUST offer an "Add a transporter" button that opens "Choose a transporter type".
 
 #### Scenario: The page is headed and offers Add a new transporter
 **ID**: SCN-GERMINAL-TRANSPORTER-001-A
@@ -53,13 +53,13 @@ The system MUST show the section caption "Transport and arrival" above the headi
 - **WHEN** they choose "Add a transporter"
 - **THEN** the "Choose a transporter type" page opens
 
-#### Scenario: Two transporters added under one name are both listed, newest first, and the saved one is checked
+#### Scenario: Two transporters added under one name are listed as one row, the newest
 **ID**: SCN-GERMINAL-TRANSPORTER-001-G
 - **GIVEN** the organisation has added two transporters under one name
-- **AND** the notification holds one of them
+- **AND** the notification holds a transporter of that name
 - **WHEN** the trader opens the transporter list
-- **THEN** both are shown as rows of that name, the newest first
-- **AND** only the held transporter's radio is checked
+- **THEN** one row of that name is shown, the newest
+- **AND** its radio is checked
 
 #### Scenario: An added transporter is shown in place of a shipped one of the same name
 **ID**: SCN-GERMINAL-TRANSPORTER-001-H
@@ -77,7 +77,7 @@ The system MUST show the section caption "Transport and arrival" above the headi
 
 ### Requirement: A chosen transporter is saved and the Upload documents page follows
 **ID**: REQ-GERMINAL-TRANSPORTER-002
-The system MUST save the transporter the trader chooses against the notification and open the Upload documents page on Save and continue. After a transporter is added, the system MUST show it as the first row of the list, already checked, under a notification banner titled "Success" reading the transporter's name, with only its first letter capitalised, followed by " transporter added", on that one view of the list only. When the added transporter is saved to the address book but the notification cannot record which address book record it is, the system MUST show the list with the added transporter's radio checked and the error "Select a transporter from the list. The one you chose is no longer available.", with no banner.
+The system MUST save the transporter the trader chooses against the notification and open the Upload documents page on Save and continue. After a transporter is added, the system MUST show it as the first row of the list, already checked, under a notification banner titled "Success" reading the transporter's name, with only its first letter capitalised, followed by " transporter added", on that one view of the list only.
 
 #### Scenario: Choosing a listed transporter opens Upload documents
 **ID**: SCN-GERMINAL-TRANSPORTER-002-A
@@ -97,15 +97,6 @@ The system MUST save the transporter the trader chooses against the notification
 - **GIVEN** the transporter list of a germinal products notification has just shown the added-transporter banner
 - **WHEN** the trader reloads the list
 - **THEN** the same transporters are listed with no banner, and the added one stays checked
-
-#### Scenario: An added transporter the notification could not record shows the list with it checked and an error
-**ID**: SCN-GERMINAL-TRANSPORTER-002-D
-- **GIVEN** the trader has saved a complete transporter from its add form
-- **AND** the transporter is saved to the address book but the notification cannot record which address book record it is
-- **WHEN** the save lands back on the transporter list
-- **THEN** the list is shown with the added transporter's radio checked
-- **AND** "Select a transporter from the list. The one you chose is no longer available." is shown
-- **AND** no success banner is shown
 
 ### Requirement: Save and return to overview makes the same checks as Save and continue
 **ID**: REQ-GERMINAL-TRANSPORTER-003
@@ -180,9 +171,9 @@ The system MUST list, in a germinal products notification, a transporter the org
 - **WHEN** the live animals transporter list is opened
 - **THEN** that transporter is listed
 
-### Requirement: The list checks the saved transporter's own radio, and saving another one replaces it
+### Requirement: The list checks the radio of the saved transporter's name, and saving another one replaces it
 **ID**: REQ-GERMINAL-TRANSPORTER-007
-The system MUST check the radio of the very transporter the notification holds, not another of the same name, and MUST replace it when the trader ticks another transporter and saves. A saved transporter whose record id is not on the organisation's list, matched by id and not by name, MUST be refused when the list opens with "Select a transporter from the list. The one you chose is no longer available.".
+The system MUST check the radio of the listed transporter carrying the saved transporter's name, and MUST replace the saved one when the trader ticks another transporter and saves. A saved transporter whose name no listed transporter carries MUST be refused when the list opens with "Select a transporter from the list. The one you chose is no longer available.".
 
 #### Scenario: Ticking a private transporter over a saved commercial one replaces it
 **ID**: SCN-GERMINAL-TRANSPORTER-007-A
@@ -190,10 +181,10 @@ The system MUST check the radio of the very transporter the notification holds, 
 - **WHEN** the trader ticks a private one and saves
 - **THEN** the notification holds only the private transporter
 
-#### Scenario: A saved transporter that is not on the organisation's list is refused when the list opens
+#### Scenario: A saved transporter whose name is not on the list is refused when the list opens
 **ID**: SCN-GERMINAL-TRANSPORTER-007-B
-- **GIVEN** the notification holds a transporter whose record id is not on the organisation's list
-- **WHEN** the trader opens the transporter list, even though the list holds its name
+- **GIVEN** the notification holds a transporter whose name no listed transporter carries
+- **WHEN** the trader opens the transporter list
 - **THEN** "Select a transporter from the list. The one you chose is no longer available." is shown
 
 ### Requirement: A save that fails recoverably keeps the transporter the notification held

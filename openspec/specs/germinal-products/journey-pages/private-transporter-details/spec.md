@@ -24,6 +24,13 @@ The system MUST save the transporter's name, address and contact details togethe
 - **WHEN** they return to the private transporter details page
 - **THEN** the name, address, country, email address and phone number they saved are shown in the form
 
+#### Scenario: A failed add leaves the notification's transporter as it was
+**ID**: SCN-GERMINAL-PRIVATE-TRANS-001-C
+- **GIVEN** a germinal products notification already holds a private transporter
+- **WHEN** the trader saves a new one and the save to the address book or to the notification fails
+- **THEN** the notification still holds the transporter it held
+- **AND** the form is shown again with what was entered
+
 ### Requirement: The page asks for the transporter's name, full address and contact details, with two fields optional
 **ID**: REQ-GERMINAL-PRIVATE-TRANS-002
 The system MUST show the "Name or organisation name" field as the first thing under the page's heading, then ask for "Address line 1", "Address line 2 (optional)", "Town or city", "County (optional)", "Postcode or Zip code" and "Country", then, under an "Enter contact details" heading, "Email address" followed by "Phone number", offering a save-and-continue action. The phone number field MUST hint "For international numbers include the country code".

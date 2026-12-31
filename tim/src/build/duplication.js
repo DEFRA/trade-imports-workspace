@@ -153,16 +153,51 @@ const touchesAny =
 
 const withoutIsNew = ({ isNew, ...clone }) => clone
 
+const SET_FOLDER_LAYOUTS = [
+  /^(.*?(?:^|\/)sets\/)([^/]+)\/(.+)$/,
+  /^((?:flows|page-objects)\/)(animals|germinal-products|plants)\/(.+)$/,
+  /^(tests\/animals\/e2e\/)(pages|germinal-products)\/(.+)$/
+]
+
+const placeInSet = (file) => {
+  const match = SET_FOLDER_LAYOUTS.map((layout) => layout.exec(file)).find(
+    Boolean
+  )
+  return match && { setsRoot: match[1], set: match[2], pathInSet: match[3] }
+}
+
+/**
+ * Whether a clone is a set copy: both sides at the same path under two
+ * different set folders of one root: `sets/<set>/`, or in the tests repo
+ * `flows/<set>/`, `page-objects/<set>/` or `tests/animals/e2e/<set>/`, where
+ * `pages` holds the live animals set. Each set keeps its own
+ * full copy of every page, tests included, so such a copy is required.
+ *
+ * @param {{first: {file: string}, second: {file: string}}} clone
+ * @returns {boolean}
+ */
+export const isSetCopy = ({ first, second }) => {
+  const one = placeInSet(first.file)
+  const other = placeInSet(second.file)
+  if (!one || !other) return false
+  return (
+    one.setsRoot === other.setsRoot &&
+    one.set !== other.set &&
+    one.pathInSet === other.pathInSet
+  )
+}
+
 /**
  * The duplicated blocks a branch adds to its test files: clones of at least
  * MIN_CLONE_LINES lines and MIN_CLONE_TOKENS tokens, among every test file
  * in the repo, that touch a test file changed since `base` and that `base`
- * does not already have.
+ * does not already have. A clone that is a set copy (see isSetCopy) is
+ * counted in `setCopies` and left out of `clones`.
  *
  * @param {object} args
  * @param {string} args.repoPath - A git checkout, or a folder inside one
  * @param {string} [args.base] - The ref whose clones are not counted
- * @returns {Promise<{base: string, minLines: number, minTokens: number, changedTestFiles: string[], clones: {lines: number, tokens: number, first: {file: string, startLine: number, endLine: number}, second: {file: string, startLine: number, endLine: number}}[]}>}
+ * @returns {Promise<{base: string, minLines: number, minTokens: number, changedTestFiles: string[], setCopies: number, clones: {lines: number, tokens: number, first: {file: string, startLine: number, endLine: number}, second: {file: string, startLine: number, endLine: number}}[]}>}
  * @throws {TimError} NOT_FOUND when `base` does not exist; UNKNOWN when git or jscpd fails
  */
 export const findNewTestClones = async ({ repoPath, base = DEFAULT_BASE }) => {
@@ -175,17 +210,21 @@ export const findNewTestClones = async ({ repoPath, base = DEFAULT_BASE }) => {
     minTokens: MIN_CLONE_TOKENS,
     changedTestFiles: changed
   }
-  if (changed.length === 0) return { ...summary, clones: [] }
+  if (changed.length === 0) return { ...summary, setCopies: 0, clones: [] }
   const testFiles = await testFilesOnDisk(realRepoPath)
   const duplicates = await runJscpd({
     repoPath: realRepoPath,
     base,
     files: testFiles.map((file) => join(realRepoPath, file))
   })
-  const clones = duplicates
+  const newClones = duplicates
     .map(cloneOf(realRepoPath))
     .filter(({ isNew }) => isNew)
     .filter(touchesAny(new Set(changed)))
     .map(withoutIsNew)
-  return { ...summary, clones }
+  return {
+    ...summary,
+    setCopies: newClones.filter(isSetCopy).length,
+    clones: newClones.filter((clone) => !isSetCopy(clone))
+  }
 }

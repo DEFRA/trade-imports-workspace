@@ -1,0 +1,794 @@
+{
+  "capability": "germinal-products/journey-pages/identification-details",
+  "areaCode": "GERMINAL-IDENT",
+  "specFile": "openspec/specs/germinal-products/journey-pages/identification-details/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-IDENT-001",
+      "name": "The page shows its frame, the Selected commodities table and Add another commodity",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-001-A",
+          "name": "The page is headed Identification details under its caption",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "is titled and headed Identification details under the Description of the goods caption",
+              "strength": "full",
+              "notes": "The level 1 heading reads \"Identification details\" and the caption \"Description of the goods\" sits above it. Probed: the heading showing the inset copy, and dropping the caption, went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "opens from a valid Commodity details save with the browser title and heading Identification details under Description of the goods",
+              "strength": "partial",
+              "notes": "After a valid Commodity details save, the heading \"Identification details\", the caption \"Description of the goods\" and the browser title are shown. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-001-B",
+          "name": "The quantity column shows each row's quantity",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should head the selected commodities count column Quantity (unit/pieces) and show the commodity row the total of its species quantities",
+              "strength": "full",
+              "notes": "The Selected commodities table is headed \"Commodity code\", \"Species\", \"Quantity (unit/pieces)\" and \"Actions\", and the row shows 7, the total of its species quantities 3 and 4. Probed: a blank count, and the quantity column headed Species, went red, restored went green"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "heads the Selected commodities columns Commodity code, Species, Quantity (unit/pieces) and Actions and shows the saved quantity",
+              "strength": "full",
+              "notes": "The rendered table's column headers read \"Commodity code\", \"Species\", \"Quantity (unit/pieces)\" and \"Actions\", and the row holds the saved quantity 40. Probed: a blank count, and the quantity column headed Species, went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "heads the Selected commodities columns with Quantity (unit/pieces) and shows the species quantity",
+              "strength": "partial",
+              "notes": "The column headers read \"Commodity code\", \"Species\", \"Quantity (unit/pieces)\" and \"Actions\", and the cattle row's count cell shows the quantity typed on Commodity details. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-001-C",
+          "name": "Back opens Commodity details",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should send Back to Commodity details when Save and continue was pressed there",
+              "strength": "full",
+              "notes": "Reached from a Commodity details save, the Back link is the Commodity details path. Probed: a page with no Back link went red, restored went green"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "goes back to Commodity details",
+              "strength": "full",
+              "notes": "Following Back shows the level 1 heading \"Commodity details\". Probed: a page with no Back link went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "goes back to Commodity details",
+              "strength": "partial",
+              "notes": "Following Back shows the Commodity details heading. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-001-D",
+          "name": "Add another commodity opens commodity search and returns to Identification details",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should open commodity search from Add another commodity with Identification details as its return",
+              "strength": "partial",
+              "notes": "Add another commodity links to commodity search with return=commodities/identification; it does not open the search page or follow its Back link. Probed: the link without its return went red, restored went green"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "opens commodity search from Add another commodity and goes back to Identification details",
+              "strength": "full",
+              "notes": "Add another commodity shows the level 1 heading \"What are you importing?\", and its Back link shows the level 1 heading \"Identification details\" again. Probed: the link without its return went red, restored went green"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-002",
+      "name": "Each species panel keeps its species heading and a link back to Commodity details",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-002-A",
+          "name": "The panel links to Commodity details",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should give each species one panel with its species heading, its change link and its form heading",
+              "strength": "full",
+              "notes": "Each species panel is headed by its species name and its change link points at the Commodity details path. Probed: the change link pointing at Identification details went red, restored went green"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "keeps the species heading with a Change number of animals link to Commodity details",
+              "strength": "full",
+              "notes": "The level 3 species heading shows, and following \"Change number of animals\" shows the level 1 heading \"Commodity details\". Probed: the change link pointing at Identification details went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "gives each species a panel with its heading, a Change number of animals link to Commodity details and one form heading, with no panel button",
+              "strength": "partial",
+              "notes": "The cattle panel heading shows, and following its Change number of animals link shows the Commodity details heading. E2E, read only: needs the stack to run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-003",
+      "name": "Each species shows one form with no count, no panel button and no table of saved entries",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-003-A",
+          "name": "One form is shown for each species",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "asks the four questions in order under one form heading and shows only the Selected commodities table",
+              "strength": "full",
+              "notes": "The level 4 heading \"Enter details for Bos taurus (Domestic Cattle)\" shows, and the page has exactly one table. Probed: the form heading without \"Enter details for\", and the Selected commodities table rendered twice, went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "gives each species a panel with its heading, a Change number of animals link to Commodity details and one form heading, with no panel button",
+              "strength": "partial",
+              "notes": "The cattle panel shows one form heading, the only buttons are the two save buttons and the Choose date toggles, and the page has one table, the Selected commodities table, with one row. E2E, read only: needs the stack to run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-004",
+      "name": "The form asks the donor, the collection date, the production date and the identification mark",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-004-A",
+          "name": "The four questions are asked in order",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should ask the donor, the collection date, the production date and the identification mark in that order, and nothing else",
+              "strength": "full",
+              "notes": "Each panel's fields are exactly donorNameOrId, collectionDate, productionDate and identificationMark in that order, labelled \"Donor name/ID\", \"Collection date\", \"Production date\" and \"Identification number/mark\". Probed: the fields asked in reverse order went red, restored went green"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "asks the four questions in order under one form heading and shows only the Selected commodities table",
+              "strength": "full",
+              "notes": "The page has exactly four text boxes and its labels read \"Donor name/ID\", \"Collection date\", \"Production date\" and \"Identification number/mark\" in that order. Probed: the fields asked in reverse order went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "asks the donor, the collection date, the production date and the identification mark in that order and nothing else",
+              "strength": "partial",
+              "notes": "The field labels read Donor name/ID, Collection date, Production date and Identification number/mark in that order, and the page has four text fields. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-004-B",
+          "name": "Both dates show the example hint",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should hint the collection date and the production date with For example, 27/03/2026",
+              "strength": "full",
+              "notes": "The collection and production date pickers each carry the hint \"For example, 27/03/2026\". Probed: the date fields with no hint went red, restored went green"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-005",
+      "name": "Both save controls keep the answers and show them again",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-005-A",
+          "name": "Save and continue keeps the answers",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save each species answers, keeping the dates as day, month and year, and open the arrival details page",
+              "strength": "partial",
+              "notes": "Save and continue stores the donor, both dates as day, month and year, and the mark, then opens Arrival details; it does not reopen the page. Probed: the save dropping the typed answers went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should show the four answers saved with Save and continue again when the page is reopened",
+              "strength": "full",
+              "notes": "After Save and continue, reopening the page shows \"Donor-7731\", \"27/3/2026\", \"2/4/2026\" and \"MARK-5521\" in the four fields. Probed: the save dropping the typed answers, and saved dates read back without their day, month and year, went red, restored went green"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "saves the typed answers with Save and continue and shows them again on reopening",
+              "strength": "full",
+              "notes": "After Save and continue and reopening the page, the four fields hold the typed donor, dates and mark. Probed: the save dropping the typed answers went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "keeps the answers typed before Save and continue and shows them again when reopened",
+              "strength": "partial",
+              "notes": "After Save and continue opens Arrival details, reopening the page shows the four typed answers. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-005-B",
+          "name": "Save and return to overview keeps the answers",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save the same answers and return to the overview when Save and return to overview is pressed",
+              "strength": "partial",
+              "notes": "Save and return to overview stores the four answers and opens the overview; it does not reopen the page. Probed: the save dropping the typed answers, and the save opening Arrival details, went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should show the four answers saved with Save and return to overview again when the page is reopened",
+              "strength": "full",
+              "notes": "After Save and return to overview, reopening the page shows \"Donor-7731\", \"27/3/2026\", \"2/4/2026\" and \"MARK-5521\" in the four fields. Probed: the save dropping the typed answers, and saved dates read back without their day, month and year, went red, restored went green"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "saves the typed answers with Save and return to overview and shows them again on reopening",
+              "strength": "full",
+              "notes": "After Save and return to overview and reopening the page, the four fields hold the typed donor, dates and mark. Probed: the save dropping the typed answers went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "keeps the answers typed before Save and return to overview and shows them again when reopened",
+              "strength": "partial",
+              "notes": "After Save and return to overview opens the overview, reopening the page shows the four typed answers. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-005-C",
+          "name": "The record holds the dates as date-only values",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/services/persistence/records/notification-mapper/germinal-notification-mapper.test.js",
+              "test": "Should send the donor, the identification mark and both dates as YYYY-MM-DD on a species line that holds them",
+              "strength": "full",
+              "notes": "A species line holding the collection date 27/3/2026 and the production date 2/4/2026 as day, month and year maps to collectionDate \"2026-03-27\" and productionDate \"2026-04-02\", with the donor and the mark as typed. Probed: the collection date sent as its day, month and year went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "holds the donor, the identification mark and both dates as YYYY-MM-DD on the stored species line",
+              "strength": "partial",
+              "notes": "After Save and continue, the species line in Mongo holds the typed donor and mark and both dates as YYYY-MM-DD. E2E, read only: needs the stack to run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-006",
+      "name": "Every field is optional and a blank form saves",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-006-A",
+          "name": "A wholly blank form saves and opens Arrival details",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a wholly blank form with no error summary and open Arrival details",
+              "strength": "full",
+              "notes": "A wholly blank form renders no page and redirects to Arrival details. Probed: every save refused, and the save opening Arrival details with no trail, went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "saves a wholly blank form with no error summary and opens Arrival details",
+              "strength": "partial",
+              "notes": "Save and continue on a blank form shows the Arrival details heading and no error summary. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-006-B",
+          "name": "Only an identification number or mark entered saves and opens Arrival details",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a form with only a mark with no error summary and open Arrival details",
+              "strength": "full",
+              "notes": "A form with only the mark filled in renders no page and redirects to Arrival details. Probed: every save refused, and the save opening Arrival details with no trail, went red, restored went green"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-007",
+      "name": "The donor and the identification mark are capped at 58 characters",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-007-A",
+          "name": "A donor of 59 characters is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse donorNameOrId-0 of xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx at 400 with Donor name/ID must be 58 characters or less on the summary and on the field, keeping what was typed",
+              "strength": "full",
+              "notes": "A 59-character donor answers 400 with \"Donor name/ID must be 58 characters or less\" in the summary, linked to #donorNameOrId-0, and on the field, keeps the typed donor in the field and leaves the stored line unchanged. Probed: the cap raised to 59, the refusal branch skipped, and the refused page rendered without what was typed, went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "refuses a donor and an identification mark of 59 characters on the summary and inline, and saves 58 characters of any kind",
+              "strength": "partial",
+              "notes": "A 59-character donor shows \"Donor name/ID must be 58 characters or less\" in the error summary and inline. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-007-B",
+          "name": "An identification mark of 59 characters is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse identificationMark-0 of xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx at 400 with Identification number/mark must be 58 characters or less on the summary and on the field, keeping what was typed",
+              "strength": "full",
+              "notes": "A 59-character mark answers 400 with \"Identification number/mark must be 58 characters or less\" in the summary, linked to #identificationMark-0, and on the field. Probed: the cap raised to 59, and the refusal branch skipped, went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "refuses a donor and an identification mark of 59 characters on the summary and inline, and saves 58 characters of any kind",
+              "strength": "partial",
+              "notes": "A 59-character mark shows \"Identification number/mark must be 58 characters or less\" in the error summary and inline. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-007-C",
+          "name": "58 characters of any kind save",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save 58 characters of letters, digits, spaces and punctuation in the donor and the mark",
+              "strength": "full",
+              "notes": "58 characters of letters, digits, spaces and punctuation in the donor and the mark are stored as typed and the save opens Arrival details. Probed: the cap lowered to 57 went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "refuses a donor and an identification mark of 59 characters on the summary and inline, and saves 58 characters of any kind",
+              "strength": "partial",
+              "notes": "A 58-character donor and mark save and show the Arrival details heading. E2E, read only: needs the stack to run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-008",
+      "name": "Each date must be day, month and four-digit year and a real date, and nothing else is checked",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-008-A",
+          "name": "A collection date in the wrong form is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse collectionDate-0 of 2026-09-01 at 400 with Enter a collection date in the format DD/MM/YYYY on the summary and on the field, keeping what was typed",
+              "strength": "full",
+              "notes": "A collection date of 2026-09-01 answers 400 with \"Enter a collection date in the format DD/MM/YYYY\" in the summary, linked to #collectionDate-0, and on the field, keeping what was typed. Probed: the format message swapped for the not-real message went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "words a date not given as day, month and four-digit year and a date that is not real differently for each date",
+              "strength": "partial",
+              "notes": "A collection date in the wrong form shows \"Enter a collection date in the format DD/MM/YYYY\" in the error summary and inline. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-008-B",
+          "name": "A production date in the wrong form is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse productionDate-0 of 2026-09-01 at 400 with Enter a production date in the format DD/MM/YYYY on the summary and on the field, keeping what was typed",
+              "strength": "full",
+              "notes": "A production date of 2026-09-01 answers 400 with \"Enter a production date in the format DD/MM/YYYY\" in the summary, linked to #productionDate-0, and on the field, keeping what was typed. Probed: the format message swapped for the not-real message went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "words a date not given as day, month and four-digit year and a date that is not real differently for each date",
+              "strength": "partial",
+              "notes": "A production date in the wrong form shows \"Enter a production date in the format DD/MM/YYYY\" in the error summary and inline. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-008-C",
+          "name": "A collection date that is not real is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse collectionDate-0 of 99/99/2026 at 400 with Collection date must be a real date on the summary and on the field, keeping what was typed",
+              "strength": "full",
+              "notes": "A collection date of 99/99/2026 answers 400 with \"Collection date must be a real date\" in the summary, linked to #collectionDate-0, and on the field, keeping what was typed. Probed: the not-real message swapped for the format message went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse collectionDate-0 of 31/02/2026 at 400 with Collection date must be a real date on the summary and on the field, keeping what was typed",
+              "strength": "full",
+              "notes": "A collection date of 31/02/2026 answers 400 with \"Collection date must be a real date\" in the summary, linked to #collectionDate-0, and on the field, keeping what was typed. Probed: the not-real message swapped for the format message went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "words a date not given as day, month and four-digit year and a date that is not real differently for each date",
+              "strength": "partial",
+              "notes": "A collection date that is not real shows \"Collection date must be a real date\" in the error summary and inline. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-008-D",
+          "name": "A production date that is not real is refused",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should refuse productionDate-0 of 31/02/2026 at 400 with Production date must be a real date on the summary and on the field, keeping what was typed",
+              "strength": "full",
+              "notes": "A production date of 31/02/2026 answers 400 with \"Production date must be a real date\" in the summary, linked to #productionDate-0, and on the field, keeping what was typed. Probed: the not-real message swapped for the format message went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "words a date not given as day, month and four-digit year and a date that is not real differently for each date",
+              "strength": "partial",
+              "notes": "A production date that is not real shows \"Production date must be a real date\" in the error summary and inline. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-008-E",
+          "name": "Any real date saves and reads back as typed",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a one-digit day and month with no error and show both dates again as typed when the page is reopened",
+              "strength": "full",
+              "notes": "Collection and production dates of 1/9/2026 save with no page rendered, and reopening shows both as typed. Probed: the save dropping the typed answers, and saved dates read back without their day, month and year, went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a past date with no error and show both dates again as typed when the page is reopened",
+              "strength": "full",
+              "notes": "Collection and production dates of 1/1/1990 save with no page rendered, and reopening shows both as typed. Probed: the save dropping the typed answers, and saved dates read back without their day, month and year, went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a future date with no error and show both dates again as typed when the page is reopened",
+              "strength": "full",
+              "notes": "Collection and production dates of 31/12/2099 save with no page rendered, and reopening shows both as typed. Probed: the save dropping the typed answers, and saved dates read back without their day, month and year, went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a production date earlier than the collection date with no error and show both dates again as typed when the page is reopened",
+              "strength": "full",
+              "notes": "A collection date of 1/9/2026 and a production date of 1/1/2020 save with no page rendered, and reopening shows both as typed. Probed: the save dropping the typed answers, and saved dates read back without their day, month and year, went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a production date earlier than the collection date",
+              "strength": "partial",
+              "notes": "A production date of 1/1/2020 under a collection date of 1/9/2026 is stored as day, month and year and opens Arrival details; it does not reopen the page. Probed: saving dates without their day, month and year went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a one-digit day and month as typed for the collection date",
+              "strength": "partial",
+              "notes": "A collection date of 1/9/2026 is stored as day 1, month 9, year 2026; it does not reopen the page. Probed: saving dates without their day, month and year went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a past date as typed for the collection date",
+              "strength": "partial",
+              "notes": "A collection date of 1/1/1990 is stored as its day, month and year; it does not reopen the page. Probed: saving dates without their day, month and year went red, restored went green"
+            },
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save a future date as typed for the collection date",
+              "strength": "partial",
+              "notes": "A collection date of 31/12/2099 is stored as its day, month and year; it does not reopen the page. Probed: saving dates without their day, month and year went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "saves any real date as typed, a production date earlier than the collection date included",
+              "strength": "partial",
+              "notes": "One-digit, past and future dates, a production date earlier than the collection date included, save with no error summary and show again as typed on reopening. E2E, read only: needs the stack to run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-009",
+      "name": "Several refused answers are listed in field order, each linked to its own field",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-009-A",
+          "name": "Four refused answers are listed in field order",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should list several errors in the order the fields are asked, each linking to its own field",
+              "strength": "partial",
+              "notes": "The summary titled \"There is a problem\" lists the donor, collection date format, production date not-real and mark messages in that order, each linking to its own field id; it does not check the fields' own messages or values. Probed: the fields asked in reverse order, and the refusal branch skipped, went red, restored went green"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "lists several refused answers in field order, each linking to its own field with its message and typed value kept",
+              "strength": "full",
+              "notes": "The summary headed \"There is a problem\" lists the four messages in field order; following each link focuses its field, which is described by \"Error: <message>\" and keeps what was typed. Probed: the fields asked in reverse order, the refusal branch skipped, and the refused page rendered without what was typed, went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "lists several refused answers in field order, each linking to its own field and keeping what was typed",
+              "strength": "partial",
+              "notes": "The error title shows, the summary links read the four messages in field order with hrefs #donorNameOrId-0, #collectionDate-0, #productionDate-0 and #identificationMark-0, and the donor and both dates keep what was typed. E2E, read only: needs the stack to run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-010",
+      "name": "Each date is a text input that works without JavaScript, with a Choose date calendar over it",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-010-A",
+          "name": "Dates are typed and saved without JavaScript",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "takes each date as a single text input with the example hint, typed and saved with JavaScript off",
+              "strength": "full",
+              "notes": "With JavaScript off, each date input is described by \"For example, 27/03/2026\", and the typed dates show again after Save and continue and reopening. Probed: the date fields with no hint, and the save dropping the typed answers, went red, restored went green"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-010-B",
+          "name": "A picked day fills the input",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "offers a Choose date calendar over each date that fills the input with the picked day",
+              "strength": "full",
+              "notes": "For each date, the Choose date dialog offers Previous year, Previous month, Next month, Next year, Select and Close, and picking today fills the input with today as D/M/YYYY. Probed: each date rendered as a plain input with no picker went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/identification.spec.ts",
+              "test": "offers a single text input with the example hint and a Choose date toggle for each date",
+              "strength": "partial",
+              "notes": "Two Choose date toggles show and each date input carries the example hint; it does not open the calendar or pick a day. E2E, read only: needs the stack to run"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-GERMINAL-IDENT-011",
+      "name": "Save and return to overview makes the same checks as Save and continue",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-IDENT-011-A",
+          "name": "Both buttons show the same errors in the same order",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should give Save and return to overview the same errors in the same order as Save and continue, and stay on the page",
+              "strength": "full",
+              "notes": "A donor over 58 characters and a collection date that is not real give Save and return to overview a 400 whose two summary entries equal Save and continue's. Probed: the refusal branch skipped, and the cap raised to 59, went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/save-buttons.spec.ts",
+              "test": "on Identification details shows the same errors in the same order for a donor over 58 characters and a collection date that is not real",
+              "strength": "partial",
+              "notes": "Save and continue then Save and return to overview each show the donor message then the collection date message in the summary. E2E, read only: needs the stack to run"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-IDENT-011-B",
+          "name": "Save and return to overview saves valid answers and shows the overview",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/identification.controller.test.js",
+              "test": "Should save the same answers and return to the overview when Save and return to overview is pressed",
+              "strength": "full",
+              "notes": "Save and return to overview with valid answers stores the donor, both dates and the mark and redirects to the overview. Probed: the save dropping the typed answers, and the save opening Arrival details, went red, restored went green"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/save-buttons.spec.ts",
+              "test": "on Identification details saves a valid answer and shows the overview",
+              "strength": "partial",
+              "notes": "Save and return to overview with a valid donor shows the overview, and reopening shows the donor saved. E2E, read only: needs the stack to run"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

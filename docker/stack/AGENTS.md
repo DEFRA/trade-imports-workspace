@@ -412,9 +412,9 @@ is: a front door from an earlier start keeps running its old image.
 - **Its own profile, not `idm`.** The IDM contract tests start only the IDM
   stub and Redis, and need no auth service or Mongo.
 - **The chain.** The browser opens `http://localhost:3004/auth/next/sign-in`
-  on the routing proxy, which sends it to
-  ins-frontend. The front door asks the auth service to begin a sign-in, and
-  sends the browser to the stub's login page on `localhost:3200`. Enter
+  on the routing proxy, which sends it to ins-frontend. The front door asks
+  the auth service to begin a sign-in, and sends the browser to the stub's
+  login page on `localhost:3200`. Enter
   `luke.skywalker@example.com`. The stub sends the browser back to
   `localhost:3004/auth/next/callback`, the auth service completes the sign-in,
   and the front door sets `__Host-ins-session` and returns Luke to `/`.

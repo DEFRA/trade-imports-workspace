@@ -133,9 +133,10 @@ auth service, `trade-imports-auth`, is the INS design's only OpenID Connect
 client of IDM: the front door's `/auth/next/*` sign-in calls it to begin and
 complete each sign-in. It keeps its own sessions in MongoDB, and checks one for
 a page that shows it: ins-administration's unlinked `/next/session`, which the
-routing proxy serves at `/administration/next/session`, stripping
-`/administration`. The stack runs it under the opt-in `auth` profile; start it
-with `--with idm --with auth`.
+routing proxy serves under `/administration` where its routing has that
+location (see [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md)).
+The stack runs it under the opt-in `auth` profile; start it with
+`--with idm --with auth`.
 
 **Outbound calls on CDP.** On CDP, the Java services and the template Node
 services send every outbound call through the CDP proxy that `HTTP_PROXY`

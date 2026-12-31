@@ -1,9 +1,41 @@
 {
   "theme": "germinal-products",
   "workarea": "shared/design-release-2-1",
-  "branch": "feat/EUDPA-854-design-release-2-1-germinal-products",
-  "commitsFrom": "feat/EUDPA-854-design-release-2-1-germinal-products",
+  "branch": "main",
+  "commitsFrom": "4f5b445c5fed4211f75bd63fb188052615139d8c",
   "commits": [
+    {
+      "sha": "69839da8",
+      "subject": "feat(design-release-2-1-germinal-products): Live animals takes a number of animals up to 2,147,483,647, and both journeys' transporter lists keep a transporter chosen in an earlier draft ticked"
+    },
+    {
+      "sha": "7989074e",
+      "subject": "feat(design-release-2-1-germinal-products): A germinal products notification picks its transporter from a copy of the live animals transporter list and its add pages"
+    },
+    {
+      "sha": "3827fdc4",
+      "subject": "feat(design-release-2-1-germinal-products): The live animals transporter page always shows the list, and both journeys' Upload documents name an ITAHC and remove a document at once, keeping the stale-tab delete fix"
+    },
+    {
+      "sha": "54512f0a",
+      "subject": "feat(design-release-2-1-germinal-products): The germinal Upload documents page names a health certificate in its opening sentence, gives each Remove link the document's reference, and removes a document through its own 'Delete this document?' page"
+    },
+    {
+      "sha": "ee44220a",
+      "subject": "spec(design-release-2-1-germinal-products): a delete posted after the notification changed elsewhere keeps the document and says so"
+    },
+    {
+      "sha": "49c63cf1",
+      "subject": "feat(design-release-2-1-germinal-products): Removing a document asks for confirmation on its own 'Delete this document?' page"
+    },
+    {
+      "sha": "d337686c",
+      "subject": "feat(design-release-2-1-germinal-products): Page the transporter list at eight, with the chosen transporter named above the table"
+    },
+    {
+      "sha": "fa7ef0d0",
+      "subject": "feat(design-release-2-1-germinal-products): Show the chosen transporter on its own, with Change and Remove, and keep one transporter on the notification"
+    },
     {
       "sha": "f9b27f2d",
       "subject": "feat(design-release-2-1-germinal-products): A germinal products notification is stored with its category and sends no outbox event, while live animals events are unchanged"
@@ -182,9 +214,9 @@
     }
   ],
   "totals": {
-    "scenarios": 287,
-    "files": 34,
-    "rows": 27,
+    "scenarios": 337,
+    "files": 40,
+    "rows": 33,
     "domains": 2
   },
   "domains": {
@@ -192,6 +224,1164 @@
       "domain": "animals",
       "title": "Live animals journey",
       "scenarios": [
+        {
+          "heading": "A failed add leaves the notification's transporter as it was",
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-001-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a germinal products notification already holds a commercial transporter"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader saves a new one and the save to the address book or to the notification fails"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification still holds the transporter it held"
+            },
+            {
+              "keyword": "AND",
+              "text": "the form is shown again with what was entered"
+            }
+          ],
+          "file": "germinal-products/journey-pages/commercial-transporter-details/spec.md",
+          "row": "inc-360",
+          "missing": false
+        },
+        {
+          "heading": "A failed add leaves the notification's transporter as it was",
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-001-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a germinal products notification already holds a private transporter"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader saves a new one and the save to the address book or to the notification fails"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification still holds the transporter it held"
+            },
+            {
+              "keyword": "AND",
+              "text": "the form is shown again with what was entered"
+            }
+          ],
+          "file": "germinal-products/journey-pages/private-transporter-details/spec.md",
+          "row": "inc-360",
+          "missing": false
+        },
+        {
+          "heading": "Two transporters added under one name are listed as one row, the newest",
+          "id": "SCN-GERMINAL-TRANSPORTER-001-G",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the organisation has added two transporters under one name"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification holds a transporter of that name"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens the transporter list"
+            },
+            {
+              "keyword": "THEN",
+              "text": "one row of that name is shown, the newest"
+            },
+            {
+              "keyword": "AND",
+              "text": "its radio is checked"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-360",
+          "missing": false
+        },
+        {
+          "heading": "A saved transporter whose name is not on the list is refused when the list opens",
+          "id": "SCN-GERMINAL-TRANSPORTER-007-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the notification holds a transporter whose name no listed transporter carries"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens the transporter list"
+            },
+            {
+              "keyword": "THEN",
+              "text": "\"Select a transporter from the list. The one you chose is no longer available.\" is shown"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-360",
+          "missing": false
+        },
+        {
+          "heading": "A failed add leaves the notification's transporter as it was",
+          "id": "SCN-COMMERCIAL-TRANS-002-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the notification already holds a commercial transporter"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user saves a new one and the save to the address book or to the notification fails"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification still holds the transporter it held"
+            },
+            {
+              "keyword": "AND",
+              "text": "the form is shown again with what was entered"
+            }
+          ],
+          "file": "live-animals/journey-pages/commercial-transporter-details/spec.md",
+          "row": "inc-360",
+          "missing": false
+        },
+        {
+          "heading": "A failed add leaves the notification's transporter as it was",
+          "id": "SCN-PRIVATE-TRANS-002-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the notification already holds a private transporter"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user saves a new one and the save to the address book or to the notification fails"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification still holds the transporter it held"
+            },
+            {
+              "keyword": "AND",
+              "text": "the form is shown again with what was entered"
+            }
+          ],
+          "file": "live-animals/journey-pages/private-transporter-details/spec.md",
+          "row": "inc-360",
+          "missing": false
+        },
+        {
+          "heading": "Two transporters added under one name are listed as one row, the newest",
+          "id": "SCN-TRANSPORTER-001-D",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the organisation has added two transporters under one name, with different addresses"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user opens the transporter list"
+            },
+            {
+              "keyword": "THEN",
+              "text": "one row of that name is shown, the newest, with its address"
+            }
+          ],
+          "file": "live-animals/journey-pages/transporter/spec.md",
+          "row": "inc-360",
+          "missing": false
+        },
+        {
+          "heading": "The largest number of animals the service takes is published as entered",
+          "id": "SCN-EVENTS-007-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification whose species line holds 2,147,483,647 animals"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "it is saved, submitted and read back"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the species line still holds 2,147,483,647 animals"
+            },
+            {
+              "keyword": "AND",
+              "text": "the submission event's trade line carries the quantity 2,147,483,647"
+            }
+          ],
+          "file": "live-animals/notification-events/spec.md",
+          "row": "inc-360",
+          "missing": false
+        },
+        {
+          "heading": "The commercial transporter form has no accessibility violations",
+          "id": "SCN-GERMINAL-COMMERCIAL-TRANS-010-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader has chosen the commercial transporter type on a germinal products notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the details form is shown"
+            },
+            {
+              "keyword": "THEN",
+              "text": "it has no serious or critical accessibility violations"
+            }
+          ],
+          "file": "germinal-products/journey-pages/commercial-transporter-details/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "The private transporter form has no accessibility violations",
+          "id": "SCN-GERMINAL-PRIVATE-TRANS-012-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader has chosen the private transporter type on a germinal products notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the details form is shown"
+            },
+            {
+              "keyword": "THEN",
+              "text": "it has no serious or critical accessibility violations"
+            }
+          ],
+          "file": "germinal-products/journey-pages/private-transporter-details/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "The type question has no accessibility violations",
+          "id": "SCN-GERMINAL-TRANSPORTER-TYPE-005-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader has chosen to add a new transporter on a germinal products notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the transporter type question is shown"
+            },
+            {
+              "keyword": "THEN",
+              "text": "it has no serious or critical accessibility violations"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter-type/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "With JavaScript on the list narrows as the trader types",
+          "id": "SCN-GERMINAL-TRANSPORTER-001-I",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader is on the transporter list of a germinal products notification with JavaScript on"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they type a term in the search box"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the list narrows as they type, without a reload, and the number found is announced"
+            },
+            {
+              "keyword": "AND",
+              "text": "a transporter chosen before the search stays chosen when its row is out of view"
+            },
+            {
+              "keyword": "AND",
+              "text": "the matches are counted across every page and shown from the first"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "Reloading the list shows it with no banner",
+          "id": "SCN-GERMINAL-TRANSPORTER-002-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the transporter list of a germinal products notification has just shown the added-transporter banner"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader reloads the list"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the same transporters are listed with no banner, and the added one stays checked"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "Save and continue refuses no transporter chosen",
+          "id": "SCN-GERMINAL-TRANSPORTER-003-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a germinal products notification on the \"Transporter details\" page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader presses Save and continue with no transporter chosen"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the trader stays on the list"
+            },
+            {
+              "keyword": "AND",
+              "text": "\"Select a transporter from the list\" is the only error, shown in the error summary and against the list"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "The list carries the introduction and the authorisation guidance",
+          "id": "SCN-GERMINAL-TRANSPORTER-004-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader is on the transporter list of a germinal products notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the page loads"
+            },
+            {
+              "keyword": "THEN",
+              "text": "it shows the introduction, the three conditions for needing an authorisation and the two statements about which documents are valid"
+            },
+            {
+              "keyword": "AND",
+              "text": "it offers the link \"Find out how to transport animals in connection with an economic activity (opens in a new tab)\""
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "More than eight transporters are shown across pages",
+          "id": "SCN-GERMINAL-TRANSPORTER-005-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader has more than eight transporters to choose from"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they open the transporter list and follow \"Next\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "the first page shows eight and the next shows the rest, without a reload when JavaScript is on"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "Eight matches or fewer show no pagination",
+          "id": "SCN-GERMINAL-TRANSPORTER-005-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader searches the list for a term matching eight transporters or fewer"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the results are shown"
+            },
+            {
+              "keyword": "THEN",
+              "text": "there is no pagination"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "A transporter ticked on one page is saved from another",
+          "id": "SCN-GERMINAL-TRANSPORTER-005-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader has ticked a transporter on the first page with JavaScript on"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they move to the next page and save"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the ticked transporter is the one saved"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "The list opens on the page holding the saved transporter",
+          "id": "SCN-GERMINAL-TRANSPORTER-005-D",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the notification holds a transporter that is not on the first page"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens the transporter list"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the page holding it is shown with its radio checked"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "A transporter added in a live animals notification is listed",
+          "id": "SCN-GERMINAL-TRANSPORTER-006-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the organisation added a transporter in a live animals notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens the transporter list of a germinal products notification"
+            },
+            {
+              "keyword": "THEN",
+              "text": "that transporter is listed"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "A transporter added in a germinal products notification reaches the live animals list",
+          "id": "SCN-GERMINAL-TRANSPORTER-006-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader adds a transporter in a germinal products notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the live animals transporter list is opened"
+            },
+            {
+              "keyword": "THEN",
+              "text": "that transporter is listed"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "Ticking a private transporter over a saved commercial one replaces it",
+          "id": "SCN-GERMINAL-TRANSPORTER-007-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the notification holds a commercial transporter"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader ticks a private one and saves"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the notification holds only the private transporter"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "A failed save shows the page again and the notification keeps its transporter",
+          "id": "SCN-GERMINAL-TRANSPORTER-008-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the notification holds a transporter and the trader has chosen another"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "saving fails in a recoverable way"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the page is shown again with the recoverable-error message and the new pick still chosen"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification still holds the first transporter"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "The back link opens arrival details",
+          "id": "SCN-GERMINAL-TRANSPORTER-009-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader reached the list from arrival details"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they follow the back link"
+            },
+            {
+              "keyword": "THEN",
+              "text": "arrival details is shown"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "The back link opens the overview or the review",
+          "id": "SCN-GERMINAL-TRANSPORTER-009-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader opened the list from the overview or from a Change link on the review"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they follow the back link"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the page they came from is shown"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "Adding a transporter keeps the list's back link",
+          "id": "SCN-GERMINAL-TRANSPORTER-009-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader opened the list from the review and chose \"Add a transporter\""
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they follow the back link on the type question"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the list is shown with the back link it had"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "Searching and paging work on the server",
+          "id": "SCN-GERMINAL-TRANSPORTER-010-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader has JavaScript off"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they search the list and follow \"Next\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "the next page of matches is shown with the term still in the search box"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "Picking and adding work on the server",
+          "id": "SCN-GERMINAL-TRANSPORTER-010-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader has JavaScript off"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they pick a transporter on the second page and save, or add one"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the picked transporter is saved, and an added one is listed first and checked"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "The list has no violations, plain, paged or with a refused pick",
+          "id": "SCN-GERMINAL-TRANSPORTER-011-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader is on the transporter list"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "it is shown plain, with pagination or with a pick refused"
+            },
+            {
+              "keyword": "THEN",
+              "text": "it has no serious or critical accessibility violations"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-178",
+          "missing": false
+        },
+        {
+          "heading": "A document still being scanned offers the Remove button and no View file",
+          "id": "SCN-GERMINAL-DOCS-014-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a germinal products notification holds a document with the reference \"ITAHC-001\" whose scan has not finished"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the page shows the table of added documents"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the row offers the Remove button, read as \"Remove document 1\", and no \"View file\" link"
+            }
+          ],
+          "file": "germinal-products/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "Remove on a page shown before the notification changed elsewhere keeps the document and says so",
+          "id": "SCN-GERMINAL-DOCS-014-D",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader is on Upload documents with a document listed, and the germinal products notification has since been changed in another browser tab"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select that document's Remove"
+            },
+            {
+              "keyword": "THEN",
+              "text": "neither the document nor its uploaded file is deleted"
+            },
+            {
+              "keyword": "AND",
+              "text": "\"The notification has been updated\" is shown with the document still listed"
+            }
+          ],
+          "file": "germinal-products/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "Removing a document already removed in another tab shows the rest without an error",
+          "id": "SCN-GERMINAL-DOCS-014-E",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader is on Upload documents, and a listed document has since been removed in another browser tab"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select that document's Remove"
+            },
+            {
+              "keyword": "THEN",
+              "text": "Upload documents is shown with the remaining documents listed"
+            },
+            {
+              "keyword": "AND",
+              "text": "no error is shown"
+            }
+          ],
+          "file": "germinal-products/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "With JavaScript off, Remove takes the document off",
+          "id": "SCN-GERMINAL-DOCS-014-F",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "JavaScript is turned off and a germinal products notification holds a document"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader selects that document's Remove"
+            },
+            {
+              "keyword": "THEN",
+              "text": "Upload documents is shown without that document"
+            }
+          ],
+          "file": "germinal-products/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "A Remove posted without the page's request-forgery token is refused and the document stays listed",
+          "id": "SCN-GERMINAL-DOCS-014-G",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a germinal products notification holds a document listed on Upload documents"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "a Remove for that document is posted without the page's request-forgery token"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the request is refused"
+            },
+            {
+              "keyword": "AND",
+              "text": "the document is still listed"
+            }
+          ],
+          "file": "germinal-products/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "The back link still opens the review after a document is removed",
+          "id": "SCN-GERMINAL-DOCS-015-D",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the trader opened the Upload documents page of a germinal products notification from a Change link on \"Review your notification\""
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select a document's \"Remove\""
+            },
+            {
+              "keyword": "THEN",
+              "text": "the back link still opens \"Review your notification\""
+            }
+          ],
+          "file": "germinal-products/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "Completing an add returns to the transporter list, and the record joins the list as the notification's pick",
+          "id": "SCN-OB-TRANSPORTER-002-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user has filled in the form for a transporter added this way"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they save and continue"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the transporter list is shown with the saved transporter already chosen"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they later reopen the transporter list"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the added transporter is listed and is the checked pick"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they save the list again with \"Save and return to overview\", without changing the pick"
+            },
+            {
+              "keyword": "THEN",
+              "text": "they return to Overview, and the record they added is unchanged"
+            }
+          ],
+          "file": "live-animals/journey-obligations/transporter/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "The list returns with the added transporter first, checked, and names it in the banner",
+          "id": "SCN-TRANSPORTER-007-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user has saved a complete private or commercial transporter from its add form"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the save lands back on the transporter list"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the list opens on its first page with the added transporter as the first row, its radio checked"
+            },
+            {
+              "keyword": "AND",
+              "text": "a success notification banner titled \"Success\" reads the transporter's name, with only its first letter capitalised, followed by \" transporter added\""
+            }
+          ],
+          "file": "live-animals/journey-pages/transporter/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "Reloading the list, or returning to it later, shows it with no banner",
+          "id": "SCN-TRANSPORTER-007-B",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the transporter list has just shown the added-transporter banner"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user reloads the list, or leaves and comes back to it later"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the list is shown with no banner"
+            }
+          ],
+          "file": "live-animals/journey-pages/transporter/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "The search box is followed directly by the table or the no-match message",
+          "id": "SCN-TRANSPORTER-002-G",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user is on the transporter list, with a transporter chosen or not"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they open any page of the list or search it"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the search box is followed directly by the table, or by \"No transporters match your search.\" when nothing matches"
+            }
+          ],
+          "file": "live-animals/journey-pages/transporter/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "Remove on a page shown before the notification changed elsewhere keeps the document and says so",
+          "id": "SCN-DOCS-011-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user is on Upload documents with a document listed, and the notification has since been changed in another browser tab"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select that document's Remove"
+            },
+            {
+              "keyword": "THEN",
+              "text": "neither the document nor its uploaded file is deleted"
+            },
+            {
+              "keyword": "AND",
+              "text": "\"The notification has been updated\" is shown with the document still listed"
+            }
+          ],
+          "file": "live-animals/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "Removing a document already removed in another tab shows the rest without an error",
+          "id": "SCN-DOCS-011-D",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user is on Upload documents, and a listed document has since been removed in another browser tab"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they select that document's Remove"
+            },
+            {
+              "keyword": "THEN",
+              "text": "Upload documents is shown with the remaining documents listed"
+            },
+            {
+              "keyword": "AND",
+              "text": "no error is shown"
+            }
+          ],
+          "file": "live-animals/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "With JavaScript off, Remove takes the document off",
+          "id": "SCN-DOCS-011-E",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "JavaScript is turned off and a notification holds a document"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user selects that document's Remove"
+            },
+            {
+              "keyword": "THEN",
+              "text": "Upload documents is shown without that document"
+            }
+          ],
+          "file": "live-animals/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "A Remove posted without the page's request-forgery token is refused and the document stays listed",
+          "id": "SCN-DOCS-011-F",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a notification holds a document listed on Upload documents"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "a Remove for that document is posted without the page's request-forgery token"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the request is refused"
+            },
+            {
+              "keyword": "AND",
+              "text": "the document is still listed"
+            }
+          ],
+          "file": "live-animals/journey-pages/upload-documents/spec.md",
+          "row": "inc-359",
+          "missing": false
+        },
+        {
+          "heading": "The page has no serious or critical accessibility violations in each state",
+          "id": "SCN-GERMINAL-DOCS-017-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the Upload documents page of a germinal products notification"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "it is shown empty, after a \"Save and add another\" with nothing entered, and with a saved document that has scanned clean"
+            },
+            {
+              "keyword": "THEN",
+              "text": "each has no serious or critical accessibility violations against WCAG 2.2 AA"
+            }
+          ],
+          "file": "germinal-products/journey-pages/upload-documents/spec.md",
+          "row": "inc-357",
+          "missing": false
+        },
+        {
+          "heading": "A document still being scanned offers Remove and no View file",
+          "id": "SCN-DOCS-018-C",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "a document whose status is \"Scanning for virus\""
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the page shows the added-documents table"
+            },
+            {
+              "keyword": "THEN",
+              "text": "its row offers the Remove button"
+            },
+            {
+              "keyword": "AND",
+              "text": "the row offers no \"View file\" link"
+            }
+          ],
+          "file": "live-animals/journey-pages/upload-documents/spec.md",
+          "row": "inc-312",
+          "missing": false
+        },
+        {
+          "heading": "The transporters/select address shows page not found",
+          "id": "SCN-FLOW-020-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the user is signed in"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "they open the transporters/select address"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the response is HTTP 404"
+            },
+            {
+              "keyword": "AND",
+              "text": "the page is headed \"404\" and reads \"Page not found\""
+            }
+          ],
+          "file": "live-animals/journey-flow/spec.md",
+          "row": "inc-305",
+          "missing": false
+        },
+        {
+          "heading": "An added transporter is shown in place of a shipped one of the same name",
+          "id": "SCN-GERMINAL-TRANSPORTER-001-H",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the organisation has added a transporter with the name of one the service ships"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the trader opens the transporter list"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the added transporter is shown under that name and the shipped one is not"
+            }
+          ],
+          "file": "germinal-products/journey-pages/transporter/spec.md",
+          "row": "inc-304",
+          "missing": false
+        },
+        {
+          "heading": "Choosing a private transporter after a commercial one leaves only the private transporter",
+          "id": "SCN-OB-TRANSPORTER-004-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the notification holds a commercial transporter"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user ticks a private transporter on the list and saves"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the list shows the private transporter's radio checked and the commercial one's not"
+            },
+            {
+              "keyword": "AND",
+              "text": "the review shows only the private transporter"
+            }
+          ],
+          "file": "live-animals/journey-obligations/transporter/spec.md",
+          "row": "inc-304",
+          "missing": false
+        },
+        {
+          "heading": "A shipped transporter is hidden by an added one of the same name",
+          "id": "SCN-TRANSPORTER-001-E",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the organisation has added a transporter with the name of one the service ships"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "the user opens the transporter list"
+            },
+            {
+              "keyword": "THEN",
+              "text": "only the added transporter is shown under that name"
+            }
+          ],
+          "file": "live-animals/journey-pages/transporter/spec.md",
+          "row": "inc-304",
+          "missing": false
+        },
+        {
+          "heading": "A failed save shows the page again and the notification keeps its transporter",
+          "id": "SCN-TRANSPORTER-014-A",
+          "steps": [
+            {
+              "keyword": "GIVEN",
+              "text": "the notification holds a private transporter and the user has chosen a commercial one"
+            },
+            {
+              "keyword": "WHEN",
+              "text": "saving fails in a recoverable way"
+            },
+            {
+              "keyword": "THEN",
+              "text": "the page is shown again with the recoverable-error message, the commercial transporter still chosen and no success banner"
+            },
+            {
+              "keyword": "AND",
+              "text": "the notification still holds the private transporter"
+            }
+          ],
+          "file": "live-animals/journey-pages/transporter/spec.md",
+          "row": "inc-304",
+          "missing": false
+        },
         {
           "heading": "A created, saved and submitted germinal products notification is stored with no outbox event",
           "id": "SCN-GERMINAL-EVENTS-001-A",
@@ -2244,7 +3434,11 @@
             },
             {
               "keyword": "THEN",
-              "text": "the added transporter is listed and a success banner says it was added"
+              "text": "the added transporter is the first row, its radio checked"
+            },
+            {
+              "keyword": "AND",
+              "text": "a banner titled \"Success\" reads its name followed by \" transporter added\""
             }
           ],
           "file": "germinal-products/journey-pages/transporter/spec.md",
@@ -3095,7 +4289,7 @@
         },
         {
           "heading": "A saved number of packages that fails its rule refuses Continue",
-          "id": "SCN-CYA-007-K",
+          "id": "SCN-CYA-007-O",
           "steps": [
             {
               "keyword": "GIVEN",
@@ -3504,24 +4698,20 @@
           "missing": false
         },
         {
-          "heading": "A number of animals above 2,147,483,647 is published as entered",
+          "heading": "Every typed identifier an animal holds is carried, each under its own code",
           "id": "SCN-EVENTS-004-A",
           "steps": [
             {
               "keyword": "GIVEN",
-              "text": "a notification whose species line holds 3,000,000,000 animals"
+              "text": "an animal holds several of the typed identifiers its commodity asks for"
             },
             {
               "keyword": "WHEN",
-              "text": "it is saved, submitted and read back"
+              "text": "the outbox is checked"
             },
             {
               "keyword": "THEN",
-              "text": "the species line still holds 3,000,000,000 animals"
-            },
-            {
-              "keyword": "AND",
-              "text": "the submission event's trade line carries the quantity 3,000,000,000"
+              "text": "that animal carries one entry per identifier, each giving the identifier's kind as a code, the codelist it comes from, and the value entered"
             }
           ],
           "file": "live-animals/notification-events/spec.md",
@@ -6658,167 +7848,197 @@
         {
           "path": "germinal-products/journey-pages/commodity-details/spec.md",
           "added": 28,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/commodity-details/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/commodity-details/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/overview/spec.md",
           "added": 28,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/overview/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/overview/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/identification-details/spec.md",
           "added": 26,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/identification-details/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/identification-details/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/check-your-answers/spec.md",
           "added": 25,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/check-your-answers/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/check-your-answers/spec.md"
+        },
+        {
+          "path": "germinal-products/journey-pages/transporter/spec.md",
+          "added": 25,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/transporter/spec.md"
         },
         {
           "path": "germinal-products/notification-lifecycle/spec.md",
           "added": 21,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-lifecycle/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/notification-lifecycle/spec.md"
         },
         {
           "path": "germinal-products/journey-flow/spec.md",
           "added": 17,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-flow/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-flow/spec.md"
+        },
+        {
+          "path": "germinal-products/journey-pages/upload-documents/spec.md",
+          "added": 16,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/upload-documents/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/import-reason/spec.md",
           "added": 15,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/import-reason/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/import-reason/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/commodity-selection/spec.md",
           "added": 13,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/commodity-selection/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/commodity-selection/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/consignment-addresses/spec.md",
           "added": 13,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/consignment-addresses/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/consignment-addresses/spec.md"
         },
         {
           "path": "germinal-products/addresses/spec.md",
           "added": 12,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/addresses/spec.md"
-        },
-        {
-          "path": "germinal-products/journey-pages/upload-documents/spec.md",
-          "added": 9,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/upload-documents/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/addresses/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/origin-of-import/spec.md",
           "added": 8,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/origin-of-import/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/origin-of-import/spec.md"
         },
         {
           "path": "germinal-products/notification-dashboard/spec.md",
           "added": 8,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-dashboard/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/notification-dashboard/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/transited-countries/spec.md",
           "added": 7,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/transited-countries/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/transited-countries/spec.md"
         },
         {
           "path": "germinal-products/page-titles/spec.md",
           "added": 7,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/page-titles/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/page-titles/spec.md"
+        },
+        {
+          "path": "live-animals/journey-pages/transporter/spec.md",
+          "added": 6,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/transporter/spec.md"
         },
         {
           "path": "germinal-products/journey-obligations/import-reason/spec.md",
           "added": 5,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-obligations/import-reason/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-obligations/import-reason/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/confirmation/spec.md",
           "added": 5,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/confirmation/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/confirmation/spec.md"
         },
         {
           "path": "germinal-products/service-navigation/spec.md",
           "added": 5,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/service-navigation/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/service-navigation/spec.md"
+        },
+        {
+          "path": "live-animals/journey-pages/upload-documents/spec.md",
+          "added": 5,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/upload-documents/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/arrival-details/spec.md",
           "added": 4,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/arrival-details/spec.md"
-        },
-        {
-          "path": "germinal-products/journey-pages/transporter/spec.md",
-          "added": 4,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/transporter/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/arrival-details/spec.md"
         },
         {
           "path": "germinal-products/notification-events/spec.md",
           "added": 4,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-events/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/notification-events/spec.md"
+        },
+        {
+          "path": "germinal-products/journey-pages/commercial-transporter-details/spec.md",
+          "added": 3,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/commercial-transporter-details/spec.md"
+        },
+        {
+          "path": "germinal-products/journey-pages/private-transporter-details/spec.md",
+          "added": 3,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/private-transporter-details/spec.md"
+        },
+        {
+          "path": "germinal-products/journey-pages/transporter-type/spec.md",
+          "added": 3,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/transporter-type/spec.md"
         },
         {
           "path": "germinal-products/notification-status-and-reference/spec.md",
           "added": 3,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-status-and-reference/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/notification-status-and-reference/spec.md"
         },
         {
           "path": "germinal-products/journey-obligations/arrival-details/spec.md",
           "added": 2,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-obligations/arrival-details/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-obligations/arrival-details/spec.md"
         },
         {
           "path": "germinal-products/journey-pages/declaration/spec.md",
           "added": 2,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/declaration/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/declaration/spec.md"
         },
         {
-          "path": "germinal-products/journey-pages/transporter-type/spec.md",
+          "path": "live-animals/journey-obligations/transporter/spec.md",
           "added": 2,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/transporter-type/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-obligations/transporter/spec.md"
         },
         {
-          "path": "germinal-products/journey-pages/commercial-transporter-details/spec.md",
-          "added": 1,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/commercial-transporter-details/spec.md"
+          "path": "live-animals/notification-events/spec.md",
+          "added": 2,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/notification-events/spec.md"
         },
         {
-          "path": "germinal-products/journey-pages/private-transporter-details/spec.md",
+          "path": "live-animals/journey-flow/spec.md",
           "added": 1,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/private-transporter-details/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-flow/spec.md"
         },
         {
           "path": "live-animals/journey-pages/check-your-answers/spec.md",
           "added": 1,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/journey-pages/check-your-answers/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/check-your-answers/spec.md"
+        },
+        {
+          "path": "live-animals/journey-pages/commercial-transporter-details/spec.md",
+          "added": 1,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/commercial-transporter-details/spec.md"
         },
         {
           "path": "live-animals/journey-pages/overview/spec.md",
           "added": 1,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/journey-pages/overview/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/overview/spec.md"
+        },
+        {
+          "path": "live-animals/journey-pages/private-transporter-details/spec.md",
+          "added": 1,
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/private-transporter-details/spec.md"
         },
         {
           "path": "live-animals/notification-dashboard/spec.md",
           "added": 1,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/notification-dashboard/spec.md"
-        },
-        {
-          "path": "live-animals/notification-events/spec.md",
-          "added": 1,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/notification-events/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/notification-dashboard/spec.md"
         },
         {
           "path": "live-animals/notification-lifecycle/spec.md",
           "added": 1,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/notification-lifecycle/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/notification-lifecycle/spec.md"
         },
         {
           "path": "live-animals/service-navigation/spec.md",
           "added": 1,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/service-navigation/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/service-navigation/spec.md"
         }
       ],
       "rows": [
@@ -6844,13 +8064,24 @@
         "inc-280",
         "inc-281",
         "inc-283",
+        "inc-304",
+        "inc-305",
+        "inc-312",
         "inc-356",
         "inc-357",
-        "inc-358"
+        "inc-358",
+        "inc-359",
+        "inc-360"
       ],
-      "scenarioCount": 281,
-      "fileCount": 33,
-      "excludedRows": []
+      "scenarioCount": 331,
+      "fileCount": 39,
+      "excludedRows": [
+        {
+          "id": "inc-306",
+          "title": "Adding a transporter mid journey opens the address book's transporter pages and returns to the transporter list",
+          "why": "dropped"
+        }
+      ]
     },
     "ins": {
       "domain": "ins",
@@ -7007,16 +8238,21 @@
         {
           "path": "ins/notification-type/spec.md",
           "added": 6,
-          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/ins/notification-type/spec.md"
+          "url": "https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/ins/notification-type/spec.md"
         }
       ],
       "rows": [
-        "inc-178",
         "inc-264"
       ],
       "scenarioCount": 6,
       "fileCount": 1,
-      "excludedRows": []
+      "excludedRows": [
+        {
+          "id": "inc-306",
+          "title": "Adding a transporter mid journey opens the address book's transporter pages and returns to the transporter list",
+          "why": "dropped"
+        }
+      ]
     }
   },
   "rows": [
@@ -7401,9 +8637,9 @@
       "excluded": null
     },
     {
-      "id": "inc-178",
-      "title": "A germinal products notification picks its transporter from the germinal set's own transporter list",
-      "status": "todo",
+      "id": "inc-304",
+      "title": "Show the chosen transporter on its own, with Change and Remove, and keep one transporter on the notification",
+      "status": "done",
       "gate": null,
       "repos": [
         {
@@ -7412,9 +8648,67 @@
           "domain": "animals"
         },
         {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "fa7ef0d0ce1e1ab125f1b7409d070c2ff833c094",
+      "testOnly": false,
+      "excluded": null
+    },
+    {
+      "id": "inc-305",
+      "title": "Page the transporter list at eight, with the chosen transporter named above the table",
+      "status": "done",
+      "gate": null,
+      "repos": [
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "d337686cba068d2ede6fcd29299e183f16d57a5a",
+      "testOnly": false,
+      "excluded": null
+    },
+    {
+      "id": "inc-306",
+      "title": "Adding a transporter mid journey opens the address book's transporter pages and returns to the transporter list",
+      "status": "dropped",
+      "gate": "Look at adding a transporter from the journey end to end, save and cancel, with and without JavaScript, and at the journey's transporter list afterwards: it is the first transporter hand-off and the germinal set's transporter list will copy it.",
+      "repos": [
+        {
           "key": "insfrontend",
           "repo": "trade-imports-ins-frontend",
           "domain": "ins"
+        },
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
         },
         {
           "key": "tests",
@@ -7432,6 +8726,93 @@
       ],
       "attributedBy": "repos",
       "commit": null,
+      "testOnly": false,
+      "excluded": "dropped"
+    },
+    {
+      "id": "inc-312",
+      "title": "Removing a document asks for confirmation on its own 'Delete this document?' page",
+      "status": "done",
+      "gate": null,
+      "repos": [
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "49c63cf12bda31f8680c8ef0b523990b782aadd1",
+      "testOnly": false,
+      "excluded": null
+    },
+    {
+      "id": "inc-359",
+      "title": "The live animals transporter page always shows the list, and both journeys' Upload documents name an ITAHC and remove a document at once, keeping the stale-tab delete fix",
+      "status": "done",
+      "gate": null,
+      "repos": [
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "3827fdc45faf9734db819acc975dbc4d73a2a8b3",
+      "testOnly": false,
+      "excluded": null
+    },
+    {
+      "id": "inc-178",
+      "title": "A germinal products notification picks its transporter from a copy of the live animals transporter list and its add pages",
+      "status": "done",
+      "gate": null,
+      "repos": [
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "7989074e1f8adc2f3b4d369cbc8b90c943ebd116",
       "testOnly": false,
       "excluded": null
     },
@@ -7525,7 +8906,7 @@
     {
       "id": "inc-357",
       "title": "The germinal Upload documents page names a health certificate in its opening sentence, gives each Remove link the document's reference, and removes a document through its own 'Delete this document?' page",
-      "status": "todo",
+      "status": "done",
       "gate": null,
       "repos": [
         {
@@ -7547,7 +8928,7 @@
         "trade-imports-ins-tests"
       ],
       "attributedBy": "repos",
-      "commit": null,
+      "commit": "54512f0a2a694ab20e2245197b361d41be75130f",
       "testOnly": false,
       "excluded": null
     },
@@ -7838,9 +9219,89 @@
       "commit": "f9b27f2d8ad2e5c2f34af6f71c3cf73c5abaefd9",
       "testOnly": false,
       "excluded": null
+    },
+    {
+      "id": "inc-360",
+      "title": "Live animals takes a number of animals up to 2,147,483,647, and both journeys' transporter lists keep a transporter chosen in an earlier draft ticked",
+      "status": "done",
+      "gate": null,
+      "repos": [
+        {
+          "key": "backend",
+          "repo": "trade-imports-animals-backend",
+          "domain": "animals"
+        },
+        {
+          "key": "frontend",
+          "repo": "trade-imports-animals-frontend",
+          "domain": "animals"
+        },
+        {
+          "key": "tests",
+          "repo": "trade-imports-ins-tests",
+          "domain": "ignore"
+        }
+      ],
+      "domains": [
+        "animals"
+      ],
+      "sharedRepos": [],
+      "testRepos": [
+        "trade-imports-ins-tests"
+      ],
+      "attributedBy": "repos",
+      "commit": "69839da88bbb13c4ef6cb8ad9e8b987f8e87306d",
+      "testOnly": false,
+      "excluded": null
     }
   ],
   "warnings": [
+    "scenario SCN-GERMINAL-TRANSPORTER-002-D \"An added transporter the notification could not record shows the list with it checked and an error\" was added to germinal-products/journey-pages/transporter/spec.md by 7989074e then removed; not counted",
+    "scenario SCN-TRANSPORTER-013-G \"Ticking another transporter and saving replaces the saved one\" was added to live-animals/journey-pages/transporter/spec.md by 3827fdc4 then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-001-A \"The page shows the document being deleted\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-001-B \"A document saved with no date of issue shows Not applicable\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-002-A \"No, cancel and Back return to the documents page with the document listed\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-003-A \"Yes, delete removes the document for good\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-003-B \"A document the notification does not hold shows Upload documents\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-003-C \"A document already deleted in another tab returns to Upload documents without an error\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-003-D \"A delete posted after the notification changed elsewhere keeps the document and says so\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-004-A \"Opened from the overview, every way back keeps the overview as Back\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-004-B \"Opened from a review Change link, every way back keeps the review as Back\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-005-A \"With JavaScript off, Remove and Yes, delete remove the document\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-006-A \"A post without the token is refused\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-GERMINAL-DEL-DOC-007-A \"The page opens with no serious or critical accessibility violations\" was added to germinal-products/journey-pages/delete-document/spec.md by 54512f0a then removed; not counted",
+    "scenario SCN-DEL-DOC-003-D \"A delete posted after the notification changed elsewhere keeps the document and says so\" was added to live-animals/journey-pages/delete-document/spec.md by ee44220a then removed; not counted",
+    "scenario SCN-DEL-DOC-001-A \"The page shows the document being deleted\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-001-B \"A document saved with no date of issue shows Not applicable\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-002-A \"No, cancel and Back return to the documents page with the document listed\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-003-A \"Yes, delete removes the document for good\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-003-B \"A document the notification does not hold shows Upload documents\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-003-C \"A document already deleted in another tab returns to Upload documents without an error\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-004-A \"Opened from the overview, every way back keeps the overview as Back\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-004-B \"Opened from a review Change link, every way back keeps the review as Back\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-005-A \"With JavaScript off, Remove and Yes, delete remove the document\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-006-A \"A post without the token is refused\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-DEL-DOC-007-A \"The page opens with no serious or critical accessibility violations\" was added to live-animals/journey-pages/delete-document/spec.md by 49c63cf1 then removed; not counted",
+    "scenario SCN-TRANSPORTER-006-D \"A second page of results with the chosen transporter named has no serious or critical accessibility violations\" was added to live-animals/journey-pages/transporter/spec.md by d337686c then removed; not counted",
+    "scenario SCN-TRANSPORTER-015-A \"A transporter ticked on one page is named above the table on another page\" was added to live-animals/journey-pages/transporter/spec.md by d337686c then removed; not counted",
+    "scenario SCN-TRANSPORTER-015-B \"Without JavaScript a later page names the saved transporter\" was added to live-animals/journey-pages/transporter/spec.md by d337686c then removed; not counted",
+    "scenario SCN-TRANSPORTER-015-C \"With nothing chosen the list shows no inset\" was added to live-animals/journey-pages/transporter/spec.md by d337686c then removed; not counted",
+    "scenario SCN-TRANSPORTER-015-D \"A search that leaves the chosen transporter's row out still names it\" was added to live-animals/journey-pages/transporter/spec.md by d337686c then removed; not counted",
+    "scenario SCN-TRANSPORTER-007-C \"An added transporter the notification could not record shows the list with it checked and an error\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-006-C \"The page has no serious or critical accessibility violations with the summary shown, after Change and after Remove\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-012-A \"A saved commercial transporter is shown with its address, approval number and type\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-012-B \"A saved private transporter with no approval number reads Not applicable\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-012-C \"With nothing saved the list is shown and no summary\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-012-D \"After Change the list is shown and no summary\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-012-E \"After a search without JavaScript the list is shown and no summary\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-012-F \"A page that shows an error shows the list and no summary\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-012-G \"Save and continue from the summary keeps the same transporter\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-013-A \"Change shows the list with the saved transporter checked\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-013-B \"Remove clears the transporter and shows the list with nothing checked\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-013-C \"After Remove the task is not complete and a transporter is required\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-013-D \"Of two transporters with one name, the saved one is checked\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-013-E \"Back from View details returns to the list the user left\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
+    "scenario SCN-TRANSPORTER-013-F \"Change and Remove work with JavaScript off\" was added to live-animals/journey-pages/transporter/spec.md by fa7ef0d0 then removed; not counted",
     "scenario SCN-GERMINAL-EVENTS-004-A \"The submitted event carries the certified-for clause\" was added to germinal-products/notification-events/spec.md by 8b14878a then removed; not counted",
     "scenario SCN-GERMINAL-EVENTS-003-B \"The identification answers are not published\" was added to germinal-products/notification-events/spec.md by c679ad6d then removed; not counted",
     "scenario SCN-GERMINAL-EVENTS-002-B \"The gross weight and the temperature are not published\" was added to germinal-products/notification-events/spec.md by 5f599d5c then removed; not counted",
@@ -7850,8 +9311,8 @@
   "excludedByOverride": [],
   "checks": {
     "scenarioSum": "ok",
-    "perDomainSum": 287,
+    "perDomainSum": 337,
     "unknownAreas": [],
-    "footprintFiles": 34
+    "footprintFiles": 42
   }
 }

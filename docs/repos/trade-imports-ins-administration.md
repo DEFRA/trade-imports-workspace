@@ -15,7 +15,7 @@ Internal administration interface for the Import Notification Service. It lets i
 | `/about` | About page |
 | `/plants/notifications` | Lists plant notification reference numbers, and deletes the ones you choose |
 | `/auth/*` | Sign-in and sign-out through Defra ID (`DEFRA_ID_*` settings, switched on by `AUTH_ENABLED`) |
-| `/next/session` | Unlinked, and needs no Defra ID sign-in. Shows the INS session `__Host-ins-session` names, as the INS auth service's session check answers it. With no session, sends the browser to the INS front door's sign-in and back. Served only when `TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` are both set. The routing proxy serves it at `/administration/next/session` |
+| `/next/session` | Unlinked, and needs no Defra ID sign-in. Shows the INS session `__Host-ins-session` names, as the INS auth service's session check answers it. With no session, sends the browser to the INS front door's sign-in and back. Served only when `TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL` are both set. The routing proxy serves it at `/administration/next/session` where its routing has the `/administration` location: see [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md) |
 
 Outbox and DLQ pages for plants wait on the plants journey raising events.
 

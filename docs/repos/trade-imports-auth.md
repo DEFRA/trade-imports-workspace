@@ -22,7 +22,7 @@ It begins and completes sign-ins, creates the session, and checks it for a front
 **Does not own**
 
 - Cookies, redirects and pages. The INS front door (`trade-imports-ins-frontend`, under `/auth/next/*`) sets the cookies and shows every page.
-- Routing. The routing proxy forwards `/auth/next/*` to the front door.
+- Routing. Where the routing proxy routes to the front door, it carries `/auth/next/*` there: see [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md).
 
 ## Integrations
 

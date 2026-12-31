@@ -35,8 +35,8 @@ flowchart LR
   user --> PF[plants-frontend]
   user --> IF[ins-frontend]
   user --> RP[routing-proxy]
-  RP -->|every unmatched path| IF
-  RP -->|/administration/* as /*| IA
+  RP -->|default backend| IF
+  RP -->|/administration location| IA
   IF -->|/auth/next/* sign-in| AU[auth]
   AU -.->|OIDC| IDM[IDM or IDM stub]
   staff([Internal user]) --> IA[ins-administration]
@@ -79,7 +79,7 @@ flowchart LR
 | plants-frontend | High-risk plants UI, journey flow, validation, session | Persistence, reference data, addresses |
 | plants-backend | Plants notification aggregate and lifecycle, reference numbers, audit | Identity. No outbox or PIMS routing yet — planned, not yet built |
 | ins-frontend | Sign-in front door, notifications dashboard, address-book UI (a backend-for-frontend) | Any database |
-| routing-proxy | INS public entry point: routes each request as CDP's nginx would, from its committed `cdp-nginx/<environment>` config. Every unmatched path goes to the INS front door (ins-frontend), `/administration/...` to INS administration (ins-administration). See [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md) | Signing users in, sessions, any database |
+| routing-proxy | INS public entry point: routes each request as CDP's nginx would, from its committed `cdp-nginx/<environment>` config. See [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md) | Signing users in, sessions, any database |
 | auth | INS sign-in with IDM, as its only OpenID Connect client, and the session it keeps and checks for a page: today ins-administration's `/next/session` | Cookies, redirects and pages (the front door's) |
 | ins-backend | Cross-journey notification read model, built from events | Writes to notifications; it is read-only over REST |
 | address-book | Organisation-scoped address records (system of record) | Authentication; trusts the `Trade-Imports-Organisation-Id` header |
@@ -133,9 +133,10 @@ auth service, `trade-imports-auth`, is the INS design's only OpenID Connect
 client of IDM: the front door's `/auth/next/*` sign-in calls it to begin and
 complete each sign-in. It keeps its own sessions in MongoDB, and checks one for
 a page that shows it: ins-administration's unlinked `/next/session`, which the
-routing proxy serves at `/administration/next/session`, stripping
-`/administration`. The stack runs it under the opt-in `auth` profile; start it
-with `--with idm --with auth`.
+routing proxy serves under `/administration` where its routing has that
+location (see [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md)).
+The stack runs it under the opt-in `auth` profile; start it with
+`--with idm --with auth`.
 
 **Outbound calls on CDP.** On CDP, the Java services and the template Node
 services send every outbound call through the CDP proxy that `HTTP_PROXY`

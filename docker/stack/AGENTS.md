@@ -412,9 +412,9 @@ is: a front door from an earlier start keeps running its old image.
 - **Its own profile, not `idm`.** The IDM contract tests start only the IDM
   stub and Redis, and need no auth service or Mongo.
 - **The chain.** The browser opens `http://localhost:3004/auth/next/sign-in`
-  on the routing proxy, which sends every path but `/administration/...` to
-  ins-frontend. The front door asks the auth service to begin a sign-in, and
-  sends the browser to the stub's login page on `localhost:3200`. Enter
+  on the routing proxy, which sends it to ins-frontend. The front door asks
+  the auth service to begin a sign-in, and sends the browser to the stub's
+  login page on `localhost:3200`. Enter
   `luke.skywalker@example.com`. The stub sends the browser back to
   `localhost:3004/auth/next/callback`, the auth service completes the sign-in,
   and the front door sets `__Host-ins-session` and returns Luke to `/`.
@@ -434,17 +434,16 @@ is: a front door from an earlier start keeps running its old image.
   run.
 - **The proxy's routing** comes from its
   `cdp-nginx/local/trade-imports-ins-frontend.json` and the
-  `UPSTREAM_<SERVICE>_URL` overrides in `frontend.compose.yml`.
+  `UPSTREAM_<SERVICE>_URL` overrides in `frontend.compose.yml`. `local` has no
+  derived `cdp-int` address, so a location added to the routing file needs
+  its override there too, or the proxy refuses to start.
   [`docs/repos/trade-imports-routing-proxy.md`](../../docs/repos/trade-imports-routing-proxy.md)
-  says how it routes, how to add a location, and which images still read the
-  `TRADE_IMPORTS_INS_*_INTERNAL_URL` pair.
+  says how it routes and how to add a location.
 - **The front door's settings** (`TRADE_IMPORTS_AUTH_URL`,
   `INS_PUBLIC_BASE_URL`, `IDM_STUB_ADMIN_URL`, `IDM_STUB_ADMIN_API_KEY`) are set
   on ins-frontend whatever profiles run. Without `--with idm --with auth`,
   `/auth/next/*` answers the unable-to-sign-in page; nothing links to it, and
-  the `/auth/*` sign-in is untouched. The sign-in needs ins-frontend and
-  routing-proxy images that carry `/auth/next`: start with `--branch` as
-  above, or `--dev`.
+  the `/auth/*` sign-in is untouched.
 - **Its stack-only values:** the client secret `stack-auth-client-secret`, and
   a sealing key that is the Base64 of `stack-only-session-sealing-key32`, at
   key version 1 (`SESSION_SEALING_KEY_VERSION`), which the e2e specs expect.
@@ -709,7 +708,6 @@ hostname, `host.docker.internal` in the stack.
 | ins administration | `INS_PUBLIC_BASE_URL` | `http://localhost:3004` (browser: the session page sends the browser to sign in on the routing proxy) |
 | routing proxy | `UPSTREAM_TRADE_IMPORTS_INS_FRONTEND_URL` | `http://host.docker.internal:3002` (server-side: the proxy sends every unmatched path there; the browser only ever sees `localhost:3004`) |
 | routing proxy | `UPSTREAM_TRADE_IMPORTS_INS_ADMINISTRATION_URL` | `http://host.docker.internal:3005` (server-side: the proxy forwards `/administration/*` there, as `/*`) |
-| routing proxy, older images | `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL`, `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL` | `http://host.docker.internal:{3002,3005}` (read only by an image built before the routing file; see [`docs/repos/trade-imports-routing-proxy.md`](../../docs/repos/trade-imports-routing-proxy.md#how-to-run)) |
 | auth service | `IDM_DISCOVERY_URL` | `http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration` (server-side: discovery, keys and the code exchange) |
 | auth service | `IDM_BROWSER_FACING_ORIGIN` | `http://localhost:3200` (browser: the authorize URL is moved to it) |
 | auth service | `IDM_REDIRECT_URL` | `http://localhost:3004/auth/next/callback` (browser: IDM sends the browser back through the routing proxy) |

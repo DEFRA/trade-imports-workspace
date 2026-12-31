@@ -86,7 +86,7 @@ It writes `changelog-items.json` and returns one JSON line:
 
 | What it returns | What to do |
 |---|---|
-| `needsSpringBoot` names a major, such as `4` | The target needs a Spring Boot every repo is held back from, and so will every release in its major. Record the run's repos as `parked`, with the reason "needs Spring Boot `<major>`, held". Add one `parked` entry for the whole major (`"to": "<target major>.x"`) with `"clashesWith": "org.springframework.boot:spring-boot-starter-parent"`, so step 8 skips every release in it while the Spring Boot hold stands. End this procedure |
+| `needsSpringBoot` names a major, such as `4` | The target needs a Spring Boot every repo is held back from, and so will every release in its major. Record the run's repos as `parked`, with the reason "needs Spring Boot `<major>`, held (`<ticket>`)", naming the ticket the Spring Boot hold's reason in `tim deps holds --json` names, such as EUDPA-852, or "needs Spring Boot `<major>`, held" with an empty `ticket` when it names none. Add one `parked` entry for the whole major (`"to": "<target major>.x"`) with `"clashesWith": "org.springframework.boot:spring-boot-starter-parent"` and `"waitsOn": {"hold": "org.springframework.boot:spring-boot-starter-parent", "ticket": "<ticket>"}`, so step 8 skips every release in it while the Spring Boot hold stands, takes it up once the hold is lifted, and the digest lists it under "Waiting". End this procedure |
 | `changelogFound` false | Carry on. The items file holds one item, "No changelog found", that every repo records as `needs-a-person`. Each repo still moves the version and pushes it when its tests pass, so its pull request opens as a draft with CI's result |
 | Otherwise | Carry on |
 

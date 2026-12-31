@@ -187,6 +187,11 @@ never appeared means:
   `gh pr update-branch` in a repo of the move that publishes a branch image
   (see step 5.3).
 - "A rerun E2E run has finished", after `gh run rerun` in step 5.3.
+- "A rerun Publish run has finished", after rerunning a Publish run a
+  rerun fixes, as "A Publish run a rerun fixes" in `nightly.md` says. A
+  repo of the move that publishes without deploying, such as
+  `trade-imports-ins-tests`, waits for its Publish run before its next
+  merge, as "One merge at a time in a repo that deploys" says.
 
 ## State across runs
 

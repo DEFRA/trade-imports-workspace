@@ -121,6 +121,16 @@ request that is not a draft. It starts the workspace stack with
 `TEST_SUITE=smoke` and `STUB_PROFILE=zero-delay`. Other repos can call
 `smoke.yml` as a reusable workflow.
 
+The smoke run starts as soon as the stack is healthy, and each endpoint
+threshold sees one or two requests. So the first time a service process
+runs a code path is what the threshold measures. A cost paid once per
+process, such as a first use of locale formatting, shows up as a slow
+request. That cost falls on the first real user after each deployment too,
+so move it into start-up in the service rather than raising the threshold.
+The main thread of a Node service that stalls in a page fault (state `D`,
+`filemap_fault` in `/proc/<pid>/task/<tid>/stack`) is waiting for that
+cost to load from disk.
+
 ## Run in CDP
 
 Merging to `main` publishes the image; it runs from the CDP Portal, which sets:

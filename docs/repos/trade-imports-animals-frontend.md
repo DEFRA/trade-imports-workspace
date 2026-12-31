@@ -66,6 +66,15 @@ The animals frontend builds every INS frontend URL from one setting, `tradeImpor
 
 The Dashboard item and the service name in the animals service navigation stay inside the animals frontend.
 
+## Locale formatting at start-up
+
+`toLocaleString` and `Intl` load ICU code and locale data from the Node
+binary the first time a process uses them. On a cold disk that blocks the
+event loop for between half a second and five seconds. Copy built with
+them from constants, such as the largest count the consignment details
+page accepts, is built when its module loads, so that cost falls in
+start-up and not on a user's first save.
+
 ## How to run
 
 ```bash

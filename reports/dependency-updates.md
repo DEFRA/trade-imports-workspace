@@ -1,5 +1,7 @@
 # Nightly digest, 31 December 2026
 
+Push not delivered: Not sent — this terminal is active, so your output here already reaches the user; a separate notification would be redundant.
+
 Window: Wednesday 21:00 to Thursday 07:00. Ran at 07:43: the 07:13 firing started late.
 
 ## Needs you (11)

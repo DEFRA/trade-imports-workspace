@@ -1168,6 +1168,7 @@ tim backlog move shared/my-programme inc-009 --before inc-004 --write --json   #
 tim backlog add shared/my-programme --from inc-012.json --after inc-004 --write --json   # add a row; refused if it puts the backlog out of shape
 tim backlog merge shared/my-programme inc-004 --absorb inc-009,inc-012 --title "<new title>" --note "<why>" --write --json   # combine rows still to build: the host carries every criterion, the others become merged-into, and every wait on them, in any backlog of the programme, moves to the host
 tim backlog unmerge shared/my-programme inc-009 --title "<host's title>" --note "<why>" --write --json   # take a merged-into row back out of its host, so it builds on its own with its own criteria
+tim backlog repo shared/my-programme referencedata --path repos/trade-imports-reference-data --github DEFRA/trade-imports-reference-data --write --json   # declare a repo in the envelope, so a row can build it with set --repos
 tim backlog move-criteria shared/my-programme inc-004 --to-new inc-044.json --criteria 2,3 --note "<why>" --write --json   # split a row: criteria 2 and 3 move to a new row straight after it, which waits on it; every row that waited on inc-004 waits on the new row too
 tim backlog move-criteria shared/my-programme inc-004 --to inc-009 --criteria 5 --note "<why>" --unbuilt --write --json   # move a criterion to another row still to build; --unbuilt lets a landed row give what its build left unbuilt
 tim backlog set shared/my-programme/themes/one inc-009 --external-depends-on shared/my-programme/themes/two:inc-304 --json   # replace the rows an increment waits for in other backlogs
@@ -1251,6 +1252,29 @@ split copy the build loop has built or set aside (any status but `todo` or
 parent, keeping the ticket, branch, commit, pull requests, notes and open
 questions written on the split copy. It refuses, writing nothing, when the
 parent now puts a built row in another theme or in none.
+
+Given a theme's split backlog, `--rows` moves rows out of it. `--to` starts a
+new theme backlog beside it for a second machine. `--into` hands the rows to a
+theme whose split backlog is already there, so that theme finishes them on its
+own branch:
+
+```bash
+tim backlog split shared/my-programme/themes/catch-up --rows inc-304,inc-312 --into germinal --json          # a dry run
+tim backlog split shared/my-programme/themes/catch-up --rows inc-304,inc-312 --into germinal --write --json  # move them
+```
+
+With `--into`, each row keeps every field and its status, takes the target's
+theme, and goes before the target's first row that waits for it. A wait
+between the two backlogs becomes a `dependsOn`. A moved row keeps waiting,
+through `externalDependsOn`, for every row left behind it waited for, done or
+not, because the target's branch is not cut from the old one. The target's
+envelope gains the repos and the code areas (`touches`) the moved rows name
+that it does not hold yet. The old envelope gives up each code area that only
+the moved rows named, and keeps a pointer to them in `movedOut`. Both themes
+keep their wave in `themes.json`; their row counts and code areas update. It
+refuses, writing nothing, a theme with no split backlog, a row that is not
+`todo` or `blocked`, a row id the target already has, or a result that fails
+`tim backlog check`.
 
 A programme is registered in `tools/backlog/registry.json` — including
 `fixture-requirements`, the tracked fixture this file's own tests re-ingest on
@@ -1707,7 +1731,16 @@ not) and `--base` does not already have the copy. So a clone already on
 `origin/main` never fails a branch. Set-up used by two tests belongs in the
 shared test helper.
 
-The result is `{base, minLines, minTokens, changedTestFiles, clones}`. Each
+A block whose two sides sit at the same path under two different set folders
+of one root is a set copy, and does not fail the run. A set folder is
+`sets/<set>/`, or in the tests repo `flows/<set>/`, `page-objects/<set>/` or
+`tests/animals/e2e/<set>/`, where `pages` holds the live animals set. The set rule in
+[`.claude/rules/code-quality.md`](../.claude/rules/code-quality.md) has each set
+keep its own full copy of every page and its tests. The run counts them in
+`setCopies` and says how many there are. Any other copy, such as one between a
+set and `shared/`, still fails.
+
+The result is `{base, minLines, minTokens, changedTestFiles, setCopies, clones}`. Each
 clone is `{lines, tokens, first, second}`, and `first` and `second` are
 `{file, startLine, endLine}`. It exits 1 with `DUPLICATION_FOUND` when it
 finds a clone, and 2 when `--base` does not exist.

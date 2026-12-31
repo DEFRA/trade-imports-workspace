@@ -80,7 +80,7 @@
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-dashboard.spec.ts", "test": "shows resume, copy and delete actions for a draft notification", "strength": "full", "notes": "also asserts Amend not visible" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "draft notification renders only its available actions", "strength": "full", "notes": "also asserts View and Amend absent" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list a draft row with a Draft tag, its created date and a Resume action", "strength": "full", "notes": "actions Resume, Copy as new, Delete" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list a draft row with a Draft tag, its created date and Resume, Copy and Delete actions", "strength": "full", "notes": "actions Resume, Copy as new, Delete" }
           ]
         },
         {
@@ -90,7 +90,7 @@
           "tests": [
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/pages/notification-dashboard.spec.ts", "test": "shows Submitted with view, copy, amend and delete actions for a submitted notification", "strength": "partial", "notes": "asserts Submitted, View, Copy as new, Amend and Delete; not probed red" },
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "submitted notification renders its row data and actions", "strength": "full", "notes": "Submitted plus View, Amend, Copy as new and Delete" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list a submitted row with a Submitted tag, its dates and View + Amend actions", "strength": "full", "notes": "actions View, Amend, Copy as new, Delete" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list a submitted row with a Submitted tag, its dates and View and Amend actions", "strength": "full", "notes": "actions View, Amend, Copy as new, Delete" }
           ]
         },
         {
@@ -99,7 +99,7 @@
           "coverage": "full",
           "tests": [
             { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/dashboard.fit.spec.js", "test": "amending notification renders resume and cancel-amend actions", "strength": "full", "notes": "Amend status plus Resume and Cancel amendment" },
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list an amending journey with a yellow Amend tag", "strength": "full", "notes": "actions Resume, Copy as new, Cancel amendment, Delete" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list an amending journey with a yellow Amend tag and Resume and Cancel amendment actions", "strength": "full", "notes": "actions Resume, Copy as new, Cancel amendment, Delete" }
           ]
         },
         {
@@ -115,7 +115,7 @@
           "name": "Resuming a notification being amended opens its Overview",
           "coverage": "partial",
           "tests": [
-            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list an amending journey with a yellow Amend tag", "strength": "partial", "notes": "lists Resume among the actions of an amending card; does not follow it to the Overview" }
+            { "type": "unit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/dashboard/controller.test.js", "test": "Should list an amending journey with a yellow Amend tag and Resume and Cancel amendment actions", "strength": "partial", "notes": "lists Resume among the actions of an amending card; does not follow it to the Overview" }
           ]
         }
       ]
@@ -378,6 +378,22 @@
           "tests": [
             { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "organisationScope_shouldHideNotificationFromOtherOrganisation", "strength": "partial", "notes": "list and reference filter return empty for other organisation" },
             { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/features/organisation-scoped-notifications.spec.ts", "test": "returns no rows when another organisation lists by reference", "strength": "full", "notes": "" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-DASH-014",
+      "name": "The live animals list shows only live animals notifications, one stored with no category among them",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-DASH-014-A",
+          "name": "A germinal products notification does not reach the live animals list",
+          "coverage": "partial",
+          "tests": [
+            { "type": "fit", "repo": "trade-imports-animals-backend", "file": "src/test/java/uk/gov/defra/trade/imports/animals/integration/NotificationIT.java", "test": "findAll_shouldListEachCategoryOnItsOwn", "strength": "partial", "notes": "not probed red" },
+            { "type": "e2e", "repo": "trade-imports-ins-tests", "file": "tests/animals/e2e/germinal-products/notification-list.spec.ts", "test": "each list shows its own set notification and not the other set notification started in the same session", "strength": "partial", "notes": "not probed: the leased stack's backend predates the category" }
           ]
         }
       ]

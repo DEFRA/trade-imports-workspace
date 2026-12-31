@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  frontendOf,
   pageMaturityReader,
   specPrefixOfRepo
 } from '../spec/checks/page-maturity.js'
@@ -41,9 +42,16 @@ const signedOffDatesOf = (specFile) =>
  * @param {string} args.pageId - The real page's id
  * @returns {{maturity: string|null, signedOff: string[]}}
  */
-export const realPageStateOf = ({ workspaceRoot, repo, pageId }) => ({
-  maturity:
-    pageMaturityReader(workspaceRoot).declarationsOf(repo, pageId)[0]
-      ?.maturity ?? null,
-  signedOff: signedOffDatesOf(specFileOf({ workspaceRoot, repo, pageId }))
-})
+export const realPageStateOf = ({ workspaceRoot, repo, pageId }) => {
+  const sourceDir = frontendOf(specPrefixOfRepo(repo))?.sourceDir
+  return {
+    maturity: sourceDir
+      ? (pageMaturityReader(workspaceRoot).declarationsOf(
+          repo,
+          sourceDir,
+          pageId
+        )[0]?.maturity ?? null)
+      : null,
+    signedOff: signedOffDatesOf(specFileOf({ workspaceRoot, repo, pageId }))
+  }
+}

@@ -678,7 +678,26 @@ describe('parseSplitOpts', () => {
 
   test('refuses --rows without --to', () => {
     expect(() => parseSplitOpts({ rows: ['inc-003'] })).toThrow(
-      'Give --rows and --to together: the rows to move, and the theme id of the backlog they move to. To move rows back, give --rows and --back-from.'
+      'Give --rows and --to together: the rows to move, and the theme id of the backlog they move to. To move rows back, give --rows and --back-from. To move them into a theme that already has a backlog, give --rows and --into.'
+    )
+  })
+
+  test('refuses --into without --rows', () => {
+    expect(() => parseSplitOpts({ into: 'documents' })).toThrow(
+      'Give --rows with --into: the rows to move into that theme.'
+    )
+  })
+
+  test('refuses --into with --to or --branch', () => {
+    expect(() =>
+      parseSplitOpts({
+        rows: ['inc-003'],
+        into: 'documents',
+        to: 'commodity-b',
+        branch: 'feat/x-b'
+      })
+    ).toThrow(
+      "Give --rows and --into without --to or --branch. The rows join that theme's backlog, on its own branch."
     )
   })
 
@@ -1044,6 +1063,124 @@ describe('tim backlog split --rows --to', () => {
     expect(run.stdout).toContain(
       `inc-003 moved to ${COMMODITY_B}, to build on feat/NO_JIRA-hrp-origin-and-commodity-commodity-b. Give this row a new id, or build it there.`
     )
+  })
+})
+
+describe('tim backlog split --rows --into', () => {
+  const COMMODITY = themeWorkarea('commodity')
+  const DOCUMENTS = themeWorkarea('documents')
+
+  const splitIntoThemes = () => runTim(['split', WORKAREA, '--write'])
+
+  const moveInto = (workarea, rows, into, ...extra) =>
+    runTim(['split', workarea, '--rows', rows, '--into', into, ...extra])
+
+  test('a dry run says what would move, and writes nothing', async () => {
+    await splitIntoThemes()
+    const before = readFileSync(pathOf(DOCUMENTS), 'utf8')
+
+    const run = await moveInto(COMMODITY, 'inc-004', 'documents')
+
+    expect([
+      run.exitCode,
+      envelopeOf(run).result.movedInto.rows,
+      readFileSync(pathOf(DOCUMENTS), 'utf8')
+    ]).toEqual([0, ['inc-004'], before])
+  })
+
+  test("adds the rows to the theme's backlog on its branch, leaving a pointer and a wait on the row left behind", async () => {
+    await splitIntoThemes()
+    const documentsBranch = readJson(pathOf(DOCUMENTS)).branch
+
+    await moveInto(COMMODITY, 'inc-004', 'documents', '--write')
+    const source = readJson(pathOf(COMMODITY))
+    const target = readJson(pathOf(DOCUMENTS))
+
+    expect({
+      left: source.increments.map((row) => row.id),
+      movedOut: source.movedOut.map(({ at, ...pointer }) => pointer),
+      branch: target.branch,
+      rows: target.increments.map(({ id, theme, externalDependsOn }) => ({
+        id,
+        theme,
+        externalDependsOn
+      }))
+    }).toEqual({
+      left: ['inc-003'],
+      movedOut: [
+        {
+          theme: 'documents',
+          branch: documentsBranch,
+          workarea: DOCUMENTS,
+          backlog: '../documents/backlog.json',
+          increments: ['inc-004'],
+          requirements: ['req-006']
+        }
+      ],
+      branch: documentsBranch,
+      rows: [
+        {
+          id: 'inc-005',
+          theme: 'documents',
+          externalDependsOn: [{ workarea: WORKAREA, id: 'inc-006' }]
+        },
+        {
+          id: 'inc-004',
+          theme: 'documents',
+          externalDependsOn: [{ workarea: COMMODITY, id: 'inc-003' }]
+        }
+      ]
+    })
+  })
+
+  test('leaves the old, the target and the main backlog each passing tim backlog check', async () => {
+    await splitIntoThemes()
+    await moveInto(COMMODITY, 'inc-004', 'documents', '--write')
+
+    const checks = await Promise.all(
+      [COMMODITY, DOCUMENTS, WORKAREA].map((workarea) =>
+        runTim(['check', workarea])
+      )
+    )
+
+    expect(checks.map((check) => check.exitCode)).toEqual([0, 0, 0])
+  })
+
+  test("updates both themes' row counts in themes.json and keeps their waves", async () => {
+    await splitIntoThemes()
+    const wavesBefore = readJson(indexPath()).landingOrder
+
+    await moveInto(COMMODITY, 'inc-004', 'documents', '--write')
+    const index = readJson(indexPath())
+
+    expect({
+      landingOrder: index.landingOrder,
+      rows: index.themes.map(({ id, rows }) => [id, rows])
+    }).toEqual({
+      landingOrder: wavesBefore,
+      rows: [
+        ['origin', 2],
+        ['commodity', 1],
+        ['documents', 2]
+      ]
+    })
+  })
+
+  test('refuses a theme that has no split backlog, writing nothing', async () => {
+    await splitIntoThemes()
+    const before = readFileSync(pathOf(COMMODITY), 'utf8')
+
+    const run = await moveInto(COMMODITY, 'inc-004', 'commodity-b', '--write')
+
+    expect([
+      run.exitCode,
+      envelopeOf(run).errors[0].message,
+      readFileSync(pathOf(COMMODITY), 'utf8')
+    ]).toEqual([
+      2,
+      `${themeWorkarea('commodity-b')} has no backlog.json, so nothing was moved. To start a new theme there, give --to.`,
+      before
+    ])
   })
 })
 

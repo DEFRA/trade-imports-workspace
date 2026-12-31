@@ -111,6 +111,8 @@ The jobs own this machine, so a job may, without asking:
 - close a pull request it raised itself (see "Marking a nightly pull request")
 - create the `nightly` label in a repo that does not have it
 - merge a pull request when the merge policy below allows it
+- rerun a failed Publish run on `main` once, when a rerun fixes it (see
+  "A Publish run a rerun fixes")
 - write to `workareas/nightly/`
 - commit and push `reports/dependency-updates.md`, raise its pull request
   in this workspace, merge it on green and close an earlier morning's one,
@@ -273,6 +275,12 @@ declared range, the parked entry names that package and the version its
 range must accept. The job retries the change by itself once an
 installable release of that package accepts it, and the digest lists it
 under "Waiting" until then.
+
+A change parked on a hold or a named ticket, such as "needs Spring Boot 4,
+held (EUDPA-852)", is not a decision either. The parked entry names the
+hold and its ticket, the job takes the change up once the hold is lifted,
+and the digest lists it under "Waiting", with what it waits on, never
+under "Needs you".
 
 ## Hold back one package
 
@@ -662,10 +670,14 @@ A job finishes these waits once it has started them, even after the window
 closes. It starts a merge here only when the window has the margin "The
 window" gives.
 
-When the Publish run fails, or the deployment has not appeared 40 minutes
-after the merge, the job merges nothing more in those repos for the rest of the window, and
-reports it under "Needs you" in the digest. The next window merges in them
-again: the check below only counts a failure from the window that is open.
+When the Publish run fails, the job first checks whether a rerun fixes it
+(see "A Publish run a rerun fixes"). When one does, it reruns the run and
+waits for it, and a green rerun counts as a green Publish run. When the
+Publish run fails again after its one rerun, fails on the code, or the
+deployment has not appeared 40 minutes after the merge, the job merges
+nothing more in those repos for the rest of the window, and reports it
+under "Needs you" in the digest. The next window merges in them again: the
+check below only counts a failure from the window that is open.
 
 One merge at a time holds across every job, not just within one. Before a
 merge in a repo that deploys, a job reads the latest Publish run on `main` in
@@ -673,11 +685,14 @@ each repo that deploys, and the latest commit to each one's file under
 `environments/dev/`. While a Publish run is still running, a deployment is
 less than 20 minutes old, or `main` has a commit from the last 10 minutes
 with no Publish run yet, it waits as if it had made that merge itself. When
-the latest Publish run on `main` in any of them started after
-`result.openedAt` from `tim nightly window --json` and failed, or succeeded
-but no deployment of that commit has appeared 40 minutes after it, the job
-merges nothing more in those repos for the rest of the window and reports it
-in the digest. A failure from before the window opened is already in an
+the latest Publish run on `main` in any of them failed and no job has rerun
+it, and a rerun fixes it, the job reruns it and waits for it as if it had
+made that merge. When the latest Publish run on `main` in any of them
+started after `result.openedAt` from `tim nightly window --json` and failed
+again after its one rerun or failed on the code, or succeeded but no
+deployment of that commit has appeared 40 minutes after it, the job merges
+nothing more in those repos for the rest of the window and reports it in
+the digest. A failure from before the window opened is already in an
 earlier digest, so it does not stop this window's merges.
 
 A repo with no file under `environments/dev/` does not deploy on merge, so a
@@ -687,17 +702,57 @@ job merges there on green without waiting: this workspace (tim),
 publishes the test-suite image CDP runs, but CDP does not deploy it as a
 service.
 
+A repo that does not deploy but publishes an image on merge, one with
+`.github/workflows/publish.yml`, such as `trade-imports-ins-tests`, still
+spaces its own merges. Each Publish run works out the next version from
+the tags on `main`, so two merges close together both build the same
+version, and the second fails to push its image. Before the next merge in
+that same repo, the job waits for the previous merge's Publish run there
+to finish, with the Publish wait in
+[`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Waiting", and
+reruns it when it failed and a rerun fixes it. It waits for no deployment
+and no settle, and a merge in any other repo does not wait for it.
+
 A repo deployed by hand has a file under `environments/dev/`, but CDP does
 not deploy it on merge: a person deploys it from the CDP Portal. A job
 treats it as a repo that does not deploy. It merges there on green, with no
-Publish, deployment or settle wait, and leaves it out of the cross-job
-check above: a missing deployment there is not a failure. The repos
-deployed by hand are:
+deployment or settle wait, spaces its own merges by their Publish runs as
+a repo that publishes without deploying does, and leaves it out of the
+cross-job check above: a missing deployment there is not a failure. The
+repos deployed by hand are:
 
 - none today
 
 When a person moves one of them to deploy on merge, they remove it from
 this list in a reviewed pull request.
+
+### A Publish run a rerun fixes
+
+A Publish run on `main` that fails for a reason other than the code is not
+a decision for a person. A rerun fixes it when its failed job's log
+(`gh run view <run id> --repo DEFRA/<repo> --log-failed`) shows:
+
+- the image tag already exists and cannot be overwritten, because two
+  merges raced for one version
+- a runner, network or registry fault, such as a lost runner or a timeout
+  pulling an image or a package
+
+A build, test or scan step failing on what the commit holds is a failure
+on the code: a rerun does not fix it.
+
+The job that merged reruns the run's failed jobs itself, once:
+
+```bash
+gh run rerun <run id> --repo DEFRA/<repo> --failed
+```
+
+It waits for the rerun with the Publish wait in
+[`nightly-deps-fix`](../skills/nightly-deps-fix/SKILL.md) "Waiting", and
+lists it in its digest section as rerun, with the outcome. A green rerun is
+a green Publish run. Only a Publish run that fails again after its one
+rerun goes under "Needs you". A failed run no job has rerun, such as one
+the window closed on, goes under "Waiting" as "rerun", and the next
+deps-fix run reruns it.
 
 ## Red tests
 

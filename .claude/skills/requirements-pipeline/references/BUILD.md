@@ -559,7 +559,9 @@ base's. A merge that conflicts stops the row, naming the files. A failure names 
    Every repo's unit phase has a `duplication` rung, `tim build duplication`. It
    fails when a changed test file holds a block of 10 lines or more that also
    appears elsewhere in the repo's tests, where `origin/main` has no such copy. A stage repairs it by
-   moving the set-up into the shared test helper. A branch-lifecycle branch whose
+   moving the set-up into the shared test helper. A copy at the same path under two different
+   `sets/<set>/` folders does not fail it: the set rule keeps a full copy of every page and its
+   tests in each set, so the rung only counts those. A branch-lifecycle branch whose
    earlier rows copied set-up goes `baseline-red` on that rung: a person moves
    the set-up into the helper on the branch, then launches again.
 
@@ -996,6 +998,26 @@ lifecycle merges nothing — the unproven specs cannot reach `main` behind anyon
 
 A single failure of the row's own makes `onlyNotOurs` false, however many of the base's sit beside it: the fixer gets
 the row's, and only once those are green can the rest be read as the base's.
+
+**Only a run main itself started is evidence about main.** The E2E workflows start from a `workflow_run` event, and
+GitHub records every such run with `headBranch` main and main's sha, whichever pull request's image build started it.
+So `gh run list --branch main` hands back other pull requests' runs, often the row's own: on 30 December a row's own
+failing runs were cited as main's and a stale visual baseline was waved through. The watcher and the CI fixer look for
+main's run on main's head in this order:
+
+- a `push` or `schedule` run
+- a `workflow_dispatch` run whose log reads exactly `Workspace ref: main`. A dispatch run's ref is main whatever
+  branch it was asked to test, so only that line says it tested main
+- with neither, a run they dispatch for main themselves (`gh workflow run <file> --ref main`, no `branch` input) and
+  wait on. The E2E workflows have no push or schedule trigger, so this is how a red main is still found for E2E
+
+A `workflow_run` or `pull_request` run never counts, and no run id linked from a failing check of any of the row's
+pull requests, in any repo, is ever cited as main's. Each `notOurs` entry carries `baseRunId`, `baseRunEvent`,
+`baseRunResolvedBranch` and `prRunIds`. The loop counts an entry only when its event is `push` or `schedule`, or
+`workflow_dispatch` with `baseRunResolvedBranch` main, and its `baseRunId` is not in `prRunIds`. An entry that fails
+this goes to the fixer as the row's failure, in both lifecycles: a full-lifecycle watcher's `blocked` on such a claim
+does not stop the run. At the baseline it makes the baseline red. With no run main itself started finishing for that
+workflow, there is no evidence main is red, and the failure is the row's.
 
 **This is not a failure being closed.** "Pre-existing" closes nothing. Report every `notOurs` entry with its spec and
 the base run that fails the same way, and land the fix on the base branch — its own branch and PR, as the macOS
@@ -1606,6 +1628,9 @@ opened with `tim build branch --open`: see [`TICKET.md`](TICKET.md). Everything 
 
 ### What it never does
 
+- When a row lands it commits the backlog alone, `record <id> as landed`, on the workspace's branch when git tracks
+  the backlog. The next row's main sync refuses a workspace with an uncommitted change, so a record left uncommitted
+  would stop the run.
 - It raises no ticket and moves no status. No row gets a ticket, so `jiraProject`, `epic`, `jiraInDevStatus`,
   `jiraDoneStatus`, `jiraBoard`, `requireApproval` and `approvalWaitMinutes` are passed as `null`. The loop
   refuses a value in any of them, because a value would suggest it governs the run.
@@ -1639,6 +1664,22 @@ opened with `tim build branch --open`: see [`TICKET.md`](TICKET.md). Everything 
   The fixers and the ladder stage each edit as they make it. After the land stage's commit, and after any CI fix
   round's commit, a tree check reads every repo a `todo` row works in: a tracked change still there stops the row
   at `left-uncommitted`, naming each file, before the next row's branch stage trips on it.
+
+### The workspace branch reaches GitHub
+
+CI builds every pull request's stack from the workspace's branch of the same name on GitHub, not from this
+machine. A workspace commit left only here runs every pull request on a stale stack. One main merge left unpushed
+once switched the upload service's store, and about 50 E2E tests failed until someone pushed the workspace by hand.
+So the loop pushes the workspace branch at three points:
+
+| Stage | What it does |
+| --- | --- |
+| Main sync | After merging `origin/main` into every repo, it pushes the workspace when it holds commits GitHub lacks, even when main was already in. A push that does not go stops the row at `sync-failed` |
+| Pull request | Before CI is watched, it pushes the workspace when it is ahead, so the spec commit the land stage made is there too. A workspace GitHub is ahead of, or a rejected push, fails the stage |
+| CI fixer | First, before it reads a failure, it checks GitHub holds the workspace HEAD. When it had to push, it re-runs the failed jobs and changes no code, because every red check ran on the old stack |
+
+Each push is `git -C <workspace> push origin refs/heads/<branch>:refs/heads/<branch>`, never forced. When GitHub
+holds workspace commits this machine lacks, the loop pushes nothing and reports it: a person reconciles it.
 
 It runs on either executor. The Codex briefs take the configured repos, whatever their keys, and a Codex stage is
 told about a merge in progress, a row that changes no backlog repo and a row whose `gatePhases` leave out unit,
@@ -1723,8 +1764,8 @@ session does these steps in this order, with the commands in [`TICKET.md`](TICKE
    record and workspace edits. Commit anything left by explicit path. Never use `add -A`, `commit -a` or a commit
    without a pathspec.
 2. Push the workspace branch with the fully qualified refspec
-   (`git -C . push origin refs/heads/<branch>:refs/heads/<branch>`). Without this the workspace pull request holds
-   only its opening commit, and the ticket comment's spec links point at files GitHub does not have.
+   (`git -C . push origin refs/heads/<branch>:refs/heads/<branch>`). The loop pushed its own workspace commits, but
+   not the ones step 1 made, and the ticket comment's spec links may point at those.
 3. Write each pull request's description with `gh pr edit`, as `docs/best-practices/pull-requests.md` says.
 4. Take each pull request out of draft with `gh pr ready`. If the signed-off check made them drafts, report the hold
    and stop.

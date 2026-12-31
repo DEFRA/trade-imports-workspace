@@ -412,9 +412,9 @@ is: a front door from an earlier start keeps running its old image.
 - **Its own profile, not `idm`.** The IDM contract tests start only the IDM
   stub and Redis, and need no auth service or Mongo.
 - **The chain.** The browser opens `http://localhost:3004/auth/next/sign-in`
-  on the routing proxy, which forwards `/auth/next/*` to ins-frontend. The
-  front door asks the auth service to begin a sign-in, and sends the browser
-  to the stub's login page on `localhost:3200`. Enter
+  on the routing proxy, which sends every path but `/administration/...` to
+  ins-frontend. The front door asks the auth service to begin a sign-in, and
+  sends the browser to the stub's login page on `localhost:3200`. Enter
   `luke.skywalker@example.com`. The stub sends the browser back to
   `localhost:3004/auth/next/callback`, the auth service completes the sign-in,
   and the front door sets `__Host-ins-session` and returns Luke to `/`.
@@ -427,10 +427,17 @@ is: a front door from an earlier start keeps running its old image.
   the auth service to check `__Host-ins-session`, and shows the name,
   organisation, roles and last-seen time. With no session it sends the browser
   to sign in, and back to the page. Through the proxy it is unstyled: its
-  stylesheets are at root paths the proxy doesn't forward.
-  ins-administration's `TRADE_IMPORTS_AUTH_URL` and `INS_PUBLIC_BASE_URL`, and
-  the proxy's `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL`, are set whatever
-  profiles run.
+  stylesheets are at root `/public` paths, which the proxy sends to
+  ins-frontend. ins-administration's `TRADE_IMPORTS_AUTH_URL` and
+  `INS_PUBLIC_BASE_URL`, and the proxy's
+  `UPSTREAM_TRADE_IMPORTS_INS_ADMINISTRATION_URL`, are set whatever profiles
+  run.
+- **The proxy's routing** comes from its
+  `cdp-nginx/local/trade-imports-ins-frontend.json` and the
+  `UPSTREAM_<SERVICE>_URL` overrides in `frontend.compose.yml`.
+  [`docs/repos/trade-imports-routing-proxy.md`](../../docs/repos/trade-imports-routing-proxy.md)
+  says how it routes, how to add a location, and which images still read the
+  `TRADE_IMPORTS_INS_*_INTERNAL_URL` pair.
 - **The front door's settings** (`TRADE_IMPORTS_AUTH_URL`,
   `INS_PUBLIC_BASE_URL`, `IDM_STUB_ADMIN_URL`, `IDM_STUB_ADMIN_API_KEY`) are set
   on ins-frontend whatever profiles run. Without `--with idm --with auth`,
@@ -579,7 +586,7 @@ directory, for the same reason).
 ## `--dev` caveats
 
 - Node services (frontend, admin, ins-frontend, routing-proxy, plants-frontend): hot-reload via nodemon on the bind mount
-  of `src/`. Just save and refresh.
+  of `src/`, and of `cdp-nginx/` for the routing proxy, so a routing-file edit reloads it too. Just save and refresh.
 - Java backend, stub, reference-data, address-book, ins-backend and plants-backend: hot-reload via Spring Boot DevTools.
   Each `dev-run` image runs `docker/dev-run.sh`, an mtime-poll loop that
   recompiles `src/ → target/classes` on save, then touches a trigger file so
@@ -700,8 +707,9 @@ hostname, `host.docker.internal` in the stack.
 | animals / plants frontend | `TRADE_IMPORTS_INS_FRONTEND_URL` | `http://localhost:3002` (browser follows the Address book link) |
 | ins administration | `TRADE_IMPORTS_AUTH_URL` | `http://host.docker.internal:8092` (server-side: the session page asks the auth service to check the session) |
 | ins administration | `INS_PUBLIC_BASE_URL` | `http://localhost:3004` (browser: the session page sends the browser to sign in on the routing proxy) |
-| routing proxy | `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL` | `http://host.docker.internal:3002` (server-side: the proxy forwards `/auth/next/*` there; the browser only ever sees `localhost:3004`) |
-| routing proxy | `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL` | `http://host.docker.internal:3005` (server-side: the proxy forwards `/administration/next/*` there, as `/next/*`) |
+| routing proxy | `UPSTREAM_TRADE_IMPORTS_INS_FRONTEND_URL` | `http://host.docker.internal:3002` (server-side: the proxy sends every unmatched path there; the browser only ever sees `localhost:3004`) |
+| routing proxy | `UPSTREAM_TRADE_IMPORTS_INS_ADMINISTRATION_URL` | `http://host.docker.internal:3005` (server-side: the proxy forwards `/administration/*` there, as `/*`) |
+| routing proxy, older images | `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL`, `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL` | `http://host.docker.internal:{3002,3005}` (read only by an image built before the routing file; see [`docs/repos/trade-imports-routing-proxy.md`](../../docs/repos/trade-imports-routing-proxy.md#how-to-run)) |
 | auth service | `IDM_DISCOVERY_URL` | `http://host.docker.internal:3200/b2c_1a_signupsignin/.well-known/openid-configuration` (server-side: discovery, keys and the code exchange) |
 | auth service | `IDM_BROWSER_FACING_ORIGIN` | `http://localhost:3200` (browser: the authorize URL is moved to it) |
 | auth service | `IDM_REDIRECT_URL` | `http://localhost:3004/auth/next/callback` (browser: IDM sends the browser back through the routing proxy) |

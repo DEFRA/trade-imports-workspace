@@ -4,32 +4,36 @@
 
 ## Purpose
 
-The public entry point for the Import Notification Service (INS). It will serve the public INS URLs and forward each request to the INS service the path addresses: a journey's paths, for example `/gbn-ag/...` to the animals journey frontend with `X-Forwarded-Prefix` set, and `/auth/...` to the INS front door at the root, with no prefix. See [02 INS Auth: Scenario 0](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6619005520).
+The public entry point for the Import Notification Service (INS). It routes each request to the INS service its path addresses, as CDP's nginx would route it from the same config, until CDP's nginx path routing can replace it. See [02 INS Auth: Scenario 0](https://eaflood.atlassian.net/wiki/spaces/EUDP/pages/6619005520).
 
-Today it forwards two path sets for the INS sign-in spike (EUDPA-879): `/auth/next/*` to the INS front door in `trade-imports-ins-frontend`, and `/administration/next/*` to `trade-imports-ins-administration`. It also serves the pages of the CDP Node.js frontend template it is built from. It signs no one in and holds no session: in the INS auth design, the auth service, `trade-imports-auth`, signs users in and the routing proxy only forwards.
+Its routing is one committed file per environment, `cdp-nginx/<environment>/trade-imports-ins-frontend.json`, holding the `"nginx"` block of a CDP tenant file, so the block copies into the INS front door's tenant file nearly unchanged. It signs no one in and holds no session: in the INS auth design, the auth service, `trade-imports-auth`, signs users in and the routing proxy only forwards.
 
 ## Responsibilities
 
-- Forward `/auth/next` and every path under it to `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL`, when that is set, through `@hapi/h2o2`. Method, path, query, body and cookies go through unchanged, and the response comes back unchanged. It adds `X-Forwarded-For`, `X-Forwarded-Port`, `X-Forwarded-Proto` and `X-Forwarded-Host` (h2o2's `xforward`), but no `X-Forwarded-Prefix`: the front door owns `/auth/` at the root. The forwarded paths skip this service's crumb check and content security policy, so the front door's own apply.
-- Forward `/administration/next` and every path under it to `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL`, when that is set, without the `/administration` prefix and with `X-Forwarded-Prefix: /administration`, as a journey's paths will be. Otherwise as for `/auth/next`.
-- Serve the template's pages: home at `/`, `/about`, and `/cookies`, where a user views and saves their cookie settings.
-- Serve `/health`, and static files under `/public` and `/favicon.ico`.
-- Not yet: forward the journeys' paths, such as `/gbn-ag/...`, with `X-Forwarded-Prefix`.
+- Read the routing file for CDP's `ENVIRONMENT` (`local` when unset) once at start-up, and refuse to start, with one error line naming the cause, on any key, directive or variable it does not support.
+- Send every path no location matches to the default backend, the service the file is named after (the INS front door), with its query unchanged and its path normalised as hapi normalises it (repeated slashes merged, dot segments resolved). It sets `Host` to the front door's own address's host, `X-Forwarded-Host` to the browser's `Host`, and `X-Forwarded-For` and `X-Forwarded-Proto` from the trusted hop.
+- Send each `additional_locations` entry's paths to its `location_upstream` with the `location_path` stripped, setting only the headers its `proxy_set_header` lines set. In `local`, `dev` and `test` that is `/administration/*` to `trade-imports-ins-administration`, with `X-Forwarded-Prefix: /administration`. A bare `/administration` gets a 301 to `/administration/`.
+- Drop a browser's `X-Forwarded-Prefix` and `X-Forwarded-Port` wherever a location's options do not set them.
+- Keep nginx's own paths: `/upload-and-scan*`, `/problem-with-service.html` and `/service-not-found.html` get the not-found page with a 404, and `/nginx-error-assets/` serves only the proxy's error-page assets. Answer `GET /health` itself.
+- Show GOV.UK not-found (404) and problem-with-service (502, 504) pages for its own errors. A service's own errors pass back untouched.
+- With `no_default_backend: true`, as in `perf-test`, `ext-test`, `prod`, `infra-dev` and `management` until INS goes live there, answer every unmatched path with the not-found page.
+
+To add a route, add an entry to `additional_locations` in each environment's file, and set the location's `UPSTREAM_<SERVICE>_URL` on the proxy in the workspace stack's `docker/stack/frontend.compose.yml`, or the proxy refuses to start in `local`. No code changes. The proxy's [README](https://github.com/DEFRA/trade-imports-routing-proxy/blob/main/README.md#routing) says how the config maps onto nginx, which headers each location needs, and where the proxy differs from nginx on purpose.
 
 ## Integrations
 
 | Service | How |
 |---------|-----|
-| `trade-imports-ins-frontend` | HTTP forwarding of `/auth/next/*`. In the workspace stack, `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL` is `http://host.docker.internal:3002` |
-| `trade-imports-ins-administration` | HTTP forwarding of `/administration/next/*`, as `/next/*` |
+| `trade-imports-ins-frontend` | The default backend: every path no location matches. In the workspace stack, `UPSTREAM_TRADE_IMPORTS_INS_FRONTEND_URL` is `http://host.docker.internal:3002` |
+| `trade-imports-ins-administration` | The `/administration` location, as `/*`. In the workspace stack, `UPSTREAM_TRADE_IMPORTS_INS_ADMINISTRATION_URL` is `http://host.docker.internal:3005` |
 
-It will forward to the journey frontends too.
+In CDP each service is reached at `https://<service>.<ENVIRONMENT>.cdp-int.defra.cloud`; `UPSTREAM_<SERVICE>_URL` overrides it, and `local` needs it for every service.
 
 ## Stack
 
 - **Runtime:** Node.js 26, as the Node set pins it (`.nvmrc`, `engines` and the Docker parent image `defradigital/node`). `tim deps node status` gives the exact version; the nightly cross-repo-sets job moves it
-- **Web framework:** Hapi
-- **Frontend build:** Vite (`build:frontend`)
+- **Web framework:** Hapi, forwarding through `@hapi/h2o2`
+- **Frontend build:** Vite (`build:frontend`), for the error pages' assets
 - **Templating:** Nunjucks
 - **UI:** GOV.UK Frontend design system
 - **Logging:** Pino (ECS-formatted, Defra CDP observability)
@@ -37,16 +41,21 @@ It will forward to the journey frontends too.
 
 ## Infrastructure dependencies
 
-None. It starts without Redis, a database or an identity provider. A forwarded request fails with a 502 while the service its path goes to, ins-frontend or ins-administration, does not answer.
+None. It starts without Redis, a database or an identity provider. A forwarded request gets the problem page with a 502 while the service its path goes to does not answer, or a 504 when it is slower than its location's `proxy_read_timeout`.
 
 ## How to run
 
-In the workspace stack it listens on port 3004 (`routing-proxy` label for `-e`). Open `http://localhost:3004`.
+In the workspace stack it listens on port 3004 (`routing-proxy` label for `-e`). Open `http://localhost:3004`. It reads `cdp-nginx/local/trade-imports-ins-frontend.json`, with the two `UPSTREAM_..._URL` overrides the Integrations table gives. In `--dev` mode the stack mounts `cdp-nginx/` beside `src/`, so an edit to the routing file restarts the proxy.
 
-Outside the stack the port defaults to 3000 (`PORT`). The repo's `compose.yml` is still the template's (a `your-frontend` service with Floci and MongoDB), not the workspace stack.
+The stack also sets `TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL` and `TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL`, for older images only. An image built before the routing file ignores `cdp-nginx/`, forwards only `/auth/next/*` to ins-frontend and `/administration/next/*` to ins-administration, from those two variables, and serves the CDP template's own pages. Remove the pair once the `:latest` image reads `cdp-nginx/local`.
+
+Outside the stack the port defaults to 3000 (`PORT`), and it needs the two `UPSTREAM_..._URL` overrides, or `ENVIRONMENT=dev` to try the derived addresses.
 
 Docker:
 ```bash
 docker build --target development -t trade-imports-routing-proxy:dev .
-docker run -p 3000:3000 trade-imports-routing-proxy:dev
+docker run -p 3000:3000 \
+  -e UPSTREAM_TRADE_IMPORTS_INS_FRONTEND_URL=http://host.docker.internal:3002 \
+  -e UPSTREAM_TRADE_IMPORTS_INS_ADMINISTRATION_URL=http://host.docker.internal:3005 \
+  trade-imports-routing-proxy:dev
 ```

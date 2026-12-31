@@ -35,8 +35,8 @@ flowchart LR
   user --> PF[plants-frontend]
   user --> IF[ins-frontend]
   user --> RP[routing-proxy]
-  RP -->|every unmatched path| IF
-  RP -->|/administration/* as /*| IA
+  RP -->|default backend| IF
+  RP -->|/administration location| IA
   IF -->|/auth/next/* sign-in| AU[auth]
   AU -.->|OIDC| IDM[IDM or IDM stub]
   staff([Internal user]) --> IA[ins-administration]
@@ -79,7 +79,7 @@ flowchart LR
 | plants-frontend | High-risk plants UI, journey flow, validation, session | Persistence, reference data, addresses |
 | plants-backend | Plants notification aggregate and lifecycle, reference numbers, audit | Identity. No outbox or PIMS routing yet — planned, not yet built |
 | ins-frontend | Sign-in front door, notifications dashboard, address-book UI (a backend-for-frontend) | Any database |
-| routing-proxy | INS public entry point: routes each request as CDP's nginx would, from its committed `cdp-nginx/<environment>` config. In local, dev and test, every unmatched path goes to the INS front door (ins-frontend) and `/administration/...` to INS administration (ins-administration) with the prefix stripped. The other environments have no default backend yet, so an unmatched path gets the not-found page. Each upstream's address is derived from its service name on `cdp-int`; `UPSTREAM_<SERVICE>_URL` overrides it, and `local`, the workspace stack included, needs the override for every upstream. It answers `/health` and its own error pages. See [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md) | Signing users in, sessions, any database |
+| routing-proxy | INS public entry point: routes each request as CDP's nginx would, from its committed `cdp-nginx/<environment>` config. See [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md) | Signing users in, sessions, any database |
 | auth | INS sign-in with IDM, as its only OpenID Connect client, and the session it keeps and checks for a page: today ins-administration's `/next/session` | Cookies, redirects and pages (the front door's) |
 | ins-backend | Cross-journey notification read model, built from events | Writes to notifications; it is read-only over REST |
 | address-book | Organisation-scoped address records (system of record) | Authentication; trusts the `Trade-Imports-Organisation-Id` header |

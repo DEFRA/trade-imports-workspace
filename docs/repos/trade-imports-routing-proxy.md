@@ -8,15 +8,22 @@ The public entry point for the Import Notification Service (INS). It routes each
 
 Its routing is one committed file per environment, `cdp-nginx/<environment>/trade-imports-ins-frontend.json`, holding the `"nginx"` block of a CDP tenant file, so the block copies into the INS front door's tenant file nearly unchanged. It signs no one in and holds no session: in the INS auth design, the auth service, `trade-imports-auth`, signs users in and the routing proxy only forwards.
 
+## What each environment routes
+
+| Environment | What its routing file routes |
+|-------------|------------------------------|
+| `local`, `dev`, `test` | Every path to the default backend, the INS front door, except `/administration/...`, which goes to INS administration with `/administration` stripped, and the paths the proxy keeps for itself (below) |
+| `perf-test`, `ext-test`, `prod`, `infra-dev`, `management` | Nothing, until INS goes live there: `no_default_backend: true` and no locations, so every path but `GET /health` and the proxy's own error-page assets gets the not-found page with a 404 |
+
 ## Responsibilities
 
 - Read the routing file for CDP's `ENVIRONMENT` (`local` when unset) once at start-up, and refuse to start, with one error line naming the cause, on any key, directive or variable it does not support.
-- Send every path no location matches to the default backend, the service the file is named after (the INS front door), with its query unchanged and its path normalised as hapi normalises it (repeated slashes merged, dot segments resolved). It sets `Host` to the front door's own address's host, `X-Forwarded-Host` to the browser's `Host`, and `X-Forwarded-For` and `X-Forwarded-Proto` from the trusted hop.
-- Send each `additional_locations` entry's paths to its `location_upstream` with the `location_path` stripped, setting only the headers its `proxy_set_header` lines set. In `local`, `dev` and `test` that is `/administration/*` to `trade-imports-ins-administration`, with `X-Forwarded-Prefix: /administration`. A bare `/administration` gets a 301 to `/administration/`.
+- Where the file has a default backend, send every path no location matches to it: the service the file is named after (the INS front door), with its query unchanged and its path normalised as hapi normalises it (repeated slashes merged, dot segments resolved). It sets `Host` to the front door's own address's host, `X-Forwarded-Host` to the browser's `Host`, and `X-Forwarded-For` and `X-Forwarded-Proto` from the trusted hop.
+- Send each `additional_locations` entry's paths to its `location_upstream` with the `location_path` stripped, setting only the headers its `proxy_set_header` lines set. The `/administration` location sets `X-Forwarded-Prefix: /administration`. A bare `/administration` gets a 301 to `/administration/`.
 - Drop a browser's `X-Forwarded-Prefix` and `X-Forwarded-Port` wherever a location's options do not set them.
 - Keep nginx's own paths: `/upload-and-scan*`, `/problem-with-service.html` and `/service-not-found.html` get the not-found page with a 404, and `/nginx-error-assets/` serves only the proxy's error-page assets. Answer `GET /health` itself.
 - Show GOV.UK not-found (404) and problem-with-service (502, 504) pages for its own errors. A service's own errors pass back untouched.
-- With `no_default_backend: true`, as in `perf-test`, `ext-test`, `prod`, `infra-dev` and `management` until INS goes live there, answer every unmatched path with the not-found page.
+- With `no_default_backend: true`, answer every path no location matches with the not-found page.
 
 To add a route, add an entry to `additional_locations` in each environment's file, and set the location's `UPSTREAM_<SERVICE>_URL` on the proxy in the workspace stack's `docker/stack/frontend.compose.yml`, or the proxy refuses to start in `local`. No code changes. The proxy's [README](https://github.com/DEFRA/trade-imports-routing-proxy/blob/main/README.md#routing) says how the config maps onto nginx, which headers each location needs, and where the proxy differs from nginx on purpose.
 

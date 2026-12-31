@@ -302,9 +302,35 @@ These are the waits this skill needs:
   timeout <seconds left> gh run watch <run id> --repo DEFRA/<repo> --exit-status
   ```
 
-  Then read its `conclusion` with `gh run list`, as above. A run that never
-  appeared, did not complete or did not conclude `success` is a failed
-  Publish run: merge nothing more in the repos that deploy for the rest of the window.
+  Then read its `conclusion` and `databaseId` with `gh run list`, as above.
+  A run that concluded `failure` may be one a rerun fixes, such as an
+  image tag that already exists because two merges raced. Read its failed
+  log:
+
+  ```bash
+  gh run view <run id> --repo DEFRA/<repo> --log-failed
+  ```
+
+  When "A Publish run a rerun fixes" in `nightly.md` says a rerun fixes
+  it, and this is the run's first attempt, rerun it yourself, never asking
+  a person, and wait with "A rerun Publish run has finished":
+
+  ```bash
+  gh run rerun <run id> --repo DEFRA/<repo> --failed
+  ```
+
+  A green rerun is a green Publish run: carry on. A run that never
+  appeared or did not complete, one that failed on the code, or one that
+  failed again after its rerun is a failed Publish run: merge nothing more
+  in the repos that deploy for the rest of the window. In a repo that
+  publishes without deploying, merge nothing more in that repo this run
+  (step 6, sub-step 4).
+
+- **A rerun Publish run has finished**: the same loop as "A rerun E2E run
+  has finished" below, with the Publish run's id and the attempt it failed
+  on, at most 60 minutes, in the background. Then read its `conclusion`
+  with `gh run view <run id> --repo DEFRA/<repo> --json conclusion`. If it
+  ends at its deadline, the rerun did not complete: a failed Publish run.
 
 - **The dev deployment has appeared**: a commit to the service's file dated
   after the pull request's `mergedAt`. The 40 minutes in "One merge at a
@@ -387,8 +413,18 @@ gh api repos/DEFRA/cdp-app-deployments/contents/environments/dev/protected --jq 
 A repo with a `<repo>.json` in either folder deploys, unless `nightly.md`
 "One merge at a time in a repo that deploys" lists it as deployed by hand.
 Note which folder, because step 6 reads its commits. Every other repo,
-those deployed by hand included, merges on green straight away, and the
-cross-job check leaves it out.
+those deployed by hand included, merges on green without the deployment
+and settle waits, and the cross-job check leaves it out.
+
+Of those, note the ones that publish an image on merge, such as
+`trade-imports-ins-tests`: the ones with `.github/workflows/publish.yml`
+on `main`. Read it for each repo that does not deploy:
+
+```bash
+gh api repos/DEFRA/<repo>/contents/.github/workflows/publish.yml --jq .name
+```
+
+A 404 means the repo publishes nothing on merge.
 
 For each repo that deploys, read
 [`docs/testing/e2e-tests-cdp.md`](../../../docs/testing/e2e-tests-cdp.md)
@@ -787,8 +823,29 @@ For each pull request:
    merging in them, carry on with the repos that do not deploy, and say so
    in the digest.
 
-A repo that does not deploy merges without the wait, so merge those first
-and during the waits of the ones that do.
+4. If the repo does not deploy but publishes an image on merge (step 2),
+   such as `trade-imports-ins-tests`, wait for this merge's Publish run to
+   finish before the next merge in that same repo, with "The Publish run
+   has finished", rerunning it when a rerun fixes it. There is no
+   deployment or settle wait, and merges in other repos go ahead
+   meanwhile. When it fails again after its rerun, or fails on the code,
+   merge nothing more in that repo this run and list the run under
+   "Needs you".
+
+A repo that does not deploy merges without the deployment and settle
+waits, so merge those first and during the waits of the ones that do.
+
+Before the first merge in a repo that publishes, read its latest Publish
+run on `main`:
+
+```bash
+gh run list --repo DEFRA/<repo> --branch main --workflow publish.yml --limit 1 --json databaseId,status,conclusion,attempt,createdAt
+```
+
+While it is still running, wait for it as 4 says. When it failed, no job
+has rerun it (`attempt` is 1) and a rerun fixes it, rerun it and wait for
+it before you merge there, and say so in the digest. This takes up a
+rerun the digest listed under "Waiting".
 
 Each time a fixer returns a pull request as `fixed`, or a pending one goes
 green, add it to the green queue. A pull request this run has just raised
@@ -1017,9 +1074,11 @@ reason; held, with the package; allowlisted, with the entries' pull
 requests and expiry; left for changelog-driven; left for a person (a
 draft, or a set member's security update); waiting (checks still running,
 or left when the window closed). Add a line for each hold re-check, each
-allowlist entry written or renewed and each one taken, and one if the run
-stopped early because the window closed or had too little margin, the
-kill switch or a failed Publish run.
+allowlist entry written or renewed and each one taken, one for each
+Publish run this run reran, with its link and how the rerun ended, and one
+if the run stopped early because the window closed or had too little
+margin, the kill switch or a Publish run that failed again after its
+rerun.
 
 Leave the other jobs' sections as they are. The digest job writes the
 summary at the top.
@@ -1037,6 +1096,10 @@ Everything `nightly.md` bans, and also:
 - move a cross-repo set member in one repo alone
 - merge in a repo that deploys while an earlier merge's wait is still
   running, this job's or another's
+- merge in a repo that publishes on merge while the previous merge's
+  Publish run there is still running
+- leave a Publish run a rerun fixes for a person, or rerun one more than
+  once
 - merge in a repo that deploys when `tim nightly window --margin 80` says
   `result.hasMargin` is false, or start anything new once the window has
   closed

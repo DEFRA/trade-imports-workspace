@@ -272,6 +272,20 @@ does not exist.
         "tried": []
       },
       "date": "2026-12-24"
+    },
+    {
+      "package": "org.springframework.cloud:spring-cloud-dependencies",
+      "to": "2026.x",
+      "repos": ["trade-imports-animals-backend"],
+      "reason": "needs Spring Boot 4, held (EUDPA-852)",
+      "group": "",
+      "groupMembers": [],
+      "clashesWith": "org.springframework.boot:spring-boot-starter-parent",
+      "waitsOn": {
+        "hold": "org.springframework.boot:spring-boot-starter-parent",
+        "ticket": "EUDPA-852"
+      },
+      "date": "2026-12-30"
     }
   ]
 }
@@ -312,8 +326,15 @@ does not exist.
   range it declares (usually the parked package itself) and `mustAccept`
   the version that range must accept (the parked target). `tried` lists
   the blocker releases a retry has already been made with. An entry with
-  `blockedBy` retries by itself and waits for no one. An entry without
-  it, or with the reason "closed by a person", waits for a person.
+  `blockedBy` retries by itself and waits for no one.
+- `waitsOn` is set when what stops the upgrade is a hold, such as a
+  Maven target that needs a held Spring Boot: `hold` is the held package,
+  as `tim deps holds --json` names it, and `ticket` the ticket the hold's
+  reason names, such as `EUDPA-852`, or an empty string when it names
+  none. An entry with `waitsOn` waits for its hold to be lifted, not for a
+  person, and the digest lists it under "Waiting".
+- An entry with neither `blockedBy` nor `waitsOn`, or with the reason
+  "closed by a person", waits for a person.
 
 **When a run is done.** A run stays in the state while any repo is `open`
 or `draft`. A draft keeps only its own repo out of new runs for the
@@ -402,8 +423,8 @@ target, such as sass-loader 17.1.1 declaring peer `sass ^1.3.0` while the
 target is sass 2.0.0, needs no person: it needs a release of the blocker
 that accepts the target. The parked entry names it in `blockedBy` (see
 "State across runs"), and step 8 retries it once such a release is
-installable. Only a parked entry with no `blockedBy`, or with the reason
-"closed by a person", waits for a person.
+installable. Only a parked entry with neither `blockedBy` nor `waitsOn`,
+or with the reason "closed by a person", waits for a person.
 
 **Writing `blockedBy`.** When step 9 parks a repo because a package's
 declared range refuses the target (`ERESOLVE` from npm, a peer that does
@@ -945,11 +966,13 @@ For each pull request:
 3. Read the window and the kill switch (see "The window and the kill
    switch"), with `--margin 80` in a repo that deploys.
 4. Follow [`nightly-deps-fix`](../nightly-deps-fix/SKILL.md) step 6,
-   sub-steps 2 and 3: the cross-job check, `gh pr checks` straight before
+   sub-steps 2 to 4: the cross-job check, `gh pr checks` straight before
    the merge, `gh pr merge <number> --repo DEFRA/<repo> --squash --delete-branch`,
    the empty-commit rule when the merge is refused with "the base branch
-   policy prohibits the merge", and the waits before the next merge in any
-   repo that deploys.
+   policy prohibits the merge", the waits before the next merge in any
+   repo that deploys, the Publish wait before the next merge in a repo
+   that publishes without deploying, and the rerun of a Publish run a
+   rerun fixes.
 5. Record `merged`. If the repo has a `group`, comment
    `@dependabot recreate` on it once.
 
@@ -1076,6 +1099,26 @@ tool), the run's unit is the whole set: every member the repo has moves,
 each to its own target worked out as above. More than one major moves in
 one run only inside one set.
 
+A Maven set is one whose `members` are `groupId:artifactId` patterns,
+such as `aws-sdk` (`software.amazon.awssdk:*`, `io.awspring.cloud:*`).
+deps-fix hands this job a Dependabot group for such a set when one
+member is `changelog-driven`. Take the whole set in each Java service
+that declares it, on one branch, `chore/EUDPA-802-<set name>-<target of
+the changelog-driven member>`, and one pull request per repo:
+
+- every member the repo declares moves to its own target, the newest
+  installable release in the same line as Dependabot's group proposed
+- M1 in [`references/MAVEN_UPGRADE.md`](references/MAVEN_UPGRADE.md)
+  runs once for each version property or BOM the set's members use
+- M2 starts one planner for each member project with its own changelog,
+  such as the AWS SDK and Spring Cloud AWS, and the evidence table holds
+  a row for every changelog item of every member that moves a major,
+  0.x minor or release-train step. A member that moves a patch or minor
+  only needs no rows of its own
+- the run's `packages` in the state lists every coordinate the set moved
+- leave Dependabot's group pull request open: Dependabot closes it once
+  this job's pull request merges
+
 Drop a repo from a candidate when any of these is true:
 
 - "What this job owns" gives the package to someone else
@@ -1091,7 +1134,9 @@ Drop a repo from a candidate when any of these is true:
   parked entry's `repos`, drop the entry once no repo is left, write
   `state.json`, and keep the repos as candidates. When it refuses, drop
   them and leave the parked entry as it is. An entry with `blockedBy` is
-  unparked the same way once its blocker clears (candidate 3)
+  unparked the same way once its blocker clears (candidate 3), and an
+  entry with `waitsOn` once `tim deps holds --json` (step 3) no longer
+  lists its `waitsOn.hold`
 - the target is not installable yet
 - this run has already chosen the package once, whatever came of it
 
@@ -1219,8 +1264,10 @@ All four, with these changes:
   group and its `ci-is-enough` members. When another package's declared
   range is what refused it, the entry carries `blockedBy`, as "A parked
   upgrade whose blocker clears" says, and the digest lists it under
-  "Waiting" with what it waits for. Otherwise the digest lists it under
-  "Needs you".
+  "Waiting" with what it waits for. When a hold is what refused it, the
+  entry carries `waitsOn` with the hold and its ticket (see "State across
+  runs"), and the digest lists it under "Waiting" too. Otherwise the
+  digest lists it under "Needs you".
 - **A repo with rows that need a person, but tests green**, is pushed, and
   its pull request opens as a draft with those rows.
 - **Do not follow U8 to U11 (npm) or U6 to U9 (govuk).** Steps 10 and 12
@@ -1271,6 +1318,7 @@ says:
 - Upgrade started: puppeteer 25.19.0 to 26.0.0 in trade-imports-animals-frontend, -ins-frontend and -plants-frontend, on chore/EUDPA-802-puppeteer-26.0.0. Evidence clean in all three, pull requests open: <links>. Supersedes Dependabot's <links>.
 - Parked: @ministryofjustice/frontend 13.0.0 in trade-imports-animals-frontend, "header markup changes" needs a person. It blocks Dependabot's group <link>, whose ci-is-enough members are govuk-frontend-extra 2.1.0. Evidence: tim npm packages render-evidence --run-id EUDPA-802-ministryofjustice-frontend-13.0.0 --repo trade-imports-animals-frontend.
 - Parked, waiting on its blocker: sass 2.0.0 in trade-imports-animals-frontend, until an installable sass-loader accepts sass 2.0.0 (17.2.0 does, installable from 25 December). This job retries it then.
+- Parked, waiting on a hold: spring-cloud-dependencies 2026.x in trade-imports-animals-backend, needs Spring Boot 4, held (EUDPA-852). This job takes it up once the hold is lifted.
 - trade-imports-workspace #421: actions/upload-artifact v6 to v7, evidence clean, merged. <link>
 - Too little of the window left for another merge in the repos that deploy, 1 left: <link>
 ```
@@ -1281,7 +1329,8 @@ merged; draft, with the rows or reason a person must decide; red, with
 the check, what the job did and the cycles used; waiting (checks running,
 a dirty checkout, or left when the window closed); parked, with the
 reason, the log or evidence to read, the group it blocks, and, when it
-has `blockedBy`, the blocker and the version its range must accept. Add a line
+has `blockedBy`, the blocker and the version its range must accept, or,
+when it has `waitsOn`, the hold and the ticket. Add a line
 for each upgrade the run started, or for why there was none, one for each
 candidate left for a person, one for a govuk-frontend run cut short,
 naming which frontends are on which version, and one if the run stopped
@@ -1289,9 +1338,10 @@ early because the window closed or had too little margin, the kill switch
 or a failed Publish run.
 
 Leave the other jobs' sections as they are. The digest job writes the
-summary at the top. It lists every draft, and every parked upgrade with
-no `blockedBy`, under "Needs you", and every parked upgrade with
-`blockedBy` under "Waiting".
+summary at the top. It lists every draft, and every parked upgrade that
+waits on nothing named or that a person closed, under "Needs you", and
+every parked upgrade with `blockedBy` or `waitsOn`, or whose reason names
+a hold or a ticket, under "Waiting".
 
 ## What this job never does
 

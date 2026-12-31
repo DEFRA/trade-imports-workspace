@@ -85,3 +85,14 @@ The system MUST discard a commercial transporter entered through the add route w
 - **GIVEN** the user has added a private transporter through the add route
 - **WHEN** they add a transporter again, choose "Commercial", and cancel that form without saving it
 - **THEN** adding again and choosing "Private" shows the private transporter details form holding the details they entered, because no change of type was saved
+
+### Requirement: The notification holds only the chosen type's transporter
+**ID**: REQ-OB-TRANSPORTER-004
+The system MUST hold on the notification only the transporter of the type the user chose last. Choosing a private transporter on a notification that held a commercial one MUST leave the notification holding the private transporter alone, with type "Private".
+
+#### Scenario: Choosing a private transporter after a commercial one leaves only the private transporter
+**ID**: SCN-OB-TRANSPORTER-004-A
+- **GIVEN** the notification holds a commercial transporter
+- **WHEN** the user ticks a private transporter on the list and saves
+- **THEN** the list shows the private transporter's radio checked and the commercial one's not
+- **AND** the review shows only the private transporter

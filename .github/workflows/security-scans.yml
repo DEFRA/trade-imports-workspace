@@ -28,12 +28,12 @@ jobs:
             spec-args: --grep @active --timeout=60000
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: DEFRA/trade-imports-workspace
 
       - name: Set up Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
           cache: npm
@@ -193,7 +193,7 @@ jobs:
 
       - name: Upload encrypted report
         if: always() && steps.remove.outcome == 'success' && steps.encrypt.outcome == 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zap-report-${{ matrix.folder }}
           path: zap-report/
@@ -217,7 +217,7 @@ jobs:
       # skip-decompress and unzip: the action's own extractor can end an
       # entry early on a zip held inside the artifact, such as a trace.
       - name: Download encrypted reports
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: zap-report-*
           path: artifacts/
@@ -251,7 +251,7 @@ jobs:
       - name: Deploy reports to GitHub Pages
         id: deploy
         if: steps.unpack.outputs.folders != ''
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./site
@@ -274,7 +274,7 @@ jobs:
 
       - name: Checkout gh-pages for pruning
         if: always()
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: gh-pages
           fetch-depth: 1

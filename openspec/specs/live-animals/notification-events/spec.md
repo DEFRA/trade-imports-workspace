@@ -177,3 +177,14 @@ A notification event MUST carry the revision number of the notification's submis
 - **GIVEN** a user starts a notification and then deletes it while it is still a draft
 - **WHEN** the creation event and the deletion event are read
 - **THEN** neither carries a revision number at all
+
+### Requirement: A species line's number of animals is published as its trade line quantity as stored
+**ID**: REQ-EVENTS-007
+The system MUST publish a species line's number of animals as that line's trade line quantity as stored, up to the largest number of animals the service takes, 2,147,483,647.
+
+#### Scenario: The largest number of animals the service takes is published as entered
+**ID**: SCN-EVENTS-007-A
+- **GIVEN** a notification whose species line holds 2,147,483,647 animals
+- **WHEN** it is saved, submitted and read back
+- **THEN** the species line still holds 2,147,483,647 animals
+- **AND** the submission event's trade line carries the quantity 2,147,483,647

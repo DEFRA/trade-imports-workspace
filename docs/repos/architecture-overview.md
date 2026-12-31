@@ -35,8 +35,8 @@ flowchart LR
   user --> PF[plants-frontend]
   user --> IF[ins-frontend]
   user --> RP[routing-proxy]
-  RP -->|/auth/next/*| IF
-  RP -->|/administration/next/*| IA
+  RP -->|default backend| IF
+  RP -->|/administration location| IA
   IF -->|/auth/next/* sign-in| AU[auth]
   AU -.->|OIDC| IDM[IDM or IDM stub]
   staff([Internal user]) --> IA[ins-administration]
@@ -79,7 +79,7 @@ flowchart LR
 | plants-frontend | High-risk plants UI, journey flow, validation, session | Persistence, reference data, addresses |
 | plants-backend | Plants notification aggregate and lifecycle, reference numbers, audit | Identity. No outbox or PIMS routing yet — planned, not yet built |
 | ins-frontend | Sign-in front door, notifications dashboard, address-book UI (a backend-for-frontend) | Any database |
-| routing-proxy | INS public entry point: it will forward each request to the INS service its path addresses. Today it forwards `/auth/next/*` to the INS front door (ins-frontend) and `/administration/next/*` to INS administration (ins-administration), each when its internal URL is set, and serves the CDP template's pages and `/health` | Signing users in, sessions, any database |
+| routing-proxy | INS public entry point: routes each request as CDP's nginx would, from its committed `cdp-nginx/<environment>` config. See [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md) | Signing users in, sessions, any database |
 | auth | INS sign-in with IDM, as its only OpenID Connect client, and the session it keeps and checks for a page: today ins-administration's `/next/session` | Cookies, redirects and pages (the front door's) |
 | ins-backend | Cross-journey notification read model, built from events | Writes to notifications; it is read-only over REST |
 | address-book | Organisation-scoped address records (system of record) | Authentication; trusts the `Trade-Imports-Organisation-Id` header |
@@ -95,9 +95,11 @@ flowchart LR
 ## Data flows worth knowing
 
 **Notification submission (animals).** The animals frontend calls the animals
-backend. The backend writes the notification and an outbox event together. A
-poller publishes outbox events to an SNS FIFO topic, with the aggregate id as the
-message group so events for one notification stay in order.
+backend. For a live animals notification the backend writes the notification and
+an outbox event together. A germinal products notification is stored and writes
+no outbox event, so nothing is published for it. A poller publishes outbox
+events to an SNS FIFO topic, with the aggregate id as the message group so
+events for one notification stay in order.
 
 **Fan-out from the topic.** Two SQS FIFO queues subscribe:
 
@@ -131,8 +133,19 @@ auth service, `trade-imports-auth`, is the INS design's only OpenID Connect
 client of IDM: the front door's `/auth/next/*` sign-in calls it to begin and
 complete each sign-in. It keeps its own sessions in MongoDB, and checks one for
 a page that shows it: ins-administration's unlinked `/next/session`, which the
-routing proxy serves at `/administration/next/session`. The stack runs it
-under the opt-in `auth` profile; start it with `--with idm --with auth`.
+routing proxy serves under `/administration` where its routing has that
+location (see [`trade-imports-routing-proxy.md`](trade-imports-routing-proxy.md)).
+The stack runs it under the opt-in `auth` profile; start it with
+`--with idm --with auth`.
+
+**Outbound calls on CDP.** On CDP, the Java services and the template Node
+services send every outbound call through the CDP proxy that `HTTP_PROXY`
+names, calls to other services on `*.cdp-int` hosts included. That is CDP's
+design: its template says internal CDP URLs are routed by the proxy. So no
+service keeps a list of hosts that bypass the proxy, and a call to a
+`cdp-int` host going through the proxy is not a leak. ins-frontend is the
+exception: it sends only the IDM hosts through the proxy, by design (see its
+`architecture.md`).
 
 ## Target direction
 

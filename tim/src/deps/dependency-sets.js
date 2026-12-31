@@ -11,7 +11,7 @@ export const DEPENDENCY_SETS_FILE = 'config/dependency-sets.json'
 const POLICIES = ['ci-is-enough', 'changelog-driven']
 
 const NPM_PACKAGE_PATTERN = /^[@a-z0-9*][a-z0-9*./_-]*$/
-const MAVEN_PACKAGE_PATTERN = /^[A-Za-z0-9_.-]+:[A-Za-z0-9_.*-]+$/
+const MAVEN_PACKAGE_PATTERN = /^[A-Za-z0-9_.*-]+:[A-Za-z0-9_.*-]+$/
 
 const packagePattern = z
   .string()
@@ -162,12 +162,43 @@ const mavenSchema = z
       .object({
         schedule: scheduleSchema,
         openPullRequestsLimit: z.number().int().min(0),
-        cooldownDays: cooldownDaysSchema.optional(),
         groupPatchAndMinor: z.boolean()
+      })
+      .strict(),
+    npmProjectsNaming: z.array(exactPackageName).default([])
+  })
+  .strict()
+
+const dockerSchema = z
+  .object({
+    dependabot: z
+      .object({
+        schedule: scheduleSchema,
+        openPullRequestsLimit: z.number().int().min(0)
       })
       .strict()
   })
   .strict()
+
+const actionsSchema = z
+  .object({
+    mainBranchAllowed: z.array(
+      z
+        .string()
+        .regex(
+          /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
+          'must be a GitHub owner/name, such as DEFRA/cdp-build-action'
+        )
+    )
+  })
+  .strict()
+
+const dockerImage = z
+  .string()
+  .regex(
+    /^([a-z0-9.-]+(:\d+)?\/)?[a-z0-9._-]+(\/[a-z0-9._-]+)*$/,
+    'must be a Docker image with no tag, such as mcr.microsoft.com/playwright'
+  )
 
 const isRegularExpression = (pattern) => {
   try {
@@ -229,6 +260,15 @@ const refineSetEcosystem = ({ members, scope }, context) => {
   }
 }
 
+const refineSetLine = ({ members, line }, context) => {
+  if (line === undefined || setEcosystemOf({ members }) === 'maven') return
+  context.addIssue({
+    code: 'custom',
+    path: ['line'],
+    message: 'is only for a set of Maven packages'
+  })
+}
+
 const setSchema = z
   .object({
     name: z
@@ -236,13 +276,42 @@ const setSchema = z
       .regex(/^[a-z0-9-]+$/, 'must be lower-case words joined by -'),
     members: z.array(packagePattern),
     pins: z.array(z.string().min(1)).optional(),
+    images: z.array(dockerImage).optional(),
     scope: z.enum(['repo', 'cross-repo']),
     policy: z.enum(POLICIES),
     reason: z.string().min(1),
+    line: z
+      .string()
+      .regex(/^\d+\.\d+$/, 'must be a major.minor line, such as 10.1')
+      .optional(),
     runtime: runtimeSchema.optional()
   })
   .strict()
   .superRefine(refineSetEcosystem)
+  .superRefine(refineSetLine)
+
+const acceptedUnmovedPinSchema = z.discriminatedUnion('kind', [
+  z
+    .object({
+      kind: z.literal('maven-wrapper'),
+      movedBy: z.string().min(1, 'must say who moves it, and how'),
+      reason: z.string().min(1, 'must say why no bot moves it')
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('floating-image'),
+      image: z
+        .string()
+        .regex(
+          /^[a-z0-9./_-]+:[A-Za-z0-9._-]+$/,
+          'must be an image and its tag, such as hectorvent/floci:latest-aws'
+        ),
+      movedBy: z.string().min(1, 'must say who moves it, and how'),
+      reason: z.string().min(1, 'must say why no bot moves it')
+    })
+    .strict()
+])
 
 const configSchema = z
   .object({
@@ -269,9 +338,12 @@ const configSchema = z
       })
       .strict(),
     maven: mavenSchema,
+    docker: dockerSchema,
+    actions: actionsSchema.default({ mainBranchAllowed: [] }),
     sets: z.array(setSchema).min(1),
     holds: z.array(holdSchema),
-    approvedChanges: z.array(approvedChangeSchema).default([])
+    approvedChanges: z.array(approvedChangeSchema).default([]),
+    acceptedUnmovedPins: z.array(acceptedUnmovedPinSchema).default([])
   })
   .strict()
 
@@ -336,7 +408,7 @@ const readJson = (path, label) => {
  * `config/dependency-sets.json`.
  *
  * @param {string} workspaceRoot
- * @returns {{defaults: object, sets: object[], holds: object[], approvedChanges: object[]}}
+ * @returns {{defaults: object, maven: object, docker: object, actions: {mainBranchAllowed: string[]}, sets: object[], holds: object[], approvedChanges: object[]}}
  * @throws {TimError} NOT_FOUND when the file is missing, PARSE when it is malformed
  */
 export const loadDependencySets = (workspaceRoot) =>

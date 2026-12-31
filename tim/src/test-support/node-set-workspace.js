@@ -115,12 +115,14 @@ export const UPSTREAM_SYNCED_REPO = 'trade-imports-plants-prototype'
  * @param {Record<string, string>} [options.repoFiles] - Contents by path, in place of the frontend's
  * @param {Record<string, Record<string, string>>} [options.otherRepos] - Contents by path of each further repo under `repos/`, by name
  * @param {object} [options.dependencySets] - In place of the fixture dependency sets
+ * @param {Record<string, string>} [options.workspaceFiles] - Contents by path, committed at the workspace root beside tim's Node pins
  * @returns {Promise<{root: string, repoPath: string}>}
  */
 export const createNodeSetWorkspace = async ({
   repoFiles = REPO_FILES,
   otherRepos = {},
-  dependencySets = fixtureDependencySets()
+  dependencySets = fixtureDependencySets(),
+  workspaceFiles = {}
 } = {}) => {
   const root = createDepsWorkspace({ dependencySets, cloned: [] })
   const repoPath = join(root, 'repos', NODE_SET_REPO)
@@ -128,6 +130,10 @@ export const createNodeSetWorkspace = async ({
   for (const [repo, files] of Object.entries(otherRepos)) {
     await commitOnMain(join(root, 'repos', repo), files)
   }
-  await commitOnMain(root, { ...WORKSPACE_FILES, '.gitignore': 'repos/\n' })
+  await commitOnMain(root, {
+    ...WORKSPACE_FILES,
+    ...workspaceFiles,
+    '.gitignore': 'repos/\n'
+  })
   return { root, repoPath }
 }

@@ -17,6 +17,7 @@ services:
       - ./shared.env
     environment:
       - PORT=3000
+      # CDP runs production: development changes every config default derived from NODE_ENV
       - NODE_ENV=development
       - NUNJUCKS_NO_CACHE=${NUNJUCKS_NO_CACHE:-false}
       - NUNJUCKS_WATCH=${NUNJUCKS_WATCH:-false}
@@ -67,7 +68,7 @@ services:
       test:
         - CMD-SHELL
         - wget -qO- http://127.0.0.1:3000/health
-    image: nginx:1.30-alpine
+    image: nginx:1.31-alpine
     ports:
       - '3000:3000'
     volumes:
@@ -87,6 +88,7 @@ services:
       - ./shared.env
     environment:
       - PORT=3005
+      # CDP runs production: development changes every config default derived from NODE_ENV
       - NODE_ENV=development
       - NUNJUCKS_NO_CACHE=${NUNJUCKS_NO_CACHE:-false}
       - NUNJUCKS_WATCH=${NUNJUCKS_WATCH:-false}
@@ -138,6 +140,7 @@ services:
       - ./shared.env
     environment:
       - PORT=3002
+      # CDP runs production: development changes every config default derived from NODE_ENV
       - NODE_ENV=development
       - NUNJUCKS_NO_CACHE=${NUNJUCKS_NO_CACHE:-false}
       - NUNJUCKS_WATCH=${NUNJUCKS_WATCH:-false}
@@ -188,8 +191,10 @@ services:
       # No NODE_ENV=development: this template's dev mode imports vite, which the
       # published image leaves out, so it keeps the image's NODE_ENV=production.
       - LOG_FORMAT=ecs
-      - TRADE_IMPORTS_INS_FRONTEND_INTERNAL_URL=http://host.docker.internal:3002
-      - TRADE_IMPORTS_INS_ADMINISTRATION_INTERNAL_URL=http://host.docker.internal:3005
+      # The proxy reads its local routing file, which needs an address for each
+      # upstream it names.
+      - UPSTREAM_TRADE_IMPORTS_INS_FRONTEND_URL=http://host.docker.internal:3002
+      - UPSTREAM_TRADE_IMPORTS_INS_ADMINISTRATION_URL=http://host.docker.internal:3005
     healthcheck:
       interval: 5s
       retries: 5
@@ -218,6 +223,7 @@ services:
       - ./shared.env
     environment:
       - PORT=3003
+      # CDP runs production: development changes every config default derived from NODE_ENV
       - NODE_ENV=development
       - NUNJUCKS_NO_CACHE=${NUNJUCKS_NO_CACHE:-false}
       - NUNJUCKS_WATCH=${NUNJUCKS_WATCH:-false}

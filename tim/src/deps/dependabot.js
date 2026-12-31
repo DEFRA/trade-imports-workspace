@@ -1,3 +1,5 @@
+import { setOfPackage } from './policy.js'
+import { dependabotFolderOf } from './npm-projects.js'
 import {
   DEPENDENCY_SETS_FILE,
   holdEcosystemOf,
@@ -54,7 +56,7 @@ const SET_GROUPS_COMMENT =
   'Dependabot puts a dependency in the first group it matches, so each coupled set comes before the catch-all. A set takes every update type, so even a major arrives as one PR for the whole set.'
 
 const npmGroups = (repoSets) => [
-  ...wrapComment(SET_GROUPS_COMMENT, '    '),
+  ...(repoSets.length > 0 ? wrapComment(SET_GROUPS_COMMENT, '    ') : []),
   '    groups:',
   ...repoSets.flatMap((set) => [...setGroup(set), '']),
   ...wrapComment(
@@ -101,10 +103,28 @@ const heldPackageLines = (hold) => [
   ...listOf('versions', [hold.versions], '        ')
 ]
 
-const ignoreComment = (ignoredSets, repoHolds) => [
+const firstVersionAfter = (line) => {
+  const [major, minor] = line.split('.').map(Number)
+  return `${major}.${minor + 1}`
+}
+
+const lineSetLines = ({ name, line, members }) => [
+  `      # ${name} stays on ${line}`,
+  ...members.flatMap((member) => [
+    `      - dependency-name: ${quoted(member)}`,
+    ...listOf('versions', [`[${firstVersionAfter(line)},)`], '        ')
+  ])
+]
+
+const ignoreComment = ({ ignoredSets, lineSets, repoHolds }) => [
   ...(ignoredSets.length > 0
     ? [
         'The nightly job moves these sets in every repo at once, on one branch name, so Dependabot proposes no version update for them. It still raises security updates, because each entry names every version update type.'
+      ]
+    : []),
+  ...(lineSets.length > 0
+    ? [
+        "A set with a line stays on it: Dependabot proposes only that line's releases, security fixes among them."
       ]
     : []),
   ...(repoHolds.length > 0
@@ -114,21 +134,25 @@ const ignoreComment = (ignoredSets, repoHolds) => [
     : [])
 ]
 
-const ignoreLines = (ignoredSets, repoHolds) =>
-  ignoredSets.length === 0 && repoHolds.length === 0
+const ignoreLines = ({ ignoredSets = [], lineSets = [], repoHolds = [] }) =>
+  ignoredSets.length === 0 && lineSets.length === 0 && repoHolds.length === 0
     ? []
     : [
-        ...wrapComment(ignoreComment(ignoredSets, repoHolds).join(' '), '    '),
+        ...wrapComment(
+          ignoreComment({ ignoredSets, lineSets, repoHolds }).join(' '),
+          '    '
+        ),
         '    ignore:',
         ...ignoredSets.flatMap(ignoredSetLines),
+        ...lineSets.flatMap(lineSetLines),
         ...repoHolds.flatMap(heldPackageLines)
       ]
 
 const npmIgnores = (crossRepoSets, repoHolds) => {
-  const lines = ignoreLines(
-    crossRepoSets.filter((set) => set.members.length > 0),
+  const lines = ignoreLines({
+    ignoredSets: crossRepoSets.filter((set) => set.members.length > 0),
     repoHolds
-  )
+  })
   return lines.length === 0 ? [] : ['', ...lines]
 }
 
@@ -154,13 +178,24 @@ const directoryLines = (directories) =>
     ? [`    directory: ${directories[0]}`]
     : listOf('directories', directories, '    ')
 
-const npmUpdate = (repo, npmDirectory, { defaults, sets, holds }) => [
+const isNamedByRepo = (set, packageNames) =>
+  packageNames.some((name) => setOfPackage([set], name))
+
+const repoSetsNamedBy = (repoSets, packageNames) =>
+  repoSets.filter((set) => isNamedByRepo(set, packageNames))
+
+const npmUpdate = (
+  repo,
+  npmDirectories,
+  { defaults, sets, holds },
+  packageNames
+) => [
   '  # Update npm packages',
   '  - package-ecosystem: npm',
-  `    directory: ${npmDirectory}`,
+  ...directoryLines(npmDirectories),
   `    open-pull-requests-limit: ${defaults.dependabot.openPullRequestsLimit}`,
   '',
-  ...npmGroups(repoSetsFor(sets, 'npm')),
+  ...npmGroups(repoSetsNamedBy(repoSetsFor(sets, 'npm'), packageNames)),
   ...npmIgnores(
     sets.filter(
       (set) => set.scope === 'cross-repo' && setEcosystemOf(set) === 'npm'
@@ -200,7 +235,7 @@ const githubActionsUpdate = (
       ...directoryLines(actionsDirectories)
     ],
     groupPatchAndMinor ? actionsGroupLines(policyOwner) : [],
-    cooldownDays === undefined ? [] : cooldownLines(cooldownDays),
+    cooldownLines(cooldownDays),
     scheduleLines(schedule)
   )
 
@@ -211,10 +246,10 @@ const npmActionsSettings = ({ defaults }) => ({
   schedule: defaults.dependabot.schedule
 })
 
-const mavenActionsSettings = ({ maven: { dependabot } }) => ({
+const mavenActionsSettings = ({ defaults, maven: { dependabot } }) => ({
   policyOwner: 'Maven',
   groupPatchAndMinor: dependabot.groupPatchAndMinor,
-  cooldownDays: dependabot.cooldownDays,
+  cooldownDays: defaults.cooldownDays,
   schedule: dependabot.schedule
 })
 
@@ -251,7 +286,7 @@ const mavenGroupLines = (repoSets, dependabot) => {
   return dependabot.groupPatchAndMinor ? mavenPatchAndMinorLines : []
 }
 
-const mavenUpdate = (repo, mavenDirectory, { maven, sets, holds }) =>
+const mavenUpdate = (repo, mavenDirectory, { defaults, maven, sets, holds }) =>
   blankLineBetween(
     [
       '  # Update Maven packages',
@@ -260,17 +295,35 @@ const mavenUpdate = (repo, mavenDirectory, { maven, sets, holds }) =>
       `    open-pull-requests-limit: ${maven.dependabot.openPullRequestsLimit}`
     ],
     mavenGroupLines(repoSetsFor(sets, 'maven'), maven.dependabot),
-    ignoreLines([], holdsOn(holds, { repo, ecosystem: 'maven' })),
-    maven.dependabot.cooldownDays === undefined
-      ? []
-      : cooldownLines(maven.dependabot.cooldownDays),
+    ignoreLines({
+      lineSets: repoSetsFor(sets, 'maven').filter(({ line }) => line),
+      repoHolds: holdsOn(holds, { repo, ecosystem: 'maven' })
+    }),
+    cooldownLines(defaults.cooldownDays),
     scheduleLines(maven.dependabot.schedule)
   )
 
-const updatesOf = (repo, ecosystem, directories, dependencySets) =>
+const npmUpdateBesideMaven = (repo, npmDirectories, dependencySets, names) =>
+  npmDirectories.length === 0
+    ? []
+    : ['', ...npmUpdate(repo, npmDirectories, dependencySets, names)]
+
+const updatesOf = ({
+  repo,
+  ecosystem,
+  directories,
+  dependencySets,
+  packageNames
+}) =>
   ecosystem === 'maven'
     ? [
         ...mavenUpdate(repo, directories.maven, dependencySets),
+        ...npmUpdateBesideMaven(
+          repo,
+          directories.npm ?? [],
+          dependencySets,
+          packageNames
+        ),
         '',
         ...githubActionsUpdate(
           directories.actions,
@@ -278,7 +331,7 @@ const updatesOf = (repo, ecosystem, directories, dependencySets) =>
         )
       ]
     : [
-        ...npmUpdate(repo, directories.npm, dependencySets),
+        ...npmUpdate(repo, directories.npm, dependencySets, packageNames),
         '',
         ...githubActionsUpdate(
           directories.actions,
@@ -286,8 +339,202 @@ const updatesOf = (repo, ecosystem, directories, dependencySets) =>
         )
       ]
 
+const DOCKER_UPDATES = [
+  {
+    ecosystem: 'docker',
+    heading: '  # Update the images Dockerfiles are built from'
+  },
+  {
+    ecosystem: 'docker-compose',
+    heading: '  # Update the images Compose files run'
+  }
+]
+
+const DOCKER_IMAGES_GROUP = 'docker-images'
+
+const imageOwnersOf = (sets) =>
+  sets.flatMap((set) =>
+    [...(set.images ?? []), ...(set.runtime?.images ?? [])].map((image) => ({
+      image,
+      set
+    }))
+  )
+
+const ownerOf = (owners, { image }) =>
+  owners.find((owner) => owner.image === image)?.set
+
+const uniqueSorted = (values) => [...new Set(values)].sort()
+
+const groupNameOf = (imageName) =>
+  imageName.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')
+
+const namesWrittenInSeveralFiles = (files) => {
+  const fileCountByName = files
+    .flatMap(({ images }) => uniqueSorted(images.map(({ name }) => name)))
+    .reduce(
+      (counts, name) => counts.set(name, (counts.get(name) ?? 0) + 1),
+      new Map()
+    )
+  return [...fileCountByName]
+    .filter(([, count]) => count > 1)
+    .map(([name]) => name)
+    .sort()
+}
+
+const ownedImageSets = (files, owners) => {
+  const owned = files.flatMap(({ images }) =>
+    images
+      .map((image) => ({ image, set: ownerOf(owners, image) }))
+      .filter(({ set }) => set)
+  )
+  return uniqueSorted(owned.map(({ set }) => set.name)).map((setName) => {
+    const { name, reason } = owned.find(({ set }) => set.name === setName).set
+    const members = uniqueSorted(
+      owned
+        .filter(({ set }) => set.name === setName)
+        .map(({ image }) => image.name)
+    )
+    return { name, reason, members }
+  })
+}
+
+const dockerPlanOf = (dockerFiles, ecosystem, owners) => {
+  const files = dockerFiles.filter((file) => file.ecosystem === ecosystem)
+  const movableFiles = files
+    .map((file) => ({
+      ...file,
+      images: file.images.filter((image) => !ownerOf(owners, image))
+    }))
+    .filter(({ images }) => images.length > 0)
+  const directories = uniqueSorted(
+    movableFiles.map(({ path }) => dependabotFolderOf(path))
+  )
+  const scannedFiles = files.filter(({ path }) =>
+    directories.includes(dependabotFolderOf(path))
+  )
+  return {
+    ecosystem,
+    directories,
+    imageNames: uniqueSorted(
+      movableFiles.flatMap(({ images }) => images.map(({ name }) => name))
+    ),
+    sharedNames: namesWrittenInSeveralFiles(movableFiles),
+    ignoredSets: ownedImageSets(scannedFiles, owners)
+  }
+}
+
+const sharedImageGroupLines = (sharedNames) =>
+  sharedNames.length === 0
+    ? []
+    : [
+        ...wrapComment(
+          'Each of these images is written in more than one file, so one pull request moves it in all of them.',
+          '    '
+        ),
+        '    groups:',
+        ...sharedNames.flatMap((name, index) => [
+          ...(index === 0 ? [] : ['']),
+          `      ${groupNameOf(name)}:`,
+          '        applies-to: version-updates',
+          ...listOf('patterns', [name], '        ')
+        ])
+      ]
+
+const dockerIgnoreLines = (ignoredSets) =>
+  ignoredSets.length === 0
+    ? []
+    : [
+        ...wrapComment(
+          'A set moves these images with the packages they must match, so Dependabot proposes no update for them.',
+          '    '
+        ),
+        '    ignore:',
+        ...ignoredSets.flatMap(ignoredSetLines)
+      ]
+
+const multiEcosystemMembershipLines = [
+  ...wrapComment(
+    'An image is written in both Dockerfiles and Compose files, so both updates join one group and one pull request moves every image, on the group schedule.',
+    '    '
+  ),
+  `    multi-ecosystem-group: ${DOCKER_IMAGES_GROUP}`,
+  ...listOf('patterns', ['*'], '    ')
+]
+
+const dockerUpdate = (
+  { ecosystem, directories, sharedNames, ignoredSets },
+  { heading, inMultiEcosystemGroup, defaults, docker }
+) =>
+  blankLineBetween(
+    [
+      heading,
+      `  - package-ecosystem: ${ecosystem}`,
+      ...directoryLines(directories),
+      ...(inMultiEcosystemGroup
+        ? []
+        : [
+            `    open-pull-requests-limit: ${docker.dependabot.openPullRequestsLimit}`
+          ])
+    ],
+    inMultiEcosystemGroup ? [] : sharedImageGroupLines(sharedNames),
+    dockerIgnoreLines(ignoredSets),
+    cooldownLines(defaults.cooldownDays),
+    inMultiEcosystemGroup
+      ? multiEcosystemMembershipLines
+      : scheduleLines(docker.dependabot.schedule)
+  )
+
+const dockerPlansOf = (dockerFiles, { sets }) => {
+  const owners = imageOwnersOf(sets)
+  const plans = DOCKER_UPDATES.map(({ ecosystem }) =>
+    dockerPlanOf(dockerFiles, ecosystem, owners)
+  )
+  const [dockerfileNames, composeNames] = plans.map(
+    ({ imageNames }) => imageNames
+  )
+  return {
+    plans,
+    inMultiEcosystemGroup: dockerfileNames.some((name) =>
+      composeNames.includes(name)
+    )
+  }
+}
+
+const dockerUpdates = ({ plans, inMultiEcosystemGroup }, dependencySets) =>
+  plans
+    .map((plan, index) => ({ plan, heading: DOCKER_UPDATES[index].heading }))
+    .filter(({ plan }) => plan.directories.length > 0)
+    .flatMap(({ plan, heading }) => [
+      '',
+      ...dockerUpdate(plan, {
+        heading,
+        inMultiEcosystemGroup,
+        ...dependencySets
+      })
+    ])
+
+const multiEcosystemGroupLines = (
+  { inMultiEcosystemGroup },
+  { docker: { dependabot } }
+) =>
+  inMultiEcosystemGroup
+    ? [
+        'multi-ecosystem-groups:',
+        ...wrapComment(
+          'The docker and docker-compose updates below share an image, so they move together on this schedule, local time.',
+          '  '
+        ),
+        `  ${DOCKER_IMAGES_GROUP}:`,
+        '    schedule:',
+        `      interval: ${dependabot.schedule.interval}`,
+        `      time: ${quoted(dependabot.schedule.time)}`,
+        `      timezone: ${quoted(dependabot.schedule.timezone)}`,
+        ''
+      ]
+    : []
+
 const DEFAULT_DIRECTORIES = {
-  npm: { npm: '/', actions: ['/'] },
+  npm: { npm: ['/'], actions: ['/'] },
   maven: { maven: '/', actions: ['/'] }
 }
 
@@ -299,23 +546,37 @@ const DEFAULT_DIRECTORIES = {
  * @param {object} args
  * @param {string} args.repo - Named in the header's regenerate command; only the holds that list it are ignored
  * @param {{defaults: object, maven: object, sets: object[], holds: object[]}} args.dependencySets - From `loadDependencySets`
- * @param {'npm'|'maven'} [args.ecosystem='npm'] - The package manager to update beside GitHub Actions. npm takes the sets, `defaults` and npm holds; Maven takes `maven` and Maven holds
- * @param {{npm?: string, maven?: string, actions: string[]}} [args.directories] - Folders relative to the GitHub repo's root: the project's, keyed by its package manager, and those holding the workflows and composite actions to update
+ * @param {'npm'|'maven'} [args.ecosystem='npm'] - The package manager to update beside GitHub Actions. npm takes the sets, `defaults` and npm holds; Maven takes `maven`, Maven holds and an ignore for each Maven set's `line`
+ * @param {{npm?: string[], maven?: string, actions: string[]}} [args.directories] - Folders relative to the GitHub repo's root: the npm projects', the Maven project's, and those holding the workflows and composite actions to update. A Maven repo gets an npm update too when `npm` lists any folder
+ * @param {{path: string, ecosystem: 'docker'|'docker-compose', images: object[]}[]} [args.dockerFiles] - From `findDockerFiles`, with paths relative to the GitHub repo's root. Each folder holding an image no set moves gets a `docker` or `docker-compose` update
+ * @param {string[]} args.packageNames - The npm packages the npm projects' `package.json` files declare, from `declaredPackageNamesIn`. An npm repo-scoped set gets a group only when one of them matches a member
  * @returns {string}
  */
 export const renderDependabotConfig = ({
   repo,
   dependencySets,
   ecosystem = 'npm',
-  directories = DEFAULT_DIRECTORIES[ecosystem]
-}) =>
-  [
+  directories = DEFAULT_DIRECTORIES[ecosystem],
+  dockerFiles = [],
+  packageNames
+}) => {
+  const dockerPlans = dockerPlansOf(dockerFiles, dependencySets)
+  return [
     `# Generated by \`tim deps dependabot ${repo} --write\` from`,
     `# ${DEPENDENCY_SETS_FILE} in the trade-imports workspace. Change that`,
     '# file and regenerate. A hand edit here fails `--check`.',
     'version: 2',
     '',
+    ...multiEcosystemGroupLines(dockerPlans, dependencySets),
     'updates:',
-    ...updatesOf(repo, ecosystem, directories, dependencySets),
+    ...updatesOf({
+      repo,
+      ecosystem,
+      directories,
+      dependencySets,
+      packageNames
+    }),
+    ...dockerUpdates(dockerPlans, dependencySets),
     ''
   ].join('\n')
+}

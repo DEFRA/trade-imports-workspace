@@ -1,0 +1,215 @@
+{
+  "capability": "germinal-products/page-titles",
+  "areaCode": "GERMINAL-PAGE-TITLE",
+  "specFile": "openspec/specs/germinal-products/page-titles/spec.md",
+  "requirements": [
+    {
+      "id": "REQ-GERMINAL-PAGE-TITLE-001",
+      "name": "Every germinal products page title names the page, the service and GOV.UK",
+      "coverage": "full",
+      "scenarios": [
+        {
+          "id": "SCN-GERMINAL-PAGE-TITLE-001-A",
+          "name": "A page's title reads page name, service name, GOV.UK",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "is headed Origin of the import under the About the consignment caption",
+              "strength": "full",
+              "notes": "asserts the title reads 'Origin of the import - Import notification service - GOV.UK'; probed: titling the page 'Probe' in origin/controller.js turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "the browser title names the page and takes an Error prefix when the page shows errors",
+              "strength": "partial",
+              "notes": "e2e, read only: asserts the origin page's whole title, opened from the list"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PAGE-TITLE-001-B",
+          "name": "The error prefix opens the title while errors are shown",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/origin/origin.fit.spec.js",
+              "test": "refuses Save and continue with no country and puts the error in the summary and the title",
+              "strength": "full",
+              "notes": "asserts the title reads 'Error: Origin of the import - Import notification service - GOV.UK' after a refused save; probed: dropping the error prefix in shared/layout.njk turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/set.spec.ts",
+              "test": "the browser title names the page and takes an Error prefix when the page shows errors",
+              "strength": "partial",
+              "notes": "e2e, read only: asserts the error summary shows and the title reads 'Error: ' then the origin page's whole title after Save and continue with nothing answered"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PAGE-TITLE-001-C",
+          "name": "The commodity, import reason, Commodity details and Identification details pages are titled with their own names",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/search.fit.spec.js",
+              "test": "shows the title, caption, inset, search box, save controls and Cancel link",
+              "strength": "full",
+              "notes": "asserts the title reads 'What are you importing? - Import notification service - GOV.UK'; probed: titling the page 'Probe' in commodities/search.controller.js turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/import-reason/import-reason.fit.spec.js",
+              "test": "is headed Main import reason under the About the consignment caption with the legend visually hidden and the three save controls",
+              "strength": "full",
+              "notes": "asserts the title reads 'Main import reason - Import notification service - GOV.UK'; probed: titling the page 'Probe' in import-reason/controller.js turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/consignment-details.fit.spec.js",
+              "test": "shows the caption, heading, Selected commodities table, Add another commodity, the species questions and the Temperature question",
+              "strength": "full",
+              "notes": "asserts the title reads 'Commodity details - Import notification service - GOV.UK'; probed: titling the page 'Probe' in commodities/consignment-details.controller.js turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/commodities/fit/identification.fit.spec.js",
+              "test": "is titled and headed Identification details under the Description of the goods caption",
+              "strength": "full",
+              "notes": "asserts the title reads 'Identification details - Import notification service - GOV.UK'; probed: titling the page 'Probe' in commodities/identification.controller.js turns it red"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PAGE-TITLE-001-D",
+          "name": "The overview, review, declaration and confirmation pages are titled with their own names",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/hub/hub.fit.spec.js",
+              "test": "has the browser title Overview - Import notification service - GOV.UK",
+              "strength": "full",
+              "notes": "asserts the title reads 'Overview - Import notification service - GOV.UK'; probed: titling the page 'Probe' in hub/controller.js turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.fit.spec.js",
+              "test": "titles the review and the declaration with their own names",
+              "strength": "full",
+              "notes": "asserts the draft review's title reads 'Review your notification - Import notification service - GOV.UK' and the declaration's 'Declaration - Import notification service - GOV.UK'; probed: titling the review 'Probe' in check-answers/controller.js turns it red, and so does titling the declaration 'Probe' in declaration/controller.js"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/amend/amend.fit.spec.js",
+              "test": "titles the review of an amendment Review your notification",
+              "strength": "full",
+              "notes": "asserts the review of an amendment is titled 'Review your notification - Import notification service - GOV.UK'; probed: titling the review 'Probe' in check-answers/controller.js turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/confirmation/confirmation.fit.spec.js",
+              "test": "titles the page Import notification submitted",
+              "strength": "full",
+              "notes": "asserts the title reads 'Import notification submitted - Import notification service - GOV.UK'; probed: titling the page 'Probe' in confirmation/controller.js turns it red"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PAGE-TITLE-001-E",
+          "name": "The transit countries page is titled Transit countries",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/transport/fit/arrival-transit.fit.spec.js",
+              "test": "heads transit countries with its caption, browser title, search label and hint",
+              "strength": "full",
+              "notes": "asserts the title reads exactly 'Transit countries - Import notification service - GOV.UK'; probed: titling the page 'Probe' in transport/transit-countries/transit-countries.controller.js turns it red"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/germinal-products/transit-countries.spec.ts",
+              "test": "heads transit countries with its caption, browser title, search label and hint",
+              "strength": "partial",
+              "notes": "e2e, read only: asserts the title reads 'Transit countries - Import notification service - GOV.UK', with the heading and Movement caption"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PAGE-TITLE-001-F",
+          "name": "A submitted notification's view is titled with its reference",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "unit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/check-answers/check-answers.test.js",
+              "test": "Should title the page and head it with the notification reference",
+              "strength": "full",
+              "notes": "probed: removing the view header for a submitted notification in controller.js turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/amend/amend.fit.spec.js",
+              "test": "the submitted view is titled with its reference and offers Amend as a link that leaves the notification submitted",
+              "strength": "full",
+              "notes": "asserts the submitted view's title reads the reference then ' - Import notification service - GOV.UK'; probed: titling the page 'Probe' in check-answers/controller.js turns it red"
+            }
+          ]
+        },
+        {
+          "id": "SCN-GERMINAL-PAGE-TITLE-001-G",
+          "name": "The amend, cancel-amendment and delete pages are titled with their own names",
+          "coverage": "full",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/amend/amend.fit.spec.js",
+              "test": "the confirmation page asks the question, with no status strip, over the four summary rows",
+              "strength": "full",
+              "notes": "asserts the title reads 'Amend this notification? - Import notification service - GOV.UK'; probed: titling the page 'Probe' in amend/controller.js turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/cancel-amend/cancel-amend.fit.spec.js",
+              "test": "the overview strip reads Amend with a Cancel amend link that opens the cancel-amendment page",
+              "strength": "full",
+              "notes": "asserts the title reads 'Are you sure you want to cancel this amendment? - Import notification service - GOV.UK'; probed: titling the page 'Probe' in cancel-amend/controller.js turns it red"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/germinal-products/journeys/linear/features/delete-notification/delete-notification.fit.spec.js",
+              "test": "the delete page lists the reference, the commodity, the total quantity and the origin",
+              "strength": "full",
+              "notes": "asserts the title reads 'Delete this notification? - Import notification service - GOV.UK'; probed: titling the page 'Probe' in delete-notification/controller.js turns it red"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

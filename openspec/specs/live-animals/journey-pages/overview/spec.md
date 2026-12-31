@@ -107,7 +107,7 @@ The system MUST omit the Identification details task row from the "Description o
 
 ### Requirement: Commodity details is its own task, completing only once its numbers are saved
 **ID**: REQ-OVERVIEW-006
-The system MUST show Commodity details as a task row of its own, separate from the commodity-choice row, linking to the consignment-details page, and MUST mark it Complete only once its numbers have been saved, leaving every other row's status unaffected.
+The system MUST show Commodity details as a task row of its own, separate from the commodity-choice row, linking to the consignment-details page, and MUST mark it Complete only once its numbers have been saved and every saved number passes the page's rules, leaving every other row's status unaffected.
 
 #### Scenario: Commodity details stays To do until its numbers are saved
 **ID**: SCN-OVERVIEW-006-A
@@ -120,6 +120,12 @@ The system MUST show Commodity details as a task row of its own, separate from t
 - **GIVEN** the commodity's numbers have been saved
 - **WHEN** the user views Overview
 - **THEN** Commodity details reads Complete, and the other rows' statuses are unchanged
+
+#### Scenario: Commodity details stays To do while a saved number of packages fails its rule
+**ID**: SCN-OVERVIEW-006-C
+- **GIVEN** a commodity line holds an animals count and a saved number of packages of 0
+- **WHEN** the user views Overview
+- **THEN** Commodity details shows To do
 
 ### Requirement: Only the Consignment addresses row carries hint text
 **ID**: REQ-OVERVIEW-007

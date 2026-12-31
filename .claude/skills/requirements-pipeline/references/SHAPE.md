@@ -128,7 +128,9 @@ released requirement still to build, and coverage never refuses that row.
 `tim backlog split <workarea>/themes/<theme id> --rows <ids> --to <new theme id> --write` moves rows out of a split
 backlog into a new theme's split backlog beside it (see
 [`DISTIL.md`](DISTIL.md#9-moving-rows-out-of-a-split-theme-to-a-second-machine)). The old backlog keeps one pointer
-per move in `movedOut`, and `tim backlog check` holds it to these rules:
+per move in `movedOut`, and `tim backlog check` holds it to these rules. `--into <theme id>` in place of `--to` moves
+the rows into a theme's split backlog that is already there, and leaves the same pointer, joined to any earlier one
+to that theme:
 
 - **Only a split backlog has `movedOut`,** and it never names the backlog's own theme, or one theme twice.
 - **No row left reuses the id of a row that moved.**

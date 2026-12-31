@@ -8,14 +8,23 @@ Design Release 2.1 gives germinal products (semen, ova and embryos) a journey of
 
 The germinal journey does not ask everything live animals asks. It has no Additional details, county parish holding number or permanent address steps, no exit date under Transit, and no number of animals. It is certified for "Germinal products" from the start, with no Change link.
 
+*Transporter details and Upload documents match live animals on main.* By the ruling of 30 December 2026, the designer's prototype changes to these pages were experiments not meant for build, and where approved transporters come from is still with policy. So in both journeys:
+
+* the transporter page always shows the list, with the saved transporter ticked and matched by name, as on main. There is no "Selected transporter" summary with Change and Remove, and no line naming the chosen transporter above the table
+* two transporters with the same name are listed as main lists them: only the newest
+* "Add a transporter" uses the set's own add pages. It does not go through the address book
+* Upload documents names an ITAHC, not a health certificate, and Remove deletes a document at once. There is no "Delete this document?" page
+* one fix stays: a Remove from a page shown before the notification changed in another tab now keeps the document and says so, rather than deleting it from the newer notification
+* the live animals number of animals goes back to its signed-off limit of 2,147,483,647
+
+Any redesign comes later through the content tickets EUDPA-902 (Transporter details) and EUDPA-903 (Upload documents).
+
 Some of the theme is not done:
 
-* *Transporters for a germinal notification* wait on the prototype catch-up theme's transporter rows.
-* *The germinal Upload documents page's delete page and wording* wait on the prototype catch-up theme's delete page row.
 * *The selected panel on "What are you importing?"* is blocked until reference data serves a commodity name and product type for each germinal line.
 * *Germinal products templates* are deferred with the rest of templates.
 
-The Import notification service front door's change, the type question's Germinal products option, has its own ticket, EUDPA-883. This work is on the branch feat/EUDPA-854-design-release-2-1-germinal-products and is not yet merged to main.
+The Import notification service front door's change, the type question's Germinal products option, has its own ticket, EUDPA-883. This work merged to main on 31 December 2026 and is deployed to the development environment: the live animals frontend as 0.425.0, the live animals backend as 0.153.0, reference data as 0.48.0 and the front door as 0.130.0.
 
 h3. What changes for the user
 
@@ -41,7 +50,7 @@ Each species gets one form asking for the donor name or ID, the collection date,
 
 h4. Transport, documents and addresses
 
-These follow the live animals journey. Transit countries are asked for Rail or Road, up to 12. The transporter list, its add pages and the five consignment address pickers work as they do for live animals, and stay under the germinal notification. The germinal set has its own Upload documents page, and a document added to a germinal notification is never listed on a live animals one.
+These follow the live animals journey. Transit countries are asked for Rail or Road, up to 12. The transporter list is a copy of the live animals list, under the germinal notification: the same heading, guidance, search, paging at eight, table, add pages, success banner and errors. It offers the same transporters as live animals, because transporters belong to the trader's organisation, so a transporter added in either journey is listed in both. The five consignment address pickers work as they do for live animals. The germinal set has its own Upload documents page, which names an ITAHC and removes a document at once, and a document added to a germinal notification is never listed on a live animals one.
 
 h4. Overview, review and submission
 
@@ -53,11 +62,13 @@ A submitted germinal notification can be amended, its amendment cancelled, copie
 
 h4. What changes for live animals
 
-The live animals list no longer shows germinal notifications. A saved number of packages of 0 now keeps the live animals Commodity details task To do and refuses Continue on the review. A number of animals above 2,147,483,647 is stored and published as entered.
+The live animals list no longer shows germinal notifications. A saved number of packages of 0 now keeps the live animals Commodity details task To do and refuses Continue on the review. The most animals a species line takes stays 2,147,483,647, and that number is published as entered.
+
+The live animals transporter list keeps main's look, and gains a few fixes: an added transporter comes back as the first row, checked, under a success banner that a reload clears, and a failed save, or a failed add, leaves the notification's transporter as it was. Choosing a private transporter after a commercial one leaves only the private one. On Upload documents, a Remove from a stale tab keeps the document and says so, and a document still being scanned offers Remove but no View file. The old transporters/select address shows Page not found.
 
 h3. Acceptance criteria
 
-Copied from the service's behaviour specification. The theme added 281 scenarios for this journey. The 92 below are each a distinct behaviour. The rest are close variants: the same check on another field, the same page title or Welsh check on another page, or the same rule seen from the overview and from the review. Every file is linked under "Where this is specified".
+Copied from the service's behaviour specification. The theme added 331 scenarios for this journey. The 117 below are each a distinct behaviour. The rest are close variants: the same check on another field, the same page title or Welsh check on another page, or the same rule seen from the overview and from the review. Every file is linked under "Where this is specified".
 
 h4. Its own list, its own start and its own reference
 
@@ -461,6 +472,97 @@ h5. Choosing a listed transporter opens Upload documents
 * *WHEN* they save and continue
 * *THEN* the Upload documents page is shown
 
+h5. The page is headed and offers Add a new transporter
+
+* *GIVEN* the trader has reached the transporter list of a germinal products notification
+* *WHEN* the page loads
+* *THEN* it is headed "Transporter details" under the caption "Transport and arrival" and offers the button to add a new transporter
+
+h5. The list carries the introduction and the authorisation guidance
+
+* *GIVEN* the trader is on the transporter list of a germinal products notification
+* *WHEN* the page loads
+* *THEN* it shows the introduction, the three conditions for needing an authorisation and the two statements about which documents are valid
+* *AND* it offers the link "Find out how to transport animals in connection with an economic activity (opens in a new tab)"
+
+h5. Save and continue refuses no transporter chosen
+
+* *GIVEN* a germinal products notification on the "Transporter details" page
+* *WHEN* the trader presses Save and continue with no transporter chosen
+* *THEN* the trader stays on the list
+* *AND* "Select a transporter from the list" is the only error, shown in the error summary and against the list
+
+h5. More than eight transporters are shown across pages
+
+* *GIVEN* the trader has more than eight transporters to choose from
+* *WHEN* they open the transporter list and follow "Next"
+* *THEN* the first page shows eight and the next shows the rest, without a reload when JavaScript is on
+
+h5. The list opens on the page holding the saved transporter
+
+* *GIVEN* the notification holds a transporter that is not on the first page
+* *WHEN* the trader opens the transporter list
+* *THEN* the page holding it is shown with its radio checked
+
+h5. Two transporters added under one name are listed as one row, the newest
+
+* *GIVEN* the organisation has added two transporters under one name
+* *AND* the notification holds a transporter of that name
+* *WHEN* the trader opens the transporter list
+* *THEN* one row of that name is shown, the newest
+* *AND* its radio is checked
+
+h5. A saved transporter whose name is not on the list is refused when the list opens
+
+* *GIVEN* the notification holds a transporter whose name no listed transporter carries
+* *WHEN* the trader opens the transporter list
+* *THEN* "Select a transporter from the list. The one you chose is no longer available." is shown
+
+h5. Ticking a private transporter over a saved commercial one replaces it
+
+* *GIVEN* the notification holds a commercial transporter
+* *WHEN* the trader ticks a private one and saves
+* *THEN* the notification holds only the private transporter
+
+h5. A failed save shows the page again and the notification keeps its transporter
+
+* *GIVEN* the notification holds a transporter and the trader has chosen another
+* *WHEN* saving fails in a recoverable way
+* *THEN* the page is shown again with the recoverable-error message and the new pick still chosen
+* *AND* the notification still holds the first transporter
+
+h5. A transporter added in a germinal products notification reaches the live animals list
+
+* *GIVEN* the trader adds a transporter in a germinal products notification
+* *WHEN* the live animals transporter list is opened
+* *THEN* that transporter is listed
+
+h5. Each type opens its own form
+
+* *GIVEN* the trader is on the transporter type page of a germinal products notification
+* *WHEN* they choose Commercial and continue, and separately Private and continue
+* *THEN* the commercial transporter details page and the private transporter details page are shown in turn
+
+h5. An added transporter is listed with the success banner
+
+* *GIVEN* the trader has added a commercial or a private transporter to a germinal products notification
+* *WHEN* the transporter list is shown
+* *THEN* the added transporter is the first row, its radio checked
+* *AND* a banner titled "Success" reads its name followed by " transporter added"
+
+h5. A failed add leaves the notification's transporter as it was
+
+* *GIVEN* a germinal products notification already holds a commercial transporter
+* *WHEN* the trader saves a new one and the save to the address book or to the notification fails
+* *THEN* the notification still holds the transporter it held
+* *AND* the form is shown again with what was entered
+
+h5. Picking and adding work on the server
+
+* *GIVEN* the trader has JavaScript off
+* *WHEN* they pick a transporter on the second page and save, or add one
+* *THEN* the picked transporter is saved, and an added one is listed first and checked
+
 h5. The list offers the thirteen types in order
 
 * *GIVEN* the Upload documents page of a germinal products notification
@@ -472,6 +574,25 @@ h5. A germinal document is not listed on a live animals notification
 * *GIVEN* a document added on a germinal products notification and a new live animals notification
 * *WHEN* the trader opens the live animals notification's Upload documents page
 * *THEN* the document is not listed
+
+h5. A document still being scanned offers the Remove button and no View file
+
+* *GIVEN* a germinal products notification holds a document with the reference "ITAHC-001" whose scan has not finished
+* *WHEN* the page shows the table of added documents
+* *THEN* the row offers the Remove button, read as "Remove document 1", and no "View file" link
+
+h5. Remove on a page shown before the notification changed elsewhere keeps the document and says so
+
+* *GIVEN* the trader is on Upload documents with a document listed, and the germinal products notification has since been changed in another browser tab
+* *WHEN* they select that document's Remove
+* *THEN* neither the document nor its uploaded file is deleted
+* *AND* "The notification has been updated" is shown with the document still listed
+
+h5. With JavaScript off, Remove takes the document off
+
+* *GIVEN* JavaScript is turned off and a germinal products notification holds a document
+* *WHEN* the trader selects that document's Remove
+* *THEN* Upload documents is shown without that document
 
 h5. The page shows the five party sections in order with their hints and add links
 
@@ -669,12 +790,12 @@ h5. A missing address under no set shows Page not found linking to the service r
 * *THEN* "Page not found" is shown
 * *AND* the service name links to the service root
 
-h5. A number of animals above 2,147,483,647 is published as entered
+h5. The largest number of animals the service takes is published as entered
 
-* *GIVEN* a notification whose species line holds 3,000,000,000 animals
+* *GIVEN* a notification whose species line holds 2,147,483,647 animals
 * *WHEN* it is saved, submitted and read back
-* *THEN* the species line still holds 3,000,000,000 animals
-* *AND* the submission event's trade line carries the quantity 3,000,000,000
+* *THEN* the species line still holds 2,147,483,647 animals
+* *AND* the submission event's trade line carries the quantity 2,147,483,647
 
 h5. A saved number of packages that fails its rule refuses Continue
 
@@ -688,65 +809,131 @@ h5. Commodity details stays To do while a saved number of packages fails its rul
 * *WHEN* the user views Overview
 * *THEN* Commodity details shows To do
 
+h5. The list returns with the added transporter first, checked, and names it in the banner
+
+* *GIVEN* the user has saved a complete private or commercial transporter from its add form
+* *WHEN* the save lands back on the transporter list
+* *THEN* the list opens on its first page with the added transporter as the first row, its radio checked
+* *AND* a success notification banner titled "Success" reads the transporter's name, with only its first letter capitalised, followed by " transporter added"
+
+h5. Reloading the list, or returning to it later, shows it with no banner
+
+* *GIVEN* the transporter list has just shown the added-transporter banner
+* *WHEN* the user reloads the list, or leaves and comes back to it later
+* *THEN* the list is shown with no banner
+
+h5. A failed save shows the page again and the notification keeps its transporter
+
+* *GIVEN* the notification holds a private transporter and the user has chosen a commercial one
+* *WHEN* saving fails in a recoverable way
+* *THEN* the page is shown again with the recoverable-error message, the commercial transporter still chosen and no success banner
+* *AND* the notification still holds the private transporter
+
+h5. Choosing a private transporter after a commercial one leaves only the private transporter
+
+* *GIVEN* the notification holds a commercial transporter
+* *WHEN* the user ticks a private transporter on the list and saves
+* *THEN* the list shows the private transporter's radio checked and the commercial one's not
+* *AND* the review shows only the private transporter
+
+h5. A failed add leaves the notification's transporter as it was
+
+* *GIVEN* the notification already holds a commercial transporter
+* *WHEN* the user saves a new one and the save to the address book or to the notification fails
+* *THEN* the notification still holds the transporter it held
+* *AND* the form is shown again with what was entered
+
+h5. Remove on a page shown before the notification changed elsewhere keeps the document and says so
+
+* *GIVEN* the user is on Upload documents with a document listed, and the notification has since been changed in another browser tab
+* *WHEN* they select that document's Remove
+* *THEN* neither the document nor its uploaded file is deleted
+* *AND* "The notification has been updated" is shown with the document still listed
+
+h5. A document still being scanned offers Remove and no View file
+
+* *GIVEN* a document whose status is "Scanning for virus"
+* *WHEN* the page shows the added-documents table
+* *THEN* its row offers the Remove button
+* *AND* the row offers no "View file" link
+
+h5. The transporters/select address shows page not found
+
+* *GIVEN* the user is signed in
+* *WHEN* they open the transporters/select address
+* *THEN* the response is HTTP 404
+* *AND* the page is headed "404" and reads "Page not found"
+
 h3. The work behind this change
 
-The table holds the 10 rows that are done, 2 still to do, 1 blocked and 1 deferred. Twelve more rows were folded into these while they were planned, and are named beside the row that carries them. One row that changed only the test suite, the end-to-end proof from create to submitted, was folded into inc-183.
+The table holds the 17 rows that are done, 1 blocked and 1 deferred. Some done rows built prototype changes that later rows took back out under the ruling of 30 December 2026: each of those rows says which row replaced it, and the acceptance criteria above show only what is on main. Eleven more rows were folded into these while they were planned, and are named beside the row that carries them. One row that changed only the test suite, the end-to-end proof from create to submitted, was folded into inc-183.
 
 ||Row||What it changed||State||
 |inc-176|A germinal products notification starts in its own set, from its own notifications list, with its own draft reference, stored category, service navigation and cross-set guard, and an origin page whose Back link returns to where it was started. Carries inc-141 and inc-280|Done|
 |inc-016|"What are you importing?" offers germinal commodities only, with its own search hint, and the main import reason offers two reasons, four purposes, the Transit answers and no exit date. Carries inc-024|Done|
 |inc-017|Commodity details asks and checks the quantity, number of packages, total gross weight and temperature, lists its errors by question, and the record holds them. It also put the quantity in the published event, which inc-358 has since replaced: no germinal event is sent. Carries inc-177 and part of inc-281|Done|
-|inc-052|Identification details asks once per species for the donor, the dates and the identification number, and the record holds them. A species line holds any number of animals up to 9,223,372,036,854,775,807. Carries inc-356 and part of inc-281|Done|
+|inc-052|Identification details asks once per species for the donor, the dates and the identification number, and the record holds them. It also raised the live animals number of animals to 9,223,372,036,854,775,807, which inc-360 has since put back to 2,147,483,647. Carries inc-356 and part of inc-281|Done|
 |inc-183|Identification dates as text inputs with a "Choose date" calendar, their format, real-date and length checks, both save buttons checking alike, and a species counted as identified once it has one identifier. Carries inc-053, inc-244 and inc-184|Done|
 |inc-182|The journey follows live animals without the Additional details, county parish holding and permanent address steps, asks transit countries for Rail and Road, has its own Upload documents page, and is certified for "Germinal products" from the start. Carries inc-179 and inc-283|Done|
 |inc-181|The consignment addresses page, its five party pickers, the hand-off to the address book and the overview's Addresses task|Done|
 |inc-099|The overview, review and confirmation pages: the two total cards, the Commodity details completeness rule, germinal answers in their species blocks, the unfinished-species messages, the shorter addresses card and the ITAHC reminder. Carries inc-105 and part of inc-281|Done|
 |inc-185|Amend, cancel amendment, copy as new and delete for germinal products notifications|Done|
 |inc-358|A germinal products notification is stored with its category and sends no outbox event, while live animals events are unchanged. This replaces the published quantity inc-017 added|Done|
-|inc-178|A germinal products notification picks its transporter from the germinal set's own transporter list|To do: waits on the prototype catch-up theme's transporter rows|
-|inc-357|The germinal Upload documents page names a health certificate in its opening sentence, gives each Remove link the document's reference, and removes a document through its own "Delete this document?" page|To do: waits on the prototype catch-up theme's delete page row|
+|inc-304|Showed the chosen transporter on its own, with Change and Remove, and kept one transporter on the notification. inc-359 took the Change and Remove summary back out and inc-360 put main's matching back. What stays: choosing a private transporter after a commercial one leaves only the private one, and a failed save keeps the notification's transporter|Done, mostly replaced by inc-359 and inc-360|
+|inc-305|Paged the transporter list at eight and named the chosen transporter above the table. inc-359 took the line above the table back out. What stays: the old transporters/select address shows Page not found|Done, partly replaced by inc-359|
+|inc-312|Put a "Delete this document?" page between Remove and the document going. inc-359 took the page back out. What stays: a document still being scanned offers Remove and no View file|Done, mostly replaced by inc-359|
+|inc-357|Gave the germinal Upload documents page the health certificate wording and the "Delete this document?" page. inc-359 took both back out|Done, replaced by inc-359|
+|inc-359|Both journeys go back to main: the transporter page always shows the list, Upload documents names an ITAHC and Remove deletes a document at once. It keeps the fix for a Remove from a stale tab. Replaces parts of inc-304, inc-305, inc-312 and inc-357|Done|
+|inc-178|A germinal products notification picks its transporter from a copy of the live animals transporter list and its add pages, offering the same transporters as live animals|Done|
+|inc-360|The live animals number of animals stops at 2,147,483,647 again, and both journeys' transporter lists match the saved transporter by name and list same-name transporters as main does, so a transporter chosen in an earlier draft stays ticked. Replaces part of inc-052 and inc-304|Done|
 |inc-191|Germinal selections read as live animal ones do: the selected panel with a count, the commodity name and code, and a Remove button per species|Blocked: reference data serves no commodity name or product type for a germinal line|
 |inc-186|A germinal products template is answered on the germinal pages, saved, listed, changed and used to start a germinal products notification|Deferred with the rest of templates|
 
-inc-178 also changes the front door, so it appears on EUDPA-883 too. That is the programme's design, not duplication. The theme has 27 rows in all: these 14, the 12 folded into them, and the front door's type question row, which is on EUDPA-883 only. The criteria on type codes in the published event that inc-191 once held moved to EUDPA-882 under the 8 December ruling.
+One row was dropped: inc-306, which would have sent "Add a transporter" through the address book's pages. The ruling of 30 December 2026 keeps transporters on each set's own add pages. The theme has 33 rows in all: these 19, the 11 folded into them, the test-only row, the dropped row, and the front door's type question row, which is on EUDPA-883 only. The criteria on type codes in the published event that inc-191 once held moved to EUDPA-882 under the 8 December ruling.
 
 h3. Where this is specified
 
-The full behaviour lives in the service's behaviour specification, in the workspace repository. Each link opens the file as it stands on the theme's branch.
+The full behaviour lives in the service's behaviour specification, in the workspace repository. Each link opens the file as it stands on main.
 
 ||Specification||New scenarios||
-|[germinal-products/journey-pages/commodity-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/commodity-details/spec.md]|28|
-|[germinal-products/journey-pages/overview|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/overview/spec.md]|28|
-|[germinal-products/journey-pages/identification-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/identification-details/spec.md]|26|
-|[germinal-products/journey-pages/check-your-answers|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/check-your-answers/spec.md]|25|
-|[germinal-products/notification-lifecycle|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-lifecycle/spec.md]|21|
-|[germinal-products/journey-flow|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-flow/spec.md]|17|
-|[germinal-products/journey-pages/import-reason|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/import-reason/spec.md]|15|
-|[germinal-products/journey-pages/commodity-selection|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/commodity-selection/spec.md]|13|
-|[germinal-products/journey-pages/consignment-addresses|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/consignment-addresses/spec.md]|13|
-|[germinal-products/addresses|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/addresses/spec.md]|12|
-|[germinal-products/journey-pages/upload-documents|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/upload-documents/spec.md]|9|
-|[germinal-products/journey-pages/origin-of-import|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/origin-of-import/spec.md]|8|
-|[germinal-products/notification-dashboard|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-dashboard/spec.md]|8|
-|[germinal-products/journey-pages/transited-countries|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/transited-countries/spec.md]|7|
-|[germinal-products/page-titles|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/page-titles/spec.md]|7|
-|[germinal-products/journey-obligations/import-reason|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-obligations/import-reason/spec.md]|5|
-|[germinal-products/journey-pages/confirmation|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/confirmation/spec.md]|5|
-|[germinal-products/service-navigation|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/service-navigation/spec.md]|5|
-|[germinal-products/journey-pages/arrival-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/arrival-details/spec.md]|4|
-|[germinal-products/journey-pages/transporter|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/transporter/spec.md]|4|
-|[germinal-products/notification-events|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-events/spec.md]|4|
-|[germinal-products/notification-status-and-reference|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/notification-status-and-reference/spec.md]|3|
-|[germinal-products/journey-obligations/arrival-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-obligations/arrival-details/spec.md]|2|
-|[germinal-products/journey-pages/declaration|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/declaration/spec.md]|2|
-|[germinal-products/journey-pages/transporter-type|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/transporter-type/spec.md]|2|
-|[germinal-products/journey-pages/commercial-transporter-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/commercial-transporter-details/spec.md]|1|
-|[germinal-products/journey-pages/private-transporter-details|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/germinal-products/journey-pages/private-transporter-details/spec.md]|1|
-|[live-animals/journey-pages/check-your-answers|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/journey-pages/check-your-answers/spec.md]|1|
-|[live-animals/journey-pages/overview|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/journey-pages/overview/spec.md]|1|
-|[live-animals/notification-dashboard|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/notification-dashboard/spec.md]|1|
-|[live-animals/notification-events|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/notification-events/spec.md]|1|
-|[live-animals/notification-lifecycle|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/notification-lifecycle/spec.md]|1|
-|[live-animals/service-navigation|https://github.com/DEFRA/trade-imports-workspace/blob/feat/EUDPA-854-design-release-2-1-germinal-products/openspec/specs/live-animals/service-navigation/spec.md]|1|
+|[germinal-products/journey-pages/commodity-details|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/commodity-details/spec.md]|28|
+|[germinal-products/journey-pages/overview|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/overview/spec.md]|28|
+|[germinal-products/journey-pages/identification-details|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/identification-details/spec.md]|26|
+|[germinal-products/journey-pages/check-your-answers|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/check-your-answers/spec.md]|25|
+|[germinal-products/journey-pages/transporter|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/transporter/spec.md]|25|
+|[germinal-products/notification-lifecycle|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/notification-lifecycle/spec.md]|21|
+|[germinal-products/journey-flow|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-flow/spec.md]|17|
+|[germinal-products/journey-pages/upload-documents|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/upload-documents/spec.md]|16|
+|[germinal-products/journey-pages/import-reason|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/import-reason/spec.md]|15|
+|[germinal-products/journey-pages/commodity-selection|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/commodity-selection/spec.md]|13|
+|[germinal-products/journey-pages/consignment-addresses|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/consignment-addresses/spec.md]|13|
+|[germinal-products/addresses|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/addresses/spec.md]|12|
+|[germinal-products/journey-pages/origin-of-import|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/origin-of-import/spec.md]|8|
+|[germinal-products/notification-dashboard|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/notification-dashboard/spec.md]|8|
+|[germinal-products/journey-pages/transited-countries|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/transited-countries/spec.md]|7|
+|[germinal-products/page-titles|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/page-titles/spec.md]|7|
+|[live-animals/journey-pages/transporter|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/transporter/spec.md]|6|
+|[germinal-products/journey-obligations/import-reason|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-obligations/import-reason/spec.md]|5|
+|[germinal-products/journey-pages/confirmation|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/confirmation/spec.md]|5|
+|[germinal-products/service-navigation|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/service-navigation/spec.md]|5|
+|[live-animals/journey-pages/upload-documents|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/upload-documents/spec.md]|5|
+|[germinal-products/journey-pages/arrival-details|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/arrival-details/spec.md]|4|
+|[germinal-products/notification-events|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/notification-events/spec.md]|4|
+|[germinal-products/journey-pages/commercial-transporter-details|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/commercial-transporter-details/spec.md]|3|
+|[germinal-products/journey-pages/private-transporter-details|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/private-transporter-details/spec.md]|3|
+|[germinal-products/journey-pages/transporter-type|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/transporter-type/spec.md]|3|
+|[germinal-products/notification-status-and-reference|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/notification-status-and-reference/spec.md]|3|
+|[germinal-products/journey-obligations/arrival-details|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-obligations/arrival-details/spec.md]|2|
+|[germinal-products/journey-pages/declaration|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/germinal-products/journey-pages/declaration/spec.md]|2|
+|[live-animals/journey-obligations/transporter|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-obligations/transporter/spec.md]|2|
+|[live-animals/notification-events|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/notification-events/spec.md]|2|
+|[live-animals/journey-flow|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-flow/spec.md]|1|
+|[live-animals/journey-pages/check-your-answers|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/check-your-answers/spec.md]|1|
+|[live-animals/journey-pages/commercial-transporter-details|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/commercial-transporter-details/spec.md]|1|
+|[live-animals/journey-pages/overview|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/overview/spec.md]|1|
+|[live-animals/journey-pages/private-transporter-details|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/journey-pages/private-transporter-details/spec.md]|1|
+|[live-animals/notification-dashboard|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/notification-dashboard/spec.md]|1|
+|[live-animals/notification-lifecycle|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/notification-lifecycle/spec.md]|1|
+|[live-animals/service-navigation|https://github.com/DEFRA/trade-imports-workspace/blob/main/openspec/specs/live-animals/service-navigation/spec.md]|1|
 
-The germinal products journey gained 281 scenarios in 33 files: 275 in the germinal products specification and 6 in the live animals one. Across the theme's two tickets that is 287 scenarios in 34 files: 281 here and 6 for the front door on EUDPA-883. This description is generated from that specification. If it changes, this ticket is regenerated to match.
+The germinal products journey gained 331 scenarios in 39 files: 308 in the germinal products specification and 23 in the live animals one. Across the theme's two tickets that is 337 scenarios in 40 files: 331 here and 6 for the front door on EUDPA-883. This description is generated from that specification. If it changes, this ticket is regenerated to match.

@@ -349,22 +349,29 @@ squashed, so the derive ran with `--branch main --commits-from
 feat/EUDPA-696-overview-and-review`. Both tickets are `Deskcheck` and their
 specification links point at `main`.
 
-### Germinal products — 287 scenarios, 34 files
+### Germinal products — 337 scenarios, 40 files
 
 | Folder | Jira | Domain | Rows | Scenarios | Spec files |
 |---|---|---|---|---|---|
-| `germinal-products-animals/` | [EUDPA-854](https://eaflood.atlassian.net/browse/EUDPA-854) | Germinal products journey (live animals service) | 14 (10 done, 2 todo, 1 blocked, 1 deferred) | 281 | 33 |
-| `germinal-products-ins/` | [EUDPA-883](https://eaflood.atlassian.net/browse/EUDPA-883) | Import notification service front door | 2 (1 done, 1 todo) | 6 | 1 |
+| `germinal-products-animals/` | [EUDPA-854](https://eaflood.atlassian.net/browse/EUDPA-854) | Germinal products journey (live animals service) | 19 (17 done, 1 blocked, 1 deferred) | 331 | 39 |
+| `germinal-products-ins/` | [EUDPA-883](https://eaflood.atlassian.net/browse/EUDPA-883) | Import notification service front door | 1 (1 done) | 6 | 1 |
 
-281 + 6 = 287, the theme's total, across 33 + 1 = 34 files. Written on 8 December,
-when the build loop drained what it could build: 11 of 14 buildable rows done. Still
-todo are inc-178 (transporter list) and inc-357 (germinal document delete page), both
-waiting on the prototype catch-up theme; inc-191 (the selected panel) is blocked on
-reference data serving a commodity name per germinal line; inc-186 (templates) is
-deferred. inc-178 changed both services, so it is on both tickets. The 12 rows folded
-into others while planning are named beside the row that carries them, and inc-184
-(test suite only) is named under inc-183. Both tickets are `In Dev`; the specification
-links point at `feat/EUDPA-854-design-release-2-1-germinal-products`.
+331 + 6 = 337, the theme's total, across 39 + 1 = 40 files (308 scenarios in 27
+germinal-products files and 23 in 12 live-animals files on EUDPA-854). Regenerated on
+31 December by the MERGE flow, after all six pull requests merged (workspace #387
+squashed as feb0ddd), with `--branch main --commits-from 4f5b445c` (the deleted theme
+branch's last head). The counts rose from 287 / 34 files because rows inc-178, inc-304,
+inc-305, inc-312, inc-357, inc-359 and inc-360 were built after the 8 December write,
+not because anything else landed on main. inc-178 is now a copy of the live animals
+transporter list and changes the live animals service only, so it left EUDPA-883.
+inc-306 (add a transporter through the address book) was dropped under the
+30 December ruling (`../sources/ruling-sam-2026-12-30.md`) and is named on both
+tickets. inc-304, inc-305, inc-312 and inc-357 built prototype changes that inc-359 and
+inc-360 took back out under that ruling; each row says which replaced it. inc-191 (the
+selected panel) is blocked on reference data serving a commodity name per germinal
+line; inc-186 (templates) is deferred. The 11 rows folded into others while planning
+are named beside the row that carries them, and inc-184 (test suite only) is named
+under inc-183. Both tickets are `Deskcheck`; the specification links point at `main`.
 
 The `germinal-products/` spec area maps to the `animals` domain in
 `tim/src/theme-ticket/derive.js`: the germinal set lives in the live animals repos, so
@@ -378,9 +385,10 @@ with a frontend-supplied category in the one collection and sends no outbox even
 so INS and PIMS receive nothing for it until EUDPA-882 (the germinal event schema)
 lands. inc-017's published quantity was replaced by inc-358, and both rows say so.
 
-EUDPA-854 writes out 92 of its 281 scenarios and names the rest as close variants;
-the description is about 50,000 characters and Jira stored it whole. Four
-`notification-events` scenarios were added and later removed by inc-358, so they are
-not counted. No `outsideFootprint` entries.
+EUDPA-854 writes out 117 of its 331 scenarios and names the rest as close variants;
+the description is about 61,600 characters and Jira stored it whole. 50 scenarios
+were added and later removed (four `notification-events` ones by inc-358, and the
+transporter summary and delete page ones by inc-359 and inc-360), so they are not
+counted. No `outsideFootprint` entries.
 The derive for this theme is in `derived-germinal-products.json`, so `derived.json` still
 holds consignment parties.

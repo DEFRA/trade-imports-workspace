@@ -1,6 +1,6 @@
 ---
 name: nightly-digest
-description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, commit it to reports/dependency-updates.md in this workspace through its own nightly pull request, merged on green, then send one push notification to the phone carrying the GitHub link to the report, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge is "rerun", not "broken"), the holds and cross-repo sets waiting, each repo''s open security alerts as counts by severity with the oldest alert''s age, an alert with a fix and no pull request after 7 days, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift, the Node set from tim deps node status (the Node and base image of each repo, the target, Node security releases and any waiting for a base image, and a newer LTS major) and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). The report is the only change it makes: it changes no other file, in this workspace or any repo, and merges no other pull request. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
+description: 'The nightly digest job: read what needs a person across every repo in repos.json and DEFRA/trade-imports-workspace, write it to workareas/nightly/<yyyy-mm-dd>/digest.md, commit it to reports/dependency-updates.md in this workspace through its own nightly pull request, merged on green, then send one push notification to the phone carrying the GitHub link to the report, retried once and reported when it is not sent. It runs in the main session, never a subagent. It lists open Dependabot and nightly pull requests, red main builds (a red tests-repo main right after a paired service merge, or a Publish run a rerun fixes, is "rerun", not "broken"), the holds and cross-repo sets waiting, each repo''s open security alerts as counts by severity with the oldest alert''s age, an alert with a fix and no pull request after 7 days, open security alerts on a cross-repo set member or a held package (which must not be fixed in one repo alone), npm drift from tim deps drift, the Node set from tim deps node status (the Node and base image of each repo, the target, Node security releases and any waiting for a base image, and a newer LTS major) and the audit allowlist entries on main, and summarises what the other nightly jobs did in the out-of-hours window that has just closed (the whole weekend on a Monday). The report is the only change it makes: it changes no other file, in this workspace or any repo, and merges no other pull request. Triggers: "[nightly:digest]", "run the nightly digest", "write the nightly digest". NOT for fixing or merging a pull request (that is the deps-fix and changelog-driven jobs), NOT for registering the jobs (use nightly-start), and NOT for changing what a nightly job may do (edit .claude/rules/nightly.md).'
 ---
 
 The digest is the one thing a person reads in the morning. It says what
@@ -157,7 +157,7 @@ Sort each one into the digest. Take the first row that matches:
 | What you see | Where it goes |
 |---|---|
 | A Dependabot pull request for a package an open changelog-driven pull request moves in the same repo | "Waiting", with the link of the changelog-driven pull request: Dependabot closes its own once that one merges |
-| A Dependabot pull request for a package and major a parked upgrade with a named blocker covers (step 9) | "Waiting", with the parked entry's blocker: the changelog-driven job takes the package up by itself once that blocker clears, and Dependabot closes its own then |
+| A Dependabot pull request for a package and major a parked upgrade that waits on something named covers (step 9): a blocker release, a hold or a ticket | "Waiting", with what the parked entry waits on: the changelog-driven job takes the package up by itself once that clears, and Dependabot closes its own then |
 | A person's: a pull request with only one of the two nightly marks | "Needs you", as theirs to merge or close: no job merges a person's pull request |
 | A draft | "Needs you", with the one thing its description says a person must decide |
 | Ready, every check green | "Waiting", as ready to merge for the job that owns it: the changelog-driven job for its own pull requests, the deps-fix job for `ci-is-enough` Dependabot ones and its own. No job merges a Dependabot pull request with a `changelog-driven` package: the changelog-driven job raises its own for that package |
@@ -171,7 +171,7 @@ Sort each one into the digest. Take the first row that matches:
 For each repo from step 2:
 
 ```bash
-gh run list --repo DEFRA/<repo> --branch main --limit 10 --json workflowName,conclusion,status,createdAt,updatedAt,url,event,headSha
+gh run list --repo DEFRA/<repo> --branch main --limit 10 --json workflowName,conclusion,status,createdAt,updatedAt,url,event,headSha,databaseId,attempt
 ```
 
 Take the newest completed run of each workflow. A workflow whose newest
@@ -218,6 +218,21 @@ paired merge:
    two pull requests' links, and say to rerun it with
    `gh run rerun <run id> --repo DEFRA/trade-imports-ins-tests`. Do not rerun
    it yourself: this job changes nothing but its report.
+
+A red `Publish` run on `main` is "rerun", not "broken", when a rerun fixes
+it, as "A Publish run a rerun fixes" in `nightly.md` says: such as an image
+tag that already exists because two merges raced for one version. Read its
+failed log:
+
+```bash
+gh run view <run id> --repo DEFRA/<repo> --log-failed
+```
+
+| The red Publish run | Where it goes |
+|---|---|
+| A rerun fixes it, and `attempt` is 1: no job has rerun it | "Waiting", as "rerun", with the run's link: the next deps-fix run reruns it. Never "Needs you", and never ask a person to rerun it |
+| A rerun fixes it, and `attempt` is 2 or more: it failed again after a rerun | "Broken", as below |
+| It failed on the code | "Broken", as below |
 
 Every other red workflow is "broken". List each in "Needs you", with the
 run's link and the first failing job's name. Read the failing job's name
@@ -463,15 +478,21 @@ when the run started (`## deps-fix, Tuesday 21:13` and so on). Every
 window holds several runs of each job, so read every section. Take every
 pull request those sections say merged into "Merged", and every draft,
 stop or ticket into "Needs you". When one pull request
-appears in several runs' sections, its latest outcome counts. The
+appears in several runs' sections, its latest outcome counts. A stop for
+a failed Publish run goes in "Needs you" only when the section says the
+run failed again after its rerun, or failed on the code. One a job reran
+green goes nowhere, and one no job has rerun goes in "Waiting" as
+"rerun", as step 4 says. The
 changelog-driven job's parked upgrades have no pull request. Read each
 from the `parked` list in `workareas/nightly/changelog-driven/state.json`
-with the Read tool, and sort it:
+with the Read tool, and sort it. Take the first row that matches:
 
 | The parked entry | Where it goes |
 |---|---|
-| Has `blockedBy`, and its reason is not "closed by a person" | "Waiting": the package, the target, the repos, and what it waits for: an installable `blockedBy.package` release whose range accepts `blockedBy.dependency` `blockedBy.mustAccept`. The changelog-driven job retries it by itself |
-| No `blockedBy`, or the reason "closed by a person" | "Needs you", with the reason it gives: no job will retry it |
+| The reason "closed by a person" | "Needs you", with the reason it gives: a person refused it, and no job will retry it |
+| Has `blockedBy` | "Waiting": the package, the target, the repos, and what it waits for: an installable `blockedBy.package` release whose range accepts `blockedBy.dependency` `blockedBy.mustAccept`. The changelog-driven job retries it by itself |
+| Has `waitsOn`, or its reason names a hold or a ticket, such as "needs Spring Boot 4, held (EUDPA-852)" | "Waiting": the package, the target, the repos, and what it waits on: the hold (`waitsOn.hold`, with its range from step 5) and the ticket (`waitsOn.ticket`), or the hold and ticket its reason names. The changelog-driven job takes it up once the hold is lifted. It is not a decision, so it never goes under "Needs you" |
+| Anything else: no `blockedBy` or `waitsOn`, and a reason that names no hold or ticket | "Needs you", with the reason it gives: no job will retry it |
 
 Add the Dependabot group it blocks when it names one. A govuk-frontend
 run cut short goes in "Needs you", naming which frontends are on which
@@ -539,17 +560,19 @@ its link. "Needs you" lines end with the one thing a person must decide.
 
 "Needs you" holds only lines where a person has a real choice that the
 jobs cannot make: a draft; a red check no job can fix mechanically; a
-broken `main`; a parked upgrade with no named blocker, or one a person
-closed; an alert with no fix the jobs can take; a person's own pull
+broken `main`; a parked upgrade that waits on nothing named, or one a
+person closed; an alert with no fix the jobs can take; a person's own pull
 request; and the other cases the steps above send there, each because no
 job will clear it by itself. Anything whose outcome the jobs already know
 goes under "Waiting" with what it waits for, never under "Needs you" and
-never as "Decide: ...". That covers a parked upgrade waiting on its
-blocker, with the Dependabot pull requests for the same package (sass 2
-waiting on a vite release whose peer range accepts it, say), a red check
-a job is still fixing, a release inside the cooldown, and a merge waiting
-for the next window. If the digest can already say what will happen, it
-does not ask.
+never as "Decide: ...". That covers a parked upgrade waiting on anything
+named: a blocker release, a hold or a ticket, with the Dependabot pull
+requests for the same package (sass 2 waiting on a vite release whose
+peer range accepts it, or a Spring Cloud major waiting on the Spring Boot
+hold and EUDPA-852, say). It also covers a red check a job is still
+fixing, a release inside the cooldown, a merge waiting for the next
+window, and a Publish run a rerun fixes, which a job reruns. If the digest
+can already say what will happen, it does not ask.
 A window with nothing to report still gets a digest that says so under each
 heading.
 
@@ -805,7 +828,8 @@ reads apart from its report:
 
 - switch a branch, commit, push, open, update, comment on, close or merge
   a pull request, other than the report's own in this workspace (step 11)
-- rerun or cancel a workflow run
+- rerun or cancel a workflow run: it lists a Publish run a rerun fixes
+  under "Waiting", for the next deps-fix run to rerun
 - write anywhere but `workareas/nightly/<date>/` and
   `reports/dependency-updates.md`
 - put anything in the report that `digest.md` does not say, or a

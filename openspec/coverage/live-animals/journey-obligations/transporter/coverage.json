@@ -44,7 +44,7 @@
     {
       "id": "REQ-OB-TRANSPORTER-002",
       "name": "Adding a transporter not on the list asks its type first, to decide which form to show",
-      "coverage": "full",
+      "coverage": "partial",
       "scenarios": [
         {
           "id": "SCN-OB-TRANSPORTER-002-A",
@@ -63,7 +63,7 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/features/commercial-transporter-scope.spec.ts",
-              "test": "commercial transporter is owed only for the commercial type and is wiped when the type changes",
+              "test": "commercial transporter details are kept while the type stays commercial and are wiped when the type changes",
               "strength": "full",
               "notes": ""
             }
@@ -95,29 +95,29 @@
         {
           "id": "SCN-OB-TRANSPORTER-002-C",
           "name": "Completing an add returns to the transporter list, and the record joins the list as the notification's pick",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/commercial-transporter-details.fit.spec.js",
               "test": "a transporter the trader added is on the list, checked, and saving the list again leaves it alone",
-              "strength": "full",
-              "notes": "commercial add; asserts the added radio is checked on the list, saves the list and lands on Overview, then confirms the add form still holds the record; red then green with the save landing on Upload documents (workareas/shared/eudpa-774/logs/inc-030-probe-commercial-add-lands-on-list-fit)"
+              "strength": "partial",
+              "notes": "not probed against the current production code"
             },
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
               "test": "a transporter the trader added is on the list, checked, and saving the list again leaves it alone",
-              "strength": "full",
-              "notes": "private add, same assertions; red then green with the save landing on Upload documents (workareas/shared/eudpa-774/logs/inc-030-probe-private-add-lands-on-list-fit)"
+              "strength": "partial",
+              "notes": "not probed against the current production code"
             },
             {
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/features/commercial-transporter-scope.spec.ts",
-              "test": "commercial transporter is owed only for the commercial type and is wiped when the type changes",
+              "test": "commercial transporter details are kept while the type stays commercial and are wiped when the type changes",
               "strength": "partial",
               "notes": "reaches Overview through the list save after the add; does not assert the list shown straight after the add"
             }
@@ -126,15 +126,15 @@
         {
           "id": "SCN-OB-TRANSPORTER-002-E",
           "name": "A transporter added on one notification is offered on the next",
-          "coverage": "full",
+          "coverage": "partial",
           "tests": [
             {
               "type": "fit",
               "repo": "trade-imports-animals-frontend",
               "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
-              "test": "a transporter added on one notification is on the list of the next one, ready to pick",
-              "strength": "full",
-              "notes": "private add; second notification's row shows address, type Private and status New; picking it refills the private form"
+              "test": "an added transporter is listed with its address, type and New status and can be picked",
+              "strength": "partial",
+              "notes": "private add on one notification only; its row shows address, type Private and status New, and picking it refills the private form; no second notification is opened"
             }
           ]
         },
@@ -169,7 +169,7 @@
               "type": "e2e",
               "repo": "trade-imports-ins-tests",
               "file": "tests/animals/e2e/features/commercial-transporter-scope.spec.ts",
-              "test": "commercial transporter is owed only for the commercial type and is wiped when the type changes",
+              "test": "commercial transporter details are kept while the type stays commercial and are wiped when the type changes",
               "strength": "full",
               "notes": "adds Commercial, switches to Private, switches back to Commercial and asserts the form is empty"
             }
@@ -180,7 +180,14 @@
           "name": "Returning to Private after adding as Commercial shows the private form blank, Country select back on the United Kingdom",
           "coverage": "full",
           "tests": [
-            { "type": "fit", "repo": "trade-imports-animals-frontend", "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js", "test": "adding a private transporter after saving private and commercial ones opens a blank form with country on the United Kingdom", "strength": "full", "notes": "red then green with the private record kept in scope under the Commercial type (workareas/shared/eudpa-774/logs/inc-030-probe-private-wiped-on-type-change-fit)" }
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "adding a private transporter after saving private and commercial ones opens a blank form with country on the United Kingdom",
+              "strength": "full",
+              "notes": "red then green with the private record kept in scope under the Commercial type (workareas/shared/eudpa-774/logs/inc-030-probe-private-wiped-on-type-change-fit)"
+            }
           ]
         },
         {
@@ -195,6 +202,44 @@
               "test": "the saved country shows on the review's Transport details card, and a saved private transporter survives an add of the other type that the trader cancels",
               "strength": "full",
               "notes": "adds Private, switches to Commercial, cancels that form, then returns to Private and asserts the details it entered are still there"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REQ-OB-TRANSPORTER-004",
+      "name": "The notification holds only the chosen type's transporter",
+      "coverage": "partial",
+      "scenarios": [
+        {
+          "id": "SCN-OB-TRANSPORTER-004-A",
+          "name": "Choosing a private transporter after a commercial one leaves only the private transporter",
+          "coverage": "partial",
+          "tests": [
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "leaves only the private transporter on the review when a private one is chosen after a commercial one",
+              "strength": "partial",
+              "notes": "asserts the review card names the private transporter and not the commercial one; not probed"
+            },
+            {
+              "type": "fit",
+              "repo": "trade-imports-animals-frontend",
+              "file": "src/server/app/sets/live-animals/journeys/linear/features/transport/fit/transporters.fit.spec.js",
+              "test": "saving a different transporter over the saved one reopens the list with the new one checked",
+              "strength": "partial",
+              "notes": "not probed"
+            },
+            {
+              "type": "e2e",
+              "repo": "trade-imports-ins-tests",
+              "file": "tests/animals/e2e/pages/transporter.spec.ts",
+              "test": "saves a different transporter ticked over the saved one, and reopens with the new one checked",
+              "strength": "partial",
+              "notes": "not probed; not run: the workspace stack's backend was down"
             }
           ]
         }

@@ -38,6 +38,18 @@ The system MUST list the organisation's own transporters, held in the address bo
 - **THEN** that transporter is shown as a row, tagged "New"
 - **AND** the user can choose it and save
 
+#### Scenario: Two transporters added under one name are listed as one row, the newest
+**ID**: SCN-TRANSPORTER-001-D
+- **GIVEN** the organisation has added two transporters under one name, with different addresses
+- **WHEN** the user opens the transporter list
+- **THEN** one row of that name is shown, the newest, with its address
+
+#### Scenario: A shipped transporter is hidden by an added one of the same name
+**ID**: SCN-TRANSPORTER-001-E
+- **GIVEN** the organisation has added a transporter with the name of one the service ships
+- **WHEN** the user opens the transporter list
+- **THEN** only the added transporter is shown under that name
+
 ### Requirement: After adding a transporter, the list shows it as the first row, already chosen, under a one-time success banner
 **ID**: REQ-TRANSPORTER-007
 The system MUST, after the user saves a complete transporter from either add form, return them to the transporter list with the added transporter as its first row and its radio already checked, under a notification banner titled "Success" reading the transporter's name — with only its first letter capitalised — followed by " transporter added". The system MUST show that banner on that one view of the list only: reloading the list, or returning to it later, MUST show the list without it.
@@ -109,6 +121,12 @@ The system MUST offer a labelled search over the transporter list, hinted with w
 - **THEN** only the transporters with no approval number are shown
 - **WHEN** they search for a real approval number instead
 - **THEN** only the transporter it belongs to is shown
+
+#### Scenario: The search box is followed directly by the table or the no-match message
+**ID**: SCN-TRANSPORTER-002-G
+- **GIVEN** the user is on the transporter list, with a transporter chosen or not
+- **WHEN** they open any page of the list or search it
+- **THEN** the search box is followed directly by the table, or by "No transporters match your search." when nothing matches
 
 ### Requirement: The list shows eight transporters a page, under GOV.UK pagination when more than eight can be chosen
 **ID**: REQ-TRANSPORTER-011
@@ -282,3 +300,15 @@ The system MUST return the user, when they follow the back link from the transpo
 - **GIVEN** the user opened the transporter list from a Change link on the review and chose "Add a transporter"
 - **WHEN** they follow the back link on the type question and then the back link on the list
 - **THEN** the review is shown
+
+### Requirement: A save that fails recoverably keeps the transporter the notification held
+**ID**: REQ-TRANSPORTER-014
+The system MUST, when saving the chosen transporter fails in a recoverable way, show the transporter page again at HTTP 500 with the recoverable-error message, the user's pick and search term kept and no success banner, and MUST leave the notification holding the transporter it held before the save.
+
+#### Scenario: A failed save shows the page again and the notification keeps its transporter
+**ID**: SCN-TRANSPORTER-014-A
+- **GIVEN** the notification holds a private transporter and the user has chosen a commercial one
+- **WHEN** saving fails in a recoverable way
+- **THEN** the page is shown again with the recoverable-error message, the commercial transporter still chosen and no success banner
+- **AND** the notification still holds the private transporter
+

@@ -714,6 +714,7 @@ const HOUSE_RULES = `**Comments**
 
 - One rule, one owner: each display or business rule lives in one function, mirrored in each twin repo. Bad: three formatters for one port label.
 - Extend the mechanism that exists. Do not add a second one beside it. When a new class or path mirrors one you are editing, extract the shared part in the same change.
+- Pages belong to their set. Each set (live animals, germinal products, plants) keeps its own full copy of every page it shows: controller, template, copy and validation. Keep the copy even when two sets' pages are identical, so one set's page can change without touching the other. Never extract a page that two sets show into \`shared/\` with a per-set binding, flag or branch. That grows into one page with a conditional for every flow. Only the framework every set runs on is shared, and it knows nothing about a set: the engine, flow, kit, layout and error templates, paths, paging, the generic validators and test plumbing (sign-in, the accessibility check, base page objects). Anything that carries a page, page wording, a business rule or a page-specific test helper stays inside its set, even when it looks set-neutral: an arrival date window, upload limits, an address summary, a totals card, action slugs. The rule above on extracting a shared part applies inside one set, and to the framework. Bad: \`shared/origin-page/controller.js\` bound by each set. Good: \`sets/live-animals/…/origin/\` and \`sets/germinal-products/…/origin/\`, each complete.
 - A pipeline whose callbacks branch or take several steps gets named helpers, so the top function reads as a few named steps.
 - Build only what this change makes reachable.
 - A literal value used by one function lives in that function. Module scope is for values the module shares, and for module set-up such as a logger, a template path or a value a test imports.
@@ -1159,11 +1160,23 @@ const NOT_OURS_PROPERTY = {
     'Every failing spec that fails the same way on the base branch itself, so this branch did not cause it. Leave empty when there are none',
   items: {
     type: 'object',
-    required: ['repo', 'spec', 'evidence'],
+    required: ['repo', 'spec', 'evidence', 'baseRunId', 'baseRunEvent', 'baseRunResolvedBranch', 'prRunIds'],
     properties: {
       repo: { type: 'string' },
       spec: { type: 'string', description: 'The spec path, or the job name where the failure is not a spec' },
-      evidence: { type: 'string', description: 'The base branch run that fails the same way, as a URL, and its conclusion' }
+      evidence: { type: 'string', description: 'The base branch run that fails the same way, as a URL, and its conclusion' },
+      baseRunId: { type: 'number', description: "The databaseId of that base branch run, as gh run list printed it" },
+      baseRunEvent: { type: 'string', description: "That base branch run's event, exactly as gh run list printed it: push, schedule, workflow_dispatch, workflow_run or another" },
+      baseRunResolvedBranch: {
+        type: 'string',
+        description:
+          'For a workflow_dispatch run, the branch its own log says it tested, copied from its "Workspace ref:" line: "main" only when the line reads exactly `Workspace ref: main`. "unread" when you did not read it. For a push or schedule run, "main"'
+      },
+      prRunIds: {
+        type: 'array',
+        items: { type: 'number' },
+        description: "Every run id linked from a failing check of every pull request in this row, in every repo, read from the links gh pr checks prints"
+      }
     },
     additionalProperties: false
   }
@@ -1327,13 +1340,43 @@ const hardStop = (r) => Boolean(r && r.blocked && r.blocked !== 'none')
 // lifecycle the theme carries on unmerged, and the person merging it rules on
 // the base's own failure. The full lifecycle merges each row, so there it stops
 // the run instead — at once, rather than after spending every fix attempt.
+const MAIN_STARTED_EVENTS = ['push', 'schedule']
+
+const ranForMain = ({ baseRunEvent, baseRunResolvedBranch }) =>
+  MAIN_STARTED_EVENTS.includes(baseRunEvent) ||
+  (baseRunEvent === 'workflow_dispatch' && baseRunResolvedBranch === 'main')
+
+const ranForBase = (entry) => ranForMain(entry) && !(entry.prRunIds ?? []).includes(entry.baseRunId)
+
+const unprovenNotOurs = (r) => (r?.notOurs ?? []).filter((entry) => !ranForBase(entry))
+
+const STOP_REASONS_A_BASE_CLAIM_GIVES = [undefined, 'none', 'pr-red', 'base-branch-red']
+
+const blockedOnUnprovenBase = (r) =>
+  Boolean(r?.onlyNotOurs && unprovenNotOurs(r).length > 0 && STOP_REASONS_A_BASE_CLAIM_GIVES.includes(r.stopReason))
+
+const stopsBeforeAFix = (r) => hardStop(r) && !blockedOnUnprovenBase(r)
+
 const baseRedOnly = (r) =>
-  Boolean(r && !r.green && r.onlyNotOurs && (r.notOurs ?? []).length > 0)
+  Boolean(r && !r.green && r.onlyNotOurs && (r.notOurs ?? []).length > 0 && unprovenNotOurs(r).length === 0)
 
 const onlyNotOurs = (r) => CARRY_ON_PAST_BASE_RED && baseRedOnly(r)
 
 const notOursLines = (r) =>
   (r?.notOurs ?? []).map(({ repo, spec, evidence }) => `${repo} ${spec} — ${evidence}`)
+
+const redChecksOf = (r) => [
+  ...(r?.failures ?? []),
+  ...notOursLines({ notOurs: unprovenNotOurs(r) }).map(
+    (line) => `${line} — no run main itself started shows this red, so it is this branch's`
+  )
+]
+
+const logUnprovenBaseClaims = (id, r) => {
+  const unproven = unprovenNotOurs(r)
+  if (unproven.length === 0) return
+  log(`${id}: no run main itself started shows ${unproven.length} failure(s) the watcher put on the base branch — the fixer gets them`)
+}
 
 const describeStackHolder = (holder) =>
   holder ? `"${holder}"` : 'nobody: no lease names it, so somebody released this run\'s lease or started the stack by hand'
@@ -1718,6 +1761,19 @@ BEFORE ANY COMMIT OR PUSH, prove you are on the branch you think you are:
 ${HEAD_BRANCH_CHECK}
 If that prints anything other than the work branch — \`${BASE_BRANCH}\` above all — STOP and report ok:false.
 Do not commit "just this once" and sort the branch out afterwards.`
+
+const WORKSPACE_PUSH = `git -C ${TILDE} push origin refs/heads/${BASE_BRANCH}:refs/heads/${BASE_BRANCH}`
+
+const workspaceOnGitHubStep = () => `THE WORKSPACE BRANCH ON GITHUB. CI builds every pull request's stack from the workspace's \`${BASE_BRANCH}\` on GitHub,
+   not from this machine. A workspace commit that is only here, a main merge above all, runs every pull request on a
+   stale stack. In the workspace repo (\`${TILDE}\`), one Bash call per command:
+   a. \`git -C ${TILDE} rev-parse --abbrev-ref HEAD\` must print \`${BASE_BRANCH}\`. Otherwise report it and push nothing.
+   b. \`git -C ${TILDE} fetch origin ${BASE_BRANCH}\`
+   c. \`git -C ${TILDE} rev-list --left-right --count origin/${BASE_BRANCH}...HEAD\` prints two counts: commits only on
+      GitHub, then commits only here.
+      - \`0 0\` → GitHub holds what is here. Nothing to push.
+      - only the second above 0 → push it: \`${WORKSPACE_PUSH}\`. Never \`--force\`, never a bare \`git push\`.
+      - the first above 0 → somebody else pushed the workspace branch. Push nothing and report it: a person reconciles it.`
 
 const testsImageFirstRule = (id, branch) => {
   if (!TESTS_KEY) return ''
@@ -3351,6 +3407,32 @@ means unknown, never red:
 \`SUMMARY: red\` with some lines marked stale is a real red: at least one failing check did run on this head. Put only
 the checks NOT marked stale in failures[] — a fixer sent after a stale check rewrites correct code to match an old image.`
 
+const BASE_RUN_LOOKUP = `A RUN COUNTS AS MAIN'S ONLY WHEN IT RAN FOR MAIN. An E2E run here starts from a \`workflow_run\` event, and
+   GitHub records every such run with headBranch main and main's sha, whichever pull request's image build started
+   it, so \`gh run list --branch main\` alone hands back another pull request's run, often this one's own. Ask only for
+   runs main itself started, one Bash call each:
+   a. \`git -C ${TILDE}/<repoPath> rev-parse origin/main\` gives main's head.
+   b. \`gh run list --repo <ghRepo> --branch main --event push --workflow <the failing workflow file> --limit 1 --json databaseId,status,conclusion,url,event,headSha\`
+      \`gh run list --repo <ghRepo> --branch main --event schedule --workflow <the failing workflow file> --limit 1 --json databaseId,status,conclusion,url,event,headSha\`
+      A completed one whose headSha is main's head is main's run, and its resolved branch is main.
+   c. Otherwise read main's dispatched runs:
+      \`gh run list --repo <ghRepo> --branch main --event workflow_dispatch --workflow <the failing workflow file> --limit 5 --json databaseId,status,conclusion,url,event,headSha\`
+      A dispatch run's ref is main whatever branch it tested, so read what it tested: for the newest completed one
+      whose headSha is main's head, \`gh run view <databaseId> --repo <ghRepo> --log > ${WORKAREA_TILDE}/logs/base-run-<repo>-<databaseId>.log 2>&1\`
+      then \`grep -n "Workspace ref:" ${WORKAREA_TILDE}/logs/base-run-<repo>-<databaseId>.log\`. It ran for main ONLY when
+      that line reads exactly \`Workspace ref: main\`. Any other branch, \`(no branch ...)\` after it, or no such line,
+      and it is not main's run.
+   d. Still none → start one for main yourself. A dispatch run for main that is queued or in progress is the one
+      to wait on: dispatching a second cancels it. With none, \`gh workflow run <the failing workflow file> --repo <ghRepo> --ref main\`,
+      with NO \`-f branch=\` input, then read its databaseId from step c's list. Block on it with
+      \`gh run watch <databaseId> --repo <ghRepo> --exit-status > ${WORKAREA_TILDE}/logs/base-run-<repo>-<databaseId>-watch.log 2>&1\`,
+      at most 6 times while it has not finished, then read its log as step c says. Starting this run changes no code.
+   A \`workflow_run\` or \`pull_request\` run NEVER counts as main's. Then read the failing checks of EVERY pull
+   request in this row, in every repo: \`gh pr checks <n> --repo <ghRepo> --json name,state,link\`. Every run id in
+   those links is this row's run, and it is NEVER evidence about main, however gh run list labels it: list them all
+   as prRunIds. When no run main itself started finishes for that workflow on main's head, there is no evidence
+   main is red, and the failure is this branch's.`
+
 const WHOSE_FAILURE_RULE = `WHOSE FAILURE IS IT? Decide this for every red thing, before anyone changes a line, and report it in notOurs[]
    and onlyNotOurs. A red check has three causes and they need opposite work.
    FIRST, THE HALF-TAKEN BASE. This run brings \`main\` into each repo separately, so the branch can hold main's
@@ -3360,12 +3442,15 @@ const WHOSE_FAILURE_RULE = `WHOSE FAILURE IS IT? Decide this for every red thing
    \`git -C ${TILDE}/<repoPath> rev-list --count HEAD..origin/main\`. Any count above 0 in any repo → say so in
    failures[], put NOTHING in notOurs[], and set onlyNotOurs false: the base has to come in before the failure means
    anything.
-   SECOND, THE BASE ITSELF. With every repo level, read the same workflow's last run on main:
-   \`gh run list --repo <ghRepo> --branch main --workflow <the failing workflow file> --limit 1 --json databaseId,conclusion,url\`
-   and, when it did not succeed,
+   SECOND, THE BASE ITSELF. With every repo level, find the same workflow's last run on main.
+   ${BASE_RUN_LOOKUP}
+   When that run did not succeed,
    \`gh run view <databaseId> --repo <ghRepo> --log-failed > ${WORKAREA_TILDE}/logs/main-red-<repo>.log 2>&1\`, read once.
    The same spec failing the same way there → this branch did not cause it. Put it in notOurs[] with that run's URL
-   and conclusion as its evidence.
+   and conclusion as its evidence, its databaseId as baseRunId, its event as baseRunEvent, the branch it tested as
+   baseRunResolvedBranch and this row's own failing run ids as prRunIds. The loop counts no entry whose baseRunEvent
+   is not push or schedule, unless it is workflow_dispatch with baseRunResolvedBranch main, and none whose
+   baseRunId is in prRunIds.
    THIRD, THIS BRANCH. Anything left is this increment's, and a fixer gets it.
    Set onlyNotOurs true ONLY when the pull requests are red and every red thing left is in notOurs[]. A single
    failure of this branch's makes it false, however many of main's sit beside it.`
@@ -3373,9 +3458,9 @@ const WHOSE_FAILURE_RULE = `WHOSE FAILURE IS IT? Decide this for every red thing
 const CI_FIXER_MAIN_RED_RULE = `FIND OUT WHETHER THIS BRANCH BROKE IT, BEFORE YOU CHANGE A LINE. A check can be red because this increment
    broke it, or because it is red on \`main\` for everyone. The two need opposite work, and guessing wrong spends an
    attempt editing code that was never at fault.
-   For each failing spec, read the same workflow's last run on main:
-   \`gh run list --repo <ghRepo> --branch main --workflow <the failing workflow file> --limit 1 --json databaseId,conclusion\`
-   and, when that run did not succeed,
+   For each failing spec, find the same workflow's last run on main.
+   ${BASE_RUN_LOOKUP}
+   When that run did not succeed,
    \`gh run view <databaseId> --repo <ghRepo> --log-failed > ${WORKAREA_TILDE}/logs/main-red-<repo>.log 2>&1\`, read once.
    - The spec passes on main → this increment broke it. Fix it here, as the steps below say.
    - The same spec fails on main too → this increment did not break it, and a commit on this branch is the wrong
@@ -5183,6 +5268,7 @@ const MAIN_SYNC_SCHEMA = {
       }
     },
     loopScriptChanged: { type: 'boolean', description: 'Whether the merge changed the build loop\'s own script in the workspace repo' },
+    workspacePushed: { type: 'boolean', description: 'The workspace branch on GitHub holds the workspace HEAD here, after the sync' },
     summary: { type: 'string' }
   },
   additionalProperties: false
@@ -5218,10 +5304,15 @@ PROVING IT. A repo you resolved a conflict in must be proved before you commit: 
 (\`npm --prefix <repo> test\`, or the repo's own, redirected to ${WORKAREA_TILDE}/logs/${id}-sync-<repo>.log) and put
 the command and its last line in \`proof\`. Red → outcome:failed, naming the red test. Never weaken or skip a test.
 COMMITTING. \`git -C <repo> add -A\` then \`git -C <repo> commit --no-edit\`, which keeps git's merge message and both
-parents. Record the commit. Never \`--force\`, never rebase, never push: the land stage pushes.
+parents. Record the commit. Never \`--force\`, never rebase. Never push a repo other than the workspace: the land
+stage pushes those.
+PUSHING THE WORKSPACE, after every repo above, whatever the workspace's outcome except failed. Already-in counts too:
+an earlier sync may have merged it here and never pushed it.
+${workspaceOnGitHubStep()}
+   GitHub holding the workspace HEAD afterwards → workspacePushed:true. Anything else → workspacePushed:false, saying why.
 LAST, in the workspace repo only: \`git -C ${TILDE} diff --name-only HEAD@{1}..HEAD -- .claude/skills/requirements-pipeline/workflow/\`
 Anything printed → loopScriptChanged:true. The loop running now was read before that merge, so it is the old one.
-ok:true only when every repo is already-in, merged-clean or merged-after-conflicts.
+ok:true only when every repo is already-in, merged-clean or merged-after-conflicts, and workspacePushed is true.
 Return the structured output only.`
 
 const syncRepos = (rowRepos) => [
@@ -5377,7 +5468,8 @@ ${stageTheWholeChangeStep(4, 'the increment')}
 5a. ${SPEC_RULE} If it has changes, they are part of this increment: commit them in the workspace with the same
    subject and trailer, and nothing else from the workspace. Two commands, the pathspec on both:
    \`git -C ${TILDE} add -- openspec/\` then \`git -C ${TILDE} commit -m "<message>" -- openspec/\`.
-   Do NOT push the workspace. Name the spec commit in your summary, separately from the repo commits.
+   Do NOT push the workspace here: the pull request stage pushes it before CI is watched. Name the spec commit in
+   your summary, separately from the repo commits.
    Anything else changed in the workspace, under workareas/ above all, is the done stage's to commit, once the backlog
    records the row: leave it exactly as it is.
 6. Record the commit BEFORE you push: \`${setRow(id, '--commit "<sha, or several in the order of the configured repos, space separated>"')}\`.
@@ -5432,7 +5524,9 @@ For EACH repo:
    - exactly one → that is the repo's PR. Persist it at once: \`${setRow(id, `--pr '{"repo":"<repo>","url":"<url>","number":<n>}'`)}\`.
    - none → put the repo in missing[] and ok:false. Do NOT create one.
    - more than one → ok:false naming them all.
-Report prs[] in the same order. ok:true only when every repo has exactly one open PR.
+THEN, before CI is watched: ${workspaceOnGitHubStep()}
+   A workspace that is not on \`${BASE_BRANCH}\`, a rejected push or commits only on GitHub → ok:false, saying which.
+Report prs[] in the same order. ok:true only when every repo has exactly one open PR and GitHub holds the workspace HEAD.
 Return the structured output only.`
 
 const BRANCH_CI_SCHEMA = {
@@ -5491,6 +5585,10 @@ WHAT THE WATCHER SAW:
 ${seen}
 
 TASK:
+0. FIRST, before you read a failure: ${workspaceOnGitHubStep()}
+   When you pushed it, every red check ran on the old stack: re-run the failed jobs
+   (\`gh run rerun <run-id> --repo <ghRepo> --failed\`), change no code, and report ok:true saying you pushed the
+   workspace. Commits only on GitHub → ok:false saying so.
 1. READ THE ACTUAL FAILURE, not a summary of it. \`gh pr checks <url> --repo <ghRepo>\` names the failing run;
    \`gh run view <run-id> --repo <ghRepo> --log-failed > ${WORKAREA_TILDE}/logs/${id}-ci-fail-${attempt}.log 2>&1\`
    gives you the log. Read that file ONCE.
@@ -6640,7 +6738,7 @@ const watchThemeFixes = async (id, repoKeys) => {
     notOursAcrossRun.push({ id, prs: found.prs.map((pr) => pr.url), notOurs: ci.notOurs, at: 'theme review' })
     return {}
   }
-  const evidence = ci ? [ci.blocked, ...(ci.failures ?? [])].filter((line) => line && line !== 'none').join(' | ') || ci.summary : 'the theme ci watch agent died'
+  const evidence = ci ? [ci.blocked, ...redChecksOf(ci)].filter((line) => line && line !== 'none').join(' | ') || ci.summary : 'the theme ci watch agent died'
   return themeReviewStop(id, { reason: 'ci-red', why: 'CI went red on its commit', evidence: `${evidence}. PRs untouched: ${found.prs.map((pr) => pr.url).join(' ')}`, preserve: false })
 }
 
@@ -7232,7 +7330,7 @@ while (stopped === null) {
   // the same drift caught at the pull request costs the whole increment.
   if (IS_BRANCH) {
     const sync = await syncWithMain(id, syncRepos(repos))
-    if (!sync || !sync.ok) {
+    if (!sync || !sync.ok || sync.workspacePushed === false) {
       const detail = sync?.summary ?? 'the main sync agent died'
       log(`${id}: MAIN SYNC FAILED — ${detail}`)
       results.push({
@@ -7295,6 +7393,15 @@ Return the structured output only.`,
   // A pull-request baseline is green with the base branch's own failures still
   // red. They are nobody's to fix here, but the run says which they were rather
   // than letting the row read as proved against a wholly green base.
+  const baselineUnproven = unprovenNotOurs(baseline)
+  if (baselineUnproven.length > 0) {
+    const detail = `${id}: the baseline put a failure on the base branch with no run main itself started behind it — ${notOursLines({ notOurs: baselineUnproven }).join(' | ')}`
+    log(`${id}: BASELINE RED — stopping the run. ${detail}`)
+    results.push({ id, outcome: 'baseline-red', detail })
+    stopped = { reason: 'baseline-red', detail }
+    break
+  }
+
   const baselineNotOurs = baseline.notOurs ?? []
   if (baselineNotOurs.length > 0) {
     log(`${id}: baseline green apart from ${baselineNotOurs.length} the base branch fails the same way: ${notOursLines(baseline).join(' | ')}`)
@@ -8167,11 +8274,12 @@ Return the structured output only.`,
             )
 
           ci = await watchOnBranch()
-          while ((!ci || !ci.green) && !hardStop(ci) && !onlyNotOurs(ci) && ciAttempt < CI_FIX_ATTEMPTS) {
+          while ((!ci || !ci.green) && !stopsBeforeAFix(ci) && !onlyNotOurs(ci) && ciAttempt < CI_FIX_ATTEMPTS) {
             ciAttempt += 1
             log(`${id}: CI RED — fix attempt ${ciAttempt} of ${CI_FIX_ATTEMPTS}`)
+            logUnprovenBaseClaims(id, ci)
             const seen = ci
-              ? (ci.failures ?? []).map((failure, index) => `${index + 1}. ${failure}`).join('\n') || ci.summary
+              ? redChecksOf(ci).map((failure, index) => `${index + 1}. ${failure}`).join('\n') || ci.summary
               : 'the watcher agent died — go and read the checks yourself'
             const fix = await agent(
               branchCiFixPrompt(id, ciAttempt, prList(prs), seen, plan),
@@ -8206,7 +8314,7 @@ Return the structured output only.`,
 
           if (!ci || (!ci.green && !onlyNotOurs(ci))) {
             const detail = ci
-              ? [ci.blocked, ...(ci.failures ?? [])].filter((line) => line && line !== 'none').join(' | ')
+              ? [ci.blocked, ...redChecksOf(ci)].filter((line) => line && line !== 'none').join(' | ')
               : 'ci watcher agent died'
             log(`${id}: CI STILL RED after ${ciAttempt} fix attempt(s) — stopping. PRs untouched: ${prs.map((p) => p.url).join(' ')}`)
             results.push({
@@ -8379,9 +8487,10 @@ Return the structured output only.`,
     let ci = await watch()
 
     let ciAttempt = 0
-    while ((!ci || !ci.green) && !hardStop(ci) && ciAttempt < CI_FIX_ATTEMPTS) {
+    while ((!ci || !ci.green) && !stopsBeforeAFix(ci) && ciAttempt < CI_FIX_ATTEMPTS) {
       ciAttempt += 1
       log(`${id}: CI RED — fix attempt ${ciAttempt} of ${CI_FIX_ATTEMPTS}`)
+      logUnprovenBaseClaims(id, ci)
 
       const fix = await agent(
         `You are the CI FIXER for increment ${id} (${ticket.key}), attempt ${ciAttempt} of ${CI_FIX_ATTEMPTS}.
@@ -8394,7 +8503,7 @@ ${readIncrement(id)}
 THE PULL REQUESTS:
 ${prList(prs)}
 WHAT THE WATCHER SAW:
-${ci ? (ci.failures ?? []).map((f, i) => `${i + 1}. ${f}`).join('\n') || ci.summary : 'the watcher agent died — go and read the checks yourself'}
+${ci ? redChecksOf(ci).map((f, i) => `${i + 1}. ${f}`).join('\n') || ci.summary : 'the watcher agent died — go and read the checks yourself'}
 
 TASK:
 1. READ THE ACTUAL FAILURE, not a summary of it. \`gh pr checks <url> --repo <ghRepo>\` names the failing run;
@@ -8490,7 +8599,7 @@ Return the structured output only.`,
     }
 
     if (!ci || !ci.green) {
-      const detail = ci ? [ci.blocked, ...(ci.failures ?? [])].filter((x) => x && x !== 'none').join(' | ') : 'ci watcher agent died'
+      const detail = ci ? [ci.blocked, ...redChecksOf(ci)].filter((x) => x && x !== 'none').join(' | ') : 'ci watcher agent died'
       log(`${id}: CI STILL RED after ${ciAttempt} fix attempt(s) — stopping. PRs left open: ${prs.map((p) => p.url).join(' ')}`)
       results.push({
         id,

@@ -186,6 +186,13 @@ design and says nothing about `main`'s health. See
 [`docs/best-practices/github-actions.md`](../../../docs/best-practices/github-actions.md)
 §10.
 
+Leave out every run whose `event` is `workflow_run` or `pull_request`.
+GitHub records a `workflow_run` run with branch `main` and `main`'s sha
+whichever pull request's build started it, so the E2E workflows' runs on
+this list are pull requests' runs, not `main`'s. Only a `push` or
+`schedule` run says anything about `main`, or a `workflow_dispatch` run
+whose log reads exactly `Workspace ref: main`.
+
 Label each red workflow before you list it. A red `E2E Tests` run on
 `trade-imports-ins-tests` `main` is "rerun", not "broken", when it follows a
 paired merge:

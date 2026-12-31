@@ -394,6 +394,47 @@ describe('#deriveTheme on a theme split onto its own branch', () => {
   })
 })
 
+describe('#deriveTheme on the germinal products set', () => {
+  const GERMINAL_SPEC = 'openspec/specs/germinal-products/journey-flow/spec.md'
+
+  test('Should count a germinal products scenario to the animals domain, whose repos build that set', async () => {
+    workspace = await createGitWorkspace()
+    workspace.write({
+      'workareas/release/themes/germinal/backlog.json': json({
+        increments: [
+          {
+            id: 'inc-1',
+            title: 'Germinal journey',
+            status: 'done',
+            repos: ['frontend']
+          }
+        ]
+      }),
+      'workareas/release/sources.json': json({
+        repos: { frontend: 'repos/trade-imports-animals-frontend' }
+      }),
+      [GERMINAL_SPEC]: specText('Germinal flow', [
+        scenario('Starts a germinal notification', 'SCN-G')
+      ])
+    })
+    await workspace.commit('feat(release-germinal): Germinal journey')
+
+    const derived = await deriveIn({ workarea: 'release', theme: 'germinal' })
+
+    expect({
+      domains: Object.keys(derived.domains),
+      animalsScenarios: derived.domains.animals.scenarios.map(
+        ({ heading }) => heading
+      ),
+      animalsRows: derived.domains.animals.rows
+    }).toEqual({
+      domains: ['animals'],
+      animalsScenarios: ['Starts a germinal notification'],
+      animalsRows: ['inc-1']
+    })
+  })
+})
+
 describe('#domainOfRepo', () => {
   test.each([
     ['repos/trade-imports-ins-tests', 'ignore'],

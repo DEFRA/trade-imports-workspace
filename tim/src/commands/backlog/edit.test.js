@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   backlogPathIn,
@@ -548,6 +548,68 @@ describe('tim backlog unmerge', () => {
     expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
       2,
       'Give --note: why the row comes back out.'
+    ])
+  })
+})
+
+describe('tim backlog repo', () => {
+  const repoArgs = [
+    'repo',
+    WORKAREA,
+    'referencedata',
+    '--path',
+    'repos/trade-imports-reference-data',
+    '--github',
+    'DEFRA/trade-imports-reference-data'
+  ]
+  const declaredRepos = () =>
+    JSON.parse(readFileSync(backlogPath(), 'utf8')).repos ?? {}
+
+  test('reports the repo it would declare, and writes nothing without --write', async () => {
+    writeBacklog([row()])
+
+    const run = await runTim(repoArgs)
+
+    expect([envelopeOf(run).result, declaredRepos()]).toEqual([
+      {
+        path: backlogPath(),
+        key: 'referencedata',
+        repo: {
+          path: 'repos/trade-imports-reference-data',
+          github: 'DEFRA/trade-imports-reference-data'
+        },
+        added: true,
+        written: false
+      },
+      {}
+    ])
+  })
+
+  test('with --write, declares the repo in the envelope', async () => {
+    writeBacklog([row()])
+
+    await runTim([...repoArgs, '--write'])
+
+    expect(declaredRepos().referencedata).toEqual({
+      path: 'repos/trade-imports-reference-data',
+      github: 'DEFRA/trade-imports-reference-data'
+    })
+  })
+
+  test('refuses a path outside repos/', async () => {
+    writeBacklog([row()])
+
+    const run = await runTim([
+      ...repoArgs.slice(0, 3),
+      '--path',
+      'tim',
+      '--github',
+      'DEFRA/x'
+    ])
+
+    expect([run.exitCode, envelopeOf(run).errors[0].message]).toEqual([
+      2,
+      '--path must be a repo under repos/, such as repos/trade-imports-reference-data.'
     ])
   })
 })

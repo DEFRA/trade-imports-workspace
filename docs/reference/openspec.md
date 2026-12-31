@@ -14,7 +14,7 @@ Below, `openspec` is shorthand for that `npx` line. Package: [@fission-ai/opensp
 
 The spec is maintained **per increment, by `frontend-change`** — no change proposals. It finishes its verification ladder, then writes the `openspec/specs/` and `openspec/coverage/` entries the increment touched, validates the spec write with `tim spec lint --capability <path>`, which runs `openspec validate <path> --strict`, and self-checks both writes against the diff it just verified. Before it marks a coverage link `strength: "full"` it runs a red probe, as `spec-cover` does: invert the production line the scenario depends on, see the test fail, restore the line, see it pass. The `requirements-pipeline` build loop inherits this: it routes each frontend row through `frontend-change`.
 
-**That is the whole of the automated, per-increment coverage.** `frontend-change` targets frontend repos, and only the sets it lists (`live-animals`, `high-risk-plants`, and `germinal-products` once the Design Release 2.1 programme creates that set in `trade-imports-animals-frontend`; it writes to the `live-animals/`, `plants/` and `germinal-products/` namespaces). A change landed any other way — the `ticket` skill's IMPLEMENT phase, a backend or tests-repo change, a hand edit — still needs a manual spec update, and nothing will remind you in the moment. The periodic sweep that catches the rest is `spec-catchup` (drift: the code says something the spec doesn't) and `spec-cover` (gaps: the spec says something no test proves) — see CLAUDE.md's skill table, or "Periodic sweep" below.
+**That is the whole of the automated, per-increment coverage.** `frontend-change` targets frontend repos, and only the sets it lists (`live-animals` and `germinal-products` in `trade-imports-animals-frontend`, and `high-risk-plants` in `trade-imports-plants-frontend`; it writes to the `live-animals/`, `germinal-products/` and `plants/` namespaces). A change landed any other way — the `ticket` skill's IMPLEMENT phase, a backend or tests-repo change, a hand edit — still needs a manual spec update, and nothing will remind you in the moment. The periodic sweep that catches the rest is `spec-catchup` (drift: the code says something the spec doesn't) and `spec-cover` (gaps: the spec says something no test proves) — see CLAUDE.md's skill table, or "Periodic sweep" below.
 
 This is the hybrid approach — direct write plus CLI validation. `openspec/changes/` stays empty and the propose → apply → sync → archive lifecycle is not used; the increment already has a planning record (the ticket's AC, or the backlog row), and a second one would cost agent turns on every increment of a backlog. The rationale, the rejected alternatives and the deferred full re-implementation are recorded in [`.claude/skills/frontend-change/decisions.md`](../../.claude/skills/frontend-change/decisions.md) §9; the merge technique and the recipe-to-capability lookup are in [`.claude/skills/frontend-change/references/SPEC_SYNC.md`](../../.claude/skills/frontend-change/references/SPEC_SYNC.md).
 
@@ -69,11 +69,8 @@ tim spec gaps [--none|--partial] [--capability live-animals|plants|germinal-prod
 ```
 
 No args means the whole corpus. `--capability` scopes to that prefix and
-its descendants. `germinal-products` has no capabilities until the Design
-Release 2.1 build writes the first one, so until then `--capability
-germinal-products` exits 2 with `Can't find capability
-"germinal-products"` — that means "nothing written yet", not a broken
-spec.
+its descendants. A prefix with no capabilities exits 2 with `Can't find
+capability "<prefix>"` — that means "nothing written", not a broken spec.
 
 | Command | Group/flag | Contract |
 |---|---|---|

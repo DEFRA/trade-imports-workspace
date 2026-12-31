@@ -59,6 +59,13 @@ The system MUST save the transporter's name and address together as a single rec
 - **WHEN** they return to the private transporter details page
 - **THEN** the name and country they saved are shown in the form
 
+#### Scenario: A failed add leaves the notification's transporter as it was
+**ID**: SCN-PRIVATE-TRANS-002-C
+- **GIVEN** the notification already holds a private transporter
+- **WHEN** the user saves a new one and the save to the address book or to the notification fails
+- **THEN** the notification still holds the transporter it held
+- **AND** the form is shown again with what was entered
+
 ### Requirement: A saved private transporter returns the user to the transporter list already chosen, and survives the list's own save
 **ID**: REQ-PRIVATE-TRANS-007
 The system MUST land the user who saves a private transporter on the transporter list with it already chosen for the notification, and MUST leave its saved details unchanged when the list is saved again.

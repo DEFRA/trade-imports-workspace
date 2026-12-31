@@ -9,6 +9,7 @@ import {
   landingWaves,
   parseTouch,
   themeProblems,
+  touchCovers,
   touchesOverlap
 } from './themes.js'
 
@@ -293,6 +294,21 @@ describe('parseTouch and touchesOverlap', () => {
   })
 })
 
+describe('touchCovers', () => {
+  test('holds the same path and every path inside it, in the same repo only', () => {
+    const outer = parseTouch('frontend:src/server/origin')
+
+    expect([
+      touchCovers(outer, parseTouch('frontend:src/server/origin')),
+      touchCovers(outer, parseTouch('frontend:src/server/origin/copy')),
+      touchCovers(outer, parseTouch('frontend:src/server/origins')),
+      touchCovers(outer, parseTouch('frontend:src/server')),
+      touchCovers(outer, parseTouch('backend:src/server/origin/copy')),
+      touchCovers(parseTouch('tests:.'), parseTouch('tests:any/path'))
+    ]).toEqual([true, true, false, false, false, true])
+  })
+})
+
 describe('landingWaves', () => {
   test('puts themes with no ordering need between them in one wave', () => {
     expect(landingWaves(themedBacklog().themes)).toEqual([
@@ -367,6 +383,24 @@ describe('externalDependsOn', () => {
     ).toEqual([
       'inc-003 depends on inc-002 in shared/hrp/themes/origin, which is not in that backlog.'
     ])
+  })
+
+  test('names a dropped row that a row still to build waits on', () => {
+    expect(
+      externalDependencyProblems(waiting, () => originWith('dropped'))
+    ).toEqual([
+      'inc-003 depends on inc-002 in shared/hrp/themes/origin, which is dropped, so it can never start. Point the externalDependsOn at the row that replaced it, or remove it.'
+    ])
+  })
+
+  test('passes a dropped row that a built row waited on', () => {
+    const built = {
+      increments: [{ ...waiting.increments[0], status: 'done' }]
+    }
+
+    expect(
+      externalDependencyProblems(built, () => originWith('dropped'))
+    ).toEqual([])
   })
 
   test('is done only when the other row is done', () => {

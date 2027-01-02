@@ -223,6 +223,24 @@
       "failingTest": "None: a parked changelog-driven major (1 changelog row needs a person)",
       "link": "https://github.com/DEFRA/trade-imports-prototype/pull/29",
       "since": "2026-12-31"
+    },
+    {
+      "package": "org.springframework.boot:spring-boot-starter-parent",
+      "versions": "[4.2.0,4.3.0)",
+      "repos": [
+        "trade-imports-address-book",
+        "trade-imports-animals-backend",
+        "trade-imports-auth",
+        "trade-imports-dynamics-gateway",
+        "trade-imports-ins-backend",
+        "trade-imports-plants-backend",
+        "trade-imports-reference-data",
+        "trade-imports-stub"
+      ],
+      "reason": "Spring Boot 4.2 brings Spring Web MVC 7.1, which no longer fills ProblemDetail.instance from the request URI, so every error response would drop its instance field. Keeping it needs each service to set instance itself, which is a runtime change for a person to decide",
+      "failingTest": "SonarCloud Scan / CDP SonarCloud coverage scan (animals-backend GlobalExceptionHandlerWebMvcTest: Expected instance but none found)",
+      "link": "https://github.com/DEFRA/trade-imports-animals-backend/pull/184",
+      "since": "2027-01-02"
     }
   ],
   "approvedChanges": [
